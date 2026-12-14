@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>King ana menü</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:inherit;text-decoration:none}a:hover{color:#fff}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #0E3B2E; color: #F3EFE4; font-family: Inter, sans-serif; padding: 20px 20px 24px; display: flex; flex-direction: column; gap: 18px; overflow: hidden">
+  <div style="display: flex; justify-content: space-between; align-items: center">
+    <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #A9C2B5; background: rgba(255,255,255,0.06); padding: 6px 10px; border-radius: 999px">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-2.2-1.6M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8A15 15 0 0 0 11 5"/><circle cx="12" cy="20" r="1"/></svg>
+      İnternetsiz oynanır
+    </span>
+    <button aria-label="Ayarlar" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14); background: transparent; color: #F3EFE4; display: grid; place-items: center">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </div>
+
+  <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 6px">
+    <div style="display: flex; gap: 8px" aria-hidden="true">
+      <div style="width: 44px; height: 62px; border-radius: 7px; background: #F6F1E4; color: #1C1C1C; font: 700 24px/62px Fraunces, serif; text-align: center; transform: rotate(-12deg) translateY(6px)">♠</div>
+      <div style="width: 44px; height: 62px; border-radius: 7px; background: #F6F1E4; color: #C0303A; font: 700 24px/62px Fraunces, serif; text-align: center; transform: rotate(-4deg)">♥</div>
+      <div style="width: 44px; height: 62px; border-radius: 7px; background: #E8B43C; color: #1B1405; font: 800 20px/62px Fraunces, serif; text-align: center; transform: rotate(4deg)">K♥</div>
+      <div style="width: 44px; height: 62px; border-radius: 7px; background: #F6F1E4; color: #1C1C1C; font: 700 24px/62px Fraunces, serif; text-align: center; transform: rotate(12deg) translateY(6px)">♣</div>
+    </div>
+    <h1 style="margin: 10px 0 0; font: 800 56px/1 Fraunces, serif; letter-spacing: -1px">King</h1>
+    <p style="margin: 0; font-size: 14px; color: #A9C2B5">Rıfkı · 4 oyuncu · 20 el</p>
+  </div>
+
+  <a href="Masa.dc.html" style="display: flex; align-items: center; gap: 12px; background: #E8B43C; color: #1B1405; border-radius: 16px; padding: 14px 16px">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+    <span style="display: flex; flex-direction: column; flex: 1">
+      <span style="font-weight: 700; font-size: 16px">Kaldığın yerden devam et</span>
+      <span style="font-size: 13px; opacity: 0.8">El 7/20 · Kupa Almaz · Sen +210</span>
+    </span>
+  </a>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <a href="YeniOyun.dc.html" style="display: flex; gap: 14px; align-items: center; background: #134736; border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 14px">
+      <span style="width: 48px; height: 48px; border-radius: 12px; background: rgba(232,180,60,0.16); color: #E8B43C; display: grid; place-items: center; flex: none">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="12" height="16" rx="2"/><path d="M15 7l4 1.2a2 2 0 0 1 1.4 2.4l-2.6 9"/></svg>
+      </span>
+      <span style="display: flex; flex-direction: column; gap: 2px; flex: 1">
+        <span style="font-weight: 700; font-size: 16px">Bilgisayara karşı oyna</span>
+        <span style="font-size: 13px; color: #A9C2B5">Kolay · Orta · Zor · Ekstra zor rakipler</span>
+      </span>
+    </a>
+    <a href="Egitici.dc.html" style="display: flex; gap: 14px; align-items: center; background: #134736; border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 14px">
+      <span style="width: 48px; height: 48px; border-radius: 12px; background: rgba(232,180,60,0.16); color: #E8B43C; display: grid; place-items: center; flex: none">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 8l10-5 10 5-10 5z"/><path d="M6 10v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/><path d="M22 8v6"/></svg>
+      </span>
+      <span style="display: flex; flex-direction: column; gap: 2px; flex: 1">
+        <span style="font-weight: 700; font-size: 16px">Eğitici mod</span>
+        <span style="font-size: 13px; color: #A9C2B5">Önerilen kart ve nedeni, 52 kart takibi, dersler</span>
+      </span>
+    </a>
+    <a href="Hesap.dc.html" style="display: flex; gap: 14px; align-items: center; background: #134736; border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 14px">
+      <span style="width: 48px; height: 48px; border-radius: 12px; background: rgba(232,180,60,0.16); color: #E8B43C; display: grid; place-items: center; flex: none">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2M14 19h2"/></svg>
+      </span>
+      <span style="display: flex; flex-direction: column; gap: 2px; flex: 1">
+        <span style="font-weight: 700; font-size: 16px">Hesap tut</span>
+        <span style="font-size: 13px; color: #A9C2B5">Masada oynadığınız oyunun puanını tut, görsel olarak paylaş</span>
+      </span>
+    </a>
+  </div>
+
+  <div style="margin-top: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+    <a href="Kurallar.dc.html" style="min-height: 64px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.14); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 600">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
+      Kurallar
+    </a>
+    <button style="min-height: 64px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.14); background: transparent; color: #F3EFE4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 600">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+      İstatistik
+    </button>
+    <button style="min-height: 64px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.14); background: transparent; color: #F3EFE4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 600">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z"/></svg>
+      Başarımlar
+    </button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

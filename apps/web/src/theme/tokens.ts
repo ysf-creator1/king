@@ -1,0 +1,64 @@
+/**
+ * Tasarım belirteçleri (docs/TASARIM.md §2). Değerler tek kaynak buradadır;
+ * CSS değişkenleri `applyTokens()` ile bunlardan üretilir.
+ */
+export const color = {
+  felt: "#0E3B2E",
+  feltLight: "#1C6049",
+  feltMid: "#11463A",
+  feltDeep: "#0A2E23",
+  panel: "#134736",
+  plateBg: "rgba(0,0,0,0.30)",
+  cream: "#F6F1E4",
+  cardFace: "#FBF8EF",
+  text: "#F3EFE4",
+  textMuted: "#A9C2B5",
+  textOnCream: "#1C1C1C",
+  textOnCreamMuted: "#5B5B52",
+  accent: "#E8B43C",
+  onAccent: "#1B1405",
+  suitRed: "#C0303A",
+  suitBlack: "#1C1C1C",
+  suitRedOnDark: "#F08A92",
+  positive: "#8FE0B0",
+  /** Tasarımda #F08A92; panel zemininde 4.42:1 kaldığı için 4.5:1 sınırını geçecek kadar açıldı (TASARIM.md §2). */
+  negative: "#F29299",
+  positiveOnCream: "#1E7A4C",
+  negativeOnCream: "#B02A35",
+  trackerPlayed: "#24463A",
+  trackerPlayedText: "#7E9A8D",
+} as const;
+
+export const font = {
+  display: `"Fraunces", Georgia, "Times New Roman", serif`,
+  body: `"Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`,
+} as const;
+
+export const radius = { card: 9, chip: 999, panel: 14, sheet: 22, button: 12 } as const;
+
+export const touchTarget = 44;
+
+export const feltBackground =
+  "radial-gradient(ellipse 120% 70% at 50% 38%, #1C6049 0%, #11463A 55%, #0A2E23 100%)";
+
+export type ColorToken = keyof typeof color;
+
+function kebab(name: string): string {
+  return name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+}
+
+/** Belirteçleri `--color-felt`, `--radius-card` gibi CSS değişkenleri olarak döndürür. */
+export function cssVariables(): Record<string, string> {
+  const vars: Record<string, string> = {};
+  for (const [k, v] of Object.entries(color)) vars[`--color-${kebab(k)}`] = v;
+  for (const [k, v] of Object.entries(radius)) vars[`--radius-${kebab(k)}`] = `${v}px`;
+  vars["--font-display"] = font.display;
+  vars["--font-body"] = font.body;
+  vars["--touch-target"] = `${touchTarget}px`;
+  vars["--felt-background"] = feltBackground;
+  return vars;
+}
+
+export function applyTokens(root: HTMLElement = document.documentElement): void {
+  for (const [k, v] of Object.entries(cssVariables())) root.style.setProperty(k, v);
+}

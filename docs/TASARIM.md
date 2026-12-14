@@ -1,0 +1,99 @@
+# Tasarım rehberi
+
+Ekran görüntüleri: `design/screens/`. Kaynak dosyalar (renk, boyut, metin değerlerini birebir okumak için): `design/source/*.dc.html`. Bu kaynak dosyalar tasarım aracının biçimidir; **kod olarak kopyalama**, değerleri referans al.
+
+> **Oyun masası için tek referans `MasaV2*` ekranlarıdır** (03–06). `99-eski-masa-v1-kullanma.png` ilk taslaktır, yalnız fikir vermesi için duruyor.
+
+## 1. Ekranlar
+
+| # | Görsel | Ekran | Notlar |
+|---|---|---|---|
+| 01 | `01-ana-menu.png` | Ana menü | Devam et kartı, 3 mod, Kurallar / İstatistik / Başarımlar |
+| 02 | `02-yeni-oyun-zorluk.png` | Yeni oyun | Seçim düzeni, zorluk (4 seviye), masa kuralları ve eğitici destekler kısayolu |
+| 03 | `03-masa-sade.png` | Oyun masası, sade | Varsayılan görünüm. Ek bilgi yok. |
+| 04 | `04-masa-koc-onerisi.png` | Koç açık | Önerilen kart yükselir + parlar; tek satırlık balon "Öneri: ♠10 · Neden?" |
+| 05 | `05-masa-neden-aciklamasi.png` | Neden? alt paneli | Gerekçeler, seçeneklerin derecesi, "♠10’u oyna" / "Kendim seçeyim" |
+| 06 | `06-masa-kart-takibi.png` | Kart takibi alt paneli | 4×13 kart, "çıkan soluk / canlı", senin elin altın çizgi, çıkarımlar |
+| 07 | `07-egitici-mod-ayarlari.png` | Eğitici mod | Seviye, çalışma türü, 7 destek, öneri zamanlaması |
+| 08 | `08-kart-desenleri.png` | Kart desenleri | 5 deste, büyük köşe rakamları |
+| 09 | `09-masa-kurallari.png` | Masa kuralları | Kaydırmalı; bütün ayarlar `docs/KURALLAR.md` ile birebir |
+| 10 | `10-hesaplayici.png` | Hesaplayıcı | El girişi, doğrulama, haklar, tablo |
+| 11 | `11-paylasim-gorseli.png` | Paylaşım görseli | 1080×1350 (4:5) PNG, 3 tema |
+
+Tasarımda olmayan ama yapılacak ekranlar (aynı dille tasarla): kontrat seçimi (sıra sende seçerken), el sonu özeti, oyun sonu, oyuncu profil kartı (plakaya dokununca: zorluk, puan, bilinen eksik renkler), ayarlar menüsü, istatistik.
+
+## 2. Tasarım belirteçleri (tokens)
+
+```json
+{
+  "color": {
+    "felt": "#0E3B2E", "feltLight": "#1C6049", "feltMid": "#11463A", "feltDeep": "#0A2E23",
+    "panel": "#134736", "plateBg": "rgba(0,0,0,0.30)",
+    "cream": "#F6F1E4", "cardFace": "#FBF8EF",
+    "text": "#F3EFE4", "textMuted": "#A9C2B5", "textOnCream": "#1C1C1C", "textOnCreamMuted": "#5B5B52",
+    "accent": "#E8B43C", "onAccent": "#1B1405",
+    "suitRed": "#C0303A", "suitBlack": "#1C1C1C", "suitRedOnDark": "#F08A92",
+    "positive": "#8FE0B0", "negative": "#F29299",
+    "positiveOnCream": "#1E7A4C", "negativeOnCream": "#B02A35",
+    "trackerPlayed": "#24463A", "trackerPlayedText": "#7E9A8D"
+  },
+  "font": { "display": "Fraunces (600, 800)", "body": "Inter (400–700)" },
+  "radius": { "card": 9, "chip": 999, "panel": 14, "sheet": 22, "button": 12 },
+  "touchTarget": 44,
+  "feltBackground": "radial-gradient(ellipse 120% 70% at 50% 38%, #1C6049 0%, #11463A 55%, #0A2E23 100%)"
+}
+```
+
+> **Uygulama notu (M0):** `negative` tasarımda `#F08A92` idi. Panel (`#134736`) üzerinde kontrastı 4,42:1 kaldığı için (ölçüt ≥ 4,5:1) `#F29299` yapıldı (4,72:1). `suitRedOnDark` değişmedi. `textMuted` doğrudan en açık çuha tonunda (`#1C6049`, masa ortası) 3,93:1 verir; soluk metin masada her zaman plaka zemini üstünde kullanılmalı. Kontrast çiftleri `apps/web/src/theme/tokens.test.ts` içinde test edilir.
+
+Fontlar uygulamaya gömülsün (çevrimdışı). Fraunces ve Inter Türkçe karakterleri destekler; ikisi de SIL OFL lisanslı.
+
+## 3. Oyun masası düzeni (MasaV2)
+
+Ekran 390×844 referans; diğer boyutlar orantılı.
+
+- **Üst sol:** kontrat çipi (renk simgesi + "Kupa Almaz" + "El 7/20 · 2. tur"). Dokununca kısa kural özeti.
+- **Üst sağ:** menü (☰): ayarlar, kurallar, oyunu bırak.
+- **Rakip plakaları:** üstte yatay, solda ve sağda dikey. Yalnız ad, toplam puan ve bu elde alınan el sayısı. Zorluk ve ayrıntı plakaya dokununca açılır.
+- **Orta:** yerdeki kartlar, atan oyuncuya doğru hafif kaymış ve döndürülmüş.
+- **Alt orta:** senin plakan. Sıra sendeyse altın halka + "Sıra sende".
+- **Alt sol:** Kart takibi düğmesi; rozet çıkan kart sayısı.
+- **Alt sağ:** Koç (ampul) düğmesi; açıkken altın dolgu.
+- **El:** iki sıralı yelpaze (aşağıda).
+
+### Yelpaze el algoritması
+
+- 7 kart ve altı: tek sıra. 8–13 kart: iki sıra (arka sıra ⌈n/2⌉, ön sıra ⌊n/2⌋).
+- Kart 78×112. Sıra içinde yatay adım 50 px; ön sıra yarım adım (25 px) kaydırılmış.
+- Her kart için `k = i − (n−1)/2`: dönüş `k × 3.5°`, dikey yay `k² × 2.2 px` aşağı.
+- Sıralama: renklere göre gruplu ve siyah-kırmızı sırayla (♠ ♥ ♣ ♦), renk içinde büyükten küçüğe. Ayarda değiştirilebilir.
+- Oynanamaz kartlar: `brightness(0.6) saturate(0.6)` ile kararır, dokunulunca kısa titreşim + "Renk izlemek zorundasın" ipucu.
+- Önerilen kart: 26 px yukarı, `0 0 0 3px #E8B43C` + altın parıltı.
+- Oynamak için: kartı yukarı sürükle **ya da** dokun-seç, sonra tekrar dokun. (İkisi de; ayarda "tek dokunuşla oyna".)
+
+## 4. Kart desenleri (5 deste)
+
+CSS değerleri `design/source/KartDesenleri.dc.html` içinde. Uygulamada SVG ya da görsel varlık olarak üret.
+
+| Deste | Arka yüz | Ön yüz |
+|---|---|---|
+| Sade | Düz yeşil, beyaz iç çerçeve | Beyaz, Inter |
+| Klasik | Kırmızı ince çapraz çizgi, beyaz çerçeve | Krem, Fraunces |
+| Geometrik | Lacivert–altın baklava | Solda altın şerit, Inter 800, siyah yerine lacivert |
+| Çini | Lacivert zemin, turkuaz ve krem nokta, turkuaz bordür | Krem, ince turkuaz bordür, Fraunces |
+| Tezhip | Bordo, altın çift çerçeve, ortada madalyon | Fildişi, ince altın çerçeve, Fraunces italik |
+
+"Büyük köşe rakamları" bütün destelerde köşe rakamını ≈%30 büyütür. Resimli papaz/kız/vale çizimleri **özgün** olmalı (başka uygulamaların kart çizimlerini kullanma). İlk sürümde büyük renk simgesi yeterli.
+
+## 5. UX ilkeleri (kontrol listesi)
+
+- En önemli şey en büyük: kartlar. Plakalar ve düğmeler yarı saydam, ikinci planda.
+- Gerektiğinde açılma: koç, kart takibi, gerekçe, oyuncu ayrıntısı alt panel ya da balon olarak açılır; varsayılan ekranda yok.
+- Başparmak bölgesi: sık kullanılan düğmeler alt yarıda, en az 44×44 pt.
+- Hataya izin verme: kurala aykırı kart oynanamaz; kararır ve nedenini söyler.
+- Renk tek başına bilgi taşımasın: soluk + konum, rozet + sayı, derece + yazı.
+- Kontrast: metin ≥ 4.5:1.
+- Ekran okuyucu: her kart "Maça 10" gibi okunur; oynanamazsa "bu elde oynanamaz" eklenir.
+- Animasyon: kart atma 180–250 ms, el toplama 300 ms; "Hareketi azalt" ayarına uy.
+- Geri bildirim: el alındığında kısa vurgulama; ceza alındığında plakada kısa kırmızı sayı (−30).
+- Dikey ekran öncelikli; yatay ekran sonraki aşama.

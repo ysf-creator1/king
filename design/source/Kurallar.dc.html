@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Masa kuralları</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:inherit;text-decoration:none}a:hover{color:#fff}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1140px; background: #0E3B2E; color: #F3EFE4; font-family: Inter, sans-serif; padding: 12px 20px 24px; display: flex; flex-direction: column; gap: 14px">
+  <div style="display: flex; align-items: center; justify-content: space-between">
+    <div style="display: flex; align-items: center; gap: 8px">
+      <a href="YeniOyun.dc.html" aria-label="Geri" style="width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </a>
+      <h1 style="margin: 0; font: 700 24px/1.2 Fraunces, serif">Masa kuralları</h1>
+    </div>
+    <button style="min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18); background: transparent; color: #F3EFE4; font: 600 12px Inter, sans-serif">Varsayılana dön</button>
+  </div>
+
+  <sc-for list="{{ sections }}" as="sec" hint-placeholder-count="3">
+    <div style="display: flex; flex-direction: column">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #E8B43C; margin-bottom: 4px">{{ sec.title }}</span>
+      <sc-for list="{{ sec.rows }}" as="r" hint-placeholder-count="4">
+        <div style="display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.08)">
+          <span style="display: flex; flex-direction: column; flex: 1; gap: 2px">
+            <span style="font-weight: 600; font-size: 14px">{{ r.name }}</span>
+            <span style="font-size: 12px; line-height: 1.35; color: #A9C2B5">{{ r.desc }}</span>
+          </span>
+          <sc-if value="{{ r.isSwitch }}" hint-placeholder-val="{{ true }}">
+            <span style="flex: none; width: 44px; height: 26px; border-radius: 999px; background: {{r.track}}; position: relative">
+              <span style="position: absolute; top: 3px; left: {{r.knob}}; width: 20px; height: 20px; border-radius: 50%; background: #F6F1E4"></span>
+            </span>
+          </sc-if>
+          <sc-if value="{{ r.isValue }}" hint-placeholder-val="{{ false }}">
+            <span style="flex: none; font-size: 13px; font-weight: 600; background: rgba(255,255,255,0.08); border-radius: 8px; padding: 6px 10px">{{ r.value }} ›</span>
+          </sc-if>
+        </div>
+      </sc-for>
+    </div>
+  </sc-for>
+
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #E8B43C">Puanlar (düzenlenebilir)</span>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+      <sc-for list="{{ points }}" as="p" hint-placeholder-count="8">
+        <div style="background: #134736; border-radius: 10px; padding: 8px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px">
+          <span style="font-size: 11px; color: #A9C2B5; text-align: center">{{ p.name }}</span>
+          <span style="font: 700 16px/1.2 Fraunces, serif; color: {{p.col}}">{{ p.val }}</span>
+        </div>
+      </sc-for>
+    </div>
+    <span style="font-size: 12px; color: #A9C2B5">8 koz × 650 = 12 ceza × toplam cezalar: oyun sonunda puanların toplamı her zaman 0 olur. Hesaplayıcı bunu kontrol eder.</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1140}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const sw = (name, desc, on) => ({ name, desc, isSwitch: true, isValue: false, track: on ? '#E8B43C' : '#3A5A4E', knob: on ? '21px' : '3px' });
+    const val = (name, desc, value) => ({ name, desc, isSwitch: false, isValue: true, value });
+    return {
+      sections: [
+        { title: 'Oyun düzeni', rows: [
+          val('Seçim düzeni', 'Her oyuncu 3 ceza + 2 koz seçer; 20 el', 'Seçmeli'),
+          sw('İlk el ceza oynanır', 'Oyunun ilk elinde koz seçilemez', true),
+          val('Aynı ceza en fazla', 'Örn. El Almaz bir oyunda en çok 2 kez', '2 kez'),
+          sw('Kötü elde yeniden dağıt', 'Kozda 10’dan büyük kartı olmayan isteyebilir', true)
+        ]},
+        { title: 'Koz oyunları', rows: [
+          sw('Yükseltme zorunlu', 'Yerdeki kozdan büyüğün varsa atmak zorundasın', true),
+          sw('Renk yoksa koz atmak zorunlu', 'İstenen renk elinde yoksa koz atılır', true),
+          sw('Koz kırılmadan kozla açılmaz', 'Elinde yalnızca koz kalmadıysa', true),
+          val('King yapma', 'Tüm elleri alan oyunu tek başına bitirir', 'Kapalı')
+        ]},
+        { title: 'Ceza oyunları', rows: [
+          sw('Büyük atma zorunlu', 'Cezalarda yükseltme varsayılan olarak yok', false),
+          sw('Kupa kırılmadan kupayla açılmaz', 'Kupa Almaz ve Rıfkı’da, elinde yalnızca kupa yoksa', true),
+          sw('Renk yoksa cezalı kart atılır', 'Kupa Almaz’da kupa, Kız’da kız… atmak zorunlu', true),
+          sw('Rıfkı ilk fırsatta atılır', 'Kupa açıldığında ya da renk yoksa ♥K inmek zorunda', true),
+          sw('Cezalar bitince el biter', 'Örn. 4 kız da çıktıysa kalan kartlar oynanmaz', true)
+        ]}
+      ],
+      points: [
+        { name: 'El Almaz', val: '−50', col: '#F08A92' }, { name: 'Kupa', val: '−30', col: '#F08A92' },
+        { name: 'Erkek (K, J)', val: '−60', col: '#F08A92' }, { name: 'Kız', val: '−100', col: '#F08A92' },
+        { name: 'Son iki', val: '−180', col: '#F08A92' }, { name: 'Rıfkı', val: '−320', col: '#F08A92' },
+        { name: 'Koz eli', val: '+50', col: '#8FE0B0' }, { name: 'Toplam', val: '0', col: '#E8B43C' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Hesaplayıcı</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:inherit;text-decoration:none}a:hover{color:#fff}
+button{font:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #0E3B2E; color: #F3EFE4; font-family: Inter, sans-serif; padding: 10px 16px 14px; display: flex; flex-direction: column; gap: 10px; overflow: hidden">
+  <div style="display: flex; align-items: center; justify-content: space-between">
+    <div style="display: flex; align-items: center; gap: 6px">
+      <a href="Main.dc.html" aria-label="Geri" style="width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </a>
+      <div style="display: flex; flex-direction: column">
+        <h1 style="margin: 0; font: 700 22px/1.2 Fraunces, serif">Hesap tut</h1>
+        <span style="font-size: 12px; color: #A9C2B5">Cuma King gecesi · oyuncu adları düzenlenebilir</span>
+      </div>
+    </div>
+    <a href="Paylas.dc.html" aria-label="Sonucu paylaş" style="width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: #E8B43C; color: #1B1405">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/></svg>
+    </a>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+    <sc-for list="{{ players }}" as="p" hint-placeholder-count="4">
+      <div style="background: #134736; border-radius: 12px; padding: 8px 6px; display: flex; flex-direction: column; align-items: center; gap: 1px">
+        <span style="font-size: 13px; font-weight: 600">{{ p.name }}</span>
+        <span style="font: 700 18px/1.2 Fraunces, serif; color: {{p.col}}">{{ p.total }}</span>
+        <span style="font-size: 10.5px; color: #A9C2B5">{{ p.left }}</span>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="background: #F6F1E4; color: #1C1C1C; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <span style="font-weight: 700; font-size: 15px">El 12/20 · Seçen: Deniz</span>
+      <span style="font-size: 12px; color: #5B5B52">Ne oynandı?</span>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 6px">
+      <sc-for list="{{ contracts }}" as="c" hint-placeholder-count="7">
+        <button onClick="{{ c.pick }}" disabled="{{c.dis}}" style="min-height: 32px; padding: 0 9px; border-radius: 999px; border: 1px solid {{c.bd}}; background: {{c.bg}}; color: {{c.fg}}; font-size: 12px; font-weight: 600; text-decoration: {{c.td}}">{{ c.label }}</button>
+      </sc-for>
+    </div>
+    <div style="display: flex; flex-direction: column">
+      <sc-for list="{{ rows }}" as="r" hint-placeholder-count="4">
+        <div style="display: flex; align-items: center; gap: 8px; min-height: 44px; border-bottom: 1px solid rgba(0,0,0,0.08)">
+          <span style="flex: 1; font-weight: 600; font-size: 14px">{{ r.name }}</span>
+          <button onClick="{{ r.dec }}" aria-label="Azalt" style="width: 36px; height: 36px; border-radius: 10px; border: 1px solid rgba(0,0,0,0.2); background: #fff; color: #1C1C1C; font-size: 18px">−</button>
+          <span style="width: 28px; text-align: center; font-weight: 700; font-size: 16px">{{ r.n }}</span>
+          <button onClick="{{ r.inc }}" aria-label="Artır" style="width: 36px; height: 36px; border-radius: 10px; border: 1px solid rgba(0,0,0,0.2); background: #fff; color: #1C1C1C; font-size: 18px">+</button>
+          <span style="width: 56px; text-align: right; font-weight: 700; font-size: 14px; color: {{r.col}}">{{ r.pts }}</span>
+        </div>
+      </sc-for>
+    </div>
+    <span style="font-size: 12.5px; font-weight: 600; color: {{checkCol}}">{{ check }}</span>
+    <button style="min-height: 46px; border-radius: 12px; border: 0; background: #0E3B2E; color: #F3EFE4; font-weight: 700; font-size: 15px">Eli kaydet</button>
+  </div>
+
+  <div style="display: flex; flex-direction: column; background: #0A2E23; border-radius: 14px; padding: 8px 10px">
+    <div style="display: grid; grid-template-columns: 26px minmax(0, 1fr) repeat(4, 50px); font-size: 11px; font-weight: 700; color: #A9C2B5; padding: 4px 0">
+      <span>#</span><span>Oyun</span><span style="text-align: right">Ali</span><span style="text-align: right">Burak</span><span style="text-align: right">Ceren</span><span style="text-align: right">Deniz</span>
+    </div>
+    <sc-for list="{{ table }}" as="t" hint-placeholder-count="6">
+      <div style="display: grid; grid-template-columns: 26px minmax(0, 1fr) repeat(4, 50px); font-size: 12.5px; padding: 4px 0; border-top: 1px solid rgba(255,255,255,0.06)">
+        <span style="color: #A9C2B5">{{ t.no }}</span><span>{{ t.game }}</span>
+        <span style="text-align: right">{{ t.a }}</span><span style="text-align: right">{{ t.b }}</span><span style="text-align: right">{{ t.c }}</span><span style="text-align: right">{{ t.d }}</span>
+      </div>
+    </sc-for>
+    <span style="font-size: 12px; color: #E8B43C; font-weight: 600; padding-top: 6px">Önceki 5 eli göster ›</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { ct: 3, n: [1, 2, 0, 1] }; }
+  renderVals() {
+    const st = this.state;
+    const H = [
+      ['El Almaz', -100, -200, -150, -200], ['Kupa', -60, -90, -120, -120], ['Erkek', -120, -60, -180, -120],
+      ['Kız', -100, -100, 0, -200], ['Rıfkı', 0, -320, 0, 0], ['Son iki', -180, 0, 0, -180],
+      ['Koz ♠', 100, 150, 250, 150], ['Koz ♥', 150, 100, 100, 300], ['El Almaz', -150, -100, -250, -150],
+      ['Koz ♦', 200, 300, 50, 100], ['Kupa', -30, -150, -90, -120]
+    ];
+    const tot = [0, 1, 2, 3].map((j) => H.reduce((s, r) => s + r[j + 1], 0));
+    const fmt = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+    const names = ['Ali', 'Burak', 'Ceren', 'Deniz'];
+    const left = ['0 ceza · 2 koz', '1 ceza · 1 koz', '1 ceza · 1 koz', '2 ceza · 1 koz'];
+    const C = [['El Almaz', 13, -50, 2], ['Kupa', 13, -30, 2], ['Erkek', 8, -60, 1], ['Kız', 4, -100, 1], ['Son iki', 2, -180, 1], ['Rıfkı', 1, -320, 1], ['Koz', 13, 50, 3]];
+    const cur = C[st.ct];
+    const sum = st.n.reduce((a, b) => a + b, 0);
+    const ok = sum === cur[1];
+    return {
+      players: names.map((name, i) => ({ name, total: fmt(tot[i]), col: tot[i] >= 0 ? '#8FE0B0' : '#F08A92', left: left[i] })),
+      contracts: C.map(([nm, u, p, used], i) => {
+        const lim = nm === 'Koz' ? 8 : 2, full = used >= lim, sel = st.ct === i;
+        return { label: nm + ' ' + used + '/' + lim, dis: full, td: full ? 'line-through' : 'none',
+          bg: sel ? '#0E3B2E' : 'transparent', fg: sel ? '#F3EFE4' : (full ? '#8A8A80' : '#1C1C1C'), bd: sel ? '#0E3B2E' : 'rgba(0,0,0,0.2)',
+          pick: () => this.setState({ ct: i }) };
+      }),
+      rows: names.map((name, i) => ({ name, n: st.n[i], pts: fmt(st.n[i] * cur[2]), col: cur[2] > 0 ? '#1E7A4C' : '#B02A35',
+        inc: () => { const n = st.n.slice(); n[i] = Math.min(cur[1], n[i] + 1); this.setState({ n }); },
+        dec: () => { const n = st.n.slice(); n[i] = Math.max(0, n[i] - 1); this.setState({ n }); } })),
+      check: ok ? '✓ ' + sum + '/' + cur[1] + ' dağıtıldı · toplam ' + fmt(sum * cur[2]) : '! ' + sum + '/' + cur[1] + ' girildi, ' + (cur[1] - sum) + ' eksik ya da fazla',
+      checkCol: ok ? '#1E7A4C' : '#B02A35',
+      table: H.slice(5).map((r, k) => ({ no: k + 6, game: r[0], a: fmt(r[1]), b: fmt(r[2]), c: fmt(r[3]), d: fmt(r[4]) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

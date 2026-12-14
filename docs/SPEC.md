@@ -1,0 +1,167 @@
+# King (Rıfkı) — Ürün ve teknik spec
+
+Bağlantılı belgeler:
+- `docs/KURALLAR.md`: kurallar, puanlama, masa ayarları (motorun doğru kaynağı)
+- `docs/AI.md`: yapay zekâ seviyeleri, bilgi sınırı, Koç
+- `docs/TASARIM.md`: ekranlar, tasarım belirteçleri, yelpaze el, kart desenleri, UX ilkeleri
+- `design/screens/*.png`: ekran görüntüleri
+
+## 1. Ürün özeti
+
+Türk usulü King (Rıfkı) oyununu telefonda ve bilgisayarda **internetsiz** oynatan uygulama (PWA); ileride arkadaşlarla çevrimiçi oyun (M7). Üç ana bölüm:
+
+1. **Bilgisayara karşı oyna:** 3 yapay zekâ rakip; Kolay, Orta, Zor, Ekstra zor.
+2. **Eğitici mod:** Oynarken önerilen kart ve nedeni, 52 kart takibi, dersler. Destekler tek tek açılıp kapanır, seviyeleri var.
+3. **Hesap tut (Hesaplayıcı):** Arkadaşlarla gerçek kartla oynanan oyunun puanını tutar, sonucu paylaşılabilir görsel olarak verir.
+
+Dil: Türkçe (metinler tek bir sözlük dosyasında; ileride başka dil eklenebilsin).
+
+## 2. Teknoloji (karar: PWA)
+
+Uygulama App Store / Play Store'a konmayacak; GitHub'da açık kaynak (MIT) yayınlanacak, Oracle Cloud sunucusundan ve GitHub Pages'ten sunulacak, internetsiz de oynanacak. Bu yüzden Expo yerine **kurulabilir web uygulaması (PWA)** seçildi (14.12.2026).
+
+- **Vite + React + TypeScript**, PWA: `vite-plugin-pwa` (Workbox). İlk açılışta bütün dosyalar önbelleğe alınır; "Ana ekrana ekle" ile iPhone, Android ve bilgisayarda uygulama gibi açılır, internetsiz çalışır. Yeni sürüm çıkınca sessizce güncellenir.
+- Oyun motoru ve yapay zekâ **saf TypeScript paketleri** (arayüzden bağımsız, Node'da test edilebilir). Aynı motor M7'de oyun sunucusunda da çalışır.
+- Durum yönetimi: Zustand.
+- Kalıcı veri: IndexedDB (oyun kaydı, hesap geçmişi), küçük ayarlar için localStorage. Hesap yok, reklam yok.
+- Yedek: Hesaplayıcı geçmişi ve ayarlar için **dışa aktar / içe aktar (JSON)**. Not: iPhone Safari, ana ekrana eklenmemiş sitelerin verisini uzun süre kullanılmazsa silebilir; uygulama "Ana ekrana ekle" ipucu gösterir.
+- Ekstra zor yapay zekâ ve Koç hesabı **Web Worker**'da çalışır (arayüz donmaz).
+- Görsel paylaşım: görsel `<canvas>` ile çizilir, Web Share API (`navigator.share` + dosya) ile paylaşılır; desteklenmezse PNG indirilir.
+- Animasyon: CSS geçişleri / Web Animations API; "Hareketi azalt" (`prefers-reduced-motion` + uygulama ayarı).
+- Test: Vitest (motor, yapay zekâ, bileşen; jsdom + Testing Library), Playwright (uçtan uca, çevrimdışı açılış).
+- İleride istenirse aynı kodla Capacitor üzerinden Android APK üretilebilir (GitHub Releases).
+
+### Klasör yapısı
+
+```
+packages/engine      # kurallar, durum makinesi, puanlama, PlayerView üretimi
+                     #   "@king/engine"      tam API (GameState dahil)
+                     #   "@king/engine/view" yalnız oyuncunun görebildikleri (ai bunu kullanır)
+packages/ai          # seviyeler, inference, koç (yalnız @king/engine/view görür)
+apps/web             # PWA: ekranlar, bileşenler, temalar, desteler, i18n
+apps/server          # (M7) çevrimiçi oyun sunucusu
+docs/, design/       # belgeler ve tasarım
+```
+
+## 3. Oyun motoru (`engine`)
+
+- Saf, deterministik, tohumlu (seeded) rastgelelik: aynı tohum aynı dağıtım. Yeniden oynatma ve test için.
+- Durum makinesi: `deal → select (kontrat) → play (13 el ya da erken bitiş) → score → sonraki el … → gameOver`.
+- API önerisi:
+  - `createGame(rules, seed, players)`
+  - `legalContracts(state, player)`
+  - `legalCards(state, player)` (bütün masa ayarlarına göre)
+  - `apply(state, action)` (saf; yeni durum döner)
+  - `viewFor(state, player): PlayerView`
+  - `scoreHand(...)`
+- Her hamle olay olarak kaydedilir (`GameEvent[]`): geri alma, el analizi, kayıttan devam ve hata ayıklama için.
+- Kaydet / devam et: oyun her hamlede yerel olarak kaydedilir; Ana menüdeki "Kaldığın yerden devam et" bunu açar.
+
+## 4. Bilgisayara karşı oyna
+
+- **Yeni oyun:** seçim düzeni (Seçmeli / Naturel), zorluk (hepsi için ya da rakip başına), masa kuralları profili, eğitici destekler açık/kapalı, rakip adları.
+- **Kontrat seçimi ekranı** (tasarlanacak): sıra sendeyse kalan hakların, seçilebilir kontratlar (kullanılmış olanlar kilitli, nedeni yazılı), koz seçiliyorsa renk seçimi. Eğitici modda koç burada da öneri verir ("Elin kozda güçlü: ♠ 6 kart, A K Q").
+- **Masa:** `docs/TASARIM.md` §3.
+- **El sonu özeti:** kim ne aldı, puanlar, ceza kartları kimde; "El analizi"ne geçiş (eğitici modda).
+- **Oyun sonu:** sıralama, istatistik, "Görsel olarak paylaş" (Paylaşım görseli ile aynı bileşen).
+
+## 5. Eğitici mod
+
+**Seviyeler** (desteklerin varsayılanlarını belirler; destekler tek tek değiştirilebilir):
+
+| Seviye | Varsayılan |
+|---|---|
+| Başlangıç | Bütün destekler açık, öneri hemen görünür |
+| Gelişen | Öneri sorunca gelir; takip ve uyarılar açık |
+| Usta | Yalnız kart takibi; el sonunda hata analizi |
+
+**Destekler** (her biri açılıp kapanır):
+
+1. Önerilen kart ve nedeni
+2. Oynanamaz kartları soluklaştır
+3. 52 kart takip şeridi/paneli (çıkan kartlar: **soluk** ya da **canlı**)
+4. Renk bitti göstergesi (kimde hangi renk yok)
+5. Kalan ceza sayacı (örn. kalan kupa / kız)
+6. Hamle değerlendirmesi (her hamleden sonra İyi / Riskli / Hata)
+7. Geri al (son hamleyi geri alma hakkı)
+
+**Öneri zamanlaması:** Hemen / Sorunca / El bitince.
+
+**Çalışma türleri:**
+
+- **Rehberli oyun:** gerçek oyun, yanında koç.
+- **Kural turu:** 7 oyun türü için kısa, etkileşimli dersler (her biri 3–5 adım, ön ayarlı ellerle).
+- **Bulmacalar:** "Bu durumda hangi kart?" Ön ayarlı durumlar, tek doğru ya da derecelendirilmiş cevap, açıklama. JSON ile eklenebilir olsun.
+- **El analizi:** el/oyun sonunda hata raporu.
+
+## 6. Hesap tut (Hesaplayıcı)
+
+- **Kurulum:** 4 oyuncu adı (düzenlenebilir), oturum adı ("Cuma King gecesi"), masa kuralları profili (seçim hakları ve puanlar için).
+- **El girişi:** El no ve seçen otomatik ilerler (seçen elle değiştirilebilir). Kontrat çipleri: kullanılmış olanlar üstü çizili ve kilitli ("Kupa 2/2"). Koz için renk seçimi.
+- Her oyuncu için −/+ ile sayı girilir (alınan el, kupa, kız, erkek, son iki eli, Rıfkı, koz eli); puan anında hesaplanır.
+- **Doğrulama:** toplam kart/el sayısı kontrata uymalı (13 el, 13 kupa, 8 erkek, 4 kız, 2 son el, 1 Rıfkı). Uymuyorsa "Eli kaydet" pasif ve kırmızı uyarı.
+- **Haklar:** oyuncu başına kalan ceza/koz hakkı görünür; hakkı olmayan seçemez.
+- **Tablo:** bütün eller; bir satıra dokununca düzenle / sil. Geri al.
+- **Oyun sonu:** sıfır toplam kontrolü ("Toplam puan 0 · hesap doğrulandı ✓").
+- **Paylaşım görseli:** 1080×1350 PNG. Kazanan, sıralama ve çubuklar, 3 öne çıkan bilgi (en çok el alan, Rıfkı'yı yiyen, en iyi koz eli), tarih. Tema: Çuha yeşili / Gece / Krem. Paylaş menüsüyle (WhatsApp vb.) gönderilir ya da galeriye kaydedilir.
+- Geçmiş oturumlar listesi; eski oturumu aç ve görseli yeniden üret.
+
+## 7. Ayarlar
+
+- Kart desenleri (5 deste) ve "Büyük köşe rakamları"
+- El sıralaması (renk sırası, büyükten küçüğe / küçükten büyüğe)
+- Oynama biçimi: sürükle / dokun-seç / tek dokunuşla oyna
+- Oyun hızı (rakip gecikmesi), ses, titreşim, "Hareketi azalt"
+- Masa kuralları profilleri
+- Eğitici mod varsayılanları
+
+## 8. Kabul ölçütleri
+
+- Uçak modunda bütün çevrimdışı özellikler çalışır (Playwright testi: `apps/web/e2e/offline.spec.ts`).
+- `docs/KURALLAR.md` §8'deki bütün testler geçer; 10.000 rastgele oyun simülasyonunda kural ihlali ve sıfır toplam hatası yok.
+- `docs/AI.md` §1'deki "gizli bilgi yok" testleri geçer.
+- Ekstra zor hamle kararı orta seviye bir Android telefonda ≤ 1 sn; arayüz donmaz (60 fps animasyon korunur).
+- Ekranlar `design/screens` ile görsel olarak uyumlu; dokunma alanları ≥ 44 pt; metin kontrastı ≥ 4.5:1.
+
+## 9. Aşamalar
+
+| Aşama | İçerik | Bitti sayılır |
+|---|---|---|
+| M0 | Proje iskeleti, lint, test altyapısı, tasarım belirteçleri, fontlar, PWA | Boş uygulama açılır ve internetsiz yeniden açılır; CI testleri çalışır |
+| M1 | Oyun motoru + bütün masa ayarları + testler + simülasyon | KURALLAR §8 testleri yeşil |
+| M2 | Masa ekranı (MasaV2), yelpaze el, Kolay yapay zekâ, oynanabilir tam oyun | Baştan sona 20 el oynanır, kaydet/devam çalışır |
+| M3 | Orta, Zor, Ekstra zor + inference; rakip başına seviye | AI testleri yeşil, süre bütçesi tutuyor |
+| M4 | Eğitici mod: koç, Neden? paneli, kart takibi, destek ayarları, el analizi | Bütün destekler açılıp kapanıyor |
+| M5 | Hesaplayıcı + paylaşım görseli + geçmiş | Doğrulama ve sıfır toplam kontrolü çalışıyor |
+| M6 | Kart desenleri, ayarlar, kural turu ve bulmacalar, cilalama, erişilebilirlik, yayınlama (GitHub Pages + Oracle) | Kabul ölçütlerinin hepsi; site yayında |
+| M7 | Çevrimiçi oyun: arkadaşlarla oda (§11) | Dört cihazla tam oyun; bağlantı kopup dönünce oyun sürer |
+
+## 10. Açık sorular ve kararlar
+
+- **Teknoloji:** PWA (Vite + React). *Karar, 14.12.2026.*
+- **Lisans:** MIT. *Karar.*
+- **Çevrimiçi oyun:** Olacak; önce çevrimdışı sürüm (M0–M6) tamamlanır, sonra M7. Motor baştan buna uygun yazılır. *Karar.*
+- Naturel düzende kontrat sırası: varsayılan KURALLAR §3. *Varsayılan.*
+- King yapma: varsayılan kapalı. *Varsayılan.*
+- Uygulama adı: "King" (tam ad "King · Rıfkı"). Simge özgün çizim: `apps/web/public/icon.svg`. *Varsayılan.*
+- Oracle için alan adı: **açık** (HTTPS için gerekli; kendi alan adı ya da ücretsiz alt alan adı). M6'da gerekecek.
+
+## 11. Çevrimiçi oyun (M7)
+
+Çevrimdışı modlar (bilgisayara karşı, eğitici, hesap tut) internet olmadan çalışmaya devam eder; çevrimiçi bölüm yalnız bağlantı varken açılır.
+
+- **Arkadaşlarla oda:** "Oda kur" → 6 haneli kod / paylaşılabilir bağlantı. Hesap yok, takma ad yeterli. Kurucu masa kuralları profilini seçer. Boş koltuklara yapay zekâ (seçilen seviyede) oturur.
+- **Sunucu yetkilidir:** Oyun durumu (`GameState`) yalnız sunucuda tutulur; her istemciye yalnız kendi `PlayerView`'u gönderilir. Kod açık olsa bile kimse başkasının elini göremez (yapay zekâdaki bilgi sınırının aynısı).
+- **Protokol:** WebSocket. İstemci → sunucu: `join`, `selectContract`, `playCard`, `ready`. Sunucu → istemci: `view` (güncel PlayerView + yasal hamleler), `event` (hamle olayı, animasyon için), `error`. Mesajlar şema ile doğrulanır; her hamle `legalCards` ile sunucuda yeniden denetlenir.
+- **Bağlantı kopması:** Kopan oyuncunun yerine geçici olarak yapay zekâ oynar (kısa bekleme süresinden sonra); aynı cihazdan dönünce koltuğunu geri alır (oda + koltuk jetonu yerel olarak saklanır).
+- **Sıra süresi:** Ayarlanabilir (örn. 30 sn); süre dolarsa yapay zekâ oynar.
+- **Sunucu:** Node.js, `apps/server`, aynı `@king/engine` ve `@king/ai` paketlerini kullanır. Oda durumu bellekte (ilk sürüm); kalıcı veri yok. Oracle Always Free sunucusunda, Caddy arkasında (`wss://`).
+- **Motor gereksinimleri (M1'den itibaren):** saf ve deterministik `apply(state, action)`; eylemler ve olaylar düz JSON (kartlar `CardId` olarak); `viewFor(state, seat)`.
+- İleride: skor tablosu, istatistiklerin cihazlar arası eşitlenmesi.
+
+## 12. Yayınlama
+
+- **GitHub:** açık kaynak repo, MIT. CI her gönderimde lint, tip denetimi, birim testleri ve çevrimdışı uçtan uca testi çalıştırır.
+- **GitHub Pages:** `BASE_PATH=/<repo-adı>/` ile derlenir; GitHub Actions ile otomatik yayın.
+- **Oracle Cloud:** Always Free sanal sunucu, Caddy (otomatik HTTPS). Statik dosyalar `/var/www/king`. 80/443 portları hem OCI güvenlik listesinden hem sunucudaki iptables'tan açılmalı. Yayın: GitHub Actions → rsync (SSH anahtarı repo gizli anahtarı olarak).
+- **HTTPS şart:** Service worker (çevrimdışı) ve "Ana ekrana ekle" yalnız HTTPS'te çalışır; bu yüzden alan adı gerekir.

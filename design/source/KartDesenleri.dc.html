@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Kart desenleri ayarı</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:inherit;text-decoration:none}a:hover{color:#fff}
+button{font:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #0E3B2E; color: #F3EFE4; font-family: Inter, sans-serif; padding: 12px 20px 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden">
+  <div style="display: flex; align-items: center; gap: 8px">
+    <a href="Main.dc.html" aria-label="Geri" style="width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    </a>
+    <div style="display: flex; flex-direction: column">
+      <h1 style="margin: 0; font: 700 24px/1.2 Fraunces, serif">Kart desenleri</h1>
+      <span style="font-size: 12px; color: #A9C2B5">Sadeden süslüye 5 deste</span>
+    </div>
+  </div>
+
+  <div style="position: relative; height: 160px; background: #0A2E23; border-radius: 18px; overflow: hidden">
+    <div style="position: absolute; left: 70px; top: 30px; width: 84px; height: 120px; border-radius: 9px; {{sel.back}}; transform: rotate(-10deg); box-shadow: 0 6px 14px rgba(0,0,0,0.4)"></div>
+    <sc-for list="{{ faces }}" as="f" hint-placeholder-count="2">
+      <div style="position: absolute; left: {{f.left}}; top: {{f.top}}; width: 84px; height: 120px; border-radius: 9px; background: {{f.bg}}; box-shadow: {{f.shadow}}; transform: rotate({{f.rot}}); color: {{f.col}}; padding: 7px 8px; display: flex; flex-direction: column">
+        <span style="font: {{f.font}}">{{ f.r }}</span>
+        <span style="font-size: 16px; line-height: 1">{{ f.s }}</span>
+        <span style="font-size: 40px; line-height: 1; text-align: center; margin-top: 4px">{{ f.s }}</span>
+      </div>
+    </sc-for>
+    <span style="position: absolute; right: 12px; bottom: 10px; font-size: 12px; font-weight: 700; color: #E8B43C">{{ sel.name }}</span>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <sc-for list="{{ decks }}" as="d" hint-placeholder-count="5">
+      <button onClick="{{ d.pick }}" aria-pressed="{{d.pressed}}" style="display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; border-radius: 14px; background: #134736; color: #F3EFE4; border: 2px solid {{d.border}}; text-align: left">
+        <span style="flex: none; width: 40px; height: 56px; border-radius: 5px; {{d.back}}"></span>
+        <span style="display: flex; flex-direction: column; gap: 2px; flex: 1">
+          <span style="display: flex; align-items: center; justify-content: space-between">
+            <span style="font-weight: 700; font-size: 15px">{{ d.name }}</span>
+            <span style="font-size: 11px; letter-spacing: 2px; color: #E8B43C" aria-label="Desen yoğunluğu">{{ d.dots }}</span>
+          </span>
+          <span style="font-size: 12px; line-height: 1.35; color: #C9D8D0">{{ d.desc }}</span>
+        </span>
+      </button>
+    </sc-for>
+  </div>
+
+  <button onClick="{{ toggleBig }}" aria-pressed="{{bigPressed}}" style="display: flex; align-items: center; gap: 12px; min-height: 52px; border: 0; border-top: 1px solid rgba(255,255,255,0.1); background: transparent; color: #F3EFE4; text-align: left; padding: 6px 0 0">
+    <span style="display: flex; flex-direction: column; flex: 1">
+      <span style="font-weight: 600; font-size: 14px">Büyük köşe rakamları</span>
+      <span style="font-size: 12px; color: #A9C2B5">Desen ne olursa olsun kartlar kolay okunur</span>
+    </span>
+    <span style="flex: none; width: 44px; height: 26px; border-radius: 999px; background: {{bigTrack}}; position: relative">
+      <span style="position: absolute; top: 3px; left: {{bigKnob}}; width: 20px; height: 20px; border-radius: 50%; background: #F6F1E4"></span>
+    </span>
+  </button>
+
+  <a href="Masa.dc.html" style="margin-top: auto; min-height: 52px; border-radius: 16px; background: #E8B43C; color: #1B1405; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px">Desteyi uygula</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { d: 1, big: false }; }
+  renderVals() {
+    const D = [
+      { name: 'Sade', lvl: 1, desc: 'Düz yeşil arka, beyaz yüz. En okunaklı, en sakin.',
+        back: 'background: #1F5A45; box-shadow: inset 0 0 0 4px #F6F1E4',
+        bg: '#FFFFFF', inset: '', font: '700 22px/1 Inter, sans-serif', red: '#C0303A', blk: '#1C1C1C' },
+      { name: 'Klasik', lvl: 2, desc: 'İnce çapraz çizgiler, beyaz çerçeve. Kahvehane destesi.',
+        back: 'background: repeating-linear-gradient(45deg, #9E2B33 0 3px, #B8424A 3px 6px); box-shadow: inset 0 0 0 4px #F6F1E4',
+        bg: '#F6F1E4', inset: '', font: '700 23px/1 Fraunces, serif', red: '#C0303A', blk: '#1C1C1C' },
+      { name: 'Geometrik', lvl: 3, desc: 'Lacivert-altın baklava deseni, yüzde renkli şerit. Modern.',
+        back: 'background: linear-gradient(45deg, #1D3557 25%, transparent 25%, transparent 75%, #1D3557 75%) 0 0/12px 12px, linear-gradient(45deg, #1D3557 25%, #E8B43C 25%, #E8B43C 75%, #1D3557 75%) 6px 6px/12px 12px; box-shadow: inset 0 0 0 4px #1D3557',
+        bg: 'linear-gradient(90deg, #E8B43C 0 6px, #F4F4F0 6px)', inset: '', font: '800 22px/1 Inter, sans-serif', red: '#C0303A', blk: '#1D3557' },
+      { name: 'Çini', lvl: 4, desc: 'İznik esintili turkuaz noktalar, yüzde ince çini bordür.',
+        back: 'background: radial-gradient(circle, #F6F1E4 0 2px, transparent 3px) 0 0/12px 12px, radial-gradient(circle, #2BA3A8 0 4px, transparent 5px) 6px 6px/12px 12px, #1B3A6B; box-shadow: inset 0 0 0 4px #1B3A6B, inset 0 0 0 6px #2BA3A8',
+        bg: '#F7F3EA', inset: 'inset 0 0 0 4px #F7F3EA, inset 0 0 0 5px #2BA3A8, ', font: '700 23px/1 Fraunces, serif', red: '#B2352E', blk: '#1B3A6B' },
+      { name: 'Tezhip', lvl: 5, desc: 'Bordo zemin, altın çift çerçeve ve madalyon. En süslü.',
+        back: 'background: radial-gradient(circle, #E8B43C 0 12%, #6B1E2A 13% 20%, #E8B43C 21% 23%, transparent 24%), repeating-radial-gradient(circle, #6B1E2A 0 4px, #7A2634 4px 8px); box-shadow: inset 0 0 0 3px #6B1E2A, inset 0 0 0 5px #E8B43C, inset 0 0 0 8px #6B1E2A, inset 0 0 0 9px #E8B43C',
+        bg: '#FBF4E2', inset: 'inset 0 0 0 4px #FBF4E2, inset 0 0 0 5px #C9962A, ', font: 'italic 700 23px/1 Fraunces, serif', red: '#A3262F', blk: '#2A1A12' }
+    ];
+    const st = this.state, s = D[st.d];
+    const big = (f) => st.big ? f.replace(/\d+px\/1/, '30px/1') : f;
+    const F = [['A', '♥', '146px', '24px', '-1deg'], ['K', '♠', '218px', '30px', '9deg']];
+    return {
+      sel: s,
+      faces: F.map(([r, sy, left, top, rot]) => ({ r, s: sy, left, top, rot, bg: s.bg, font: big(s.font),
+        col: sy === '♥' ? s.red : s.blk, shadow: s.inset + '0 6px 14px rgba(0,0,0,0.4)' })),
+      decks: D.map((d, i) => ({ ...d, dots: '●'.repeat(d.lvl) + '○'.repeat(5 - d.lvl), pressed: st.d === i ? 'true' : 'false',
+        border: st.d === i ? '#E8B43C' : 'transparent', pick: () => this.setState({ d: i }) })),
+      bigPressed: st.big ? 'true' : 'false', bigTrack: st.big ? '#E8B43C' : '#3A5A4E', bigKnob: st.big ? '21px' : '3px',
+      toggleBig: () => this.setState({ big: !st.big })
+    };
+  }
+}
+</script>
+</body>
+</html>

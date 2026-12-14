@@ -1,0 +1,52 @@
+# CLAUDE.md — King (Rıfkı) oyunu (PWA)
+
+## Önce oku
+
+1. `docs/SPEC.md`: ürün, mimari, aşamalar (M0–M7), çevrimiçi plan, yayınlama
+2. `docs/KURALLAR.md`: oyun kuralları ve masa ayarları (motorun doğru kaynağı)
+3. `docs/AI.md`: yapay zekâ ve Koç; **gizli bilgi yasağı**
+4. `docs/TASARIM.md` + `design/screens/*.png`: arayüz
+
+## Kararlar (14.12.2026)
+
+- Kurulabilir web uygulaması (PWA): Vite + React + TypeScript. App Store'a konmayacak.
+- Lisans MIT; repo GitHub'da açık. Yayın: Oracle Cloud (Caddy) + GitHub Pages.
+- Önce çevrimdışı sürüm (M0–M6), sonra çevrimiçi oyun (M7). Motor baştan çevrimiçine uygun yazılır (SPEC §11).
+
+## Çalışma kuralları
+
+- Aşama aşama ilerle (M0 → M7). Her aşamanın sonunda `npm run check` ve `npm run test:e2e` çalıştır, kısa bir özet yaz, sonra devam et.
+- Kod, tip ve dosya adları İngilizce; arayüz metinleri Türkçe ve tek bir sözlük dosyasında (`apps/web/src/i18n/tr.ts`).
+- Oyun motoru (`packages/engine`) saf TypeScript: React, DOM ya da platform kodu import etmez (tsconfig'te DOM yok, ESLint zorlar).
+- Yapay zekâ (`packages/ai`) yalnız `@king/engine/view` import eder; `GameState`'e erişemez. ESLint kuralıyla zorlanır ve `packages/ai/test/boundary.test.ts` kuralı denetler; bunu gevşetme. `@king/engine/view` içinden başka oyuncunun eline erişen hiçbir şey dışa aktarma.
+- Eylemler, olaylar ve `PlayerView` düz JSON olsun (kartlar `CardId`): M7'de ağdan gidecek.
+- Her masa ayarı (`TableRules`) için açık ve kapalı durumu test et.
+- Kural belirsizse `docs/KURALLAR.md` ne diyorsa o; belge sessizse varsayılanı seç, belgeye ekle ve özetinde belirt.
+- Tasarımda ekran görüntülerini temel al. `design/source/*.dc.html` dosyaları yalnız renk, boyut ve metin değerlerini okumak için; o biçimi kopyalama.
+- Tasarım değerleri tek kaynak: `apps/web/src/theme/tokens.ts` (CSS değişkenleri buradan üretilir: `--color-felt`, `--radius-card`...). Yeni metin/zemin çifti eklersen `tokens.test.ts` kontrast listesine ekle (≥ 4.5:1).
+- Oyun masası için referans `MasaV2` ekranlarıdır (görseller 03–06). `99-eski-masa-v1` kullanılmaz.
+- Başka King uygulamalarının görsellerini, kart çizimlerini ya da markasını kullanma; her şey özgün olsun.
+- Çevrimdışı: çevrimdışı modlar çalışma anında hiçbir ağ isteği yapmaz; fontlar ve bütün varlıklar pakete gömülü. Ağ yalnız çevrimiçi bölümde (M7) kullanılır. `e2e/offline.spec.ts` dış adrese istek atılmadığını da denetler.
+
+## Komutlar
+
+```
+npm install              # bağımlılıklar (kökte; npm workspaces)
+npm run dev              # geliştirme sunucusu (apps/web)
+npm run check            # lint + typecheck + birim testleri
+npm test                 # yalnız birim testleri (Vitest, bütün paketler)
+npm run lint             # ESLint
+npm run typecheck        # tsc, her paket
+npm run build            # üretim derlemesi → apps/web/dist
+npm run test:e2e         # Playwright: derler, önizler, çevrimdışı açılışı test eder
+BASE_PATH=/king/ npm run build   # GitHub Pages gibi alt yolda yayın için
+```
+
+İlk kez e2e için: `cd apps/web && npx playwright install chromium`.
+
+## Bilinen tuzaklar
+
+- TypeScript 6.0 kullanılıyor; typescript-eslint henüz 7'yi desteklemiyor (`<6.1`). Yükseltmeden önce kontrol et.
+- `vite.config.ts` → `workbox.globPatterns` içine `webmanifest` ekleme: eklenti manifesti kendisi ekler; iki kez girilince sw.js kurulumda çöker ve önbellek boş kalır.
+- `inlineWorkboxRuntime: true` kalsın: sw.js tek dosya olur ve kurulum hatası sessizce yutulmaz.
+- Kart renk simgeleri (♠♥♦♣) gömülü fontlarda yok; M2'de kart yüzlerinde SVG simge kullan (cihazlar arası tutarlılık için).

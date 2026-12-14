@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Eğitici mod ayarları</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:inherit;text-decoration:none}a:hover{color:#fff}
+button{font:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #0E3B2E; color: #F3EFE4; font-family: Inter, sans-serif; padding: 12px 20px 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden">
+  <div style="display: flex; align-items: center; gap: 8px">
+    <a href="Main.dc.html" aria-label="Geri" style="width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    </a>
+    <h1 style="margin: 0; font: 700 24px/1.2 Fraunces, serif">Eğitici mod</h1>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #A9C2B5">Seviye</span>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #0A2E23; border-radius: 12px; padding: 4px">
+      <sc-for list="{{ levels }}" as="l" hint-placeholder-count="3">
+        <button onClick="{{ l.pick }}" style="min-height: 40px; border: 0; border-radius: 9px; background: {{l.bg}}; color: {{l.fg}}; font-weight: 600; font-size: 14px">{{ l.name }}</button>
+      </sc-for>
+    </div>
+    <span style="font-size: 12.5px; color: #C9D8D0">{{ levelDesc }}</span>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #A9C2B5">Çalışma türü</span>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{ kinds }}" as="k" hint-placeholder-count="4">
+        <button onClick="{{ k.pick }}" style="text-align: left; padding: 9px 10px; border-radius: 12px; background: #134736; color: #F3EFE4; border: 2px solid {{k.border}}; display: flex; flex-direction: column; gap: 2px">
+          <span style="font-weight: 700; font-size: 14px">{{ k.name }}</span>
+          <span style="font-size: 11.5px; line-height: 1.3; color: #C9D8D0">{{ k.desc }}</span>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 2px">
+    <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #A9C2B5; margin-bottom: 4px">Destekler</span>
+    <sc-for list="{{ supports }}" as="s" hint-placeholder-count="7">
+      <button onClick="{{ s.toggle }}" aria-pressed="{{s.on}}" style="display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 4px 0; border: 0; border-bottom: 1px solid rgba(255,255,255,0.08); background: transparent; color: #F3EFE4; text-align: left">
+        <span style="display: flex; flex-direction: column; flex: 1">
+          <span style="font-weight: 600; font-size: 14px">{{ s.name }}</span>
+          <span style="font-size: 11.5px; color: #A9C2B5">{{ s.desc }}</span>
+        </span>
+        <span style="flex: none; width: 44px; height: 26px; border-radius: 999px; background: {{s.track}}; position: relative">
+          <span style="position: absolute; top: 3px; left: {{s.knob}}; width: 20px; height: 20px; border-radius: 50%; background: #F6F1E4"></span>
+        </span>
+      </button>
+    </sc-for>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #A9C2B5">Öneri ne zaman görünsün?</span>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #0A2E23; border-radius: 12px; padding: 4px">
+      <sc-for list="{{ timing }}" as="t" hint-placeholder-count="3">
+        <button onClick="{{ t.pick }}" style="min-height: 40px; border: 0; border-radius: 9px; background: {{t.bg}}; color: {{t.fg}}; font-weight: 600; font-size: 13px">{{ t.name }}</button>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { lvl: 0, kind: 0, tim: 0, on: [1,1,1,1,1,0,0] }; }
+  renderVals() {
+    const st = this.state;
+    const seg = (arr, key) => arr.map((name, i) => ({ name, bg: st[key] === i ? '#E8B43C' : 'transparent', fg: st[key] === i ? '#1B1405' : '#F3EFE4', pick: () => this.setState({ [key]: i }) }));
+    const LD = ['Her hamlede öneri ve nedeni; tüm destekler açık.', 'Öneri sorunca gelir; takip ve uyarılar açık.', 'Yalnızca kart takibi; el sonunda hata analizi.'];
+    const K = [['Rehberli oyun', 'Gerçek oyun, yanında koç'], ['Kural turu', '7 oyun türü adım adım'], ['Bulmacalar', 'Bu durumda hangi kart?'], ['El analizi', 'Oyun sonu hata raporu']];
+    const S = [
+      ['Önerilen kart ve nedeni', 'Yan panelde kart + kısa açıklama'],
+      ['Oynanamaz kartları soluklaştır', 'Kurala uymayan kartlar seçilemez'],
+      ['52 kart takip şeridi', 'Çıkan kartlar soluk ya da canlı'],
+      ['Renk bitti göstergesi', 'Kimde hangi renk kalmadı'],
+      ['Kalan ceza sayacı', 'Örn. kalan kupa / kız sayısı'],
+      ['Hamle değerlendirmesi', 'Her hamle sonrası İyi · Riskli · Hata'],
+      ['Geri al', 'Son hamleyi geri alma hakkı']
+    ];
+    return {
+      levels: seg(['Başlangıç', 'Gelişen', 'Usta'], 'lvl'),
+      levelDesc: LD[st.lvl],
+      kinds: K.map(([name, desc], i) => ({ name, desc, border: st.kind === i ? '#E8B43C' : 'transparent', pick: () => this.setState({ kind: i }) })),
+      supports: S.map(([name, desc], i) => ({ name, desc, on: st.on[i] ? 'true' : 'false', track: st.on[i] ? '#E8B43C' : '#3A5A4E', knob: st.on[i] ? '21px' : '3px',
+        toggle: () => { const on = st.on.slice(); on[i] = on[i] ? 0 : 1; this.setState({ on }); } })),
+      timing: seg(['Hemen', 'Sorunca', 'El bitince'], 'tim')
+    };
+  }
+}
+</script>
+</body>
+</html>

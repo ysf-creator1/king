@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Paylaşılabilir sonuç görseli</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+</style>
+</helmet>
+<div style="width: 540px; height: 675px; background: {{bg}}; color: {{fg}}; font-family: Inter, sans-serif; padding: 36px; display: flex; flex-direction: column; gap: 18px; overflow: hidden">
+  <div style="display: flex; justify-content: space-between; align-items: center">
+    <span style="font-size: 13px; font-weight: 700; letter-spacing: 0.14em; color: {{muted}}">KING GECESİ · 20 EL</span>
+    <span style="font-size: 18px; letter-spacing: 4px; color: {{accent}}" aria-hidden="true">♠♥♦♣</span>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 4px">
+    <h1 style="margin: 0; font: 800 46px/1.05 Fraunces, serif">Ceren kazandı</h1>
+    <span style="font-size: 15px; color: {{muted}}">14 Aralık 2026 · Cuma King gecesi</span>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <sc-for list="{{ ranks }}" as="r" hint-placeholder-count="4">
+      <div style="display: flex; align-items: center; gap: 14px; background: {{panel}}; border-radius: 14px; padding: 10px 16px">
+        <span style="width: 34px; height: 34px; border-radius: 50%; background: {{r.badge}}; color: {{r.badgeFg}}; display: grid; place-items: center; font: 800 16px Fraunces, serif">{{ r.no }}</span>
+        <span style="width: 92px; font-weight: 700; font-size: 18px">{{ r.name }}</span>
+        <span style="flex: 1; height: 8px; border-radius: 999px; background: {{track}}; position: relative">
+          <span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{r.w}}; border-radius: 999px; background: {{r.bar}}"></span>
+        </span>
+        <span style="width: 70px; text-align: right; font: 700 22px Fraunces, serif; color: {{r.col}}">{{ r.total }}</span>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+    <div style="border: 1px solid {{line}}; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 12px; color: {{muted}}">En çok el alan</span>
+      <span style="font-weight: 700; font-size: 15px">Ceren · 38 el</span>
+    </div>
+    <div style="border: 1px solid {{line}}; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 12px; color: {{muted}}">Rıfkı’yı yiyen</span>
+      <span style="font-weight: 700; font-size: 15px">Burak · 2 kez</span>
+    </div>
+    <div style="border: 1px solid {{line}}; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 12px; color: {{muted}}">En iyi koz eli</span>
+      <span style="font-weight: 700; font-size: 15px">Ali · ♠ +450</span>
+    </div>
+  </div>
+
+  <div style="margin-top: auto; display: flex; justify-content: space-between; font-size: 12.5px; color: {{muted}}">
+    <span>Toplam puan 0 · hesap doğrulandı ✓</span>
+    <span>King · Hesap tut</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["Çuha yeşili","Gece","Krem"],"default":"Çuha yeşili"},"$preview":{"width":540,"height":675}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      'Çuha yeşili': { bg: '#0E3B2E', fg: '#F3EFE4', muted: '#A9C2B5', panel: '#134736', track: 'rgba(255,255,255,0.1)', line: 'rgba(255,255,255,0.16)', accent: '#E8B43C', pos: '#8FE0B0', neg: '#F08A92' },
+      'Gece': { bg: '#14172B', fg: '#EEF0FA', muted: '#A6ACCB', panel: '#1E2340', track: 'rgba(255,255,255,0.1)', line: 'rgba(255,255,255,0.16)', accent: '#E8B43C', pos: '#8FE0B0', neg: '#F59AA2' },
+      'Krem': { bg: '#F6F1E4', fg: '#1C1C1C', muted: '#5B5B52', panel: '#ECE4D0', track: 'rgba(0,0,0,0.08)', line: 'rgba(0,0,0,0.14)', accent: '#B8861B', pos: '#1E7A4C', neg: '#B02A35' }
+    };
+    const t = T[this.props.theme ?? 'Çuha yeşili'] || T['Çuha yeşili'];
+    const P = [['Ceren', 620], ['Ali', 180], ['Deniz', -240], ['Burak', -560]];
+    const max = 620;
+    return {
+      ...t,
+      ranks: P.map(([name, v], i) => ({ no: i + 1, name, total: (v > 0 ? '+' : '−') + Math.abs(v),
+        col: v >= 0 ? t.pos : t.neg, bar: v >= 0 ? t.pos : t.neg, w: Math.round(Math.abs(v) / max * 100) + '%',
+        badge: i === 0 ? t.accent : t.track, badgeFg: i === 0 ? '#1B1405' : t.fg }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "@king/ai",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "King yapay zekâ rakipleri ve Koç. Yalnız PlayerView görür; GameState'e erişemez.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@king/engine": "0.0.0"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
+  }
+}

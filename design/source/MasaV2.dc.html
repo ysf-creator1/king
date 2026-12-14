@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Oyun masası, sade görünüm</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: radial-gradient(ellipse 120% 70% at 50% 38%, #1C6049 0%, #11463A 55%, #0A2E23 100%); color: #F3EFE4; font-family: Inter, sans-serif">
+
+  <button style="position: absolute; left: 14px; top: 14px; height: 44px; padding: 0 14px 0 6px; border-radius: 999px; border: 0; background: rgba(0,0,0,0.28); color: #F3EFE4; display: flex; align-items: center; gap: 8px; font-family: inherit">
+    <span style="width: 32px; height: 32px; border-radius: 50%; background: #F6F1E4; color: #C0303A; display: grid; place-items: center; font-size: 18px">♥</span>
+    <span style="display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15"><span style="font-weight: 700; font-size: 14px">Kupa Almaz</span><span style="font-size: 11px; color: #A9C2B5">El 7/20 · 2. tur</span></span>
+  </button>
+  <button aria-label="Menü" style="position: absolute; right: 14px; top: 14px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(0,0,0,0.28); color: #F3EFE4; display: grid; place-items: center">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+
+  <div style="position: absolute; left: 50%; top: 72px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.3); border-radius: 999px; padding: 5px 16px 5px 5px">
+    <span style="width: 38px; height: 38px; border-radius: 50%; background: #3B6F5C; display: grid; place-items: center; font-weight: 700">M</span>
+    <span style="display: flex; flex-direction: column; line-height: 1.2"><span style="font-weight: 700; font-size: 14px">Mert</span><span style="font-size: 12px; color: #A9C2B5">+330 · 1 el</span></span>
+  </div>
+  <div style="position: absolute; left: 10px; top: 214px; width: 66px; box-sizing: border-box; padding: 8px 4px; border-radius: 16px; background: rgba(0,0,0,0.3); display: flex; flex-direction: column; align-items: center; gap: 3px">
+    <span style="width: 38px; height: 38px; border-radius: 50%; background: #3B6F5C; display: grid; place-items: center; font-weight: 700">Z</span>
+    <span style="font-weight: 700; font-size: 13px">Zeynep</span>
+    <span style="font-size: 12px; color: #A9C2B5">−400</span>
+    <span style="font-size: 11px; color: #A9C2B5">0 el</span>
+  </div>
+  <div style="position: absolute; right: 10px; top: 214px; width: 66px; box-sizing: border-box; padding: 8px 4px; border-radius: 16px; background: rgba(0,0,0,0.3); display: flex; flex-direction: column; align-items: center; gap: 3px">
+    <span style="width: 38px; height: 38px; border-radius: 50%; background: #3B6F5C; display: grid; place-items: center; font-weight: 700">A</span>
+    <span style="font-weight: 700; font-size: 13px">Ayşe</span>
+    <span style="font-size: 12px; color: #A9C2B5">−140</span>
+    <span style="font-size: 11px; color: #A9C2B5">0 el</span>
+  </div>
+
+  <div style="position: absolute; left: 156px; top: 196px; width: 78px; height: 112px; box-sizing: border-box; border-radius: 9px; background: #FBF8EF; color: #1C1C1C; padding: 6px 7px; box-shadow: 0 6px 14px rgba(0,0,0,0.35); transform: rotate(3deg)">
+    <div style="font: 700 26px/1 Fraunces, serif">9</div><div style="font-size: 20px; line-height: 1">♠</div>
+    <div style="position: absolute; right: 8px; bottom: 6px; font-size: 40px; line-height: 1">♠</div>
+  </div>
+  <div style="position: absolute; left: 104px; top: 262px; width: 78px; height: 112px; box-sizing: border-box; border-radius: 9px; background: #FBF8EF; color: #1C1C1C; padding: 6px 7px; box-shadow: 0 6px 14px rgba(0,0,0,0.35); transform: rotate(-9deg)">
+    <div style="font: 700 26px/1 Fraunces, serif">Q</div><div style="font-size: 20px; line-height: 1">♠</div>
+    <div style="position: absolute; right: 8px; bottom: 6px; font-size: 40px; line-height: 1">♠</div>
+  </div>
+
+  <sc-if value="{{ showBubble }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 20px; top: 452px; width: 250px; box-sizing: border-box; background: #F6F1E4; color: #1C1C1C; border-radius: 14px; padding: 8px 8px 8px 12px; display: flex; align-items: center; gap: 8px; box-shadow: 0 6px 16px rgba(0,0,0,0.35)">
+      <span style="flex: 1; display: flex; flex-direction: column; line-height: 1.25"><span style="font-weight: 700; font-size: 14px">Öneri: ♠10</span><span style="font-size: 12px; color: #4A4A44">Bu eli almaz</span></span>
+      <button onClick="{{ openNeden }}" style="min-height: 36px; padding: 0 12px; border-radius: 10px; border: 0; background: #0E3B2E; color: #F3EFE4; font: 600 13px Inter, sans-serif">Neden?</button>
+      <span style="position: absolute; left: 92px; bottom: -7px; width: 14px; height: 14px; background: #F6F1E4; transform: rotate(45deg)"></span>
+    </div>
+  </sc-if>
+
+  <button onClick="{{ openKartlar }}" aria-label="Kart takibi, 6 kart çıktı" style="position: absolute; left: 14px; top: 520px; width: 48px; height: 48px; border-radius: 50%; border: 0; background: rgba(0,0,0,0.32); color: #F3EFE4; display: grid; place-items: center">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    <span style="position: absolute; right: -4px; top: -4px; min-width: 20px; height: 20px; border-radius: 10px; background: #E8B43C; color: #1B1405; font: 700 11px/20px Inter, sans-serif">6</span>
+  </button>
+  <div style="position: absolute; left: 50%; top: 526px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.3); border-radius: 999px; padding: 6px 14px; box-shadow: 0 0 0 2px #E8B43C">
+    <span style="font-weight: 700; font-size: 14px">Sen +210</span>
+    <span style="font-size: 12px; color: #E8B43C; font-weight: 600">Sıra sende</span>
+  </div>
+  <button onClick="{{ toggleKoc }}" aria-label="Koç önerisi" aria-pressed="{{kocPressed}}" style="position: absolute; right: 14px; top: 520px; width: 48px; height: 48px; border-radius: 50%; border: 0; background: {{kocBg}}; color: {{kocFg}}; display: grid; place-items: center">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>
+  </button>
+
+  <sc-for list="{{ hand }}" as="h" hint-placeholder-count="12">
+    <button aria-label="{{h.label}}" style="position: absolute; left: {{h.x}}; top: {{h.y}}; width: 78px; height: 112px; box-sizing: border-box; border-radius: 9px; background: #FBF8EF; border: 1px solid rgba(0,0,0,0.12); box-shadow: {{h.shadow}}; transform: rotate({{h.rot}}); filter: {{h.filter}}; color: {{h.col}}; padding: 6px 7px; text-align: left; display: flex; flex-direction: column; align-items: flex-start">
+      <span style="font: 700 26px/1 Fraunces, serif">{{ h.r }}</span>
+      <span style="font-size: 20px; line-height: 1; margin-top: 2px">{{ h.s }}</span>
+      <span style="position: absolute; right: 8px; bottom: 6px; font-size: 40px; line-height: 1">{{ h.s }}</span>
+    </button>
+  </sc-for>
+
+  <sc-if value="{{ showSheet }}" hint-placeholder-val="{{ false }}">
+    <button onClick="{{ close }}" aria-label="Kapat" style="position: absolute; inset: 0; border: 0; background: rgba(0,0,0,0.5)"></button>
+  </sc-if>
+
+  <sc-if value="{{ showKartlar }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 470px; box-sizing: border-box; background: #0A2E23; border-radius: 22px 22px 0 0; padding: 8px 20px 20px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 -8px 24px rgba(0,0,0,0.4)">
+      <span style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.25)"></span>
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <span style="display: flex; flex-direction: column"><span style="font: 700 20px/1.2 Fraunces, serif">Kart takibi</span><span style="font-size: 12px; color: #A9C2B5">6/52 çıktı · 13 kupa (ceza) duruyor</span></span>
+        <button onClick="{{ close }}" aria-label="Kapat" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,0.08); color: #F3EFE4; font-size: 20px">×</button>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; background: rgba(0,0,0,0.3); border-radius: 10px; padding: 3px">
+        <button onClick="{{ setSoluk }}" style="min-height: 34px; border: 0; border-radius: 8px; background: {{solBg}}; color: {{solFg}}; font: 600 13px Inter, sans-serif">Çıkan soluk</button>
+        <button onClick="{{ setCanli }}" style="min-height: 34px; border: 0; border-radius: 8px; background: {{canBg}}; color: {{canFg}}; font: 600 13px Inter, sans-serif">Çıkan canlı</button>
+      </div>
+      <sc-for list="{{ rows }}" as="row" hint-placeholder-count="4">
+        <div style="display: flex; align-items: center; gap: 3px">
+          <span style="width: 16px; font-size: 15px; color: {{row.lab}}" aria-hidden="true">{{ row.sym }}</span>
+          <sc-for list="{{ row.cards }}" as="c" hint-placeholder-count="13">
+            <span style="width: 21px; height: 34px; box-sizing: border-box; border-radius: 4px; background: {{c.bg}}; color: {{c.fg}}; box-shadow: {{c.sh}}; font: 700 11px/1 Inter, sans-serif; padding: 4px 0 0 3px">{{ c.r }}</span>
+          </sc-for>
+        </div>
+      </sc-for>
+      <div style="display: flex; gap: 14px; font-size: 11px; color: #A9C2B5"><span>Altın çizgi: senin elin</span><span>{{ legend }}</span></div>
+      <div style="display: flex; flex-direction: column; gap: 6px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px">
+        <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #E8B43C">Çıkarımlar</span>
+        <span style="font-size: 13px; line-height: 1.4"><b>Zeynep:</b> ♣ yok, ♥ de yok. 1. turda ♣ yerine ♦2 attı; kupası olsaydı atmak zorundaydı.</span>
+        <span style="font-size: 13px; line-height: 1.4"><b>Mert, Ayşe:</b> henüz bilinen eksik renk yok.</span>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ showNeden }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 476px; box-sizing: border-box; background: #F6F1E4; color: #1C1C1C; border-radius: 22px 22px 0 0; padding: 8px 20px 20px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 -8px 24px rgba(0,0,0,0.4)">
+      <span style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: rgba(0,0,0,0.2)"></span>
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 40px; height: 56px; border-radius: 6px; background: #FBF8EF; box-shadow: 0 0 0 2px #E8B43C; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 700 16px/1.1 Fraunces, serif">10<span>♠</span></span>
+        <span style="flex: 1; display: flex; flex-direction: column"><span style="font: 700 20px/1.2 Fraunces, serif">Neden ♠10?</span><span style="font-size: 12px; color: #5B5B52">Koç · Başlangıç seviyesi</span></span>
+        <button onClick="{{ close }}" aria-label="Kapat" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(0,0,0,0.06); color: #1C1C1C; font-size: 20px">×</button>
+      </div>
+      <ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; line-height: 1.4">
+        <li>Yerde ♠Q var, ♠10 bu eli almaz.</li>
+        <li>Ayşe senden sonra oynuyor. Maçası yoksa kupa atmak zorunda; eli alan kupayı yer.</li>
+        <li>Büyük maçanı şimdi eritmek, ileride zorla el alma riskini azaltır.</li>
+      </ul>
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #6B5A1E">Diğer seçenekler</span>
+      <div style="display: flex; flex-direction: column">
+        <sc-for list="{{ alts }}" as="a" hint-placeholder-count="4">
+          <div style="display: flex; align-items: center; gap: 10px; min-height: 38px; border-bottom: 1px solid rgba(0,0,0,0.08)">
+            <span style="width: 36px; font: 700 15px Fraunces, serif">{{ a.card }}</span>
+            <span style="flex: 1; font-size: 12.5px; line-height: 1.3; color: #3A3A34">{{ a.why }}</span>
+            <span style="font-size: 11.5px; font-weight: 700; color: {{a.col}}; background: {{a.bg}}; border-radius: 6px; padding: 3px 7px">{{ a.tag }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <button onClick="{{ close }}" style="min-height: 48px; border-radius: 12px; border: 1px solid rgba(0,0,0,0.2); background: transparent; color: #1C1C1C; font: 600 15px Inter, sans-serif">Kendim seçeyim</button>
+        <button onClick="{{ close }}" style="min-height: 48px; border-radius: 12px; border: 0; background: #0E3B2E; color: #F3EFE4; font: 700 15px Inter, sans-serif">♠10’u oyna</button>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"durum":{"editor":"enum","options":["sade","koc","kartlar","neden"],"default":"sade"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { view: null, soluk: true }; }
+  renderVals() {
+    const v = this.state.view ?? this.props.durum ?? 'sade';
+    const coach = v === 'koc' || v === 'neden';
+    const red = (s) => s === '♥' || s === '♦';
+    const rowsH = [[['A','♠'],['10','♠'],['7','♠'],['2','♠'],['A','♥'],['J','♥']], [['5','♥'],['J','♣'],['8','♣'],['K','♦'],['9','♦'],['3','♦']]];
+    const hand = [];
+    rowsH.forEach((row, ri) => row.forEach(([r, s], i) => {
+      const k = i - 2.5, sug = coach && r === '10' && s === '♠', legal = s === '♠';
+      hand.push({ r, s, label: r + s + (legal ? '' : ', bu elde oynanamaz'), col: red(s) ? '#C0303A' : '#1C1C1C',
+        x: (ri ? 43 : 18) + i * 50 + 'px', y: (ri ? 684 : 594) + k * k * 2.2 - (sug ? 26 : 0) + 'px', rot: (k * 3.5).toFixed(1) + 'deg',
+        filter: legal ? 'none' : 'brightness(0.6) saturate(0.6)',
+        shadow: sug ? '0 0 0 3px #E8B43C, 0 0 22px rgba(232,180,60,0.75)' : '0 4px 10px rgba(0,0,0,0.35)' });
+    }));
+    const R = ['A','K','Q','J','10','9','8','7','6','5','4','3','2'];
+    const played = { '♠': ['9','Q'], '♥': [], '♦': ['2'], '♣': ['K','5','3'] };
+    const mine = { '♠': ['A','10','7','2'], '♥': ['A','J','5'], '♦': ['K','9','3'], '♣': ['J','8'] };
+    const sol = this.state.soluk;
+    const rows = ['♠','♥','♦','♣'].map((s) => ({ sym: s, lab: red(s) ? '#F08A92' : '#F3EFE4',
+      cards: R.map((r) => { const p = played[s].includes(r), vivid = sol ? !p : p;
+        return { r, bg: vivid ? '#FBF8EF' : '#24463A', fg: vivid ? (red(s) ? '#C0303A' : '#1C1C1C') : '#7E9A8D', sh: mine[s].includes(r) ? 'inset 0 -3px 0 #E8B43C' : 'none' }; }) }));
+    const go = (view) => () => this.setState({ view });
+    const seg = (on) => ({ bg: on ? '#E8B43C' : 'transparent', fg: on ? '#1B1405' : '#F3EFE4' });
+    return {
+      hand, rows,
+      showBubble: v === 'koc', showSheet: v === 'kartlar' || v === 'neden', showKartlar: v === 'kartlar', showNeden: v === 'neden',
+      kocBg: coach ? '#E8B43C' : 'rgba(0,0,0,0.32)', kocFg: coach ? '#1B1405' : '#F3EFE4', kocPressed: coach ? 'true' : 'false',
+      toggleKoc: go(coach ? 'sade' : 'koc'), openKartlar: go('kartlar'), openNeden: go('neden'), close: go('sade'),
+      solBg: seg(sol).bg, solFg: seg(sol).fg, canBg: seg(!sol).bg, canFg: seg(!sol).fg,
+      setSoluk: () => this.setState({ soluk: true }), setCanli: () => this.setState({ soluk: false }),
+      legend: sol ? 'Koyu: çıktı' : 'Koyu: henüz çıkmadı',
+      alts: [
+        { card: '♠10', why: 'Eli almaz, büyük maçan elden çıkar', tag: 'En iyi', col: '#1E6B44', bg: '#DCEFE3' },
+        { card: '♠7', why: 'Eli almaz ama ♠10 elinde kalır', tag: 'İyi', col: '#6B5A1E', bg: '#F3E6C2' },
+        { card: '♠2', why: 'En küçük kaçış kartını boşa harcarsın', tag: 'Zayıf', col: '#5B5B52', bg: '#E6E2D6' },
+        { card: '♠A', why: 'Eli alırsın; Ayşe kupa atarsa yersin', tag: 'Riskli', col: '#9E2530', bg: '#F6DCDE' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
