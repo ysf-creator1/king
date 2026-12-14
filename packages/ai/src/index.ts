@@ -1,17 +1,28 @@
 import { easyPolicy } from "./easy.js";
+import { expertPolicy } from "./expert.js";
+import { hardPolicy } from "./hard.js";
+import { mediumPolicy } from "./medium.js";
 import type { CardPolicy, Difficulty } from "./policy.js";
 
 export { DIFFICULTIES, pick, type CardPolicy, type ContractChoice, type Difficulty } from "./policy.js";
 export { easyPolicy, easyRuleCard, EASY_RANDOM_SHARE } from "./easy.js";
+export { mediumPolicy } from "./medium.js";
+export { hardPolicy } from "./hard.js";
+export { createExpertPolicy, expertPolicy, DEFAULT_EXPERT_OPTIONS, type ExpertOptions } from "./expert.js";
+export { infer, type Inference, type InferenceFact, type InferenceReason } from "./inference.js";
+export { sampleHands } from "./sample.js";
 
-/** Bu sürümde hazır olan seviyeler. Orta, Zor ve Ekstra zor M3'te eklenecek. */
-export const AVAILABLE_DIFFICULTIES: readonly Difficulty[] = ["easy"];
+/** Bu sürümde hazır olan seviyeler. */
+export const AVAILABLE_DIFFICULTIES: readonly Difficulty[] = ["easy", "medium", "hard", "expert"];
 
-/** Seviyenin politikası. Henüz yazılmamış seviyeler Kolay'a düşer. */
+const POLICIES: Readonly<Record<Difficulty, CardPolicy>> = {
+  easy: easyPolicy,
+  medium: mediumPolicy,
+  hard: hardPolicy,
+  expert: expertPolicy,
+};
+
+/** Seviyenin politikası. */
 export function policyFor(difficulty: Difficulty): CardPolicy {
-  switch (difficulty) {
-    case "easy":
-    default:
-      return easyPolicy;
-  }
+  return POLICIES[difficulty] ?? easyPolicy;
 }

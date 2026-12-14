@@ -49,7 +49,39 @@ Belgenin sessiz kaldığı yerlerde seçilen varsayılanlar (`packages/ai/src/ea
 - **Koz rengi:** Kontrat rastgele seçilir ama koz seçilirse renk, elde en çok kartı olan renktir (eşitlikte rastgele). Rastgele koz rengi Kolay seviyede bile anlamsız olurdu.
 - **Yeniden dağıtım:** Zayıf eli olan bot, seçen kendisiyse her zaman, değilse %50 olasılıkla ister.
 - Bot kararları tohumlu ve saftır: rastgelelik durumu oturum kaydında (`aiRng`) tutulur, kayıttan devam eden oyun aynı kararlarla sürer.
-- Henüz yazılmamış seviyeler (Orta, Zor, Ekstra zor) Yeni oyun ekranında "Yakında" olarak kilitli; `policyFor` bunları şimdilik Kolay'a düşürür.
+
+### Orta, Zor, Ekstra zor: uygulama notları (M3, 14.12.2026)
+
+Belgenin sessiz kaldığı yerlerde seçilen varsayılanlar (`packages/ai/src`):
+
+- **Ortak değerlendirme (`heuristics.ts`):** Aşağıdaki sezgisel kurallar tek tek kodlanmadı. Her yasal kart için tek bir hesap yapılır ve kurallar bu hesaptan kendiliğinden çıkar.
+  - Ceza oyunlarında maliyet: `P(eli alırım) × (beklenen ceza + açma yükü) − kartı elden çıkarmanın kazancı`.
+  - Kozda değer: `P(eli alırım) − kartın ileride el alma değeri`.
+  - "Güvenli altından gir", "renk yoksa en tehlikeli kartı at", "büyük kartları erken erit", "son oyuncuysan eli en küçük kartla al" testlerle denetlenir (`test/levels.test.ts`).
+  - Ek paylar: renk bitirme; Kız/Erkek/Rıfkı'da ceza kartının rengini açmama; kozda yalnız en büyük kozla koz çekme.
+- **Orta saymaz:** Oynanmış kartları hâlâ rakiplerde sanır. Yalnız kendi elini ve yerdeki kartları bilir.
+- **Zor sayar:** `inference.ts` çıkarımlarını ve oynanmış kartları kullanır.
+  - Kontrat seçiminde, bundan sonra yine seçecekse kolay cezalara (El Almaz, Kupa) o kontratın toplam puanının %5'i kadar ceza payı ekler ("kolay cezaları sona sakla"). %10 fazla geldi: çok iyi bir El Almaz elini bile harcatmıyordu.
+- **Kontrat seçimi (Orta, Zor):** Her seçeneğin avantajı = adil pay (toplam puanın dörtte biri) − elle beklenen ceza. Kozda avantaj `(beklenen el − 3,25) × birim`, koz rengi beklenen el sayısı en yüksek renktir. Bütün cezalar eninde sonunda oynandığı için seçen, elinin en çok avantaj sağladığı kontratı seçer.
+- **Ekstra zor (`expert.ts`):** Kart başına 200 örnek, kontrat seçiminde 40 örnek alır. Kontratı değerlendirirken koz için dört rengin hepsini dener.
+  - Simülasyondaki oyuncular Zor gibi karar verir: kendi ellerini, oynanmış kartları ve simülasyonda gözledikleri renk yokluklarını bilirler (`simulate.ts`).
+  - Kontrat ölçütü: beklenen puan − adil pay + Zor'un stratejik payı.
+  - Güvenlik süresi 800 ms. Dolarsa o ana kadarki örneklerle (en az 8) karar verir.
+  - Kararlar tohumludur, kayıttan devam eden oyun aynı kararlarla sürer. Tek istisna, süre sınırına takılan çok yavaş cihazlar.
+- **Yeniden dağıtım:** Orta ve üstü, zayıf koz elinde her zaman ister.
+- **İş parçacığı:** Bütün bot kararları Web Worker'da hesaplanır (`apps/web/src/game/bot.worker.ts`). Hesap süresi 400–900 ms'lik görsel gecikmeden düşülür. Worker yoksa ya da hata verirse aynı karar ana iş parçacığında hesaplanır.
+- **Ölçülen güç** (eşli karşılaştırma: aynı dağıtım ve kontrat, sınanan koltukta iki seviye, el başına puan farkı):
+
+  | Karşılaştırma | Fark |
+  |---|---|
+  | Orta − Kolay | +27 ile +88 (bütün kontratlar) |
+  | Zor − Orta | +2 ile +21 (ceza oyunları); kozda ≈ 0 |
+  | Ekstra zor − Zor | ≈ +40 |
+
+  Tam partide (kontrat seçimi dahil, parti başına): Orta − Kolay ≈ +1100, Zor − Orta ≈ +120, Ekstra zor − Zor ≈ +650 (8 parti).
+  - Kozda sayma bu değerlendirmeyle kazanç getirmedi. Kazanan kartın ileride el alma değeri düşük tutuldu (renkler azaldıkça kesilme riski artar); kozdaki asıl güç Ekstra zor'un örneklemesinden gelir.
+- **Süre:** Varsayılan ayarlarla kart kararları ortanca ~50 ms, %95'i < 400 ms, en kötüsü (13 kartla açış) < 1 sn. Kontrat seçimi ~70 ms.
+- **Çıkarım nedenleri (`InferenceReason`, Koç için):** `didNotFollow`, `noPenaltyDiscard`, `noTrumpRuff`, `couldNotOvertakeTrump`, `didNotDropPenalty`, `couldNotOvertakePenalty`, `ledOnlySuit`. Yalnız kuralların zorunlu kıldığı sonuçlar çıkarılır. `test/inference.test.ts` her kural açık ve kapalıyken binlerce hamlede gerçek ellerle hiç çelişmediğini denetler.
 
 ### Orta seviye sezgisel kurallar (başlangıç seti)
 

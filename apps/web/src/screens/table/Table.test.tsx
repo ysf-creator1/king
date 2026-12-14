@@ -72,7 +72,7 @@ describe("oyun masası", () => {
 
   it("oynanamaz karta dokununca nedenini söyler", async () => {
     const store = setup();
-    act(() => store.getState().startGame({ selectionMode: "naturel", difficulty: "easy" }));
+    act(() => store.getState().startGame({ selectionMode: "naturel", levels: ["easy", "easy", "easy"] }));
     // Naturel düzende ilk el El Almaz: sıra insana gelene kadar bekle, oynanamaz kart varsa dokun.
     for (let i = 0; i < 13; i++) {
       await waitFor(() => expect(playableCards().length).toBeGreaterThan(0), { timeout: 3000 });

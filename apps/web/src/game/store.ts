@@ -17,6 +17,7 @@ import {
   type TrickPlay,
 } from "@king/engine";
 import { createStore, type StoreApi } from "zustand/vanilla";
+import { strings } from "../i18n";
 import {
   HUMAN_SEAT,
   applyAction,
@@ -24,6 +25,7 @@ import {
   botDecision,
   isGameSession,
   newSession,
+  type BotDecision,
   type GameSession,
   type SeatInfo,
   type StepResult,
@@ -46,10 +48,19 @@ export interface ScoreFlash {
   readonly deltas: PerSeat<number>;
 }
 
+/** Sağdaki (1.), karşıdaki (2.) ve soldaki (3.) rakibin seviyeleri. */
+export type OpponentLevels = readonly [Difficulty, Difficulty, Difficulty];
+
 export interface NewGameOptions {
   readonly selectionMode: SelectionMode;
-  readonly difficulty: Difficulty;
+  readonly levels: OpponentLevels;
 }
+
+/**
+ * Bot kararını hesaplayan işlev. Eşzamanlı (testler, Worker yoksa) ya da Promise döner
+ * (Web Worker: Ekstra zor hesabı arayüzü dondurmasın; docs/AI.md §2).
+ */
+export type BotDecider = (session: GameSession) => BotDecision | null | Promise<BotDecision | null>;
 
 export interface GameStoreState {
   readonly screen: Screen;
@@ -88,7 +99,9 @@ export interface StoreDeps {
   readonly random?: () => number;
   readonly seed?: () => number;
   readonly settings?: Settings;
-  readonly opponents?: (difficulty: Difficulty) => readonly [SeatInfo, SeatInfo, SeatInfo];
+  readonly opponents?: (levels: OpponentLevels) => readonly [SeatInfo, SeatInfo, SeatInfo];
+  /** Varsayılan: `botDecision` (eşzamanlı). Tarayıcıda Web Worker kullanılır (`botRunner.ts`). */
+  readonly decide?: BotDecider;
   readonly humanName?: string;
 }
 
@@ -110,25 +123,30 @@ function randomSeed(): number {
   return buf[0]!;
 }
 
-function defaultOpponents(difficulty: Difficulty): readonly [SeatInfo, SeatInfo, SeatInfo] {
+function defaultOpponents(levels: OpponentLevels): readonly [SeatInfo, SeatInfo, SeatInfo] {
   // 1. koltuk sağda, 2. üstte, 3. solda (ccw yönünde sıradaki oyuncu sağdaki).
+  const [right, top, left] = strings.players.opponents;
   return [
-    { name: "Ayşe", kind: "bot", difficulty },
-    { name: "Mert", kind: "bot", difficulty },
-    { name: "Zeynep", kind: "bot", difficulty },
+    { name: right, kind: "bot", difficulty: levels[0] },
+    { name: top, kind: "bot", difficulty: levels[1] },
+    { name: left, kind: "bot", difficulty: levels[2] },
   ];
 }
 
 export function createGameStore(deps: StoreDeps): GameStore {
   const now = deps.now ?? Date.now;
   const random = deps.random ?? Math.random;
+  const decide = deps.decide ?? botDecision;
   let timer: ReturnType<typeof setTimeout> | null = null;
+  /** Bekleyen eşzamansız kararın anahtarı; durum değişince eski sonuç yok sayılır. */
+  let pending = 0;
   let flashId = 0;
 
   const store = createStore<GameStoreState>()((set, get) => {
     const clearTimer = () => {
       if (timer !== null) clearTimeout(timer);
       timer = null;
+      pending++;
     };
 
     const persist = (session: GameSession) => {
@@ -175,15 +193,29 @@ export function createGameStore(deps: StoreDeps): GameStore {
         return;
       }
       if (redealOffered(session, redealDeclined)) return;
-      const decision = botDecision(session);
-      if (decision === null) return;
       const delay = timing.botMin + random() * (timing.botMax - timing.botMin);
-      timer = setTimeout(() => {
-        timer = null;
-        const current = get().session;
-        if (current !== session) return;
-        commit(current, applyBotDecision(current, decision, now()));
-      }, delay);
+      const play = (decision: BotDecision | null, wait: number) => {
+        if (decision === null) return;
+        timer = setTimeout(() => {
+          timer = null;
+          const current = get().session;
+          if (current !== session) return;
+          commit(current, applyBotDecision(current, decision, now()));
+        }, wait);
+      };
+      const result = decide(session);
+      if (!(result instanceof Promise)) {
+        play(result, delay);
+        return;
+      }
+      // Hesap süresi görsel gecikmeden düşülür: hızlı kararlar yine 400–900 ms'de gelir.
+      const key = ++pending;
+      const started = now();
+      const settle = (decision: BotDecision | null) => {
+        if (key !== pending || get().session !== session) return;
+        play(decision, Math.max(0, delay - (now() - started)));
+      };
+      result.then(settle, () => settle(botDecision(session)));
     };
 
     const human = (action: Action) => {
@@ -213,11 +245,11 @@ export function createGameStore(deps: StoreDeps): GameStore {
         schedule();
       },
 
-      startGame({ selectionMode, difficulty }) {
+      startGame({ selectionMode, levels }) {
         const session = newSession({
           rules: { ...CLASSIC_RULES, selectionMode },
           seed: (deps.seed ?? randomSeed)(),
-          opponents: (deps.opponents ?? defaultOpponents)(difficulty),
+          opponents: (deps.opponents ?? defaultOpponents)(levels),
           humanName: deps.humanName ?? "Sen",
           now: now(),
         });

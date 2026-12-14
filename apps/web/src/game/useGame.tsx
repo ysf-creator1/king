@@ -1,5 +1,6 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { useStore } from "zustand";
+import { createWorkerDecider } from "./botRunner";
 import { createGameStore, type GameStore, type GameStoreState } from "./store";
 import { defaultSlot } from "./saveSlot";
 
@@ -7,9 +8,9 @@ const StoreContext = createContext<GameStore | null>(null);
 
 let fallback: GameStore | null = null;
 
-/** Uygulamanın varsayılan deposu (süren oyunu localStorage'a kaydeder). */
+/** Uygulamanın varsayılan deposu (süren oyunu localStorage'a kaydeder, botlar Web Worker'da düşünür). */
 export function appStore(): GameStore {
-  fallback ??= createGameStore({ slot: defaultSlot() });
+  fallback ??= createGameStore({ slot: defaultSlot(), decide: createWorkerDecider() ?? undefined });
   return fallback;
 }
 

@@ -40,6 +40,14 @@ export const tr = {
     tutorSupportsValue: "Kapalı",
     start: "Oyunu başlat",
     replaceWarning: "Kayıtlı oyunun silinir ve yeni oyun başlar.",
+    perOpponent: "Rakipleri ayrı ayrı ayarla",
+    mixedLevels: "Rakipler farklı seviyelerde.",
+    opponentLevel: "{name} ({place}) seviyesi",
+  },
+  players: {
+    /** Sağdaki, karşıdaki ve soldaki rakip. */
+    opponents: ["Ayşe", "Mert", "Zeynep"],
+    places: ["sağda", "karşıda", "solda"],
   },
   difficulty: {
     easy: "Kolay",
@@ -50,6 +58,10 @@ export const tr = {
     mediumHint: "Büyük kartları erken eritir, cezadan kaçar, koz seçimini elinin gücüne göre yapar.",
     hardHint: "Çıkan kartları takip eder, kimde hangi renk bittiğini çıkarır.",
     expertHint: "52 kartın tamamını sayar, kalan kartların kimde olabileceğini olasılıkla hesaplar.",
+    easyShort: "Kolay",
+    mediumShort: "Orta",
+    hardShort: "Zor",
+    expertShort: "Ekstra",
   },
   suits: {
     S: "Maça",

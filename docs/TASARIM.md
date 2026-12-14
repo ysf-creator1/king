@@ -83,6 +83,12 @@ Ekran 390×844 referans; diğer boyutlar orantılı.
 - **Oyun hızı** (`king.settings` → `speed`: normal / fast / instant) ve **tek dokunuşla oyna** (`oneTapPlay`) şimdilik yalnız localStorage'dan okunur; ayarlar ekranı M6'da.
 - **Kayıt:** Oyun her hamlede kaydedilir (SPEC §2'deki karar notu). Oyun bitince ya da "Oyunu bırak" ile kayıt silinir.
 
+### Yeni oyun: rakip seviyeleri (M3, 14.12.2026)
+
+- Ana listedeki seviye üç rakibi birden ayarlar. Altındaki "Rakipleri ayrı ayrı ayarla" bölümü açılınca her rakip (Ayşe sağda, Mert karşıda, Zeynep solda) için dört seçenekli küçük bir seçici çıkar (Kolay · Orta · Zor · Ekstra).
+- Seviyeler karışıksa ana listede hiçbiri seçili görünmez. Bölüm kapalıyken altında "Rakipler farklı seviyelerde." yazar.
+- Rakip adları sözlükte (`players.opponents`).
+
 ## 4. Kart desenleri (5 deste)
 
 CSS değerleri `design/source/KartDesenleri.dc.html` içinde. Uygulamada SVG ya da görsel varlık olarak üret.

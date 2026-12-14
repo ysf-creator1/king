@@ -19,7 +19,7 @@ import {
   type TableRules,
 } from "@king/engine";
 import { describe, expect, it } from "vitest";
-import { easyPolicy, easyRuleCard, policyFor } from "../src/index.js";
+import { easyPolicy, easyRuleCard } from "../src/index.js";
 
 /** Sıradaki botun eylemi (oyun sonunda null). Web uygulamasındaki oturum döngüsünün aynısı. */
 function nextAction(state: GameState, rng: () => number): Action | null {
@@ -167,7 +167,4 @@ describe("Kolay yapay zekâ: basit kural", () => {
     expect(easyPolicy.chooseContract(v, ["kupa"], () => 0.3)).toEqual({ contract: "kupa", trump: null });
   });
 
-  it("hazır olmayan seviyeler şimdilik Kolay'a düşer", () => {
-    expect(policyFor("expert")).toBe(easyPolicy);
-  });
 });

@@ -2,8 +2,9 @@ import { AVAILABLE_DIFFICULTIES, DIFFICULTIES, type Difficulty } from "@king/ai"
 import type { SelectionMode } from "@king/engine";
 import { useState } from "react";
 import { BackIcon, ShieldIcon } from "../components/icons";
+import type { OpponentLevels } from "../game/store";
 import { useGame, useGameStore } from "../game/useGame";
-import { strings } from "../i18n";
+import { format, strings } from "../i18n";
 import s from "./NewGame.module.css";
 
 const t = strings.newGame;
@@ -23,7 +24,11 @@ export function NewGame() {
   const store = useGameStore();
   const hasSave = useGame((st) => st.saved !== null);
   const [mode, setMode] = useState<SelectionMode>("secmeli");
-  const [difficulty, setDifficulty] = useState<Difficulty>("easy");
+  const [levels, setLevels] = useState<OpponentLevels>(["easy", "easy", "easy"]);
+  const [perOpponent, setPerOpponent] = useState(false);
+  const mixed = levels.some((l) => l !== levels[0]);
+  const setOpponent = (index: number, level: Difficulty) =>
+    setLevels((prev) => prev.map((l, i) => (i === index ? level : l)) as unknown as OpponentLevels);
 
   return (
     <main className={s.screen}>
@@ -56,10 +61,10 @@ export function NewGame() {
               key={d}
               type="button"
               role="radio"
-              aria-checked={difficulty === d}
+              aria-checked={!mixed && levels[0] === d}
               disabled={!available}
-              className={[s.level, difficulty === d ? s.levelOn : ""].join(" ")}
-              onClick={() => setDifficulty(d)}
+              className={[s.level, !mixed && levels[0] === d ? s.levelOn : ""].join(" ")}
+              onClick={() => setLevels([d, d, d])}
             >
               <span className={s.radio} aria-hidden="true" />
               <span className={s.levelText}>
@@ -73,6 +78,41 @@ export function NewGame() {
           );
         })}
       </div>
+
+      <button type="button" className={s.perToggle} aria-expanded={perOpponent} onClick={() => setPerOpponent((v) => !v)}>
+        <span>{t.perOpponent}</span>
+        <span className={perOpponent ? s.chevronOpen : s.chevron} aria-hidden="true" />
+      </button>
+      {mixed && !perOpponent && <p className={s.mixed}>{t.mixedLevels}</p>}
+      {perOpponent && (
+        <div className={s.opponents}>
+          {strings.players.opponents.map((name, i) => {
+            const label = format(t.opponentLevel, { name, place: strings.players.places[i]! });
+            return (
+              <div key={name} className={s.opponent}>
+                <span className={s.opponentName}>
+                  {name} <span className={s.opponentPlace}>{strings.players.places[i]}</span>
+                </span>
+                <div className={s.miniSegment} role="radiogroup" aria-label={label}>
+                  {DIFFICULTIES.filter((d) => AVAILABLE_DIFFICULTIES.includes(d)).map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      role="radio"
+                      aria-checked={levels[i] === d}
+                      aria-label={strings.difficulty[d]}
+                      className={levels[i] === d ? s.miniOn : s.mini}
+                      onClick={() => setOpponent(i, d)}
+                    >
+                      {strings.difficulty[`${d}Short`]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       <p className={s.fair}>
         <ShieldIcon size={20} />
@@ -92,7 +132,7 @@ export function NewGame() {
 
       <div className={s.footer}>
         {hasSave && <p className={s.warning}>{t.replaceWarning}</p>}
-        <button type="button" className={s.start} onClick={() => store.getState().startGame({ selectionMode: mode, difficulty })}>
+        <button type="button" className={s.start} onClick={() => store.getState().startGame({ selectionMode: mode, levels })}>
           {t.start}
         </button>
       </div>

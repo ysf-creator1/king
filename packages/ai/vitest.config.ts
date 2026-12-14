@@ -5,5 +5,7 @@ export default defineProject({
     name: "ai",
     environment: "node",
     include: ["test/**/*.test.ts"],
+    // Tam parti ve güç karşılaştırma testleri simülasyondur; paralel çalışırken 5 sn'yi aşabilir.
+    testTimeout: 30_000,
   },
 });

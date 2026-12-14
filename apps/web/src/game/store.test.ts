@@ -1,9 +1,9 @@
 import { easyPolicy } from "@king/ai";
 import { createRandom, legalCards, legalContracts, viewFor } from "@king/engine";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { HUMAN_SEAT, type GameSession } from "./session";
+import { HUMAN_SEAT, botDecision, type BotDecision, type GameSession } from "./session";
 import { memorySlot, type SaveSlot } from "./saveSlot";
-import { createGameStore, redealOffered, type GameStore } from "./store";
+import { createGameStore, redealOffered, type BotDecider, type GameStore } from "./store";
 
 function makeStore(slot: SaveSlot, speed: "normal" | "instant" = "instant"): GameStore {
   let t = 1000;
@@ -39,7 +39,7 @@ describe("oyun deposu", () => {
 
   it("botlar kendiliğinden oynar, insan sırasında beklenir", async () => {
     const store = makeStore(memorySlot(), "normal");
-    store.getState().startGame({ selectionMode: "secmeli", difficulty: "easy" });
+    store.getState().startGame({ selectionMode: "secmeli", levels: ["easy", "easy", "easy"] });
     expect(store.getState().screen).toBe("table");
     // 20 sn boyunca yalnız botlar oynar; sonunda sıra insanda olmalı (ya da insan seçim yapmalı).
     await vi.advanceTimersByTimeAsync(20_000);
@@ -55,7 +55,7 @@ describe("oyun deposu", () => {
 
   it("tamamlanan el, toplanana kadar yerde tutulur ve bu sırada bot oynamaz", async () => {
     const store = makeStore(memorySlot(), "normal");
-    store.getState().startGame({ selectionMode: "secmeli", difficulty: "easy" });
+    store.getState().startGame({ selectionMode: "secmeli", levels: ["easy", "easy", "easy"] });
     const rng = createRandom(1);
     for (let i = 0; i < 2000 && store.getState().heldTrick === null; i++) await humanOrWait(store, rng, 50);
     const held = store.getState().heldTrick;
@@ -71,7 +71,7 @@ describe("oyun deposu", () => {
   it("baştan sona 20 el oynanır; her hamlede kaydedilir, bitince kayıt silinir", async () => {
     const slot = memorySlot();
     const store = makeStore(slot);
-    store.getState().startGame({ selectionMode: "secmeli", difficulty: "easy" });
+    store.getState().startGame({ selectionMode: "secmeli", levels: ["easy", "easy", "easy"] });
     const rng = createRandom(8);
     let checkedSave = false;
     for (let i = 0; i < 6000 && store.getState().session!.state.phase !== "gameOver"; i++) {
@@ -93,7 +93,7 @@ describe("oyun deposu", () => {
   it("kaydedilen oyun yeni açılışta okunur ve kaldığı yerden sürer", async () => {
     const slot = memorySlot();
     const first = makeStore(slot);
-    first.getState().startGame({ selectionMode: "secmeli", difficulty: "easy" });
+    first.getState().startGame({ selectionMode: "secmeli", levels: ["easy", "easy", "easy"] });
     const rng = createRandom(3);
     for (let i = 0; i < 120; i++) await humanOrWait(first, rng);
     first.getState().leaveTable();
@@ -113,11 +113,112 @@ describe("oyun deposu", () => {
   it("oyunu bırakınca kayıt silinir", async () => {
     const slot = memorySlot();
     const store = makeStore(slot);
-    store.getState().startGame({ selectionMode: "naturel", difficulty: "easy" });
+    store.getState().startGame({ selectionMode: "naturel", levels: ["easy", "easy", "easy"] });
     expect(slot.load()).toBeDefined();
     store.getState().abandonGame();
     expect(slot.load()).toBeUndefined();
     expect(store.getState().screen).toBe("menu");
+  });
+
+  it("rakiplerin seviyeleri ayrı ayrı oturuma yazılır", () => {
+    const store = makeStore(memorySlot());
+    store.getState().startGame({ selectionMode: "secmeli", levels: ["medium", "expert", "hard"] });
+    const seats = store.getState().session!.seats;
+    expect(seats.map((s) => s.difficulty)).toEqual([null, "medium", "expert", "hard"]);
+    expect(seats.map((s) => s.name)).toEqual(["Sen", "Ayşe", "Mert", "Zeynep"]);
+  });
+
+  it("eşzamansız karar (Web Worker): hesap süresi görsel gecikmeden düşülür, botlar oynar", async () => {
+    const calls: number[] = [];
+    let t = 1000;
+    // Her karar 300 ms "düşünür"; gecikme 450–900 ms (random 0.5 → 675 ms).
+    const decide: BotDecider = (session) =>
+      new Promise<BotDecision | null>((resolve) => {
+        calls.push(t);
+        setTimeout(() => resolve(botDecision(session)), 300);
+      });
+    const store = createGameStore({
+      slot: memorySlot(),
+      now: () => t,
+      random: () => 0.5,
+      seed: () => 4242,
+      settings: { speed: "normal", oneTapPlay: false },
+      decide,
+    });
+    /** Uygulama saati (`now`) ile zamanlayıcılar birlikte, 10 ms adımlarla ilerler. */
+    const tick = async (ms: number) => {
+      for (let done = 0; done < ms; done += 10) {
+        t += 10;
+        await vi.advanceTimersByTimeAsync(10);
+      }
+    };
+    store.getState().startGame({ selectionMode: "secmeli", levels: ["expert", "expert", "expert"] });
+    const rng = createRandom(2);
+    // İnsan kart atar atmaz sıra bota geçen ana kadar oyna (zamanlama o anda başlar).
+    let measured = false;
+    for (let i = 0; i < 2000 && !measured; i++) {
+      const st = store.getState();
+      const { state } = st.session!;
+      const humanPlays = st.heldTrick === null && state.phase === "play" && state.turn === HUMAN_SEAT && state.currentTrick.plays.length < 3;
+      if (!humanPlays || redealOffered(st.session!, st.redealDeclined)) {
+        await humanOrWait(store, rng, 50);
+        continue;
+      }
+      st.playCard(easyPolicy.chooseCard(viewFor(state, HUMAN_SEAT), legalCards(state, HUMAN_SEAT), rng));
+      const before = store.getState().session;
+      // Karar 300 ms'de gelir, kalan 375 ms beklenir: toplam 675 ms (hesap ve bekleme toplanmaz).
+      await tick(600);
+      expect(store.getState().session).toBe(before);
+      await tick(100);
+      expect(store.getState().session).not.toBe(before);
+      measured = true;
+    }
+    expect(measured).toBe(true);
+    expect(calls.length).toBeGreaterThan(0);
+  });
+
+  it("eşzamansız karar gelmeden masadan çıkılırsa eski karar uygulanmaz", async () => {
+    let release: (() => void) | null = null;
+    const decide: BotDecider = (session) =>
+      new Promise<BotDecision | null>((resolve) => {
+        release = () => resolve(botDecision(session));
+      });
+    const store = createGameStore({
+      slot: memorySlot(),
+      now: () => 1,
+      random: () => 0,
+      seed: () => 77,
+      settings: { speed: "instant", oneTapPlay: false },
+      decide,
+    });
+    // İnsan seçiyorsa bota sıra gelene kadar oyna.
+    store.getState().startGame({ selectionMode: "naturel", levels: ["easy", "easy", "easy"] });
+    const rng = createRandom(5);
+    for (let i = 0; i < 50 && release === null; i++) await humanOrWait(store, rng, 10);
+    expect(release).not.toBeNull();
+    const session = store.getState().session;
+    store.getState().leaveTable();
+    release!();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(store.getState().session).toBeNull();
+    expect(store.getState().saved).toBe(session);
+  });
+
+  it("eşzamansız karar hata verirse aynı karar ana iş parçacığında hesaplanır", async () => {
+    const store = createGameStore({
+      slot: memorySlot(),
+      now: () => 1,
+      random: () => 0,
+      seed: () => 4242,
+      settings: { speed: "instant", oneTapPlay: false },
+      decide: () => Promise.reject(new Error("worker öldü")),
+    });
+    store.getState().startGame({ selectionMode: "secmeli", levels: ["hard", "hard", "hard"] });
+    const rng = createRandom(4);
+    const start = store.getState().session!.state;
+    for (let i = 0; i < 60; i++) await humanOrWait(store, rng, 10);
+    const now = store.getState().session!.state;
+    expect(now.tricks.length + now.history.length * 13).toBeGreaterThan(start.tricks.length);
   });
 
   it("bozuk kayıt yok sayılır", async () => {

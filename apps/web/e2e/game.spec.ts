@@ -62,3 +62,26 @@ test("bir el oynanır; sayfa yenilenince oyun kaldığı yerden sürer", async (
   await expect(page.getByRole("heading", { name: "King" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Kaldığın yerden devam et/ })).toHaveCount(0);
 });
+
+test("rakipler ayrı seviyelerde; Ekstra zor botlar Web Worker'da düşünür ve bir el oynanır", async ({ page }) => {
+  test.setTimeout(90_000);
+  const workers: string[] = [];
+  page.on("worker", (w) => workers.push(w.url()));
+  await page.goto("/");
+  await page.getByRole("button", { name: /Bilgisayara karşı oyna/ }).click();
+  await page.getByRole("radio", { name: /Ekstra zor/ }).click();
+  await page.getByRole("button", { name: "Rakipleri ayrı ayrı ayarla" }).click();
+  await page.getByRole("radiogroup", { name: "Mert (karşıda) seviyesi" }).getByRole("radio", { name: "Orta" }).click();
+  await expect(page.getByRole("radiogroup", { name: "Ayşe (sağda) seviyesi" }).getByRole("radio", { name: "Ekstra zor" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  await page.getByRole("button", { name: "Oyunu başlat" }).click();
+  await expect(page.getByRole("group", { name: "Elin" })).toBeVisible();
+
+  let done = false;
+  for (let i = 0; i < 120 && !done; i++) done = await humanStep(page);
+  expect(done).toBe(true);
+  await expect(page.getByRole("heading", { name: "El 1 bitti" })).toBeVisible();
+  expect(workers.some((url) => url.includes("bot.worker"))).toBe(true);
+});
