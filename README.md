@@ -2,7 +2,7 @@
 
 Türk usulü King (Rıfkı) kart oyunu. Tarayıcıda çalışır, telefona ya da bilgisayara uygulama gibi kurulur ve **internetsiz** oynanır.
 
-> Geliştirme sürüyor. Durum: **M0** (iskelet). Yol haritası aşağıda.
+> Geliştirme sürüyor. Durum: **M1** (oyun motoru) tamam. Yol haritası aşağıda.
 
 ## Özellikler (planlanan)
 
@@ -49,7 +49,7 @@ Ayrıntılar `docs/SPEC.md` ve `docs/KURALLAR.md` belgelerinde.
 | Aşama | İçerik |
 |---|---|
 | M0 ✓ | İskelet, test altyapısı, tasarım değerleri, gömülü fontlar, çevrimdışı PWA |
-| M1 | Oyun motoru ve bütün masa ayarları |
+| M1 ✓ | Oyun motoru ve bütün masa ayarları |
 | M2 | Oyun masası ve Kolay yapay zekâ ile oynanabilir tam oyun |
 | M3 | Orta, Zor ve Ekstra zor yapay zekâ |
 | M4 | Eğitici mod |

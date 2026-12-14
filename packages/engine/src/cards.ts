@@ -26,7 +26,7 @@ export function cardId(card: Card): CardId {
 export function parseCardId(id: string): Card {
   const suit = id[0];
   const rank = Number(id.slice(1));
-  if (!SUITS.includes(suit as Suit) || !RANKS.includes(rank as Rank)) {
+  if (!SUITS.includes(suit as Suit) || !RANKS.includes(rank as Rank) || id.slice(1) !== String(rank)) {
     throw new Error(`Geçersiz kart kimliği: ${id}`);
   }
   return { suit: suit as Suit, rank: rank as Rank };
@@ -35,6 +35,31 @@ export function parseCardId(id: string): Card {
 /** 52 kartlık deste, renk renk ve küçükten büyüğe. */
 export function fullDeck(): Card[] {
   return SUITS.flatMap((suit) => RANKS.map((rank) => ({ suit, rank })));
+}
+
+/** 52 kartın kimlikleri, `fullDeck()` sırasıyla. */
+export const ALL_CARD_IDS: readonly CardId[] = fullDeck().map(cardId);
+
+const RANK_OF = new Map<string, Rank>(fullDeck().map((c) => [cardId(c), c.rank]));
+const SORT_KEY = new Map<string, number>(ALL_CARD_IDS.map((id, i) => [id, i]));
+
+export function isCardId(value: unknown): value is CardId {
+  return typeof value === "string" && RANK_OF.has(value);
+}
+
+export function suitOf(id: CardId): Suit {
+  return id[0] as Suit;
+}
+
+export function rankOf(id: CardId): Rank {
+  const rank = RANK_OF.get(id);
+  if (rank === undefined) throw new Error(`Geçersiz kart kimliği: ${id}`);
+  return rank;
+}
+
+/** Kartları renk (♠ ♥ ♦ ♣) ve değere göre sıralı yeni bir dizi olarak döner. */
+export function sortCards(cards: readonly CardId[]): CardId[] {
+  return [...cards].sort((a, b) => (SORT_KEY.get(a) ?? 0) - (SORT_KEY.get(b) ?? 0));
 }
 
 export function sameCard(a: Card, b: Card): boolean {

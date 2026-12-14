@@ -1,4 +1,4 @@
-import type { Card, PlayerView } from "@king/engine/view";
+import type { CardId, ContractKind, PlayerView, Suit } from "@king/engine/view";
 
 export type Difficulty = "easy" | "medium" | "hard" | "expert";
 
@@ -9,5 +9,6 @@ export type Difficulty = "easy" | "medium" | "hard" | "expert";
  */
 export interface CardPolicy {
   readonly difficulty: Difficulty;
-  chooseCard(view: PlayerView, legal: readonly Card[], rng: () => number): Card;
+  chooseCard(view: PlayerView, legal: readonly CardId[], rng: () => number): CardId;
+  chooseContract(view: PlayerView, legal: readonly ContractKind[], rng: () => number): { contract: ContractKind; trump: Suit | null };
 }

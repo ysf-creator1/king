@@ -100,6 +100,50 @@ Puan değerleri de profile dahildir (`scores: { elAlmaz: -50, kupa: -30, erkek: 
 - Sıfır toplam: rastgele 10.000 tam oyun simülasyonunda toplam her zaman 0.
 - Her ayar kapatıldığında ilgili kısıtın kalktığı.
 
+## 9. Belgenin sessiz kaldığı durumlar: motorun varsayılanları
+
+M1'de (14.12.2026) seçildi. Testler bu davranışları denetler; değiştirmek için önce burayı güncelle.
+
+**Masa ve sıra**
+
+- Koltuklar 0–3. `ccw` yönünde sıradaki oyuncu `(koltuk + 1) % 4`, `cw` yönünde `(koltuk + 3) % 4`. Arayüz koltukları buna göre yerleştirir.
+- Seçme sırası her elde oyun yönünde bir sonraki oyuncuya geçer. Yeniden dağıtımda seçen değişmez.
+- Bir el bitince motor bekler (`handComplete`), sonraki el `nextHand` eylemiyle başlar. Son elden sonra doğrudan oyun sonu gelir.
+- Puanı en yüksek olan birden çok oyuncu varsa hepsi kazanan sayılır.
+
+**Kırılma**
+
+- Koz, bir ele herhangi bir koz atıldığı anda kırılır: koz kesmek ya da elinde yalnız koz kalanın kozla açması. Kupa da aynı şekilde kırılır. Kırılma her elde sıfırlanır.
+
+**Koz yükseltme (`trumpMustOvertake`)**
+
+- Kozla açılan elde yükseltme her iki kapsamda (`trumpLed`, `anyTrump`) geçerlidir.
+- `anyTrump` ile `trumpMustRuff` kapalıysa: rengi olmayan oyuncu koz dışı bir kart atabilir. Koz atarsa ve yerdeki en büyük kozu geçebiliyorsa geçen bir koz atmak zorundadır.
+- Yerdeki kozu geçemiyorsan istediğin kozu atarsın (koz kesme zorunluysa yine koz atarsın).
+
+**Ceza kuralları**
+
+- `mustDropPenaltyWhenBeaten`, `penaltyMustOvertake` kuralından önce gelir. Örnek: Erkek'te yerde ♠Q var, elinde ♠K ♠J ♠3 var. ♠J'yi atmak zorundasın, ♠K'yi değil.
+- Birden çok ceza kartın geçiliyorsa (örn. yerde ♠A, elinde ♠K ve ♠J) bunlardan istediğini atarsın.
+- `mustDiscardPenaltyWhenVoid` Rıfkı'da yalnız K♥ için geçerlidir. Diğer kupaları atmak zorunlu değildir.
+- Erken bitişte (`endWhenPenaltiesGone`) ellerde kalan kartlar oynanmaz ve açılmaz.
+
+**King yapma (`kingEndsGame`)**
+
+- Yalnız koz ellerinde sayılır. Bir oyuncunun o eldeki el sayısı ayarlanan sayıya ulaşınca el sonuna kadar oynanır ve normal puanlanır. Ardından parti biter ve **kazanan King yapan oyuncudur** (puan sırası ne olursa olsun).
+- Naturel düzende de geçerlidir. Parti erken bittiği için toplam 0 olmaz. Doğrulama oynanan ellerin toplamına göre yapılır.
+
+**Yeniden dağıtım (`misdealIfWeakTrumpHand`)**
+
+- Koz seçildikten sonra ve ilk kart atılmadan önce istenebilir. Elinde J, Q, K ya da A olmayan **her oyuncu** isteyebilir, sırası beklenmez.
+- Kartlar yeniden dağıtılır, aynı oyuncu yeniden seçer. Önceki seçim iptal olur ve hakkı geri gelir, yani isterse ceza da seçebilir. Ceza ellerinde yeniden dağıtım yoktur. Sayı sınırı yoktur.
+
+**Seçim düzeni**
+
+- `naturel`: Ceza elleri seçim beklemeden başlar. Koz elinde seçen oyuncu yalnız rengi seçer. `firstHandsPenaltyOnly` ve `maxPerPenalty` bu düzende kullanılmaz. Parti `naturelOrder` listesindeki kontrat sayısı kadar el sürer.
+- Ayar sınırları: `maxPerPenalty` 2–12 arası olabilir (2'den az olursa 12 ceza hakkı dolmaz, seçim tıkanır). `firstHandsPenaltyOnly` 0–12 arası olabilir (herkes ilk 12 elde 3 kez seçer ve 3 ceza hakkı vardır). Bu sınırlarda seçim hiçbir zaman tıkanmaz.
+- `firstSelector: "random"` tohumlu rastgelelikle seçer: aynı tohumla hep aynı oyuncu çıkar.
+
 ## Kaynaklar
 
 - pagat.com — Rıfkı (Turkish King): https://www.pagat.com/compendium/rifki.html
