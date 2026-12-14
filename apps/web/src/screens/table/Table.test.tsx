@@ -1,0 +1,93 @@
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { App } from "../../App";
+import { createGameStore, type GameStore } from "../../game/store";
+import { memorySlot } from "../../game/saveSlot";
+import { GameStoreProvider } from "../../game/useGame";
+import { strings } from "../../i18n";
+
+function setup(): GameStore {
+  const store = createGameStore({ slot: memorySlot(), seed: () => 777, settings: { speed: "instant", oneTapPlay: false } });
+  render(
+    <GameStoreProvider store={store}>
+      <App />
+    </GameStoreProvider>,
+  );
+  return store;
+}
+
+function playableCards(): HTMLElement[] {
+  return screen.queryAllByRole("button").filter((b) => b.dataset.playable === "true");
+}
+
+/** İnsan bir karar verene kadar bekler ve verir. El bitince true döner. */
+async function humanStep(store: GameStore): Promise<boolean> {
+  let done = false;
+  await waitFor(
+    () => {
+      const summary = screen.queryByRole("button", { name: strings.summary.nextHand });
+      const select = screen.queryByRole("heading", { name: strings.select.title });
+      const redeal = screen.queryByRole("button", { name: strings.table.keepHand });
+      if (!summary && !select && !redeal && playableCards().length === 0) throw new Error("bekleniyor");
+    },
+    { timeout: 3000 },
+  );
+  if (screen.queryByRole("button", { name: strings.summary.nextHand })) {
+    done = true;
+  } else if (screen.queryByRole("button", { name: strings.table.keepHand })) {
+    fireEvent.click(screen.getByRole("button", { name: strings.table.keepHand }));
+  } else if (screen.queryByRole("heading", { name: strings.select.title })) {
+    const options = screen.queryAllByRole("radio").filter((r) => !(r as HTMLButtonElement).disabled);
+    fireEvent.click(options[0]!);
+    const confirm = screen.getAllByRole("button").find((b) => b.className.includes("primary"))!;
+    fireEvent.click(confirm);
+  } else {
+    const before = store.getState().session!.state.hands[0].length;
+    const card = playableCards()[0]!;
+    fireEvent.click(card);
+    expect(card.getAttribute("aria-label")).toContain(strings.table.selectedCard);
+    fireEvent.click(card);
+    expect(store.getState().session!.state.hands[0].length).toBe(before - 1);
+  }
+  return done;
+}
+
+describe("oyun masası", () => {
+  it("menüden yeni oyuna girer ve bir el sonuna kadar oynanır", async () => {
+    const store = setup();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(strings.menu.vsComputer) }));
+    expect(screen.getByRole("heading", { name: strings.newGame.title })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: strings.newGame.start }));
+    expect(screen.getByRole("group", { name: strings.table.yourHand })).toBeInTheDocument();
+
+    let finished = false;
+    for (let i = 0; i < 40 && !finished; i++) finished = await humanStep(store);
+    expect(finished).toBe(true);
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("heading", { name: /El 1 bitti/ })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: strings.summary.nextHand }));
+    await waitFor(() => expect(store.getState().session!.state.handIndex).toBe(1));
+  });
+
+  it("oynanamaz karta dokununca nedenini söyler", async () => {
+    const store = setup();
+    act(() => store.getState().startGame({ selectionMode: "naturel", difficulty: "easy" }));
+    // Naturel düzende ilk el El Almaz: sıra insana gelene kadar bekle, oynanamaz kart varsa dokun.
+    for (let i = 0; i < 13; i++) {
+      await waitFor(() => expect(playableCards().length).toBeGreaterThan(0), { timeout: 3000 });
+      const dim = screen.queryAllByRole("button").filter((b) => b.dataset.playable === "false");
+      if (dim.length > 0) {
+        fireEvent.click(dim[0]!);
+        const texts = Object.values(strings.illegal) as string[];
+        expect(texts).toContain(screen.getByRole("status").textContent);
+        expect(dim[0]!.getAttribute("aria-label")).toContain(strings.table.unplayable);
+        return;
+      }
+      const card = playableCards()[0]!;
+      fireEvent.click(card);
+      fireEvent.click(card);
+    }
+    throw new Error("Oynanamaz kart hiç çıkmadı");
+  });
+});

@@ -20,6 +20,14 @@ const textPairs: [fg: ColorToken, bg: ColorToken][] = [
   ["negative", "panel"],
   ["positiveOnCream", "cream"],
   ["negativeOnCream", "cream"],
+  // M2: alt paneller (feltDeep), altın vurgu metinleri, "Oyunu bırak" düğmesi
+  ["text", "feltDeep"],
+  ["textMuted", "feltDeep"],
+  ["positive", "feltDeep"],
+  ["negative", "feltDeep"],
+  ["accent", "feltDeep"],
+  ["accent", "felt"],
+  ["cardFace", "negativeOnCream"],
 ];
 
 describe("tasarım belirteçleri", () => {

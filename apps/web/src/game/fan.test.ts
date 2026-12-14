@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import { CARD_W, FAN_REF_WIDTH, FAN_STEP, FRONT_DROP, FRONT_SHIFT, fanLayout, sortForHand } from "./fan";
+
+describe("yelpaze el", () => {
+  it("7 kart ve altı tek sıra", () => {
+    for (let n = 1; n <= 7; n++) expect(new Set(fanLayout(n).slots.map((s) => s.row))).toEqual(new Set([0]));
+  });
+
+  it.each([8, 9, 12, 13])("%i kart: arka sıra ⌈n/2⌉, ön sıra ⌊n/2⌋, yarım adım kaymış", (n) => {
+    const { slots } = fanLayout(n);
+    const back = slots.filter((s) => s.row === 0);
+    const front = slots.filter((s) => s.row === 1);
+    expect(back).toHaveLength(Math.ceil(n / 2));
+    expect(front).toHaveLength(Math.floor(n / 2));
+    expect(front[0]!.x - back[0]!.x).toBe(FRONT_SHIFT);
+    expect(back[1]!.x - back[0]!.x).toBe(FAN_STEP);
+    expect(Math.round(front[0]!.y - back[0]!.y)).toBeGreaterThanOrEqual(FRONT_DROP - 10);
+  });
+
+  it("dönüş k × 3.5°, yay k² × 2.2 px; ortadaki kart düz", () => {
+    const { slots } = fanLayout(5);
+    expect(slots.map((s) => s.rotate)).toEqual([-7, -3.5, 0, 3.5, 7]);
+    expect(slots[0]!.y - slots[2]!.y).toBeCloseTo(4 * 2.2);
+  });
+
+  it("13 kart referans genişliğe sığar ve ortalanır", () => {
+    const { slots } = fanLayout(13);
+    const left = Math.min(...slots.map((s) => s.x));
+    const right = Math.max(...slots.map((s) => s.x + CARD_W));
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(right).toBeLessThanOrEqual(FAN_REF_WIDTH);
+    expect(left).toBeCloseTo(FAN_REF_WIDTH - right);
+  });
+
+  it("el sıralaması: ♠ ♥ ♣ ♦, renk içinde büyükten küçüğe", () => {
+    expect(sortForHand(["D3", "S2", "H14", "C8", "S14", "D13", "H5", "C11"])).toEqual([
+      "S14",
+      "S2",
+      "H14",
+      "H5",
+      "C11",
+      "C8",
+      "D13",
+      "D3",
+    ]);
+  });
+});

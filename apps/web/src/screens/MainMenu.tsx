@@ -1,11 +1,15 @@
+import { viewFor } from "@king/engine";
 import type { ReactNode } from "react";
-import { strings } from "../i18n";
+import { HUMAN_SEAT } from "../game/session";
+import { useGame, useGameStore } from "../game/useGame";
+import { contractName, format, formatScore, strings } from "../i18n";
 import {
   BookIcon,
   CalculatorIcon,
   CardsIcon,
   ChartIcon,
   OfflineIcon,
+  PlayIcon,
   SettingsIcon,
   StarIcon,
   TutorIcon,
@@ -14,9 +18,9 @@ import s from "./MainMenu.module.css";
 
 const t = strings;
 
-function ModeButton({ icon, title, hint }: { icon: ReactNode; title: string; hint: string }) {
+function ModeButton({ icon, title, hint, onClick }: { icon: ReactNode; title: string; hint: string; onClick?: () => void }) {
   return (
-    <button type="button" className={s.mode}>
+    <button type="button" className={s.mode} onClick={onClick}>
       <span className={s.modeIcon}>{icon}</span>
       <span className={s.modeText}>
         <span className={s.modeTitle}>{title}</span>
@@ -26,8 +30,31 @@ function ModeButton({ icon, title, hint }: { icon: ReactNode; title: string; hin
   );
 }
 
-/** Ana menü (design/screens/01-ana-menu.png). M0: yalnız görünüm, düğmeler sonraki aşamalarda bağlanacak. */
+function ContinueCard() {
+  const store = useGameStore();
+  const saved = useGame((st) => st.saved);
+  if (saved === null) return null;
+  const view = viewFor(saved.state, HUMAN_SEAT);
+  const hint = format(t.menu.continueHint, {
+    hand: view.handIndex + 1,
+    total: view.totalHands,
+    contract: view.contract ? contractName(view.contract, view.trump) : t.menu.choosing,
+    score: formatScore(view.totals[HUMAN_SEAT]),
+  });
+  return (
+    <button type="button" className={s.continue} onClick={() => store.getState().continueGame()}>
+      <PlayIcon size={22} />
+      <span className={s.modeText}>
+        <span className={s.modeTitle}>{t.menu.continueTitle}</span>
+        <span className={s.continueHint}>{hint}</span>
+      </span>
+    </button>
+  );
+}
+
+/** Ana menü (design/screens/01-ana-menu.png). Eğitici mod ve Hesap tut sonraki aşamalarda bağlanacak. */
 export function MainMenu() {
+  const store = useGameStore();
   return (
     <main className={s.screen}>
       <div className={s.topBar}>
@@ -51,8 +78,15 @@ export function MainMenu() {
         <p className={s.tagline}>{t.app.tagline}</p>
       </header>
 
+      <ContinueCard />
+
       <nav className={s.modes}>
-        <ModeButton icon={<CardsIcon />} title={t.menu.vsComputer} hint={t.menu.vsComputerHint} />
+        <ModeButton
+          icon={<CardsIcon />}
+          title={t.menu.vsComputer}
+          hint={t.menu.vsComputerHint}
+          onClick={() => store.getState().goTo("newGame")}
+        />
         <ModeButton icon={<TutorIcon />} title={t.menu.tutor} hint={t.menu.tutorHint} />
         <ModeButton icon={<CalculatorIcon />} title={t.menu.scorekeeper} hint={t.menu.scorekeeperHint} />
       </nav>

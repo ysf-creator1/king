@@ -1,0 +1,51 @@
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 78px;
+  height: 112px;
+  padding: 6px 7px;
+  border-radius: var(--radius-card);
+  background: var(--color-card-face);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.red {
+  color: var(--color-suit-red);
+}
+
+.black {
+  color: var(--color-suit-black);
+}
+
+.rank {
+  font: 700 26px/1 var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.pip {
+  margin-top: 2px;
+  display: block;
+}
+
+.big {
+  position: absolute;
+  right: 7px;
+  bottom: 6px;
+}
+
+.small {
+  width: 30px;
+  height: 42px;
+  padding: 3px 4px;
+  border-radius: 5px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.small .rank {
+  font-size: 14px;
+}

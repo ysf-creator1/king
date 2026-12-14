@@ -1,0 +1,631 @@
+/* Oyun masası (MasaV2). Referans ekran 390×844; düzen esnek, el alt kısımda sabit yükseklikte. */
+
+.screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 520px;
+  margin: 0 auto;
+  overflow: hidden;
+  background: var(--felt-background);
+  padding-bottom: env(safe-area-inset-bottom);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Üst çubuk */
+
+.topBar {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top));
+  left: 14px;
+  right: 14px;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 14px 0 6px;
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+  text-align: left;
+}
+
+.chipText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.chipTitle {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.chipSub {
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.rulePop {
+  position: absolute;
+  top: calc(64px + env(safe-area-inset-top));
+  left: 14px;
+  z-index: 6;
+  max-width: 260px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-panel);
+  background: var(--color-cream);
+  color: var(--color-text-on-cream);
+  font-size: 13px;
+  line-height: 1.35;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+.roundButton {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+}
+
+.topBar .roundButton {
+  width: 44px;
+  height: 44px;
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.badge {
+  position: absolute;
+  right: -4px;
+  top: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font: 700 11px/20px var(--font-body);
+}
+
+/* Orta alan: rakipler ve yerdeki kartlar */
+
+.middle {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.plate {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--color-plate-bg);
+  border-radius: 16px;
+  transition: box-shadow 200ms ease-out;
+}
+
+.plate.active {
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+.plateTop {
+  left: 50%;
+  top: calc(72px + env(safe-area-inset-top));
+  transform: translateX(-50%);
+  border-radius: var(--radius-chip);
+  padding: 5px 16px 5px 5px;
+}
+
+.plateLeft,
+.plateRight {
+  top: 38%;
+  width: 66px;
+  padding: 8px 4px;
+  flex-direction: column;
+  gap: 3px;
+  text-align: center;
+}
+
+.plateLeft {
+  left: 10px;
+}
+
+.plateRight {
+  right: 10px;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #3b6f5c;
+  font-weight: 700;
+}
+
+.plateText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.plateName {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.plateLeft .plateName,
+.plateRight .plateName {
+  font-size: 13px;
+  max-width: 58px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.plateScore {
+  display: flex;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.plateLeft .plateScore,
+.plateRight .plateScore {
+  flex-direction: column;
+  gap: 3px;
+}
+
+.plateTricks {
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.plateTop .plateTricks {
+  font-size: 12px;
+}
+
+.flash {
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  padding: 2px 8px;
+  border-radius: var(--radius-chip);
+  background: rgba(0, 0, 0, 0.55);
+  font-weight: 800;
+  font-size: 14px;
+  pointer-events: none;
+  animation: flash 1400ms ease-out forwards;
+}
+
+.neg {
+  color: var(--color-negative);
+}
+
+.pos {
+  color: var(--color-positive);
+}
+
+@keyframes flash {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-50%, -8px);
+  }
+  75% {
+    opacity: 1;
+    transform: translate(-50%, -14px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -20px);
+  }
+}
+
+/* Yerdeki kartlar */
+
+.trick {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 0;
+  height: 0;
+}
+
+@media (max-height: 720px) {
+  .trick {
+    top: 61%;
+    transform: scale(0.85);
+  }
+}
+
+.played {
+  position: absolute;
+  left: -39px;
+  top: -56px;
+  transform: translate(var(--x), var(--y)) rotate(var(--r));
+  animation: enter 220ms ease-out;
+}
+
+.played > span:first-child {
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+}
+
+.collect {
+  animation:
+    enter 220ms ease-out,
+    collect 300ms ease-in forwards;
+}
+
+@keyframes enter {
+  from {
+    transform: translate(var(--from-x), var(--from-y)) rotate(0deg);
+    opacity: 0.4;
+  }
+}
+
+@keyframes collect {
+  to {
+    transform: translate(var(--to-x), var(--to-y)) rotate(var(--r)) scale(0.6);
+    opacity: 0;
+  }
+}
+
+.announce {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: var(--radius-chip);
+  background: var(--color-plate-bg);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.hint {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  z-index: 8;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: var(--radius-panel);
+  background: var(--color-cream);
+  color: var(--color-text-on-cream);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  animation: pop 160ms ease-out;
+}
+
+@keyframes pop {
+  from {
+    transform: translate(-50%, 6px);
+    opacity: 0;
+  }
+}
+
+/* Alt denetimler */
+
+.controls {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 14px 8px;
+}
+
+.myPlate {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: var(--radius-chip);
+  background: var(--color-plate-bg);
+  transition: box-shadow 200ms ease-out;
+}
+
+.myTurn {
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+.turnText {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+/* Paneller */
+
+.selectPanel,
+.redeal {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 8px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-sheet);
+  background: var(--color-felt-deep);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  animation: pop 200ms ease-out;
+}
+
+/* Seçim paneli denetim satırını da örter; el görünür kalır. İçerik kayar, onay düğmesi altta sabit. */
+.selectPanel {
+  top: calc(64px + env(safe-area-inset-top));
+  bottom: -60px;
+  overflow-y: auto;
+  padding-bottom: 0;
+}
+
+.stickyConfirm {
+  position: sticky;
+  bottom: 0;
+  flex: none;
+  margin: 0 -14px;
+  border-radius: 0;
+  box-shadow: 0 -10px 12px var(--color-felt-deep);
+}
+
+.redeal p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.panelTitle {
+  margin: 0;
+  font: 700 20px/1.2 var(--font-display);
+}
+
+.panelHint {
+  margin: -6px 0 0;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.contractGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.contractOption,
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-button);
+  background: var(--color-panel);
+  text-align: left;
+  cursor: pointer;
+}
+
+.contractOption:disabled {
+  cursor: not-allowed;
+  background: transparent;
+}
+
+.contractOption:disabled > span {
+  opacity: 0.75;
+}
+
+.contractOption:disabled .optionName {
+  text-decoration: line-through;
+}
+
+.on {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.optionText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.optionName {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.optionHint {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--color-text-muted);
+}
+
+.suitRow {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.suitOption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-button);
+  background: var(--color-cream);
+  color: var(--color-suit-black);
+  cursor: pointer;
+}
+
+.suitOption.redSuit {
+  color: var(--color-suit-red);
+}
+
+.suitCount {
+  font-weight: 700;
+  color: var(--color-text-on-cream-muted);
+}
+
+.suitOption.on {
+  box-shadow: 0 0 0 3px var(--color-accent);
+}
+
+.primary,
+.secondary,
+.danger {
+  flex: none;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-button);
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.primary {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.secondary {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.danger {
+  background: var(--color-negative-on-cream);
+  color: var(--color-card-face);
+}
+
+.buttonRow {
+  display: flex;
+  gap: 10px;
+}
+
+.buttonRow > * {
+  flex: 1;
+}
+
+.menuList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.menuItem {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+}
+
+/* El sonu / oyun sonu */
+
+.headline {
+  margin: 0;
+  font: 800 24px/1.2 var(--font-display);
+  color: var(--color-accent);
+}
+
+.note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.scoreTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.scoreTable th,
+.scoreTable td {
+  padding: 8px 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.scoreTable thead th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.scoreTable tbody th {
+  text-align: left;
+  font-weight: 600;
+}
+
+.rowName {
+  display: flex;
+  gap: 6px;
+}
+
+.rank {
+  color: var(--color-text-muted);
+}
+
+.winnerRow .rowName {
+  color: var(--color-accent);
+}
+
+.totalCell {
+  font-weight: 700;
+}
+
+.penaltyCards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 4px;
+}

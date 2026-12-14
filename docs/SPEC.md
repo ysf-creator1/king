@@ -24,6 +24,7 @@ Uygulama App Store / Play Store'a konmayacak; GitHub'da açık kaynak (MIT) yay�
 - Oyun motoru ve yapay zekâ **saf TypeScript paketleri** (arayüzden bağımsız, Node'da test edilebilir). Aynı motor M7'de oyun sunucusunda da çalışır.
 - Durum yönetimi: Zustand.
 - Kalıcı veri: IndexedDB (oyun kaydı, hesap geçmişi), küçük ayarlar için localStorage. Hesap yok, reklam yok.
+  - *Karar (M2, 14.12.2026):* Süren oyunun kaydı (tek yuva, ≈5 KB) **localStorage'a eşzamanlı** yazılır (`king.currentGame`). IndexedDB yazması eşzamansız olduğu için hamleden hemen sonra kapatılan ya da yenilenen sayfada son hamle kayboluyordu (e2e testi yakaladı). Büyüyen veriler (hesap geçmişi, M5) IndexedDB'de kalır (`apps/web/src/game/storage.ts`).
 - Yedek: Hesaplayıcı geçmişi ve ayarlar için **dışa aktar / içe aktar (JSON)**. Not: iPhone Safari, ana ekrana eklenmemiş sitelerin verisini uzun süre kullanılmazsa silebilir; uygulama "Ana ekrana ekle" ipucu gösterir.
 - Ekstra zor yapay zekâ ve Koç hesabı **Web Worker**'da çalışır (arayüz donmaz).
 - Görsel paylaşım: görsel `<canvas>` ile çizilir, Web Share API (`navigator.share` + dosya) ile paylaşılır; desteklenmezse PNG indirilir.

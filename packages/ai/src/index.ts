@@ -1,14 +1,17 @@
-import type { CardId, ContractKind, PlayerView, Suit } from "@king/engine/view";
+import { easyPolicy } from "./easy.js";
+import type { CardPolicy, Difficulty } from "./policy.js";
 
-export type Difficulty = "easy" | "medium" | "hard" | "expert";
+export { DIFFICULTIES, pick, type CardPolicy, type ContractChoice, type Difficulty } from "./policy.js";
+export { easyPolicy, easyRuleCard, EASY_RANDOM_SHARE } from "./easy.js";
 
-/**
- * Bir yapay zekâ politikası yalnız oyuncunun kendi görüşünü (`PlayerView`) alır.
- * `legal` motorun o an için hesapladığı yasal kartlardır.
- * M2'de Kolay, M3'te Orta / Zor / Ekstra zor eklenecek.
- */
-export interface CardPolicy {
-  readonly difficulty: Difficulty;
-  chooseCard(view: PlayerView, legal: readonly CardId[], rng: () => number): CardId;
-  chooseContract(view: PlayerView, legal: readonly ContractKind[], rng: () => number): { contract: ContractKind; trump: Suit | null };
+/** Bu sürümde hazır olan seviyeler. Orta, Zor ve Ekstra zor M3'te eklenecek. */
+export const AVAILABLE_DIFFICULTIES: readonly Difficulty[] = ["easy"];
+
+/** Seviyenin politikası. Henüz yazılmamış seviyeler Kolay'a düşer. */
+export function policyFor(difficulty: Difficulty): CardPolicy {
+  switch (difficulty) {
+    case "easy":
+    default:
+      return easyPolicy;
+  }
 }

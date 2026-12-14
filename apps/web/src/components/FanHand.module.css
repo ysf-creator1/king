@@ -1,0 +1,49 @@
+.wrap {
+  position: relative;
+  width: 100%;
+  flex: none;
+  touch-action: none;
+}
+
+.inner {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform-origin: top center;
+}
+
+.slot {
+  position: absolute;
+  width: 78px;
+  height: 112px;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: var(--radius-card);
+  cursor: pointer;
+  transition: transform 160ms ease-out, filter 160ms ease-out;
+  touch-action: none;
+}
+
+.slot:focus-visible {
+  outline-offset: 3px;
+}
+
+.dim > span {
+  filter: brightness(0.6) saturate(0.6);
+}
+
+.raised > span {
+  box-shadow:
+    0 0 0 3px var(--color-accent),
+    0 0 22px rgba(232, 180, 60, 0.75);
+}
+
+.dragging {
+  transition: none;
+  z-index: 20;
+}
+
+.dragging > span {
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.45);
+}

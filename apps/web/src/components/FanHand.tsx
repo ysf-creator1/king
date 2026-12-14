@@ -1,0 +1,153 @@
+import type { CardId } from "@king/engine";
+import { useLayoutEffect, useRef, useState, type PointerEvent } from "react";
+import { cardName, strings } from "../i18n";
+import { FAN_REF_WIDTH, RAISE, fanLayout } from "../game/fan";
+import { PlayingCard } from "./PlayingCard";
+import s from "./FanHand.module.css";
+
+export interface FanHandProps {
+  /** Gösterim sırasıyla kartlar. */
+  readonly cards: readonly CardId[];
+  /** Şu an oynanabilen kartlar; sıra sende değilse boş. */
+  readonly legal: readonly CardId[];
+  /** Sıra sende mi (oynanamaz kartlar yalnız o zaman soluklaşır). */
+  readonly active: boolean;
+  readonly oneTapPlay: boolean;
+  onPlay(card: CardId): void;
+  onIllegal(card: CardId): void;
+}
+
+/** Yukarı sürükleme bu kadar pikseli geçerse kart oynanır. */
+const DRAG_PLAY = 60;
+/** Bu kadar hareket dokunuş değil sürükleme sayılır. */
+const DRAG_START = 8;
+
+interface Drag {
+  readonly card: CardId;
+  readonly pointer: number;
+  readonly x0: number;
+  readonly y0: number;
+  readonly dx: number;
+  readonly dy: number;
+  readonly moved: boolean;
+}
+
+function useWidth() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(FAN_REF_WIDTH);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([entry]) => {
+      if (entry) setWidth(entry.contentRect.width);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
+
+/** İki sıralı yelpaze el (TASARIM §3): dokun-seç ve tekrar dokun, ya da yukarı sürükle. */
+export function FanHand({ cards, legal, active, oneTapPlay, onPlay, onIllegal }: FanHandProps) {
+  const [ref, width] = useWidth();
+  const [selected, setSelected] = useState<CardId | null>(null);
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const suppressClick = useRef(false);
+
+  const scale = Math.min(1, width / FAN_REF_WIDTH);
+  const layout = fanLayout(cards.length);
+  const legalSet = new Set(legal);
+  const chosen = selected !== null && legalSet.has(selected) ? selected : null;
+
+  const tap = (card: CardId) => {
+    if (!active || !legalSet.has(card)) {
+      setSelected(null);
+      onIllegal(card);
+      return;
+    }
+    if (oneTapPlay || chosen === card) {
+      setSelected(null);
+      onPlay(card);
+    } else {
+      setSelected(card);
+    }
+  };
+
+  const down = (card: CardId) => (e: PointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0) return;
+    setDrag({ card, pointer: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, moved: false });
+  };
+
+  const move = (e: PointerEvent<HTMLButtonElement>) => {
+    if (drag === null || drag.pointer !== e.pointerId) return;
+    const dx = e.clientX - drag.x0;
+    const dy = e.clientY - drag.y0;
+    const moved = drag.moved || Math.hypot(dx, dy) > DRAG_START;
+    if (moved && !drag.moved) e.currentTarget.setPointerCapture?.(e.pointerId);
+    setDrag({ ...drag, dx, dy, moved });
+  };
+
+  const up = (e: PointerEvent<HTMLButtonElement>) => {
+    if (drag === null || drag.pointer !== e.pointerId) return;
+    if (drag.moved) {
+      suppressClick.current = true;
+      if (drag.dy / scale < -DRAG_PLAY) {
+        if (active && legalSet.has(drag.card)) {
+          setSelected(null);
+          onPlay(drag.card);
+        } else {
+          onIllegal(drag.card);
+        }
+      }
+    }
+    setDrag(null);
+  };
+
+  return (
+    <div ref={ref} className={s.wrap} style={{ height: layout.height * scale }} role="group" aria-label={strings.table.yourHand}>
+      <div className={s.inner} style={{ width: FAN_REF_WIDTH, height: layout.height, transform: `translateX(-50%) scale(${scale})` }}>
+        {cards.map((card, i) => {
+          const slot = layout.slots[i]!;
+          const playable = active && legalSet.has(card);
+          const dim = active && !playable;
+          const isDragged = drag?.card === card && drag.moved;
+          const raised = chosen === card;
+          const dx = isDragged ? drag.dx / scale : 0;
+          const dy = isDragged ? drag.dy / scale : raised ? -RAISE : 0;
+          const label = [cardName(card), dim ? strings.table.unplayable : null, raised ? strings.table.selectedCard : null]
+            .filter(Boolean)
+            .join(", ");
+          return (
+            <button
+              key={card}
+              type="button"
+              className={[s.slot, dim ? s.dim : "", raised ? s.raised : "", isDragged ? s.dragging : ""].join(" ")}
+              style={{
+                left: slot.x,
+                top: slot.y,
+                transform: `translate(${dx}px, ${dy}px) rotate(${isDragged ? 0 : slot.rotate}deg)`,
+              }}
+              aria-label={label}
+              aria-disabled={!playable || undefined}
+              data-card={card}
+              data-playable={playable ? "true" : "false"}
+              onPointerDown={down(card)}
+              onPointerMove={move}
+              onPointerUp={up}
+              onPointerCancel={() => setDrag(null)}
+              onClick={() => {
+                if (suppressClick.current) {
+                  suppressClick.current = false;
+                  return;
+                }
+                tap(card);
+              }}
+            >
+              <PlayingCard card={card} />
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

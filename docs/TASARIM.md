@@ -71,6 +71,18 @@ Ekran 390×844 referans; diğer boyutlar orantılı.
 - Önerilen kart: 26 px yukarı, `0 0 0 3px #E8B43C` + altın parıltı.
 - Oynamak için: kartı yukarı sürükle **ya da** dokun-seç, sonra tekrar dokun. (İkisi de; ayarda "tek dokunuşla oyna".)
 
+### Uygulama notları (M2, 14.12.2026)
+
+- **Koltuklar:** İnsan her zaman 0. koltukta (alt). 1. koltuk sağda, 2. üstte, 3. solda. `ccw` yönünde sıradaki oyuncu sağdaki, `cw` yönünde soldaki olur.
+- **Plakalar:** Sırası gelen ya da kontrat seçen rakibin plakasında altın halka. Bir el alınınca puan değişimi plakada kısa süre görünür (−30, +50).
+- **Kontrat seçimi:** Sıra sendeyse orta alanda bir panel açılır; el görünür kalır. Seçilemeyen kontratlar üstü çizili, nedeni yazılı ("2/2 oynandı", "Ceza hakkın bitti", "İlk 1 el ceza"). Koz seçilince renk satırı çıkar; varsayılan renk elde en uzun renk, her rengin yanında elindeki kart sayısı yazar.
+- **Yeniden dağıtım:** İnsan isteyebiliyorsa ("Yeniden dağıt" / "Böyle oyna") karar verene kadar botlar oynamaz.
+- **El toplama:** Dördüncü kart atılınca el yerde kalır (normal hızda 1 sn), sonra kazanana doğru toplanır. Bu sırada kimse oynamaz.
+- **El sonu özeti** alt panelde: bu elin ve toplam puanlar, alınan ceza kartları, erken bitiş notu, "Sonraki el". **Oyun sonu** aynı panelde sıralama, kazanan ve sıfır toplam kontrolü.
+- **Kart takibi** ve **Koç** düğmeleri yerinde duruyor; dokununca "eğitici modla gelecek" ipucu verir (M4).
+- **Oyun hızı** (`king.settings` → `speed`: normal / fast / instant) ve **tek dokunuşla oyna** (`oneTapPlay`) şimdilik yalnız localStorage'dan okunur; ayarlar ekranı M6'da.
+- **Kayıt:** Oyun her hamlede kaydedilir (SPEC §2'deki karar notu). Oyun bitince ya da "Oyunu bırak" ile kayıt silinir.
+
 ## 4. Kart desenleri (5 deste)
 
 CSS değerleri `design/source/KartDesenleri.dc.html` içinde. Uygulamada SVG ya da görsel varlık olarak üret.

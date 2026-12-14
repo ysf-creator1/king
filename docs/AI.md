@@ -41,6 +41,16 @@ Notlar:
 - Yapay zekâ hesaplaması arayüzü dondurmasın: Web Worker / ayrı iş parçacığı ya da parçalara bölünmüş hesap. Rakip hamlesi görsel olarak 400–900 ms gecikmeyle gelsin (doğal his).
 - Her rakip ayrı seviyede olabilir (Yeni oyun ekranında "rakipleri ayrı ayrı ayarla").
 
+### Kolay seviye: uygulama notları (M2, 14.12.2026)
+
+Belgenin sessiz kaldığı yerlerde seçilen varsayılanlar (`packages/ai/src/easy.ts`):
+
+- **Basit kural (%30):** Ceza oyununda en küçük yasal kart. Koz oyununda açarken en büyük kart; izlerken eli şu an alan en küçük kart, alamıyorsa en küçük kart.
+- **Koz rengi:** Kontrat rastgele seçilir ama koz seçilirse renk, elde en çok kartı olan renktir (eşitlikte rastgele). Rastgele koz rengi Kolay seviyede bile anlamsız olurdu.
+- **Yeniden dağıtım:** Zayıf eli olan bot, seçen kendisiyse her zaman, değilse %50 olasılıkla ister.
+- Bot kararları tohumlu ve saftır: rastgelelik durumu oturum kaydında (`aiRng`) tutulur, kayıttan devam eden oyun aynı kararlarla sürer.
+- Henüz yazılmamış seviyeler (Orta, Zor, Ekstra zor) Yeni oyun ekranında "Yakında" olarak kilitli; `policyFor` bunları şimdilik Kolay'a düşürür.
+
 ### Orta seviye sezgisel kurallar (başlangıç seti)
 
 - **Genel ceza:** Eli almamak için yerdeki en büyük kartın hemen altındaki en büyük kartı at ("güvenli altından gir"). Renk yoksa en tehlikeli kartını (ceza kartı ya da yüksek kart) at.
