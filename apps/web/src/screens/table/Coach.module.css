@@ -462,7 +462,9 @@
   color: var(--color-accent);
 }
 
+/* Görünen 36 px; ::after ile dokunma alanı 44 px. */
 .smallButton {
+  position: relative;
   min-height: 36px;
   padding: 0 12px;
   border: 0;
@@ -472,6 +474,12 @@
   font-weight: 700;
   font-size: 13px;
   cursor: pointer;
+}
+
+.smallButton::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
 }
 
 /* Koç düğmesi açıkken altın dolgu (TASARIM §3). */
