@@ -1,0 +1,286 @@
+/**
+ * Çevrimiçi oyun (M7, docs/SPEC.md §11) mesajları. İstemci ve sunucu bu dosyayı ortak kullanır.
+ *
+ * Sunucu yetkilidir: oyun durumu yalnız sunucuda durur, her istemciye yalnız kendi `PlayerView`'u
+ * gider. Bu paket bu yüzden yalnız `@king/engine/view` görür (eslint.config.js); `GameState`'i
+ * taşıyan bir mesaj tanımlanamaz.
+ *
+ * Ağdan gelen her şey güvenilmezdir: `parseClientMessage` bilinmeyen alanları atar, türleri ve
+ * sınırları denetler, masa kurallarını motorun `validateRules`'ı ile doğrular.
+ */
+import {
+  CONTRACT_KINDS,
+  SUITS,
+  isCardId,
+  validateRules,
+  type CardId,
+  type ContractKind,
+  type GameEvent,
+  type PerSeat,
+  type PlayerView,
+  type Seat,
+  type Suit,
+  type TableRules,
+} from "@king/engine/view";
+
+/** İstemci ile sunucu aynı sürümü konuşmazsa sunucu `version` hatası verir (sayfa yenilenmeli). */
+export const PROTOCOL_VERSION = 1;
+export const ROOM_CODE_LENGTH = 6;
+export const NAME_MAX_LENGTH = 16;
+/** Tek mesajın en büyük boyu (bayt). En büyük istemci mesajı `create` (≈ 1 KB). */
+export const MAX_CLIENT_MESSAGE_BYTES = 8 * 1024;
+/** Sıra süresi seçenekleri (saniye); 0: süre yok. */
+export const TURN_SECONDS = [0, 15, 30, 60] as const;
+export type TurnSeconds = (typeof TURN_SECONDS)[number];
+export const DEFAULT_TURN_SECONDS: TurnSeconds = 30;
+
+/** Boş koltuklara oturan yapay zekânın seviyesi (`@king/ai` Difficulty ile aynı). */
+export const BOT_LEVELS = ["easy", "medium", "hard", "expert"] as const;
+export type BotLevel = (typeof BOT_LEVELS)[number];
+
+// ---------------------------------------------------------------- istemci → sunucu
+
+export type ClientMessage =
+  | {
+      readonly type: "create";
+      readonly v: number;
+      readonly name: string;
+      readonly rules: TableRules;
+      readonly botLevel: BotLevel;
+      readonly turnSeconds: TurnSeconds;
+    }
+  | { readonly type: "join"; readonly v: number; readonly code: string; readonly name: string }
+  /** Kopan bağlantıdan sonra aynı koltuğa dönüş (jeton cihazda saklanır). */
+  | { readonly type: "resume"; readonly v: number; readonly code: string; readonly token: string }
+  /** Kurucu oyunu başlatır; boş koltuklara yapay zekâ oturur. */
+  | { readonly type: "start" }
+  | { readonly type: "selectContract"; readonly contract: ContractKind; readonly trump: Suit | null }
+  | { readonly type: "playCard"; readonly card: CardId }
+  | { readonly type: "requestRedeal" }
+  /** Yeniden dağıtım hakkı varken eli tutma kararı. */
+  | { readonly type: "keepHand" }
+  /** El özeti görüldü, sonraki ele hazır. */
+  | { readonly type: "ready" }
+  /** Kurucu, parti bitince aynı masayla yeni parti başlatır. */
+  | { readonly type: "rematch" }
+  /** Odadan kesin çıkış: koltuk yapay zekâya kalır, jeton geçersizleşir. */
+  | { readonly type: "leave" };
+
+// ---------------------------------------------------------------- sunucu → istemci
+
+export type SeatStatus =
+  | { readonly kind: "empty" }
+  | {
+      readonly kind: "human";
+      readonly name: string;
+      readonly connected: boolean;
+      /** Bağlantı uzun süre koptu ya da oyuncu çıktı: yerine yapay zekâ oynuyor. */
+      readonly away: boolean;
+    }
+  | { readonly kind: "bot"; readonly level: BotLevel };
+
+export type RoomPhase = "lobby" | "playing" | "over";
+
+export interface RoomInfo {
+  readonly code: string;
+  readonly phase: RoomPhase;
+  readonly host: Seat;
+  readonly seats: PerSeat<SeatStatus>;
+  readonly rules: TableRules;
+  readonly botLevel: BotLevel;
+  readonly turnSeconds: TurnSeconds;
+}
+
+export type WaitKind = "turn" | "redeal" | "ready";
+
+export type ErrorCode =
+  /** Mesaj okunamadı ya da şemaya uymuyor. */
+  | "badMessage"
+  /** İstemci başka protokol sürümünde: sayfayı yenile. */
+  | "version"
+  | "notFound"
+  | "full"
+  /** Koltuk jetonu geçersiz (oyuncu çıkmış ya da oda kapanmış). */
+  | "badToken"
+  | "notHost"
+  /** Bu bağlantı henüz bir odada değil. */
+  | "notInRoom"
+  /** Eylem şu an yapılamaz (sıra başkasında, oyun başlamadı, kart yasal değil...). */
+  | "notAllowed"
+  | "rateLimited"
+  /** Sunucudaki oda sınırı doldu. */
+  | "serverFull";
+
+export type ServerMessage =
+  /** Odaya girildi: koltuk ve jeton (cihazda saklanır, `resume` için). */
+  | { readonly type: "welcome"; readonly code: string; readonly seat: Seat; readonly token: string }
+  | { readonly type: "room"; readonly room: RoomInfo }
+  | {
+      readonly type: "game";
+      /** Bu oyuncunun gördüğü masa. Başka oyuncunun eli ASLA burada değildir. */
+      readonly view: PlayerView;
+      /** Son güncellemeden beri olanlar (animasyon için). Olaylar dağıtım içermez. */
+      readonly events: readonly GameEvent[];
+      /** Beklenen karar(lar) için kalan süre (ms); süre yoksa null. Süre dolunca yapay zekâ karar verir. */
+      readonly timerMs: number | null;
+      /** Kararı beklenen koltuklar; ne beklendiği `wait` alanında. */
+      readonly pending: readonly Seat[];
+      /**
+       * `turn`: sıradaki oyuncunun kontratı ya da kartı; `redeal`: zayıf koz eli olanların yeniden
+       * dağıtım kararı (bu sürede kart oynanmaz); `ready`: el özetinde "hazır" bekleniyor.
+       */
+      readonly wait: WaitKind | null;
+    }
+  | { readonly type: "error"; readonly code: ErrorCode }
+  /** Sunucu bu bağlantıyı kapatıyor. `replaced`: aynı koltuk başka bir bağlantıdan alındı. */
+  | { readonly type: "closed"; readonly reason: "left" | "expired" | "replaced" };
+
+// ---------------------------------------------------------------- doğrulama
+
+type Json = Record<string, unknown>;
+
+const isObject = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
+const oneOf = <T>(value: unknown, options: readonly T[]): value is T => options.includes(value as T);
+
+/** Ayarlardaki bilinen alanları kopyalar ve doğrular; geçersizse null. */
+export function sanitizeRules(raw: unknown): TableRules | null {
+  if (!isObject(raw) || !isObject(raw.scores) || !Array.isArray(raw.naturelOrder)) return null;
+  const scores = Object.fromEntries(CONTRACT_KINDS.map((k) => [k, (raw.scores as Json)[k]]));
+  const rules = {
+    direction: raw.direction,
+    selectionMode: raw.selectionMode,
+    naturelOrder: [...raw.naturelOrder],
+    maxPerPenalty: raw.maxPerPenalty,
+    firstSelector: raw.firstSelector,
+    firstHandsPenaltyOnly: raw.firstHandsPenaltyOnly,
+    trumpMustRuff: raw.trumpMustRuff,
+    trumpMustOvertake: raw.trumpMustOvertake,
+    overtakeScope: raw.overtakeScope,
+    noTrumpLeadUntilBroken: raw.noTrumpLeadUntilBroken,
+    kingEndsGame: raw.kingEndsGame,
+    misdealIfWeakTrumpHand: raw.misdealIfWeakTrumpHand,
+    penaltyMustOvertake: raw.penaltyMustOvertake,
+    noHeartLeadUntilBroken: raw.noHeartLeadUntilBroken,
+    mustDiscardPenaltyWhenVoid: raw.mustDiscardPenaltyWhenVoid,
+    mustDropPenaltyWhenBeaten: raw.mustDropPenaltyWhenBeaten,
+    endWhenPenaltiesGone: raw.endWhenPenaltiesGone,
+    scores,
+  } as unknown as TableRules;
+  if (validateRules(rules).length > 0) return null;
+  // Puanlar sonlu olmalı (validateRules) ve makul büyüklükte: toplamlar ekranda okunur kalsın.
+  if (Object.values(rules.scores).some((s) => Math.abs(s) > 10_000)) return null;
+  return rules;
+}
+
+/**
+ * Takma adı temizler: denetim karakterleri atılır, boşluklar teke iner, en çok 16 karakter.
+ * Boş kalırsa null.
+ */
+export function cleanName(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const text = raw
+    .normalize("NFC")
+    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, "")
+    .replace(/\s+/gu, " ")
+    .trim();
+  const chars = Array.from(text).slice(0, NAME_MAX_LENGTH).join("").trim();
+  return chars.length > 0 ? chars : null;
+}
+
+/** "123 456", "123-456" gibi yazımlardan 6 haneli oda kodu; geçersizse null. */
+export function normalizeCode(raw: unknown): string | null {
+  if (typeof raw !== "string" || raw.length > 32) return null;
+  const digits = raw.replace(/[\s-]/g, "");
+  return new RegExp(`^\\d{${ROOM_CODE_LENGTH}}$`).test(digits) ? digits : null;
+}
+
+const isToken = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{32}$/.test(v);
+
+/** Sunucunun ürettiği koltuk jetonu biçimi (128 bit, onaltılık). */
+export function isSeatToken(v: unknown): v is string {
+  return isToken(v);
+}
+
+/**
+ * Ağdan gelen istemci mesajını okur. Geçersizse null. Dönen nesne yalnız bilinen alanları taşır.
+ * Sürüm denetimi (`v`) çağırana kalır: yanlış sürüm geçerli bir mesajdır, `version` hatası alır.
+ */
+export function parseClientMessage(data: string): ClientMessage | null {
+  if (data.length > MAX_CLIENT_MESSAGE_BYTES) return null;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(data);
+  } catch {
+    return null;
+  }
+  if (!isObject(raw)) return null;
+  const v = raw.v;
+  const versioned = typeof v === "number" && Number.isInteger(v);
+  switch (raw.type) {
+    case "create": {
+      const name = cleanName(raw.name);
+      const rules = sanitizeRules(raw.rules);
+      if (!versioned || name === null || rules === null) return null;
+      if (!oneOf(raw.botLevel, BOT_LEVELS) || !oneOf(raw.turnSeconds, TURN_SECONDS)) return null;
+      return { type: "create", v, name, rules, botLevel: raw.botLevel, turnSeconds: raw.turnSeconds };
+    }
+    case "join": {
+      const name = cleanName(raw.name);
+      const code = normalizeCode(raw.code);
+      if (!versioned || name === null || code === null) return null;
+      return { type: "join", v, code, name };
+    }
+    case "resume": {
+      const code = normalizeCode(raw.code);
+      if (!versioned || code === null || !isToken(raw.token)) return null;
+      return { type: "resume", v, code, token: raw.token };
+    }
+    case "selectContract": {
+      if (!oneOf(raw.contract, CONTRACT_KINDS)) return null;
+      const trump = raw.trump ?? null;
+      if (trump !== null && !oneOf(trump, SUITS)) return null;
+      return { type: "selectContract", contract: raw.contract, trump };
+    }
+    case "playCard":
+      return isCardId(raw.card) ? { type: "playCard", card: raw.card } : null;
+    case "start":
+    case "requestRedeal":
+    case "keepHand":
+    case "ready":
+    case "rematch":
+    case "leave":
+      return { type: raw.type };
+    default:
+      return null;
+  }
+}
+
+const SERVER_TYPES = ["welcome", "room", "game", "error", "closed"] as const;
+
+/**
+ * Sunucudan gelen mesajı okur (istemci tarafı). Sunucu kendi kodumuz olduğu için yalnız kaba
+ * biçim denetlenir: bozuk ya da bilinmeyen mesaj null döner ve yok sayılır.
+ */
+export function parseServerMessage(data: unknown): ServerMessage | null {
+  if (typeof data !== "string") return null;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(data);
+  } catch {
+    return null;
+  }
+  if (!isObject(raw) || !oneOf(raw.type, SERVER_TYPES)) return null;
+  switch (raw.type) {
+    case "welcome":
+      return typeof raw.code === "string" && oneOf(raw.seat, [0, 1, 2, 3]) && isToken(raw.token) ? (raw as ServerMessage) : null;
+    case "room":
+      return isObject(raw.room) && Array.isArray(raw.room.seats) && raw.room.seats.length === 4 ? (raw as ServerMessage) : null;
+    case "game":
+      return isObject(raw.view) && Array.isArray(raw.events) && Array.isArray(raw.pending) ? (raw as ServerMessage) : null;
+    case "error":
+      return typeof raw.code === "string" ? (raw as ServerMessage) : null;
+    case "closed":
+      return typeof raw.reason === "string" ? (raw as ServerMessage) : null;
+  }
+}
+export * from "./rotate.js";

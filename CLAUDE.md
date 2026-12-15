@@ -19,7 +19,8 @@
 - Kod, tip ve dosya adları İngilizce; arayüz metinleri Türkçe ve tek bir sözlük dosyasında (`apps/web/src/i18n/tr.ts`).
 - Oyun motoru (`packages/engine`) saf TypeScript: React, DOM ya da platform kodu import etmez (tsconfig'te DOM yok, ESLint zorlar).
 - Yapay zekâ (`packages/ai`) yalnız `@king/engine/view` import eder; `GameState`'e erişemez. ESLint kuralıyla zorlanır ve `packages/ai/test/boundary.test.ts` kuralı denetler; bunu gevşetme. `@king/engine/view` içinden başka oyuncunun eline erişen hiçbir şey dışa aktarma.
-- Eylemler, olaylar ve `PlayerView` düz JSON olsun (kartlar `CardId`): M7'de ağdan gidecek.
+- Eylemler, olaylar ve `PlayerView` düz JSON olsun (kartlar `CardId`): çevrimiçi oyunda ağdan gider.
+- Çevrimiçi (M7): sunucu yetkili. `packages/protocol` yalnız `@king/engine/view` import eder (ESLint); istemciye `GameState` ya da başka oyuncunun eli giden bir mesaj tanımlama. Ağdan gelen her mesaj `parseClientMessage` ile okunur. `PlayerView`'a alan eklersen `rotateView`'ı ve `rotate.test.ts`'teki alan listesini güncelle.
 - Her masa ayarı (`TableRules`) için açık ve kapalı durumu test et.
 - Kural belirsizse `docs/KURALLAR.md` ne diyorsa o; belge sessizse varsayılanı seç, belgeye ekle ve özetinde belirt.
 - Tasarımda ekran görüntülerini temel al. `design/source/*.dc.html` dosyaları yalnız renk, boyut ve metin değerlerini okumak için; o biçimi kopyalama.
@@ -39,7 +40,9 @@ npm test                 # yalnız birim testleri (Vitest, bütün paketler)
 npm run lint             # ESLint
 npm run typecheck        # tsc, her paket
 npm run build            # üretim derlemesi → apps/web/dist
-npm run test:e2e         # Playwright: derler, önizler, çevrimdışı açılışı test eder
+npm run test:e2e         # Playwright: derler, önizler, oyun sunucusunu (8788) açar; çevrimdışı + çevrimiçi testler
+npm run dev -w @king/server      # çevrimiçi oyun sunucusu, port 8787 (geliştirmede istemci buna bağlanır)
+npm run build -w @king/server    # apps/server/dist: bağımlılıklar içinde, `node dist/main.js` ile çalışır
 BASE_PATH=/king/ npm run build   # GitHub Pages gibi alt yolda yayın için
 ```
 
@@ -51,3 +54,5 @@ BASE_PATH=/king/ npm run build   # GitHub Pages gibi alt yolda yayın için
 - `vite.config.ts` → `workbox.globPatterns` içine `webmanifest` ekleme: eklenti manifesti kendisi ekler; iki kez girilince sw.js kurulumda çöker ve önbellek boş kalır.
 - `inlineWorkboxRuntime: true` kalsın: sw.js tek dosya olur ve kurulum hatası sessizce yutulmaz.
 - Kart renk simgeleri (♠♥♦♣) gömülü fontlarda yok; M2'de kart yüzlerinde SVG simge kullan (cihazlar arası tutarlılık için).
+- Sunucu testlerinde istemciler gecikmesiz oynar: hız sınırını testte yükselt (`rateLimit`), yoksa hamleler sessizce düşer ve oyun takılır.
+- `apps/web` derlemesi `VITE_KING_SERVER` olmadan çevrimiçi bölümü kapatır ("sunucu ayarlı değil"); e2e derlemesi bunu playwright.config.ts'te verir.

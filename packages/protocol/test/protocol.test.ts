@@ -1,0 +1,137 @@
+import { CLASSIC_RULES, type TableRules } from "@king/engine/view";
+import { describe, expect, it } from "vitest";
+import {
+  MAX_CLIENT_MESSAGE_BYTES,
+  PROTOCOL_VERSION,
+  cleanName,
+  normalizeCode,
+  parseClientMessage,
+  parseServerMessage,
+  sanitizeRules,
+} from "../src/index.js";
+
+const msg = (value: unknown) => parseClientMessage(JSON.stringify(value));
+const create = (patch: Record<string, unknown> = {}) => ({
+  type: "create",
+  v: PROTOCOL_VERSION,
+  name: "Ayşe",
+  rules: CLASSIC_RULES,
+  botLevel: "medium",
+  turnSeconds: 30,
+  ...patch,
+});
+
+describe("parseClientMessage", () => {
+  it("geçerli mesajları okur ve bilinmeyen alanları atar", () => {
+    expect(msg(create({ extra: 1 }))).toEqual({
+      type: "create",
+      v: PROTOCOL_VERSION,
+      name: "Ayşe",
+      rules: CLASSIC_RULES,
+      botLevel: "medium",
+      turnSeconds: 30,
+    });
+    expect(msg({ type: "join", v: 1, code: "123 456", name: "  Ali  " })).toEqual({ type: "join", v: 1, code: "123456", name: "Ali" });
+    const token = "0123456789abcdef0123456789abcdef";
+    expect(msg({ type: "resume", v: 1, code: "123456", token })).toEqual({ type: "resume", v: 1, code: "123456", token });
+    expect(msg({ type: "playCard", card: "S14", seat: 3 })).toEqual({ type: "playCard", card: "S14" });
+    expect(msg({ type: "selectContract", contract: "koz", trump: "H" })).toEqual({ type: "selectContract", contract: "koz", trump: "H" });
+    expect(msg({ type: "selectContract", contract: "kupa" })).toEqual({ type: "selectContract", contract: "kupa", trump: null });
+    for (const type of ["start", "requestRedeal", "keepHand", "ready", "rematch", "leave"]) {
+      expect(msg({ type, junk: "x" })).toEqual({ type });
+    }
+  });
+
+  it("yanlış sürüm geçerli mesajdır (sunucu 'version' hatası verir)", () => {
+    expect(msg(create({ v: 99 }))).toMatchObject({ type: "create", v: 99 });
+  });
+
+  it("bozuk mesajları reddeder", () => {
+    const bad: unknown[] = [
+      null,
+      [],
+      "x",
+      { type: "nope" },
+      create({ v: "1" }),
+      create({ v: undefined }),
+      create({ name: "   " }),
+      create({ name: 5 }),
+      create({ botLevel: "god" }),
+      create({ turnSeconds: 45 }),
+      create({ rules: { ...CLASSIC_RULES, direction: "up" } }),
+      create({ rules: { ...CLASSIC_RULES, scores: { ...CLASSIC_RULES.scores, rifki: 1e9 } } }),
+      create({ rules: null }),
+      { type: "join", v: 1, code: "12345", name: "A" },
+      { type: "join", v: 1, code: "abcdef", name: "A" },
+      { type: "resume", v: 1, code: "123456", token: "short" },
+      { type: "playCard", card: "S15" },
+      { type: "playCard", card: "X2" },
+      { type: "selectContract", contract: "koz", trump: "Z" },
+      { type: "selectContract", contract: "hepsi" },
+    ];
+    for (const value of bad) expect(msg(value), JSON.stringify(value)).toBeNull();
+    expect(parseClientMessage("{bozuk")).toBeNull();
+    expect(parseClientMessage(JSON.stringify(create({ name: "x".repeat(MAX_CLIENT_MESSAGE_BYTES) })))).toBeNull();
+  });
+});
+
+describe("sanitizeRules", () => {
+  it("her masa ayarının açık ve kapalı hâli geçer", () => {
+    const flags = Object.entries(CLASSIC_RULES).filter(([, v]) => typeof v === "boolean").map(([k]) => k);
+    expect(flags.length).toBeGreaterThanOrEqual(9);
+    for (const flag of flags) {
+      for (const value of [true, false]) {
+        const rules = { ...CLASSIC_RULES, [flag]: value } as TableRules;
+        expect(sanitizeRules(rules), flag).toEqual(rules);
+      }
+    }
+    const variants: Partial<TableRules>[] = [
+      { direction: "cw" },
+      { selectionMode: "naturel" },
+      { firstSelector: "random" },
+      { firstSelector: "manual" },
+      { overtakeScope: "anyTrump" },
+      { kingEndsGame: 11 },
+      { maxPerPenalty: 3, firstHandsPenaltyOnly: 0 },
+    ];
+    for (const v of variants) expect(sanitizeRules({ ...CLASSIC_RULES, ...v })).toEqual({ ...CLASSIC_RULES, ...v });
+  });
+
+  it("bilinmeyen alanları atar", () => {
+    const rules = sanitizeRules({ ...CLASSIC_RULES, evil: "x", scores: { ...CLASSIC_RULES.scores, extra: 1 } });
+    expect(rules).toEqual(CLASSIC_RULES);
+  });
+});
+
+describe("cleanName ve normalizeCode", () => {
+  it("adı temizler", () => {
+    expect(cleanName("  Zeynep   Nur ")).toBe("Zeynep Nur");
+    expect(cleanName("a\u0000b​c\nd")).toBe("abcd");
+    expect(cleanName("Çağlayan Öztürkoğlu Uzunisim")).toBe("Çağlayan Öztürko");
+    expect(cleanName("👩‍👩‍👧 Aile")).not.toBeNull();
+    expect(cleanName("")).toBeNull();
+    expect(cleanName("​")).toBeNull();
+    expect(cleanName(42)).toBeNull();
+  });
+
+  it("oda kodunu okur", () => {
+    expect(normalizeCode("123456")).toBe("123456");
+    expect(normalizeCode(" 123-456 ")).toBe("123456");
+    expect(normalizeCode("1234567")).toBeNull();
+    expect(normalizeCode("12345a")).toBeNull();
+    expect(normalizeCode(123456)).toBeNull();
+  });
+});
+
+describe("parseServerMessage", () => {
+  it("bilinen mesajları geçirir, bozukları atar", () => {
+    const token = "0123456789abcdef0123456789abcdef";
+    expect(parseServerMessage(JSON.stringify({ type: "welcome", code: "123456", seat: 2, token }))).toMatchObject({ seat: 2 });
+    expect(parseServerMessage(JSON.stringify({ type: "error", code: "full" }))).toEqual({ type: "error", code: "full" });
+    expect(parseServerMessage(JSON.stringify({ type: "welcome", code: "123456", seat: 7, token }))).toBeNull();
+    expect(parseServerMessage(JSON.stringify({ type: "game", view: {}, events: [] }))).toBeNull();
+    expect(parseServerMessage(JSON.stringify({ type: "hack" }))).toBeNull();
+    expect(parseServerMessage("{")).toBeNull();
+    expect(parseServerMessage(new ArrayBuffer(2))).toBeNull();
+  });
+});

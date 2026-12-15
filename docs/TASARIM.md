@@ -151,6 +151,14 @@ CSS değerleri `design/source/KartDesenleri.dc.html` içinde. Uygulamada SVG ya 
 - Uzun, kaydırılan ekranlarda alt paneller (`Sheet fixed`) ekrana sabitlenir ve gövdeye taşınır; yoksa sayfanın başında açılıp görünmez kalıyordu. Hesaplayıcı panelleri de böyle.
 - **Kural turu ve bulmacalar:** küçük masa sahnesi (yerdeki kartlar `TrickArea`, koltuk etiketleri, kontrat çipi) + yelpaze el. Oynanamaz karta dokununca masadaki gibi nedeni yazılır. Ders adımında yanlış ama yasal kart açıklamayla geri çevrilir; doğru karttan sonra "Devam" açılır. Bulmacada derece: En iyi (yeşil), İyi (altın), Hata (kırmızı); en iyi kart ve açıklama gösterilir, ilerlemede en iyi sonuç kalır. Ana menüdeki "Kurallar" kural turunu açar.
 
+### Arkadaşlarla oyna (M7, 15.12.2026)
+
+Tasarım görseli yok; ayar ekranlarının dili (Form bileşenleri, altın bölüm başlıkları) kullanıldı.
+- Ana menü: dördüncü kart "Arkadaşlarla oyna" (iki kişi simgesi). Kayıtlı çevrimiçi oda varsa "Kaldığın yerden devam et" kartının altında aynı biçimde "Çevrimiçi odaya dön".
+- Giriş: takma ad, "Odaya katıl" (6 haneli kod + Katıl), "Oda kur" (masa kuralları profili, boş koltuklara yapay zekâ seviyesi, sıra süresi). Altta gizlilik notu.
+- Lobi: büyük altın oda kodu (Fraunces), "Davet et" (paylaş menüsü; yoksa bağlantı panoya), dört koltuk (ad, "sen", "Kurucu", bağlantı notu; boş koltukta "yapay zekâ (seviye) oturacak"), kurucuda "Oyunu başlat · n oyuncu + m yapay zekâ".
+- Masa: aynı MasaV2. Oyuncu hep altta (görüş döndürülür). Yapay zekâ koltuklarının adı koltuğa göre ("Can · YZ"). Plakada bağlantı notu ("Bağlantı koptu", "Yapay zekâ oynuyor", `--color-negative`) ve sıra süresi rozeti (altın; son 5 sn kırmızı). Koç ve kart takibi düğmelerinin yerinde boşluk. El özetinde "hazır" denince düğme yerine "Diğer oyuncular bekleniyor (n)". Bağlantı koparsa üstte "yeniden bağlanılıyor" şeridi.
+
 ### İstatistik ve erişilebilirlik (M6 adım 4, 15.12.2026)
 
 - **İstatistik** (tasarımda yoktu; ayar ekranlarının diliyle): 6 kutu (oyun, birincilik ve yüzdesi, ortalama sıra, ortalama puan, en iyi/en kötü puan, en uzun seri ya da King sayısı), bitirme sırası çubukları (1. altın), rakip seviyesine göre birincilik (masadaki en güçlü rakip), kontratlara göre el başına ortalama puan ve "Sen seçtin" satırı, son 10 oyun (sıra rozeti; "Eğitici", "King" etiketleri), "İstatistiği sıfırla" (onay paneli). Oyun yoksa boş durum ve "Oyna".

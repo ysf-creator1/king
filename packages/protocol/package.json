@@ -1,0 +1,17 @@
+{
+  "name": "@king/protocol",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Çevrimiçi oyun (M7) mesajları ve doğrulaması. İstemci ve sunucu ortak kullanır; yalnız PlayerView taşır.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@king/engine": "0.0.0"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
+  }
+}

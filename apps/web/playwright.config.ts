@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const port = 4173;
+/** Çevrimiçi testler için oyun sunucusu (apps/server); geliştirme sunucusuyla (8787) çakışmasın. */
+const serverPort = 8788;
 
 export default defineConfig({
   testDir: "e2e",
@@ -8,10 +10,31 @@ export default defineConfig({
   reporter: process.env.CI ? "github" : "list",
   use: { baseURL: `http://localhost:${port}`, ...devices["Pixel 7"] },
   projects: [{ name: "chromium-mobile" }],
-  webServer: {
-    command: `npm run build && npx vite preview --port ${port} --strictPort`,
-    url: `http://localhost:${port}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      // Uygulama, çevrimiçi bölüm bu sunucuya bağlanacak şekilde derlenir. Çevrimdışı bölümler
+      // yine hiçbir istek yapmaz (offline.spec.ts denetler); bağlantı yalnız çevrimiçi bölümde açılır.
+      command: `npm run build && npx vite preview --port ${port} --strictPort`,
+      url: `http://localhost:${port}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: { VITE_KING_SERVER: `ws://localhost:${serverPort}/ws` },
+    },
+    {
+      command: "npm run build && node dist/main.js",
+      cwd: "../server",
+      url: `http://localhost:${serverPort}/health`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+      env: {
+        PORT: String(serverPort),
+        HOST: "127.0.0.1",
+        BOT_THREADS: "1",
+        BOT_MIN_MS: "60",
+        BOT_MAX_MS: "120",
+        TRICK_HOLD_MS: "300",
+        GRACE_MS: "3000",
+      },
+    },
+  ],
 });

@@ -1,6 +1,8 @@
 import { viewFor } from "@king/engine";
 import type { ReactNode } from "react";
 import { HUMAN_SEAT } from "../game/session";
+import { useOnline, useOnlineStore } from "../online/useOnline";
+import { formatCode } from "./online/OnlineHome";
 import { useGame, useGameStore } from "../game/useGame";
 import { contractName, format, formatScore, strings } from "../i18n";
 import {
@@ -8,6 +10,7 @@ import {
   CalculatorIcon,
   CardsIcon,
   ChartIcon,
+  FriendsIcon,
   OfflineIcon,
   PlayIcon,
   SettingsIcon,
@@ -52,6 +55,30 @@ function ContinueCard() {
   );
 }
 
+/** Kayıtlı çevrimiçi oda: sayfa yenilense ya da uygulama kapansa da aynı koltuğa dönülür (SPEC §11). */
+function OnlineContinueCard() {
+  const store = useGameStore();
+  const online = useOnlineStore();
+  const saved = useOnline((st) => st.saved);
+  if (saved === null) return null;
+  return (
+    <button
+      type="button"
+      className={s.continue}
+      onClick={() => {
+        online.getState().resume();
+        store.getState().goTo("online");
+      }}
+    >
+      <PlayIcon size={22} />
+      <span className={s.modeText}>
+        <span className={s.modeTitle}>{t.menu.onlineContinue}</span>
+        <span className={s.continueHint}>{format(t.online.savedHint, { code: formatCode(saved.code), name: saved.name })}</span>
+      </span>
+    </button>
+  );
+}
+
 /** Ana menü (design/screens/01-ana-menu.png). */
 export function MainMenu() {
   const store = useGameStore();
@@ -79,6 +106,7 @@ export function MainMenu() {
       </header>
 
       <ContinueCard />
+      <OnlineContinueCard />
 
       <nav className={s.modes}>
         <ModeButton
@@ -94,6 +122,7 @@ export function MainMenu() {
           hint={t.menu.scorekeeperHint}
           onClick={() => store.getState().goTo("calc")}
         />
+        <ModeButton icon={<FriendsIcon />} title={t.menu.online} hint={t.menu.onlineHint} onClick={() => store.getState().goTo("online")} />
       </nav>
 
       <div className={s.footer}>

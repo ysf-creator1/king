@@ -61,7 +61,7 @@ import {
 import { loadStats, resultOf, saveStats, withResult, EMPTY_STATS, type StatsData } from "./stats";
 import { loadTraining, saveTraining, trainingActive, type TrainingSettings } from "./training";
 
-export type Screen = "menu" | "newGame" | "table" | "training" | "calc" | "settings" | "decks" | "rules" | "ruleEditor" | "lessons" | "lesson" | "puzzles" | "puzzle" | "stats";
+export type Screen = "menu" | "newGame" | "table" | "training" | "calc" | "settings" | "decks" | "rules" | "ruleEditor" | "lessons" | "lesson" | "puzzles" | "puzzle" | "stats" | "online";
 
 /** İnsanın şu anki kararı için koç önerisi. */
 export interface CurrentAdvice {

@@ -1,16 +1,18 @@
 import { infer, voidFacts } from "@king/ai";
-import { legalCardsFromView, viewFor, type CardId, type PlayerView, type Seat, type Suit } from "@king/engine";
-import { useEffect, useMemo, useState } from "react";
+import { legalCardsFromView, viewFor, type CardId, type ContractKind, type PlayerView, type Seat, type Suit } from "@king/engine";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ContractIcon } from "../../components/ContractIcon";
 import { FanHand } from "../../components/FanHand";
 import { BulbIcon, GridIcon, MenuIcon } from "../../components/icons";
 import { adviceKey } from "../../game/coach";
 import { illegalReason } from "../../game/illegal";
 import { remainingText } from "../../game/tracking";
-import { liveSuggestions, matchingLevel, trainingActive } from "../../game/training";
+import { TRAINING_OFF, liveSuggestions, matchingLevel, trainingActive, type TrainingSettings } from "../../game/training";
 import { sortForHand } from "../../game/fan";
 import { HUMAN_SEAT } from "../../game/session";
-import { redealOffered, type ScoreFlash } from "../../game/store";
+import { redealOffered, type CurrentAdvice, type HeldTrick, type MoveFeedback, type ScoreFlash } from "../../game/store";
+import type { CoachMove } from "../../game/coach";
+import type { Settings } from "../../game/settings";
 import { vibrate } from "../../game/feedback";
 import { suitOrderOf, timingFor } from "../../game/settings";
 import { useGame, useGameStore } from "../../game/useGame";
@@ -45,12 +47,17 @@ function OpponentPlate({
   name,
   flash,
   voids,
+  note,
+  timer,
 }: {
   view: PlayerView;
   seat: Exclude<Seat, 0>;
   name: string;
   flash: ScoreFlash | null;
   voids: readonly Suit[] | null;
+  /** Çevrimiçi: bağlantı durumu ("Bağlantı koptu", "Yapay zekâ oynuyor"). */
+  note?: string | null;
+  timer?: ReactNode;
 }) {
   const turn = view.turn === seat && view.phase === "play";
   const choosing = view.phase === "select" && view.selector === seat;
@@ -67,13 +74,85 @@ function OpponentPlate({
           <span className={s.plateTricks}>{format(t.tricks, { n: view.tricksTaken[seat] })}</span>
         </span>
         {voids && <VoidBadge suits={voids} name={name} />}
+        {note && <span className={s.plateNote}>{note}</span>}
       </span>
+      {timer}
       <Flash flash={flash} seat={seat} />
     </div>
   );
 }
 
-/** Oyun masası (MasaV2, görseller 03–06). */
+/** Masadaki eylemler. */
+export interface TableActions {
+  playCard(card: CardId): void;
+  selectContract(contract: ContractKind, trump: Suit | null): void;
+  requestRedeal(): void;
+  declineRedeal(): void;
+  nextHand(): void;
+  /** Oyun sonunda "Yeni oyun" (yoksa düğme görünmez). */
+  readonly newGame?: () => void;
+  /** Oyun sonunda "Ana menü". */
+  toMenu(): void;
+}
+
+/** Eğitici mod (yalnız bilgisayara karşı oyunda; çevrimiçi masada yok). */
+export interface TableCoach {
+  readonly training: TrainingSettings;
+  readonly advice: CurrentAdvice | null;
+  readonly coachLog: readonly CoachMove[];
+  readonly moveFeedback: MoveFeedback | null;
+  readonly canUndo: boolean;
+  undoMove(): void;
+  updateTraining(next: TrainingSettings): void;
+}
+
+/** Çevrimiçi masaya özgü bilgiler. */
+export interface TableOnline {
+  /** Koltuğun bağlantı notu (göreli koltuk). */
+  seatNote(seat: Seat): string | null;
+  /** Karar süresi: kimin için ve ne zaman dolar (yerel saat, ms). */
+  readonly timer: { readonly seats: readonly Seat[]; readonly deadline: number } | null;
+  /** Yerde kart yokken gösterilecek bekleme notu (örn. yeniden dağıtım kararı). */
+  readonly waitNote: string | null;
+  /** El özetinde "hazır" dedikten sonra bekleme metni. */
+  readonly summaryWaiting: string | null;
+}
+
+export interface TableViewProps {
+  /** Oyuncunun görüşü; oyuncu her zaman 0. koltukta (ekranın altı). */
+  readonly view: PlayerView;
+  readonly names: readonly string[];
+  readonly heldTrick: HeldTrick | null;
+  readonly flash: ScoreFlash | null;
+  readonly settings: Settings;
+  /** Kart oynama sırası oyuncuda mı. */
+  readonly myTurn: boolean;
+  /** Kontrat seçme sırası oyuncuda mı. */
+  readonly selecting: boolean;
+  readonly offerRedeal: boolean;
+  readonly createdAt: number;
+  readonly actions: TableActions;
+  readonly coach: TableCoach | null;
+  readonly online?: TableOnline;
+  renderMenu(close: () => void): ReactNode;
+}
+
+/** Kalan süre (saniye), her saniye yenilenir. */
+function Countdown({ deadline, className }: { deadline: number; className?: string }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, [deadline]);
+  const left = Math.max(0, Math.ceil((deadline - now) / 1000));
+  return (
+    <span className={[s.timer, left <= 5 ? s.timerLow : "", className ?? ""].join(" ")} role="timer" aria-label={format(t.secondsLeft, { n: left })}>
+      {left}
+    </span>
+  );
+}
+
+/** Oyun masası (MasaV2, görseller 03–06): bilgisayara karşı oyun. */
 export function Table() {
   const store = useGameStore();
   const session = useGame((st) => st.session);
@@ -82,10 +161,81 @@ export function Table() {
   const redealDeclined = useGame((st) => st.redealDeclined);
   const settings = useGame((st) => st.settings);
   const training = useGame((st) => st.training);
-  const currentAdvice = useGame((st) => st.advice);
+  const advice = useGame((st) => st.advice);
   const coachLog = useGame((st) => st.coachLog);
   const moveFeedback = useGame((st) => st.moveFeedback);
   const canUndo = useGame((st) => st.undo !== null);
+  const view = useMemo(() => (session ? viewFor(session.state, HUMAN_SEAT) : null), [session]);
+  if (!session || !view) return null;
+
+  const actions = store.getState();
+  return (
+    <TableView
+      view={view}
+      names={session.seats.map((seat) => seat.name)}
+      heldTrick={heldTrick}
+      flash={flash}
+      settings={settings}
+      myTurn={view.phase === "play" && view.turn === HUMAN_SEAT && heldTrick === null}
+      selecting={view.phase === "select" && view.selector === HUMAN_SEAT && !heldTrick}
+      offerRedeal={!heldTrick && redealOffered(session, redealDeclined)}
+      createdAt={session.createdAt}
+      actions={{
+        playCard: actions.playCard,
+        selectContract: actions.selectContract,
+        requestRedeal: actions.requestRedeal,
+        declineRedeal: actions.declineRedeal,
+        nextHand: actions.nextHand,
+        newGame: () => actions.goTo("newGame"),
+        toMenu: actions.leaveTable,
+      }}
+      coach={{ training, advice, coachLog, moveFeedback, canUndo, undoMove: actions.undoMove, updateTraining: actions.updateTraining }}
+      renderMenu={(close) => (
+        <TableMenu
+          onClose={close}
+          onTraining={() => {
+            close();
+            actions.openTraining();
+          }}
+          onSettings={() => {
+            close();
+            actions.openScreen("settings");
+          }}
+          onLeave={() => {
+            close();
+            actions.leaveTable();
+          }}
+          onAbandon={() => {
+            close();
+            actions.abandonGame();
+          }}
+        />
+      )}
+    />
+  );
+}
+
+/** Masanın görünümü: görüş ve eylemlerle çalışır (bilgisayara karşı ve çevrimiçi ortak). */
+export function TableView({
+  view,
+  names,
+  heldTrick,
+  flash,
+  settings,
+  myTurn,
+  selecting,
+  offerRedeal,
+  createdAt,
+  actions,
+  coach,
+  online,
+  renderMenu,
+}: TableViewProps) {
+  const training = coach?.training ?? TRAINING_OFF;
+  const currentAdvice = coach?.advice ?? null;
+  const coachLog = coach?.coachLog ?? [];
+  const moveFeedback = coach?.moveFeedback ?? null;
+  const canUndo = coach?.canUndo ?? false;
   const [menuOpen, setMenuOpen] = useState(false);
   /** Sorunca modunda öneri istenen an; "Kendim seçeyim" ile kapatılan an. */
   const [askedKey, setAskedKey] = useState<string | null>(null);
@@ -110,25 +260,18 @@ export function Table() {
     return () => clearTimeout(id);
   }, [moveFeedback]);
 
-  const view = useMemo(() => (session ? viewFor(session.state, HUMAN_SEAT) : null), [session]);
-  const hand = useMemo(
-    () => (view ? sortForHand(view.hand, suitOrderOf(settings.suitOrder), settings.rankOrder) : []),
-    [view, settings.suitOrder, settings.rankOrder],
-  );
-  const inference = useMemo(() => (view && view.contract !== null ? infer(view) : null), [view]);
-  if (!session || !view) return null;
+  const hand = useMemo(() => sortForHand(view.hand, suitOrderOf(settings.suitOrder), settings.rankOrder), [view, settings.suitOrder, settings.rankOrder]);
+  const hasCoach = coach !== null;
+  const inference = useMemo(() => (hasCoach && view.contract !== null ? infer(view) : null), [view, hasCoach]);
 
-  const actions = store.getState();
-  const names = session.seats.map((seat) => seat.name);
-  const legal = heldTrick ? [] : legalCardsFromView(view);
-  const myTurn = view.phase === "play" && view.turn === HUMAN_SEAT && heldTrick === null;
+  const legal = heldTrick || !myTurn ? [] : legalCardsFromView(view);
   const plays = heldTrick ? heldTrick.plays : view.currentTrick.plays;
   const timing = timingFor(settings.speed);
-  const offerRedeal = !heldTrick && redealOffered(session, redealDeclined);
-  const selecting = view.phase === "select" && view.selector === HUMAN_SEAT && !heldTrick;
   const handOver = (view.phase === "handComplete" || view.phase === "gameOver") && !heldTrick;
   const round = Math.floor(view.handIndex / 4) + 1;
   const played = view.trickHistory.length * 4 + view.currentTrick.plays.length;
+  const timerFor = (seat: Seat) =>
+    online?.timer && !heldTrick && !handOver && online.timer.seats.includes(seat) ? <Countdown deadline={online.timer.deadline} /> : null;
 
   const showHint = (text: string) => setHint({ id: Date.now(), text });
   const supports = training.supports;
@@ -175,7 +318,8 @@ export function Table() {
   // Yerde kart yokken, elin başında kimin ne seçtiği.
   let announcement: string | null = null;
   if (plays.length === 0 && view.trickHistory.length === 0) {
-    if (view.phase === "select" && view.selector !== HUMAN_SEAT) announcement = format(t.choosing, { name: names[view.selector]! });
+    if (online?.waitNote) announcement = online.waitNote;
+    else if (view.phase === "select" && view.selector !== HUMAN_SEAT) announcement = format(t.choosing, { name: names[view.selector]! });
     else if (view.phase === "play" && view.contract !== null && view.selector !== HUMAN_SEAT) {
       announcement = `${format(t.selected, { name: names[view.selector]! })} · ${contractName(view.contract, view.trump)}`;
     }
@@ -208,7 +352,16 @@ export function Table() {
 
       <div className={s.middle}>
         {([1, 2, 3] as const).map((seat) => (
-          <OpponentPlate key={seat} view={view} seat={seat} name={names[seat]!} flash={flash} voids={voids ? voids[seat] : null} />
+          <OpponentPlate
+            key={seat}
+            view={view}
+            seat={seat}
+            name={names[seat]!}
+            flash={flash}
+            voids={voids ? voids[seat] : null}
+            note={online?.seatNote(seat) ?? null}
+            timer={timerFor(seat)}
+          />
         ))}
         <TrickArea plays={plays} names={names} collectTo={heldTrick?.winner ?? null} collectDelay={Math.max(0, timing.trickHold - 320)}>
           {announcement && <p className={s.announce}>{announcement}</p>}
@@ -239,22 +392,26 @@ export function Table() {
       </div>
 
       <div className={s.controls} style={{ position: "relative" }}>
-        {supports.undo && canUndo && view.phase === "play" && !selecting && (
+        {coach && supports.undo && canUndo && view.phase === "play" && !selecting && (
           <button
             type="button"
             className={cs.undo}
             onClick={() => {
-              actions.undoMove();
+              coach.undoMove();
               showHint(t.undone);
             }}
           >
             {t.undo}
           </button>
         )}
-        <button type="button" className={s.roundButton} aria-label={format(t.tracker, { n: played })} onClick={onTracker}>
-          <GridIcon size={22} />
-          {supports.tracker && played > 0 && <span className={s.badge}>{played}</span>}
-        </button>
+        {coach ? (
+          <button type="button" className={s.roundButton} aria-label={format(t.tracker, { n: played })} onClick={onTracker}>
+            <GridIcon size={22} />
+            {supports.tracker && played > 0 && <span className={s.badge}>{played}</span>}
+          </button>
+        ) : (
+          <span className={s.roundSpacer} aria-hidden="true" />
+        )}
         <div className={[s.myPlate, myTurn ? s.myTurn : ""].join(" ")} data-seat={HUMAN_SEAT}>
           <span className={s.plateName}>
             {names[HUMAN_SEAT]} {formatScore(view.totals[HUMAN_SEAT])}
@@ -264,11 +421,16 @@ export function Table() {
           ) : (
             <span className={s.plateTricks}>{format(t.tricks, { n: view.tricksTaken[HUMAN_SEAT] })}</span>
           )}
+          {timerFor(HUMAN_SEAT)}
           <Flash flash={flash} seat={HUMAN_SEAT} />
         </div>
-        <button type="button" className={[s.roundButton, live ? cs.coachOn : ""].join(" ")} aria-label={t.coach} aria-pressed={live} onClick={onCoach}>
-          <BulbIcon size={22} />
-        </button>
+        {coach ? (
+          <button type="button" className={[s.roundButton, live ? cs.coachOn : ""].join(" ")} aria-label={t.coach} aria-pressed={live} onClick={onCoach}>
+            <BulbIcon size={22} />
+          </button>
+        ) : (
+          <span className={s.roundSpacer} aria-hidden="true" />
+        )}
       </div>
 
       <FanHand
@@ -276,7 +438,8 @@ export function Table() {
         legal={legal}
         active={myTurn && !offerRedeal}
         playStyle={settings.playStyle}
-        dimIllegal={supports.dimIllegal}
+        // Çevrimiçinde yasal olmayan kartlar hep soluk: kural yardımıdır, strateji ipucu değil.
+        dimIllegal={coach ? supports.dimIllegal : true}
         suggested={showBalloon && cardAdvice ? cardAdvice.best : null}
         onPlay={actions.playCard}
         onIllegal={onIllegal}
@@ -288,13 +451,14 @@ export function Table() {
           names={names}
           onAnalysis={active ? () => setPanel("analysis") : undefined}
           onNext={actions.nextHand}
-          onNewGame={() => actions.goTo("newGame")}
-          onMenu={actions.leaveTable}
+          onNewGame={actions.newGame}
+          onMenu={actions.toMenu}
           onShare={() => setPanel("share")}
+          waiting={online?.summaryWaiting ?? null}
         />
       )}
       {panel === "share" && view.phase === "gameOver" && (
-        <GameShare view={view} names={names} date={session.createdAt} onClose={() => setPanel(null)} />
+        <GameShare view={view} names={names} date={createdAt} onClose={() => setPanel(null)} />
       )}
       {showAnalysis && (
         <AnalysisSheet
@@ -332,31 +496,11 @@ export function Table() {
           facts={facts}
           remaining={remainingText(view)}
           mode={training.trackerMode}
-          onMode={(trackerMode) => actions.updateTraining({ ...training, trackerMode })}
+          onMode={(trackerMode) => coach?.updateTraining({ ...training, trackerMode })}
           onClose={() => setPanel(null)}
         />
       )}
-      {menuOpen && (
-        <TableMenu
-          onClose={() => setMenuOpen(false)}
-          onTraining={() => {
-            setMenuOpen(false);
-            actions.openTraining();
-          }}
-          onSettings={() => {
-            setMenuOpen(false);
-            actions.openScreen("settings");
-          }}
-          onLeave={() => {
-            setMenuOpen(false);
-            actions.leaveTable();
-          }}
-          onAbandon={() => {
-            setMenuOpen(false);
-            actions.abandonGame();
-          }}
-        />
-      )}
+      {menuOpen && renderMenu(() => setMenuOpen(false))}
     </main>
   );
 }

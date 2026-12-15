@@ -165,3 +165,25 @@ test("hesaplayıcı", async ({ page }) => {
   await audit(page, "hesap el girişi", problems);
   expect(problems, report(problems)).toEqual([]);
 });
+
+test("arkadaşlarla oyna: giriş, lobi, çevrimiçi masa", async ({ page }) => {
+  const problems: Problem[] = [];
+  await page.goto("/");
+  await page.getByRole("button", { name: /Arkadaşlarla oyna/ }).click();
+  await audit(page, "çevrimiçi giriş", problems);
+  await page.getByRole("button", { name: "Oda kur" }).click();
+  await audit(page, "çevrimiçi giriş (ad eksik)", problems);
+  await page.getByLabel("Takma adın").fill("Ayla");
+  await page.getByRole("button", { name: "Oda kur" }).click();
+  await expect(page.getByRole("heading", { name: /^Oda \d{3} \d{3}$/ })).toBeVisible();
+  await audit(page, "lobi", problems);
+  await page.getByRole("button", { name: "Odadan çık" }).click();
+  await audit(page, "lobi çıkış onayı", problems);
+  await page.getByRole("button", { name: "Vazgeç" }).click();
+  await page.getByRole("button", { name: /Oyunu başlat/ }).click();
+  await expect(page.getByRole("group", { name: "Elin" })).toBeVisible();
+  await audit(page, "çevrimiçi masa", problems);
+  await page.getByRole("button", { name: "Menü" }).click();
+  await audit(page, "çevrimiçi masa menüsü", problems);
+  expect(problems, report(problems)).toEqual([]);
+});

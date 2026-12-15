@@ -128,6 +128,16 @@ export const ShareIcon = (p: IconProps) => (
   </Icon>
 );
 
+/** İki kişi: arkadaşlarla oyna. */
+export const FriendsIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="9" cy="8" r="3.2" />
+    <path d="M3 20a6 6 0 0 1 12 0" />
+    <circle cx="17" cy="9" r="2.6" />
+    <path d="M16 14.2a5 5 0 0 1 5.5 4.8" />
+  </Icon>
+);
+
 export const PlusIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M12 5v14M5 12h14" />

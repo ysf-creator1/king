@@ -1,0 +1,24 @@
+{
+  "name": "@king/server",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Çevrimiçi oyun sunucusu (M7): odalar, WebSocket, sunucu yetkili oyun durumu.",
+  "scripts": {
+    "build": "rolldown -c rolldown.config.ts",
+    "start": "node dist/main.js",
+    "dev": "rolldown -c rolldown.config.ts && node dist/main.js",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@king/ai": "0.0.0",
+    "@king/engine": "0.0.0",
+    "@king/protocol": "0.0.0",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.2",
+    "rolldown": "^1.4.0"
+  }
+}

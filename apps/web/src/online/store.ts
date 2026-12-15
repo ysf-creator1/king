@@ -1,0 +1,403 @@
+/**
+ * Çevrimiçi oyun deposu (M7). Sunucu yetkilidir: burada oyun durumu yok, yalnız sunucunun
+ * gönderdiği `PlayerView` var. Görüş "ben 0. koltuktayım" diye döndürülür (masa ekranı bunu bekler).
+ *
+ * Bağlantı koparsa kendiliğinden yeniden bağlanır ve koltuk jetonuyla (`resume`) aynı koltuğa
+ * döner. Oda ve jeton localStorage'da (`king.online`): sayfa yenilenince ya da uygulama yeniden
+ * açılınca oyuna dönülebilir.
+ */
+import type { CardId, ContractKind, PerSeat, PlayerView, Seat, Suit, TableRules } from "@king/engine";
+import {
+  PROTOCOL_VERSION,
+  parseServerMessage,
+  rotateEvent,
+  rotateSeat,
+  rotateView,
+  type BotLevel,
+  type ClientMessage,
+  type ErrorCode,
+  type RoomInfo,
+  type ServerMessage,
+  type TurnSeconds,
+  type WaitKind,
+} from "@king/protocol";
+import { createStore, type StoreApi } from "zustand/vanilla";
+import type { HeldTrick, ScoreFlash } from "../game/store";
+
+/** Tarayıcı WebSocket'inin kullanılan kısmı (testte sahtesi verilir). */
+export interface SocketLike {
+  readonly readyState: number;
+  send(data: string): void;
+  close(code?: number): void;
+  onopen: ((event: Event) => void) | null;
+  onmessage: ((event: MessageEvent) => void) | null;
+  onclose: ((event: CloseEvent) => void) | null;
+  onerror: ((event: Event) => void) | null;
+}
+
+const OPEN = 1;
+
+export type OnlineStatus = "idle" | "connecting" | "online" | "reconnecting";
+
+/** Ekranda gösterilen sorun: sunucu hata kodları + istemci tarafı durumlar. */
+export type OnlineProblem = ErrorCode | "noServer" | "unreachable" | "left" | "expired" | "replaced";
+
+export interface OnlineGame {
+  /** Döndürülmüş görüş: oyuncu 0. koltukta. */
+  readonly view: PlayerView;
+  /** Kararı beklenen koltuklar (göreli). */
+  readonly pending: readonly Seat[];
+  readonly wait: WaitKind | null;
+  /** Karar süresinin dolacağı an (yerel saat), yoksa null. */
+  readonly deadline: number | null;
+}
+
+export interface OnlineSession {
+  readonly code: string;
+  readonly token: string;
+  /** Mutlak koltuk (sunucudaki). */
+  readonly seat: Seat;
+}
+
+export interface CreateOptions {
+  readonly name: string;
+  readonly rules: TableRules;
+  readonly botLevel: BotLevel;
+  readonly turnSeconds: TurnSeconds;
+}
+
+export interface OnlineState {
+  readonly status: OnlineStatus;
+  readonly problem: OnlineProblem | null;
+  readonly session: OnlineSession | null;
+  /** Oda bilgisi (mutlak koltuklarla). */
+  readonly room: RoomInfo | null;
+  readonly game: OnlineGame | null;
+  readonly heldTrick: HeldTrick | null;
+  readonly flash: ScoreFlash | null;
+  /** Kayıtlı oda (yeniden açılışta "odaya dön"). */
+  readonly saved: SavedSession | null;
+  /** Davet bağlantısından gelen oda kodu. */
+  readonly inviteCode: string | null;
+  /** Son kullanılan takma ad. */
+  readonly name: string;
+  /** Bu partinin başladığı an (paylaşım görseli için). */
+  readonly startedAt: number;
+
+  create(options: CreateOptions): void;
+  join(code: string, name: string): void;
+  /** Kayıtlı odaya döner. */
+  resume(): void;
+  start(): void;
+  playCard(card: CardId): void;
+  selectContract(contract: ContractKind, trump: Suit | null): void;
+  requestRedeal(): void;
+  keepHand(): void;
+  ready(): void;
+  rematch(): void;
+  /** Odadan kesin çıkış (koltuk yapay zekâya kalır). */
+  leave(): void;
+  /** Bağlantıyı kapatır ama odadan çıkmaz (sonra `resume` ile dönülür). */
+  suspend(): void;
+  setInvite(code: string | null): void;
+  clearProblem(): void;
+}
+
+export interface SavedSession extends OnlineSession {
+  readonly name: string;
+  readonly savedAt: number;
+}
+
+export type OnlineStore = StoreApi<OnlineState>;
+
+export interface OnlineDeps {
+  /** Sunucu adresi; null ise çevrimiçi bölüm kapalı ("noServer"). */
+  readonly url: string | null;
+  readonly createSocket?: (url: string) => SocketLike;
+  readonly storage?: Storage;
+  readonly now?: () => number;
+  /** Tamamlanan elin yerde kalma süresi (ayarlardaki hıza göre). */
+  readonly trickHoldMs?: () => number;
+  /** Yeniden bağlanma beklemeleri (ms); sonuncusu tekrarlanır. */
+  readonly retryDelays?: readonly number[];
+}
+
+const STORAGE_KEY = "king.online";
+const NAME_KEY = "king.online.name";
+/** Bundan eski kayıtlı oda gösterilmez (sunucu da boş odayı 10 dk sonra kapatır). */
+const SAVED_TTL_MS = 6 * 60 * 60 * 1000;
+
+function loadSaved(storage: Storage | undefined, now: number): SavedSession | null {
+  try {
+    const raw = storage?.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const v = JSON.parse(raw) as Partial<SavedSession>;
+    if (typeof v.code !== "string" || typeof v.token !== "string" || typeof v.seat !== "number" || typeof v.savedAt !== "number") return null;
+    if (now - v.savedAt > SAVED_TTL_MS) return null;
+    return { code: v.code, token: v.token, seat: v.seat as Seat, name: typeof v.name === "string" ? v.name : "", savedAt: v.savedAt };
+  } catch {
+    return null;
+  }
+}
+
+export function createOnlineStore(deps: OnlineDeps): OnlineStore {
+  const storage = deps.storage ?? globalThis.localStorage;
+  const now = deps.now ?? Date.now;
+  const createSocket = deps.createSocket ?? ((url: string) => new WebSocket(url) as SocketLike);
+  const retryDelays = deps.retryDelays ?? [500, 1000, 2000, 4000, 8000];
+  const holdMs = deps.trickHoldMs ?? (() => 1100);
+
+  let socket: SocketLike | null = null;
+  /** Bağlantı açılınca gönderilecek giriş mesajı (create / join / resume). */
+  let entry: ClientMessage | null = null;
+  let retryTimer: ReturnType<typeof setTimeout> | null = null;
+  let holdTimer: ReturnType<typeof setTimeout> | null = null;
+  let attempts = 0;
+  let flashId = 0;
+
+  return createStore<OnlineState>()((set, get) => {
+    const save = (session: SavedSession | null) => {
+      try {
+        if (session) storage?.setItem(STORAGE_KEY, JSON.stringify(session));
+        else storage?.removeItem(STORAGE_KEY);
+      } catch {
+        // Kayıt yapılamasa da oyun sürer.
+      }
+      set({ saved: session });
+    };
+
+    const clearRetry = () => {
+      if (retryTimer !== null) clearTimeout(retryTimer);
+      retryTimer = null;
+    };
+
+    const dropSocket = () => {
+      clearRetry();
+      if (socket) {
+        socket.onopen = socket.onmessage = socket.onclose = socket.onerror = null;
+        if (socket.readyState <= OPEN) socket.close(1000);
+      }
+      socket = null;
+    };
+
+    /** Oturum bitti (çıkıldı, oda kapandı, başka cihazdan açıldı): her şey temizlenir. */
+    const endSession = (problem: OnlineProblem | null) => {
+      dropSocket();
+      entry = null;
+      if (holdTimer !== null) clearTimeout(holdTimer);
+      holdTimer = null;
+      save(null);
+      set({ status: "idle", session: null, room: null, game: null, heldTrick: null, flash: null, problem });
+    };
+
+    const send = (message: ClientMessage) => {
+      if (socket?.readyState === OPEN) socket.send(JSON.stringify(message));
+    };
+
+    const open = (first: ClientMessage) => {
+      if (deps.url === null) {
+        set({ problem: "noServer" });
+        return;
+      }
+      dropSocket();
+      entry = first;
+      let ws: SocketLike;
+      try {
+        ws = createSocket(deps.url);
+      } catch {
+        set({ status: "idle", problem: "unreachable" });
+        return;
+      }
+      socket = ws;
+      ws.onopen = () => {
+        attempts = 0;
+        if (entry) ws.send(JSON.stringify(entry));
+      };
+      ws.onmessage = (event) => {
+        const message = parseServerMessage(event.data);
+        if (message) receive(message);
+      };
+      ws.onclose = () => {
+        if (socket !== ws) return;
+        socket = null;
+        lost();
+      };
+      ws.onerror = () => {
+        // Ardından close gelir.
+      };
+    };
+
+    /** Bağlantı koptu: odadaysak yeniden dene, değilsek vazgeç. */
+    const lost = () => {
+      const session = get().session;
+      if (session === null) {
+        entry = null;
+        set({ status: "idle", problem: get().problem ?? "unreachable" });
+        return;
+      }
+      set({ status: "reconnecting" });
+      const delay = retryDelays[Math.min(attempts, retryDelays.length - 1)]!;
+      attempts++;
+      clearRetry();
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        open({ type: "resume", v: PROTOCOL_VERSION, code: session.code, token: session.token });
+      }, delay);
+    };
+
+    const onGame = (message: Extract<ServerMessage, { type: "game" }>) => {
+      const session = get().session;
+      if (!session) return;
+      const offset = session.seat;
+      const view = rotateView(message.view, offset);
+      const events = message.events.map((e) => rotateEvent(e, offset));
+      const prev = get().game;
+      const won = events.find((e) => e.type === "trickWon");
+      let { flash, heldTrick } = get();
+      if (won?.type === "trickWon") {
+        heldTrick = { plays: won.plays, winner: won.seat, trickIndex: won.trickIndex };
+        if (prev && prev.view.handIndex === view.handIndex) {
+          const deltas = view.handScores.map((v, i) => v - prev.view.handScores[i]!) as unknown as PerSeat<number>;
+          if (deltas.some((d) => d !== 0)) flash = { id: ++flashId, deltas };
+        }
+        if (holdTimer !== null) clearTimeout(holdTimer);
+        holdTimer = setTimeout(() => {
+          holdTimer = null;
+          set({ heldTrick: null });
+        }, holdMs());
+      } else if (events.some((e) => e.type === "handDealt")) {
+        heldTrick = null;
+      }
+      const startedAt = view.history.length === 0 && view.handIndex === 0 && (prev === null || prev.view.history.length > 0) ? now() : get().startedAt;
+      set({
+        game: {
+          view,
+          pending: message.pending.map((s) => rotateSeat(s, offset)),
+          wait: message.wait,
+          deadline: message.timerMs === null ? null : now() + message.timerMs,
+        },
+        heldTrick,
+        flash,
+        startedAt,
+      });
+    };
+
+    const receive = (message: ServerMessage) => {
+      switch (message.type) {
+        case "welcome": {
+          const session = { code: message.code, token: message.token, seat: message.seat };
+          // Yeniden bağlanınca sunucu tam görüşü yeniden gönderir.
+          entry = { type: "resume", v: PROTOCOL_VERSION, code: message.code, token: message.token };
+          set({ session, status: "online", problem: null, inviteCode: null });
+          save({ ...session, name: get().name, savedAt: now() });
+          return;
+        }
+        case "room":
+          set({ room: message.room });
+          return;
+        case "game":
+          onGame(message);
+          return;
+        case "error":
+          // Odaya girerken gelen hata girişi bitirir; oyundaki "notAllowed" gibi hatalar yarış
+          // sonucudur (görüş zaten güncel gelir) ve yok sayılır.
+          if (get().session === null) {
+            dropSocket();
+            entry = null;
+            if (message.code === "badToken" || message.code === "notFound") save(null);
+            set({ status: "idle", problem: message.code });
+          } else if (message.code === "badToken" || message.code === "notFound") {
+            endSession("expired");
+          } else if (message.code === "version" || message.code === "rateLimited") {
+            set({ problem: message.code });
+          }
+          return;
+        case "closed":
+          endSession(message.reason);
+          return;
+      }
+    };
+
+    const savedName = (() => {
+      try {
+        return storage?.getItem(NAME_KEY) ?? "";
+      } catch {
+        return "";
+      }
+    })();
+
+    const rememberName = (name: string) => {
+      set({ name });
+      try {
+        storage?.setItem(NAME_KEY, name);
+      } catch {
+        // yok say
+      }
+    };
+
+    const enter = (message: ClientMessage) => {
+      set({ status: "connecting", problem: null, session: null, room: null, game: null, heldTrick: null, flash: null });
+      attempts = 0;
+      open(message);
+    };
+
+    return {
+      status: "idle",
+      problem: deps.url === null ? "noServer" : null,
+      session: null,
+      room: null,
+      game: null,
+      heldTrick: null,
+      flash: null,
+      saved: loadSaved(storage, now()),
+      inviteCode: null,
+      name: savedName,
+      startedAt: now(),
+
+      create(options) {
+        rememberName(options.name);
+        enter({ type: "create", v: PROTOCOL_VERSION, ...options });
+      },
+
+      join(code, name) {
+        rememberName(name);
+        enter({ type: "join", v: PROTOCOL_VERSION, code, name });
+      },
+
+      resume() {
+        const saved = get().saved;
+        if (!saved) return;
+        enter({ type: "resume", v: PROTOCOL_VERSION, code: saved.code, token: saved.token });
+      },
+
+      start: () => send({ type: "start" }),
+      playCard: (card) => send({ type: "playCard", card }),
+      selectContract: (contract, trump) => send({ type: "selectContract", contract, trump }),
+      requestRedeal: () => send({ type: "requestRedeal" }),
+      keepHand: () => send({ type: "keepHand" }),
+      ready: () => send({ type: "ready" }),
+      rematch: () => send({ type: "rematch" }),
+
+      leave() {
+        send({ type: "leave" });
+        endSession(null);
+      },
+
+      suspend() {
+        dropSocket();
+        entry = null;
+        if (holdTimer !== null) clearTimeout(holdTimer);
+        holdTimer = null;
+        set({ status: "idle", session: null, room: null, game: null, heldTrick: null, flash: null, saved: loadSaved(storage, now()) });
+      },
+
+      setInvite(code) {
+        set({ inviteCode: code });
+      },
+
+      clearProblem() {
+        set({ problem: deps.url === null ? "noServer" : null });
+      },
+    };
+  });
+}

@@ -1,0 +1,151 @@
+/**
+ * HTTP + WebSocket sunucusu. `GET /health` → "ok"; WebSocket yolu `/ws`.
+ * Güvenlik: mesaj boyu sınırı, şema doğrulaması (`@king/protocol`), bağlantı başına hız sınırı,
+ * izinli kaynaklar (Origin), ölü bağlantıların ping ile ayıklanması.
+ */
+import { randomBytes, randomInt } from "node:crypto";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { MAX_CLIENT_MESSAGE_BYTES, parseClientMessage, type ServerMessage } from "@king/protocol";
+import { WebSocket, WebSocketServer } from "ws";
+import type { BotDecider } from "./bots.js";
+import type { Conn, RoomTiming } from "./room.js";
+import { RoomManager } from "./rooms.js";
+
+export interface ServerOptions {
+  readonly port: number;
+  readonly host?: string;
+  readonly decide: BotDecider;
+  /** İzinli tarayıcı kaynakları (örn. https://ysf-creator1.github.io). Boşsa hepsi. */
+  readonly allowedOrigins?: readonly string[];
+  readonly maxRooms?: number;
+  readonly maxConnections?: number;
+  readonly timing?: Partial<RoomTiming>;
+  /** Ping aralığı; yanıt vermeyen bağlantı bir sonraki pingde kapatılır. */
+  readonly heartbeatMs?: number;
+  readonly random?: () => number;
+  /** Bağlantı başına hız sınırı (varsayılan: 30 mesajlık kova, saniyede 10 dolar). */
+  readonly rateLimit?: { readonly burst: number; readonly perSecond: number };
+}
+
+export interface KingServer {
+  readonly http: Server;
+  readonly manager: RoomManager;
+  readonly port: number;
+  close(): Promise<void>;
+}
+
+/** Bu kadar mesaj reddedilen bağlantı kapatılır. */
+const MAX_REJECTED = 100;
+
+/** [0, 1), kriptografik: oda kodları ve dağıtım tohumları tahmin edilemesin. */
+const RANDOM_RANGE = 2 ** 48 - 1;
+const secureRandom = () => randomInt(0, RANDOM_RANGE) / RANDOM_RANGE;
+
+export async function startServer(options: ServerOptions): Promise<KingServer> {
+  const manager = new RoomManager({
+    decide: options.decide,
+    random: options.random ?? secureRandom,
+    token: () => randomBytes(16).toString("hex"),
+    ...(options.maxRooms !== undefined ? { maxRooms: options.maxRooms } : {}),
+    ...(options.timing ? { timing: options.timing } : {}),
+  });
+  const bucket = options.rateLimit?.burst ?? 30;
+  const refillPerMs = (options.rateLimit?.perSecond ?? 10) / 1000;
+  const origins = options.allowedOrigins?.filter((o) => o.length > 0) ?? [];
+
+  const http = createServer((req, res) => {
+    if (req.method === "GET" && req.url === "/health") {
+      res.writeHead(200, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
+      res.end("ok");
+      return;
+    }
+    res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
+    res.end("not found");
+  });
+
+  const wss = new WebSocketServer({
+    server: http,
+    path: "/ws",
+    maxPayload: MAX_CLIENT_MESSAGE_BYTES,
+    perMessageDeflate: false,
+    verifyClient: ({ origin }: { origin: string }) => origins.length === 0 || origins.includes(origin),
+  });
+
+  const alive = new WeakMap<WebSocket, boolean>();
+
+  wss.on("connection", (ws) => {
+    if (wss.clients.size > (options.maxConnections ?? 2000)) {
+      ws.close(1013, "busy");
+      return;
+    }
+    alive.set(ws, true);
+    ws.on("pong", () => alive.set(ws, true));
+
+    const conn: Conn = {
+      send(message: ServerMessage) {
+        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
+      },
+      close() {
+        ws.close(1000);
+      },
+    };
+
+    let tokens = bucket;
+    let last = Date.now();
+    let rejected = 0;
+    ws.on("message", (data, isBinary) => {
+      const now = Date.now();
+      tokens = Math.min(bucket, tokens + (now - last) * refillPerMs);
+      last = now;
+      if (tokens < 1) {
+        if (++rejected > MAX_REJECTED) ws.terminate();
+        else conn.send({ type: "error", code: "rateLimited" });
+        return;
+      }
+      tokens -= 1;
+      const message = isBinary ? null : parseClientMessage(data.toString());
+      if (message === null) {
+        if (++rejected > MAX_REJECTED) ws.terminate();
+        else conn.send({ type: "error", code: "badMessage" });
+        return;
+      }
+      try {
+        manager.message(conn, message);
+      } catch (error) {
+        // Beklenmeyen hata odayı ya da sunucuyu düşürmesin.
+        console.error("Mesaj işlenemedi", error);
+        conn.send({ type: "error", code: "notAllowed" });
+      }
+    });
+    ws.on("close", () => manager.disconnect(conn));
+    ws.on("error", () => ws.terminate());
+  });
+
+  const heartbeat = setInterval(() => {
+    for (const ws of wss.clients) {
+      if (alive.get(ws) === false) {
+        ws.terminate();
+        continue;
+      }
+      alive.set(ws, false);
+      ws.ping();
+    }
+  }, options.heartbeatMs ?? 20_000);
+
+  await new Promise<void>((resolve) => http.listen(options.port, options.host ?? "0.0.0.0", resolve));
+  const port = (http.address() as AddressInfo).port;
+
+  return {
+    http,
+    manager,
+    port,
+    async close() {
+      clearInterval(heartbeat);
+      manager.closeAll();
+      for (const ws of wss.clients) ws.terminate();
+      await new Promise<void>((resolve) => wss.close(() => resolve()));
+      await new Promise<void>((resolve) => http.close(() => resolve()));
+    },
+  };
+}

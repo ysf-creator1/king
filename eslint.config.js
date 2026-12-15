@@ -59,6 +59,26 @@ export default tseslint.config(
     },
   },
 
+  // Çevrimiçi protokol: istemciye yalnız PlayerView gider; GameState'i taşıyan mesaj tanımlanamaz.
+  {
+    files: ["packages/protocol/src/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            { name: "@king/engine", message: "Protokol yalnız '@king/engine/view' görür (SPEC §11: istemciye yalnız PlayerView)." },
+            { name: "@king/engine/view", importNames: ["GameState"], message: "Protokol GameState taşıyamaz." },
+          ],
+          patterns: [
+            { group: ["@king/engine/*", "!@king/engine/view"], message: "Protokol yalnız '@king/engine/view' görür." },
+            { group: [...PLATFORM_IMPORTS, "@king/ai", "@king/ai/*"], message: "Protokol saf TypeScript kalır." },
+          ],
+        },
+      ],
+    },
+  },
+
   // Web uygulaması
   {
     files: ["apps/web/**/*.{ts,tsx}"],

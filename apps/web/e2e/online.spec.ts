@@ -1,0 +1,124 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+
+/**
+ * Çevrimiçi oyun (M7): iki tarayıcı aynı odada, boş koltuklarda yapay zekâ. Oyun sunucusu
+ * playwright.config.ts'te başlatılır (apps/server, hızlı zamanlama).
+ */
+
+async function player(browser: Browser): Promise<Page> {
+  const context = await browser.newContext({ baseURL: "http://localhost:4173" });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    localStorage.setItem("king.settings", JSON.stringify({ speed: "instant", oneTapPlay: true }));
+  });
+  return page;
+}
+
+/** Bekleyen karar bu oyuncudaysa verir; beklemeden döner. El özeti görünürse "summary". */
+async function step(page: Page): Promise<"summary" | "acted" | "idle"> {
+  if (await page.getByRole("heading", { name: /El \d+ bitti/ }).isVisible()) return "summary";
+  try {
+    const keep = page.getByRole("button", { name: "Böyle oyna" });
+    if (await keep.isVisible()) {
+      await keep.click({ timeout: 1000 });
+      return "acted";
+    }
+    if (await page.getByRole("heading", { name: "Kontratını seç" }).isVisible()) {
+      const option = page.locator('[role="radiogroup"] [role="radio"]:not([disabled])').first();
+      if (await option.isVisible()) await option.click({ timeout: 1000 });
+      await page.getByRole("button", { name: /oyna$/ }).click({ timeout: 1000 });
+      return "acted";
+    }
+    const playable = page.locator('[data-playable="true"]').first();
+    if (await playable.isVisible()) {
+      await playable.click({ timeout: 1000 });
+      return "acted";
+    }
+  } catch {
+    // Durum tam o anda değişti: bir sonraki turda yeniden bakılır.
+  }
+  return "idle";
+}
+
+/** İki oyuncu da el özetini görene dek oynar. `midway` belli sayıda hamleden sonra bir kez çağrılır. */
+async function playHand(pages: Page[], midway?: { after: number; run: () => Promise<void> }): Promise<void> {
+  let acted = 0;
+  let ran = false;
+  for (let i = 0; i < 600; i++) {
+    const results = [];
+    for (const page of pages) results.push(await step(page));
+    acted += results.filter((r) => r === "acted").length;
+    if (midway && !ran && acted >= midway.after) {
+      ran = true;
+      await midway.run();
+    }
+    if (results.every((r) => r === "summary")) return;
+    if (results.every((r) => r !== "acted")) await pages[0]!.waitForTimeout(100);
+  }
+  throw new Error("El bitmedi");
+}
+
+test("iki cihaz aynı odada oynar; sayfasını yenileyen oyuncu koltuğuna döner", async ({ browser }) => {
+  test.setTimeout(150_000);
+  const host = await player(browser);
+  const guest = await player(browser);
+
+  // Kurucu odayı kurar.
+  await host.goto("/");
+  await host.getByRole("button", { name: /Arkadaşlarla oyna/ }).click();
+  await host.getByLabel("Takma adın").fill("Ayla");
+  await host.getByRole("radio", { name: "Kolay" }).click();
+  await host.getByRole("button", { name: "Oda kur" }).click();
+  const title = host.getByRole("heading", { name: /^Oda \d{3} \d{3}$/ });
+  await expect(title).toBeVisible();
+  const code = (await title.textContent())!.replace(/\D/g, "");
+
+  // Arkadaşı davet bağlantısıyla gelir: kod yazılı.
+  await guest.goto(`/?oda=${code}`);
+  await expect(guest.getByRole("heading", { name: "Arkadaşlarla oyna" })).toBeVisible();
+  await expect(guest.locator("input[inputmode=numeric]")).toHaveValue(code);
+  await guest.getByLabel("Takma adın").fill("Barış");
+  await guest.getByRole("button", { name: "Katıl" }).click();
+  await expect(guest.getByText("Kurucunun oyunu başlatması bekleniyor…")).toBeVisible();
+  await expect(host.getByTestId("lobby-seats")).toContainText("Barış");
+
+  await host.getByRole("button", { name: /Oyunu başlat/ }).click();
+  for (const page of [host, guest]) await expect(page.getByRole("group", { name: "Elin" })).toBeVisible();
+  // Herkes kendini altta görür; rakip plakalarında öbürünün adı.
+  await expect(host.locator("[data-seat]").filter({ hasText: "Barış" })).toBeVisible();
+  await expect(guest.locator("[data-seat]").filter({ hasText: "Ayla" })).toBeVisible();
+
+  // El ortasında misafir sayfayı yeniler ve ana menüden odaya döner.
+  await playHand([host, guest], {
+    after: 6,
+    run: async () => {
+      await guest.reload();
+      await guest.getByRole("button", { name: /Çevrimiçi odaya dön/ }).click();
+      await expect(guest.getByRole("group", { name: "Elin" })).toBeVisible();
+    },
+  });
+
+  // İkisi de "Sonraki el" der; ikinci el başlar.
+  await host.getByRole("button", { name: "Sonraki el" }).click();
+  await expect(host.getByText(/Diğer oyuncular bekleniyor/)).toBeVisible();
+  await guest.getByRole("button", { name: "Sonraki el" }).click();
+  for (const page of [host, guest]) await expect(page.getByText(/^El 2\/20/)).toBeVisible();
+
+  // Misafir odadan çıkar: yerine yapay zekâ oynar.
+  await guest.getByRole("button", { name: "Menü" }).click();
+  await guest.getByRole("button", { name: "Odadan çık" }).click();
+  await guest.getByRole("button", { name: "Evet, çık" }).click();
+  await expect(guest.getByRole("heading", { name: "King" })).toBeVisible();
+  await expect(guest.getByRole("button", { name: /Çevrimiçi odaya dön/ })).toHaveCount(0);
+  await expect(host.locator("[data-seat]").filter({ hasText: "Barış" })).toContainText("Yapay zekâ oynuyor");
+});
+
+test("yanlış oda koduna anlaşılır hata", async ({ browser }) => {
+  const page = await player(browser);
+  await page.goto("/");
+  await page.getByRole("button", { name: /Arkadaşlarla oyna/ }).click();
+  await page.getByLabel("Takma adın").fill("Cem");
+  await page.locator("input[inputmode=numeric]").fill("000000");
+  await page.getByRole("button", { name: "Katıl" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Bu kodla açık bir oda yok.");
+});

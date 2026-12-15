@@ -53,7 +53,10 @@ test("internetsiz: oyun (bot ve koç Worker'ı), hesaplayıcı, dersler, bulmaca
   });
   const failed: string[] = [];
   const workers: string[] = [];
+  const sockets: string[] = [];
   page.on("requestfailed", (req) => failed.push(`${req.url()} (${req.failure()?.errorText})`));
+  // Çevrimdışı bölümler oyun sunucusuna da bağlanmaz (WebSocket yalnız "Arkadaşlarla oyna"da açılır).
+  page.on("websocket", (ws) => sockets.push(ws.url()));
   page.on("worker", (w) => workers.push(w.url()));
 
   await page.goto("/");
@@ -128,4 +131,5 @@ test("internetsiz: oyun (bot ve koç Worker'ı), hesaplayıcı, dersler, bulmaca
   await expect(page.getByRole("heading", { name: "İstatistik" })).toBeVisible();
 
   expect(failed).toEqual([]);
+  expect(sockets).toEqual([]);
 });

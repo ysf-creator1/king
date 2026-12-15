@@ -82,6 +82,20 @@ export const DEFAULT_TRAINING: TrainingSettings = {
 };
 
 /** Ayarların uyduğu seviye; destekler elle değiştirildiyse null ("Özel"). */
+/** Bütün destekler kapalı (çevrimiçi masa: arkadaşlarla oyunda koç yok). */
+export const TRAINING_OFF: TrainingSettings = {
+  ...DEFAULT_TRAINING,
+  supports: {
+    suggestion: false,
+    dimIllegal: false,
+    tracker: false,
+    voids: false,
+    penaltyCounter: false,
+    moveRating: false,
+    undo: false,
+  },
+};
+
 export function matchingLevel(settings: TrainingSettings): TrainingLevel | null {
   return (
     TRAINING_LEVELS.find((level) => {

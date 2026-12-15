@@ -4,6 +4,9 @@ import { attachFeedback } from "./game/feedbackCues";
 import { useGame, useGameStore } from "./game/useGame";
 import { Calc } from "./screens/calc/Calc";
 import { MainMenu } from "./screens/MainMenu";
+import { Online } from "./screens/online/Online";
+import { takeInviteCode } from "./online/config";
+import { appOnlineStore } from "./online/useOnline";
 import { NewGame } from "./screens/NewGame";
 import { Table } from "./screens/table/Table";
 import { Training } from "./screens/Training";
@@ -27,6 +30,12 @@ export function App() {
 
   useEffect(() => {
     if (!store.getState().loaded) store.getState().init();
+    // Davet bağlantısı (…/?oda=123456): doğrudan "Arkadaşlarla oyna", kod yazılı.
+    const invite = takeInviteCode();
+    if (invite !== null) {
+      appOnlineStore().getState().setInvite(invite);
+      store.getState().goTo("online");
+    }
   }, [store]);
 
   useEffect(() => attachFeedback(store), [store]);
@@ -70,6 +79,8 @@ export function App() {
       return <Puzzle />;
     case "stats":
       return <Stats />;
+    case "online":
+      return <Online />;
     default:
       return <MainMenu />;
   }

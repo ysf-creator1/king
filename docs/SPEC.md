@@ -39,8 +39,9 @@ packages/engine      # kurallar, durum makinesi, puanlama, PlayerView üretimi
                      #   "@king/engine"      tam API (GameState dahil)
                      #   "@king/engine/view" yalnız oyuncunun görebildikleri (ai bunu kullanır)
 packages/ai          # seviyeler, inference, koç (yalnız @king/engine/view görür)
+packages/protocol    # (M7) çevrimiçi mesajlar, doğrulama, koltuk döndürme (yalnız @king/engine/view görür)
 apps/web             # PWA: ekranlar, bileşenler, temalar, desteler, i18n
-apps/server          # (M7) çevrimiçi oyun sunucusu
+apps/server          # (M7) çevrimiçi oyun sunucusu (Node + ws), deploy/ yayın dosyaları
 docs/, design/       # belgeler ve tasarım
 ```
 
@@ -184,9 +185,25 @@ docs/, design/       # belgeler ve tasarım
 - **Motor gereksinimleri (M1'den itibaren):** saf ve deterministik `apply(state, action)`; eylemler ve olaylar düz JSON (kartlar `CardId` olarak); `viewFor(state, seat)`.
 - İleride: skor tablosu, istatistiklerin cihazlar arası eşitlenmesi.
 
+**Uygulama notları (M7, 15.12.2026):**
+- Paketler: `packages/protocol` (mesaj tipleri, şema doğrulaması, koltuk döndürme; yalnız `@king/engine/view` görür, ESLint zorlar), `apps/server` (Node + `ws`), istemci `apps/web/src/online/` ve `screens/online/`.
+- Protokol (sürüm 1). İstemci → sunucu: `create` (ad, kurallar, yapay zekâ seviyesi, sıra süresi), `join` (kod, ad), `resume` (kod, jeton), `start`, `selectContract`, `playCard`, `requestRedeal`, `keepHand`, `ready`, `rematch`, `leave`. Sunucu → istemci: `welcome` (koltuk + jeton), `room` (koltuklar, bağlantı durumu, kurucu), `game`, `error`, `closed`.
+  - *Karar:* Spec'teki ayrı `view` ve `event` mesajları tek `game` mesajında birleşti (görüş + o güncellemenin olayları + `pending` + `wait` + `timerMs`): görüş ile olaylar hiç ayrı düşmez. `wait` neyin beklendiğini söyler (`turn`, `redeal`, `ready`); yalnız `pending` yetmiyordu (zayıf koz elinde aynı oyuncu hem yeniden dağıtım kararını hem ilk kartı bekleyebilir).
+  - Gelen her mesaj `parseClientMessage` ile okunur: en çok 8 KB, bilinmeyen alanlar atılır, masa kuralları motorun `validateRules`'ıyla denetlenir, ad temizlenir (denetim karakterleri yok, en çok 16 karakter). Her hamle sunucuda motorun `apply`'ıyla yeniden denetlenir.
+- Gizli bilgi: oyun durumu yalnız sunucudaki `Room` nesnesinde. İstemciye giden tek görüş `viewFor(state, koltuk)`; olaylar dağıtım içermez. Test: `apps/server/test/room.test.ts` her `game` mesajında yalnız kendi elin olduğunu denetler.
+- Koltuk döndürme: masa ekranı "ben 0. koltuktayım" varsayar. İstemci görüşü ve olayları `rotateView` ile kaydırır; yasal hamleler, seçim hakları ve yön korunur (`packages/protocol/test/rotate.test.ts`, üç kural düzeninde binlerce an).
+- Oda: 6 haneli kod (kriptografik rastgele), 4 koltuk, ilk oturan kurucu. Lobide katılınır; oyun başlamışsa katılınamaz. Kurucu "Oyunu başlat" deyince boş koltuklara seçilen seviyede yapay zekâ oturur. `firstSelector: "manual"` kurallarında ilk seçen kurucudur. Parti bitince kurucu aynı masayla yeni parti açabilir (çıkanların yerine yapay zekâ).
+- Zamanlama (`DEFAULT_TIMING`): bot 0,5–1 sn gecikmeyle oynar; tamamlanan el 1,3 sn yerde kalır. Sıra süresi 0/15/30/60 sn (varsayılan 30); dolunca o tek hamleyi yapay zekâ yapar. El özetinde "hazır" beklemesi 30 sn (süre açıksa). Bağlantısı kopan oyuncu 15 sn sonra "uzakta" sayılır, yerine yapay zekâ oynar; jetonla dönünce koltuğu ve sırası geri gelir. Bağlı kimse kalmayınca oyun durur, oda 10 dk sonra kapanır. "Odadan çık" kesindir: jeton geçersizleşir.
+- Yapay zekâ sunucuda iş parçacığı havuzunda (`botPool.ts`): Ekstra zor bir kararda ~800 ms hesaplar, ana iş parçacığı diğer odaları bekletmez. İş parçacığı hata verirse karar Kolay seviyeyle verilir.
+- Güvenlik: Origin denetimi (`ALLOWED_ORIGINS`), bağlantı başına hız sınırı (30 mesajlık kova, saniyede 10), ölü bağlantılar 20 sn'lik pingle ayıklanır, en çok 500 oda / 2000 bağlantı.
+- Çevrimiçi masada eğitici destekler (koç, kart takibi, geri al) yok: arkadaşlara karşı adil değil. Yasal olmayan kartlar her zaman soluk (kural yardımı). Çevrimiçi partiler İstatistik'e yazılmaz.
+- İstemci: bağlantı koparsa 0,5 → 8 sn aralıklarla yeniden bağlanır ve `resume` gönderir. Oda + jeton `king.online`'da (6 saat): sayfa yenilense ya da uygulama kapansa da ana menüdeki "Çevrimiçi odaya dön" kartıyla aynı koltuğa dönülür. Davet bağlantısı `…/?oda=123456`.
+- Sunucu adresi derlemede `VITE_KING_SERVER` ile verilir (Pages: depo değişkeni `KING_SERVER_URL`); yoksa çevrimiçi bölüm "sunucu ayarlı değil" der. Çevrimdışı bölümler hiçbir WebSocket açmaz (`e2e/offline.spec.ts` denetler).
+- Kabul ölçütü testleri: `apps/server/test/server.test.ts` gerçek soketlerle dört istemci tam parti oynar; bir oyuncu kısa kopup döner, biri uzun kopar (yerine yapay zekâ oynar) ve döner; toplamlar `expectedTotal`'a eşit. Tarayıcıda: `e2e/online.spec.ts` (iki cihaz, sayfa yenileyip dönme, çıkış).
+
 ## 12. Yayınlama
 
 - **GitHub:** açık kaynak repo, MIT. CI her gönderimde lint, tip denetimi, birim testleri ve çevrimdışı uçtan uca testi çalıştırır.
 - **GitHub Pages:** `BASE_PATH=/<repo-adı>/` ile derlenir; GitHub Actions ile otomatik yayın.
-- **Oracle Cloud:** Always Free sanal sunucu, Caddy (otomatik HTTPS). Statik dosyalar `/var/www/king`. 80/443 portları hem OCI güvenlik listesinden hem sunucudaki iptables'tan açılmalı. Yayın: GitHub Actions → rsync (SSH anahtarı repo gizli anahtarı olarak).
+- **Oracle Cloud:** Always Free sanal sunucu, Caddy (otomatik HTTPS). Statik dosyalar `/var/www/king`. 80/443 portları hem OCI güvenlik listesinden hem sunucudaki iptables'tan açılmalı. Yayın: GitHub Actions → rsync (SSH anahtarı repo gizli anahtarı olarak). Adım adım: `deploy/README.md` (Caddyfile, systemd hizmeti, `.github/workflows/deploy.yml`).
 - **HTTPS şart:** Service worker (çevrimdışı) ve "Ana ekrana ekle" yalnız HTTPS'te çalışır; bu yüzden alan adı gerekir.

@@ -1,0 +1,222 @@
+/* Çevrimiçi bölüm (M7): giriş, lobi. Ayar ekranlarının dili (Form.module.css) ile aynı. */
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.notice {
+  margin: 8px 0 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-panel);
+  background: var(--color-panel);
+  line-height: 1.45;
+}
+
+.savedRow {
+  display: flex;
+}
+
+.saved {
+  flex: 1;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  min-height: 64px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  text-align: left;
+  cursor: pointer;
+}
+
+.saved:disabled {
+  opacity: 0.6;
+}
+
+.savedText {
+  display: flex;
+  flex-direction: column;
+}
+
+.savedTitle {
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.savedHint {
+  font-size: 13px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.label {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.input {
+  min-height: var(--touch-target);
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--radius-button);
+  background: var(--color-felt-deep);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 16px;
+}
+
+.input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.error {
+  font-size: 13px;
+  color: var(--color-negative);
+}
+
+.joinRow {
+  display: flex;
+  gap: 10px;
+}
+
+.codeField {
+  flex: 1;
+  display: flex;
+}
+
+.codeInput {
+  flex: 1;
+  min-width: 0;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+}
+
+.status {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.problem {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-button);
+  background: var(--color-felt-deep);
+  color: var(--color-negative);
+  font-size: 14px;
+}
+
+.privacy {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+
+.codeCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 16px;
+  border-radius: var(--radius-panel);
+  background: var(--color-panel);
+}
+
+.bigCode {
+  font: 700 40px/1 var(--font-display);
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-accent);
+}
+
+.codeCard button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-felt-deep);
+  font-weight: 700;
+}
+
+.emptyName {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.tag {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: var(--radius-chip);
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: 2px;
+}
+
+.seatNote {
+  font-size: 12px;
+  color: var(--color-negative);
+}
+
+.summary {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+.footer {
+  margin-top: auto;
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.footer button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.buttonHint {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.banner {
+  position: fixed;
+  z-index: 50;
+  left: 50%;
+  top: calc(8px + env(safe-area-inset-top));
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: var(--radius-chip);
+  background: var(--color-felt-deep);
+  color: var(--color-text);
+  font-size: 13px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}

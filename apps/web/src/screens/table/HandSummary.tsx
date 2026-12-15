@@ -11,14 +11,17 @@ export interface HandSummaryProps {
   /** Eğitici mod açıksa "El analizi" düğmesi. */
   readonly onAnalysis?: () => void;
   onNext(): void;
-  onNewGame(): void;
+  /** Oyun sonunda "Yeni oyun"; yoksa düğme görünmez (çevrimiçinde yalnız kurucu başlatır). */
+  readonly onNewGame?: () => void;
   onMenu(): void;
+  /** Çevrimiçi: "hazır" denildi, diğer oyuncular bekleniyor (düğme yerine bu metin). */
+  readonly waiting?: string | null;
   /** Oyun sonunda "Görsel olarak paylaş". */
   readonly onShare?: () => void;
 }
 
 /** El sonu özeti; son elden sonra oyun sonu sıralaması (SPEC §4). */
-export function HandSummary({ view, names, onAnalysis, onNext, onNewGame, onMenu, onShare }: HandSummaryProps) {
+export function HandSummary({ view, names, onAnalysis, onNext, onNewGame, onMenu, onShare, waiting }: HandSummaryProps) {
   const last = view.history[view.history.length - 1];
   if (!last) return null;
   const over = view.phase === "gameOver";
@@ -93,10 +96,16 @@ export function HandSummary({ view, names, onAnalysis, onNext, onNewGame, onMenu
           <button type="button" className={s.secondary} onClick={onMenu}>
             {strings.gameOver.mainMenu}
           </button>
-          <button type="button" className={s.primary} onClick={onNewGame}>
-            {strings.gameOver.newGame}
-          </button>
+          {onNewGame && (
+            <button type="button" className={s.primary} onClick={onNewGame}>
+              {strings.gameOver.newGame}
+            </button>
+          )}
         </div>
+      ) : waiting ? (
+        <p className={s.note} role="status">
+          {waiting}
+        </p>
       ) : (
         <button type="button" className={s.primary} onClick={onNext} autoFocus>
           {strings.summary.nextHand}
