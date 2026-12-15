@@ -114,7 +114,7 @@ export function FanHand({ cards, legal, active, playStyle, dimIllegal = true, su
   };
 
   return (
-    <div ref={ref} className={s.wrap} style={{ height: layout.height * scale }} role="group" aria-label={strings.table.yourHand}>
+    <div ref={ref} className={s.wrap} style={{ height: layout.height * scale }} role="group" aria-label={strings.table.yourHand} data-fan>
       <div className={s.inner} style={{ width: FAN_REF_WIDTH, height: layout.height, transform: `translateX(-50%) scale(${scale})` }}>
         {cards.map((card, i) => {
           const slot = layout.slots[i]!;

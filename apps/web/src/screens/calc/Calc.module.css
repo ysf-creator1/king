@@ -47,8 +47,10 @@
   font: 700 22px/1.2 var(--font-display);
 }
 
+/* Görünen satır 15 px; dolgu + eksi kenar boşluğuyla dokunma alanı 44 px, yerleşim değişmez. */
 .subtitle {
-  padding: 0;
+  padding: 15px 0;
+  margin: -15px 0;
   border: 0;
   background: transparent;
   text-align: left;
@@ -149,7 +151,8 @@
 }
 
 .selectorButton {
-  padding: 0;
+  padding: 13px 14px;
+  margin: -13px -14px;
   border: 0;
   background: transparent;
   font: inherit;
@@ -269,8 +272,8 @@
 }
 
 .step {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 10px;
   border: 1px solid rgba(0, 0, 0, 0.2);
   background: #fff;

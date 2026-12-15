@@ -48,10 +48,10 @@ function PlayerCards({ session, selector, onEdit }: { session: Session; selector
             type="button"
             className={[s.player, seat === selector ? s.playerSelecting : ""].join(" ")}
             onClick={onEdit}
-            aria-label={`${session.players[seat]} ${formatScore(sums[seat])}${secmeli ? `, ${format(t.rightsLeft, { p: rights.penaltiesLeft, k: rights.trumpsLeft })}` : ""}`}
           >
-            <span className={s.playerName}>{session.players[seat]}</span>
-            <span className={[s.playerTotal, sums[seat] >= 0 ? s.pos : s.neg].join(" ")}>{formatScore(sums[seat])}</span>
+            {/* Aralardaki boşluklar erişilebilir adı ayırır ("Ali +650 3 ceza · 2 koz"); flex'te görünmez. */}
+            <span className={s.playerName}>{session.players[seat]}</span>{" "}
+            <span className={[s.playerTotal, sums[seat] >= 0 ? s.pos : s.neg].join(" ")}>{formatScore(sums[seat])}</span>{" "}
             {secmeli && (
               <span className={s.playerRights}>{format(t.rightsLeft, { p: rights.penaltiesLeft, k: rights.trumpsLeft })}</span>
             )}

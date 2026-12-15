@@ -15,6 +15,7 @@ import { RuleEditor } from "./screens/rules/RuleEditor";
 import { RuleProfiles } from "./screens/rules/RuleProfiles";
 import { DeckPicker } from "./screens/settings/DeckPicker";
 import { Settings } from "./screens/settings/Settings";
+import { Stats } from "./screens/stats/Stats";
 import { applyDeck } from "./theme/decks";
 
 export function App() {
@@ -67,6 +68,8 @@ export function App() {
       return <Puzzles />;
     case "puzzle":
       return <Puzzle />;
+    case "stats":
+      return <Stats />;
     default:
       return <MainMenu />;
   }

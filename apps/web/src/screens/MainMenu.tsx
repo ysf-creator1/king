@@ -101,13 +101,14 @@ export function MainMenu() {
           <BookIcon size={20} />
           {t.menu.rules}
         </button>
-        <button type="button" className={s.footerButton}>
+        <button type="button" className={s.footerButton} onClick={() => store.getState().openScreen("stats")}>
           <ChartIcon size={20} />
           {t.menu.stats}
         </button>
-        <button type="button" className={s.footerButton}>
+        <button type="button" className={s.footerButton} disabled>
           <StarIcon size={20} />
           {t.menu.achievements}
+          <span className={s.soon}>{t.app.comingSoon}</span>
         </button>
       </div>
     </main>

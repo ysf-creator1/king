@@ -1,0 +1,129 @@
+/* İstatistik ekranı. Dil: ayar ekranları (tasarım 07–09) + Hesaplayıcı çubukları (tasarım 11). */
+
+.tiles {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 76px;
+  padding: 10px 10px 8px;
+  border-radius: var(--radius-panel);
+  background: var(--color-panel);
+}
+
+.tileValue {
+  font: 700 22px/1.15 var(--font-display);
+  color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.tileLabel {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tileHint {
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--color-text-muted);
+}
+
+.bars {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.barRow {
+  display: grid;
+  grid-template-columns: 28px 1fr 32px;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.barTrack {
+  height: 12px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.barFill,
+.barFillFirst {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--color-text-muted);
+}
+
+.barFillFirst {
+  background: var(--color-accent);
+}
+
+.barCount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.contractIcon {
+  flex: none;
+  width: 36px;
+  display: grid;
+  place-items: center;
+}
+
+.placeBadge,
+.placeBadgeWin {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-felt-deep);
+  font-weight: 700;
+}
+
+.placeBadgeWin {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.tag {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: var(--radius-chip);
+  background: var(--color-felt-deep);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-positive);
+}
+
+.confirm {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.danger {
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: var(--color-negative);
+  color: var(--color-on-accent);
+  font-weight: 700;
+  cursor: pointer;
+}

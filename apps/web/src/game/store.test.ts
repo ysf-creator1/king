@@ -31,6 +31,7 @@ async function humanOrWait(store: GameStore, rng: () => number, waitMs = 1000) {
 
 describe("oyun deposu", () => {
   beforeEach(() => {
+    localStorage.clear();
     vi.useFakeTimers();
   });
   afterEach(() => {
@@ -88,6 +89,15 @@ describe("oyun deposu", () => {
     expect(checkedSave).toBe(true);
     expect(slot.load()).toBeUndefined();
     expect(store.getState().saved).toBeNull();
+    // Sonuç istatistiğe bir kez yazılır.
+    const { stats, session } = store.getState();
+    expect(stats.games).toHaveLength(1);
+    expect(stats.games[0]).toMatchObject({ id: session!.id, score: end.totals[HUMAN_SEAT], levels: ["easy", "easy", "easy"] });
+    expect(stats.games[0]!.hands).toHaveLength(20);
+    expect(JSON.parse(localStorage.getItem("king.stats")!).games).toHaveLength(1);
+    store.getState().resetStats();
+    expect(store.getState().stats.games).toHaveLength(0);
+    expect(JSON.parse(localStorage.getItem("king.stats")!).games).toHaveLength(0);
   });
 
   it("kaydedilen oyun yeni açılışta okunur ve kaldığı yerden sürer", async () => {

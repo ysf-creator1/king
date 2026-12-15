@@ -152,6 +152,17 @@
   cursor: pointer;
 }
 
+.footerButton:disabled {
+  cursor: default;
+  border-style: dashed;
+  color: var(--color-text-muted);
+}
+
+.soon {
+  font-size: 11px;
+  font-weight: 500;
+}
+
 .continue {
   display: flex;
   gap: 14px;

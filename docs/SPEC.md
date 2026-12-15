@@ -65,6 +65,7 @@ docs/, design/       # belgeler ve tasarım
 - **Masa:** `docs/TASARIM.md` §3.
 - **El sonu özeti:** kim ne aldı, puanlar, ceza kartları kimde; "El analizi"ne geçiş (eğitici modda).
 - **Oyun sonu:** sıralama, istatistik, "Görsel olarak paylaş" (Paylaşım görseli ile aynı bileşen).
+- **İstatistik** (M6): biten oyunlar `king.stats`'a yazılır; ana menüdeki "İstatistik" ekranı özet, sıra dağılımı, rakip seviyesi ve kontrat başına ortalamaları gösterir (TASARIM "İstatistik ve erişilebilirlik"). Başarımlar sonraya bırakıldı.
 
 ## 5. Eğitici mod
 
@@ -141,6 +142,8 @@ docs/, design/       # belgeler ve tasarım
 - Ekstra zor hamle kararı orta seviye bir Android telefonda ≤ 1 sn; arayüz donmaz (60 fps animasyon korunur).
 - Ekranlar `design/screens` ile görsel olarak uyumlu; dokunma alanları ≥ 44 pt; metin kontrastı ≥ 4.5:1.
 
+**Uygulama notu (M6, 15.12.2026):** Dokunma alanı, kontrast ve etiketler `apps/web/e2e/a11y.spec.ts` ile her ekranda denetlenir (axe-core + 44 px ölçümü); belirteç kontrastları ayrıca `tokens.test.ts`. Ekstra zor süre bütçesi `packages/ai/test/levels.test.ts` içinde (masaüstünde ölçülür; orta seviye Android'de elle denenmeli).
+
 ## 9. Aşamalar
 
 | Aşama | İçerik | Bitti sayılır |
@@ -162,7 +165,7 @@ docs/, design/       # belgeler ve tasarım
 - Naturel düzende kontrat sırası: varsayılan KURALLAR §3. *Varsayılan.*
 - King yapma: varsayılan kapalı. *Varsayılan.*
 - Uygulama adı: "King" (tam ad "King · Rıfkı"). Simge özgün çizim: `apps/web/public/icon.svg`. *Varsayılan.*
-- Oracle için alan adı: **açık** (HTTPS için gerekli; kendi alan adı ya da ücretsiz alt alan adı). M6'da gerekecek.
+- Oracle için alan adı: **açık** (HTTPS için gerekli; kendi alan adı ya da ücretsiz alt alan adı). Kullanıcının Oracle Cloud sunucusu var; alan adı belli değil. *Karar, 15.12.2026:* M6 yayını şimdilik yalnız GitHub Pages (https://ysf-creator1.github.io/king/); Oracle yayını alan adı netleşince (en geç M7, sunucu orada gerekecek).
 
 ## 11. Çevrimiçi oyun (M7)
 

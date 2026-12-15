@@ -58,9 +58,10 @@ import {
   updateRules,
   type RuleProfiles,
 } from "./ruleProfiles";
+import { loadStats, resultOf, saveStats, withResult, EMPTY_STATS, type StatsData } from "./stats";
 import { loadTraining, saveTraining, trainingActive, type TrainingSettings } from "./training";
 
-export type Screen = "menu" | "newGame" | "table" | "training" | "calc" | "settings" | "decks" | "rules" | "ruleEditor" | "lessons" | "lesson" | "puzzles" | "puzzle";
+export type Screen = "menu" | "newGame" | "table" | "training" | "calc" | "settings" | "decks" | "rules" | "ruleEditor" | "lessons" | "lesson" | "puzzles" | "puzzle" | "stats";
 
 /** İnsanın şu anki kararı için koç önerisi. */
 export interface CurrentAdvice {
@@ -131,6 +132,8 @@ export interface GameStoreState {
   /** Açık ders ya da bulmaca ve ilerleme (kural turu, bulmacalar). */
   readonly learnId: string | null;
   readonly learnProgress: LearnProgress;
+  /** Biten oyunların sonuçları (İstatistik ekranı). */
+  readonly stats: StatsData;
 
   /** Kaydı okur (ana menüdeki "devam et" kartı için). */
   init(): void;
@@ -172,6 +175,8 @@ export interface GameStoreState {
   openPuzzle(id: string): void;
   completeLesson(id: string): void;
   recordPuzzle(id: string, grade: Grade): void;
+  /** Bütün oyun sonuçlarını siler. */
+  resetStats(): void;
 }
 
 export interface StoreDeps {
@@ -188,6 +193,7 @@ export interface StoreDeps {
   readonly training?: TrainingSettings;
   readonly ruleProfiles?: RuleProfiles;
   readonly learnProgress?: LearnProgress;
+  readonly stats?: StatsData;
   /** Eğitici ayarların ve hamle kaydının yazıldığı yer (varsayılan localStorage). */
   readonly storage?: Storage;
   readonly humanName?: string;
@@ -252,7 +258,10 @@ export function createGameStore(deps: StoreDeps): GameStore {
     const persist = (session: GameSession) => {
       if (session.state.phase === "gameOver") {
         deps.slot.clear();
-        set({ saved: null });
+        const result = resultOf(session, trainingActive(get().training));
+        const stats = result ? withResult(get().stats, result) : get().stats;
+        if (stats !== get().stats) saveStats(stats, storage);
+        set({ saved: null, stats });
       } else {
         deps.slot.save(session);
         set({ saved: session });
@@ -420,6 +429,7 @@ export function createGameStore(deps: StoreDeps): GameStore {
       editingProfileId: CLASSIC_PROFILE_ID,
       learnId: null,
       learnProgress: deps.learnProgress ?? loadProgress(storage),
+      stats: deps.stats ?? loadStats(storage),
       screenStack: [],
       advice: null,
       coachLog: [],
@@ -635,6 +645,11 @@ export function createGameStore(deps: StoreDeps): GameStore {
         const learnProgress = withPuzzle(get().learnProgress, id, grade);
         saveProgress(learnProgress, storage);
         set({ learnProgress });
+      },
+
+      resetStats() {
+        saveStats(EMPTY_STATS, storage);
+        set({ stats: EMPTY_STATS });
       },
 
       deleteRuleProfile(id) {
