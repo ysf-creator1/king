@@ -126,7 +126,7 @@ CSS değerleri `design/source/KartDesenleri.dc.html` içinde. Uygulamada SVG ya 
 - **Öneri balonu** denetim satırının üstünde: "Öneri: ♠10" + ilk gerekçe + Neden?. Önerilen kart 26 px yükselir, altın halka. "Kendim seçeyim" o an için öneriyi kapatır.
 - **Kontrat önerisi** seçim panelinin üstünde altın çerçeveli kutu: öneri + gerekçe + "Bunu seç".
 - **Kart takibi** düğmesinin rozeti yalnız destek açıkken görünür; panelde çıkarımlar her zaman listelenir. Renk bitti göstergesi rakip plakasında çizili renk simgeleridir.
-- **Kalan ceza sayacı** kontrat çipinin altında küçük hap ("9 kupa (ceza) duruyor", "8 el kaldı", "Dışarıda 5 koz").
+- **Kalan ceza sayacı** kontrat çipinin altında küçük hap ("9 kupa (ceza) duruyor", "8 el kaldı", "Dışarıda 5 koz"). *M6 görsel denetimi (15.12):* Hap ekran genişliğinin yarısından 92 px dar tutulur (`max-width: calc(50% - 92px)`), gerekirse iki satıra iner; tek satırken ortadaki kuzey levhasıyla üst üste biniyordu. Levhanın altına taşımak denendi: 375×667 ekranda yerdeki kartların arkasında kaldı.
 - **Hamle değerlendirmesi** 2,5 sn görünen kısa bildirim: "İyi hamle", "Riskli hamle · ♠10 daha iyiydi". Tasarımdaki "Hata" yerine Neden? panelindeki dört derece kullanılır (En iyi · İyi · Zayıf · Riskli).
 - **Geri al** sağda, koç düğmesinin üstünde. İnsanın son kartını ve ardından oynanan bot kartlarını geri alır; el bitince geri alınamaz.
 - **Renkler:** `trackerPlayedText` #7E9A8D → #9AB5A8 (çıkan kart zemininde 3.4:1 kalıyordu). Krem panelde "İyi" ve başlıklar için `warningOnCream` #7A5600 eklendi. "En iyi" etiketi açık yeşil zeminde 4.5:1'in altına düştüğü için zeminsiz, çerçeveli.

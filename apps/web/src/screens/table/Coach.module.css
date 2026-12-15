@@ -376,16 +376,19 @@
   transform: rotate(-35deg);
 }
 
-/* Kalan ceza sayacı: kontrat çipinin altında */
-
+/* Kalan ceza sayacı: kontrat çipinin altında. Genişlik, ortadaki kuzey levhasına değmeyecek kadar sınırlı (dar ekranda
+   iki satıra iner): tek satırken levhayla üst üste biniyordu; levhanın altına konunca da kısa ekranlarda
+   yerdeki kartların arkasında kalıyordu. */
 .counter {
   position: absolute;
   top: calc(64px + env(safe-area-inset-top));
   left: 14px;
+  max-width: calc(50% - 92px);
+  line-height: 1.3;
   z-index: 4;
   margin: 0;
   padding: 4px 10px;
-  border-radius: var(--radius-chip);
+  border-radius: 10px;
   background: rgba(0, 0, 0, 0.28);
   font-size: 12px;
   font-weight: 600;

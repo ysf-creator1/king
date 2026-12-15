@@ -1,0 +1,29 @@
+import { expect, type Page } from "@playwright/test";
+
+/**
+ * İnsanın sırası gelince bir karar verir. El sonu özeti görünürse true.
+ * `beforeCard`: kart oynanmadan hemen önce çağrılır (örneğin koç önerisini beklemek için).
+ */
+export async function humanStep(page: Page, beforeCard?: () => Promise<void>): Promise<boolean> {
+  const next = page.getByRole("button", { name: "Sonraki el" });
+  const keep = page.getByRole("button", { name: "Böyle oyna" });
+  const select = page.getByRole("heading", { name: "Kontratını seç" });
+  const playable = page.locator('[data-playable="true"]');
+  await expect(next.or(keep).or(select).or(playable.first())).toBeVisible({ timeout: 10_000 });
+  if (await next.isVisible()) return true;
+  try {
+    if (await keep.isVisible()) {
+      await keep.click({ timeout: 1000 });
+    } else if (await select.isVisible()) {
+      const option = page.locator('[role="radiogroup"] [role="radio"]:not([disabled])').first();
+      if (await option.isVisible()) await option.click({ timeout: 1000 });
+      await page.getByRole("button", { name: /oyna$/ }).click({ timeout: 1000 });
+    } else {
+      await beforeCard?.();
+      await playable.first().click({ timeout: 1000 });
+    }
+  } catch {
+    // Durum tam o anda değişti (bot oynadı): bir sonraki turda yeniden bakılır.
+  }
+  return false;
+}

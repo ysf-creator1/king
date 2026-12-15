@@ -1,4 +1,17 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { humanStep } from "./helpers";
+
+/** Service worker kurulup sayfayı denetleyene kadar bekler (ilk ziyaret). */
+async function waitForServiceWorker(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) {
+      await new Promise<void>((resolve) =>
+        navigator.serviceWorker.addEventListener("controllerchange", () => resolve(), { once: true }),
+      );
+    }
+  });
+}
 
 test("ilk ziyaretten sonra internetsiz açılır ve dışarıya istek atmaz", async ({ page, context, baseURL }) => {
   const foreign: string[] = [];
@@ -9,16 +22,7 @@ test("ilk ziyaretten sonra internetsiz açılır ve dışarıya istek atmaz", as
 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "King" })).toBeVisible();
-
-  // Service worker kurulup sayfayı denetleyene kadar bekle.
-  await page.evaluate(async () => {
-    await navigator.serviceWorker.ready;
-    if (!navigator.serviceWorker.controller) {
-      await new Promise<void>((resolve) =>
-        navigator.serviceWorker.addEventListener("controllerchange", () => resolve(), { once: true }),
-      );
-    }
-  });
+  await waitForServiceWorker(page);
 
   await context.setOffline(true);
   await page.reload();
@@ -33,4 +37,95 @@ test("ilk ziyaretten sonra internetsiz açılır ve dışarıya istek atmaz", as
   expect(fontLoaded).toBe(true);
 
   expect(foreign).toEqual([]);
+});
+
+/**
+ * SPEC §8: "Uçak modunda bütün çevrimdışı özellikler çalışır." İnternet kesikken her bölüm denenir.
+ * Worker dosyası yüklenemezse oyun sessizce ana iş parçacığına düşerdi: bu yüzden başarısız istek de aranır.
+ */
+test("internetsiz: oyun (bot ve koç Worker'ı), hesaplayıcı, dersler, bulmaca, ayarlar, istatistik", async ({ page, context }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => {
+    // Yalnız ilk açılışta: yenileyince ayar ekranında yapılan değişiklik kalmalı.
+    if (sessionStorage.getItem("seeded") !== null) return;
+    sessionStorage.setItem("seeded", "1");
+    localStorage.setItem("king.settings", JSON.stringify({ speed: "instant", oneTapPlay: true }));
+  });
+  const failed: string[] = [];
+  const workers: string[] = [];
+  page.on("requestfailed", (req) => failed.push(`${req.url()} (${req.failure()?.errorText})`));
+  page.on("worker", (w) => workers.push(w.url()));
+
+  await page.goto("/");
+  await waitForServiceWorker(page);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "King" })).toBeVisible();
+
+  // Bilgisayara karşı oyna, eğitici mod varsayılan açık (Başlangıç: koç önerisi hemen).
+  await page.getByRole("button", { name: /Bilgisayara karşı oyna/ }).click();
+  await page.getByRole("radio", { name: /Ekstra zor/ }).click();
+  await page.getByRole("button", { name: "Oyunu başlat" }).click();
+  await expect(page.getByRole("group", { name: "Elin" })).toBeVisible();
+  let coachSeen = false;
+  let done = false;
+  // İlk kart sırasında koçun önerisi (Worker'dan) gelene kadar bekle.
+  const waitForCoach = async () => {
+    if (coachSeen) return;
+    await expect(page.getByTestId("coach-balloon")).toBeVisible({ timeout: 15_000 });
+    coachSeen = true;
+  };
+  for (let i = 0; i < 120 && !done; i++) done = await humanStep(page, waitForCoach);
+  expect(done).toBe(true);
+  await expect(page.getByRole("heading", { name: "El 1 bitti" })).toBeVisible();
+  expect(coachSeen).toBe(true);
+  expect(workers.some((url) => url.includes("bot.worker"))).toBe(true);
+  expect(workers.some((url) => url.includes("coach.worker"))).toBe(true);
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: /Kaldığın yerden devam et/ })).toBeVisible();
+
+  // Hesaplayıcı: el kaydedilir, yenileyince geri gelir (IndexedDB).
+  await page.getByRole("button", { name: /Hesap tut/ }).click();
+  await page.getByRole("button", { name: "Yeni hesap" }).click();
+  for (const [i, name] of ["Ali", "Burak", "Ceren", "Deniz"].entries()) {
+    await page.getByRole("textbox", { name: `${i + 1}. oyuncu` }).fill(name);
+  }
+  await page.getByRole("textbox", { name: "Oturum adı" }).fill("Uçakta King");
+  await page.getByRole("button", { name: "Hesaba başla" }).click();
+  await page.getByRole("radiogroup", { name: "Ne oynandı?" }).getByRole("radio", { name: /^Rıfkı/ }).click();
+  await page.getByRole("button", { name: "Ali: artır" }).click();
+  await page.getByRole("button", { name: "Eli kaydet" }).click();
+  await expect(page.getByRole("button", { name: "El 1, Rıfkı. Düzenlemek için dokun." })).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: /Hesap tut/ }).click();
+  await page.getByRole("button", { name: "Uçakta King hesabını aç" }).click();
+  await expect(page.getByRole("button", { name: "El 1, Rıfkı. Düzenlemek için dokun." })).toBeVisible();
+  await page.goto("/");
+
+  // Kural turu: ders ve bulmaca.
+  await page.getByRole("button", { name: "Kurallar" }).click();
+  await page.getByRole("button", { name: /Kupa Almaz/ }).first().click();
+  await expect(page.getByRole("heading", { name: /Kupa Almaz/ })).toBeVisible();
+  await page.getByRole("button", { name: "Geri" }).click();
+  await page.getByRole("button", { name: /Bulmacalar/ }).click();
+  await page.getByRole("button", { name: /Altında kal/ }).click();
+  await expect(page.getByRole("heading", { name: /Altında kal/ })).toBeVisible();
+  await page.goto("/");
+
+  // Ayarlar: deste değişir ve yenileyince kalır.
+  await page.getByRole("button", { name: "Ayarlar" }).click();
+  await page.getByRole("button", { name: /Kart desenleri/ }).click();
+  await page.getByRole("radio", { name: /Çini/ }).click();
+  await page.getByRole("button", { name: "Desteyi uygula" }).click();
+  await page.reload();
+  await page.getByRole("button", { name: "Ayarlar" }).click();
+  await page.getByRole("button", { name: /Kart desenleri/ }).click();
+  await expect(page.getByRole("radio", { name: /Çini/ })).toHaveAttribute("aria-checked", "true");
+  await page.goto("/");
+
+  // İstatistik ekranı açılır.
+  await page.getByRole("button", { name: /İstatistik/ }).click();
+  await expect(page.getByRole("heading", { name: "İstatistik" })).toBeVisible();
+
+  expect(failed).toEqual([]);
 });

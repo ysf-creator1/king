@@ -142,7 +142,11 @@ docs/, design/       # belgeler ve tasarım
 - Ekstra zor hamle kararı orta seviye bir Android telefonda ≤ 1 sn; arayüz donmaz (60 fps animasyon korunur).
 - Ekranlar `design/screens` ile görsel olarak uyumlu; dokunma alanları ≥ 44 pt; metin kontrastı ≥ 4.5:1.
 
-**Uygulama notu (M6, 15.12.2026):** Dokunma alanı, kontrast ve etiketler `apps/web/e2e/a11y.spec.ts` ile her ekranda denetlenir (axe-core + 44 px ölçümü); belirteç kontrastları ayrıca `tokens.test.ts`. Ekstra zor süre bütçesi `packages/ai/test/levels.test.ts` içinde (masaüstünde ölçülür; orta seviye Android'de elle denenmeli).
+**Uygulama notları (M6, 15.12.2026):**
+- Çevrimdışı: `apps/web/e2e/offline.spec.ts` internet kesikken bütün bölümleri dener: Ekstra zor rakiplerle bir el (bot Worker'ı) ve koç önerisi (koç Worker'ı), hesaplayıcıda el kaydı ve yenileyince geri gelmesi, ders, bulmaca, deste seçimi, istatistik. Başarısız istek olmamalı: Worker dosyası yüklenemezse oyun sessizce ana iş parçacığına düşer, test bunu böyle yakalar.
+- Dokunma alanı, kontrast ve etiketler `apps/web/e2e/a11y.spec.ts` ile her ekranda denetlenir (axe-core + 44 px ölçümü); belirteç kontrastları ayrıca `tokens.test.ts`.
+- Ekstra zor süresi: masaüstünde (Apple Silicon) en ağır kararda (13 kartla açış, Kupa Almaz) bir örnek ≈ 2,2 ms, 200 örnek ≈ 450 ms; kontrat seçiminde 40 örnek ≈ 60 ms. Bütçe 800 ms dolunca karar o ana kadarki örneklerle verilir (en az 8, `levels.test.ts` denetler); aşım en çok bir örnektir. Bu yüzden masaüstünden 10 kat yavaş bir telefonda bile karar ≈ 0,82 sn'de çıkar; yavaş cihazda daha az örnekle oynar, beklemez. Hesap Worker'da olduğu için arayüz donmaz. Orta seviye Android'de elle deneme yine de yapılmalı.
+- Görsel uyum: 15.12'de ekranlar `design/screens` ile yan yana karşılaştırıldı (390×844 ve 375×667). Tek sorun masadaki ceza sayacının kuzey levhasıyla çakışmasıydı, düzeltildi (TASARIM "Eğitici mod (M4)", kalan ceza sayacı).
 
 ## 9. Aşamalar
 
