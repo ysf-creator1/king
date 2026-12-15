@@ -54,6 +54,11 @@ export interface InferenceFact {
   readonly suit: Suit;
   /** Bu çıkarımla oyuncunun elinde olamayacağı anlaşılan, hâlâ bilinmeyen kartlar. */
   readonly excluded: readonly CardId[];
+  /**
+   * Bu çıkarımın tek başına kanıtladığı renk yoklukları (rengin 13 kartının hepsi dışlandıysa).
+   * Örn. Kupa Almaz'da ceza kartı atmayan oyuncunun kupası yoktur; Kız Almaz'da yalnız kızı yoktur.
+   */
+  readonly voidSuits: readonly Suit[];
 }
 
 export interface Inference {
@@ -95,7 +100,8 @@ export function infer(view: PlayerView): Inference {
   const exclude = (seat: Seat, reason: InferenceReason, trickIndex: number, card: CardId, suit: Suit, cards: readonly CardId[]) => {
     if (seat === me) return;
     for (const c of cards) excluded[seat]!.add(c);
-    facts.push({ seat, reason, trickIndex, card, suit, excluded: cards.filter((c) => unknownSet.has(c)) });
+    const voidSuits = SUITS.filter((s) => cards.filter((c) => suitOf(c) === s).length === 13);
+    facts.push({ seat, reason, trickIndex, card, suit, excluded: cards.filter((c) => unknownSet.has(c)), voidSuits });
   };
 
   const ofSuit = (suit: Suit, test: (rank: number) => boolean = () => true) =>

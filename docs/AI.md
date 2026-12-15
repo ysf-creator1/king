@@ -103,7 +103,7 @@ type Advice = {
 };
 ```
 
-- **Derece:** En iyiye göre beklenen puan farkı ile: ≤ 5 → En iyi/İyi, 5–30 → Zayıf, > 30 ya da ceza alma olasılığı > %40 → Riskli (eşikleri ayarlanabilir tut).
+- **Derece:** En iyiye göre beklenen puan farkı ile: ≤ 5 → En iyi/İyi, 5–30 → Zayıf, > 30 ya da ceza alma olasılığı > %40 → Riskli (eşikleri ayarlanabilir tut; örnekleme gürültüsü içindeki fark İyi sayılır, bkz. "Koç: öneri kalitesi").
 - **Gerekçeler kod tabanlıdır:** `ReasonCode` + parametre → Türkçe şablon metin. Örnekler:
   - `WONT_WIN_TRICK(card, highest)` → "Yerde ♠Q var, ♠10 bu eli almaz."
   - `NEXT_PLAYER_MAY_DUMP(player, penalty)` → "Ayşe senden sonra oynuyor. Maçası yoksa kupa atmak zorunda; eli alan kupayı yer."
@@ -115,11 +115,25 @@ type Advice = {
 
 ### Koç: uygulama notları (M4, 15.12.2026)
 
-- Kod: `packages/ai/src/coach.ts` (`adviseCard`, `adviseContract`, `rate`, `voidFacts`). Hesap Ekstra zor ile aynı: çıkarımlara uyan örneklenmiş dağıtımlar, her yasal kart için `rollout` (200 örnek, 900 ms güvenlik süresi). Ortak örnekler kullanıldığı için kartlar arası fark gürültüsü düşük.
+- Kod: `packages/ai/src/coach.ts` (`adviseCard`, `adviseContract`, `rate`, `voidFacts`). Hesap Ekstra zor ile aynı: çıkarımlara uyan örneklenmiş dağıtımlar, her eş kart sınıfı için `rollout` (400 örnek, 1000 ms güvenlik süresi, en az 16 örnek). Ortak örnekler kullanıldığı için kartlar arası fark gürültüsü düşük.
 - `rollout` artık isteğe bağlı olarak yerdeki elin sonucunu da yazar (`FirstTrickStats`): `winChance` (eli alma) ve `penaltyChance` (yerdeki elden ceza yeme) buradan gelir.
-- Derece: en iyi seçenek her zaman "En iyi"; kayıp ≤ 5 İyi, 5–30 Zayıf, > 30 Riskli. Ceza olasılığı > %40 olan seçenek, kaybı 5'i geçiyorsa Riskli. (En iyi kart da zorunlu olarak ceza yiyorsa diğerleri yalnız bu yüzden Riskli olmaz.) Eşikler `RatingThresholds` ile değiştirilebilir.
-- Gerekçe kodları (`Reason`): FORCED, WONT_WIN_TRICK, WINS_TRICK, MAY_WIN_TRICK, TAKES_PENALTY, NEXT_PLAYER_MAY_DUMP, SHED_HIGH_CARD, KEEPS_HIGH_CARD, WASTES_LOW_CARD, DUMPS_PENALTY, DISCARDS, RUFFS, DRAWS_TRUMPS, LEAD_SAFE, LEAD_WINS, PLAYER_VOID; kontrat için TRUMP_STRONG ve LOW_PENALTY. Türkçe şablonlar `apps/web/src/i18n/tr.ts` → `coach.long` / `coach.short`, doldurma `apps/web/src/coach/reasonText.ts`.
-- Sonra oynayanın ceza atma uyarısı (NEXT_PLAYER_MAY_DUMP) ceza olasılığı %2'yi geçince verilir; metin koşulludur ("Maçası yoksa…"). Rengi olmadığı biliniyorsa kesin dille söylenir. En iyi kart eli almıyorsa uyarı onun açıklamasına da eklenir (tasarım 05'teki gibi).
+- Derece: aşağıdaki "Koç: öneri kalitesi" bölümüne bakın. Eşikler `RatingThresholds` ile değiştirilebilir.
+- Gerekçe kodları (`Reason`, `coach.ts` başındaki listede açıklamalı): FORCED, ALL_EQUIVALENT, WONT_WIN_TRICK, OVERTAKEN, WINS_TRICK (kesin ya da olasılıkla), MAY_WIN_TRICK, TAKES_PENALTY, PENALTY_RISK, NEXT_PLAYER_MAY_DUMP, DUMP_AVOIDED, CLEAN_TRICK, SHED_HIGH_CARD, KEEPS_LOW_CARDS, KEEPS_HIGH_CARD, WASTES_LOW_CARD, SAVES_HIGH_CARD, WASTES_HIGH_CARD, CHEAPEST_WIN, OVERKILL, DUMPS_PENALTY, DISCARDS, RUFFS, DRAWS_TRUMPS, LEAD_SAFE, LEAD_WINS, EXPECTED, PLAYER_VOID; kontrat için TRUMP_STRONG, CONTRACT_VALUE, CLOSE_CONTRACT. Türkçe şablonlar `apps/web/src/i18n/tr.ts` → `coach.long` / `coach.short`, doldurma `apps/web/src/coach/reasonText.ts` (eski kayıttan gelen bilinmeyen kod boş metin olur, çökmez).
+- Sonra oynayanın ceza atma uyarısı (NEXT_PLAYER_MAY_DUMP) o kartla eli alıp ceza yeme olasılığı %3'ü geçince verilir ve olasılığı söyler; metin koşulludur ("Maçası yoksa…"), rengi olmadığı biliniyorsa kesin dille söylenir. Uyarı yalnız eli alabilen kartta durur; önerilen kart eli almıyorsa onun gerekçesi DUMP_AVOIDED olur ("Ayşe Rıfkı'yı atsa bile sana gelmez").
 - Web: koç ayrı bir Web Worker'da (`apps/web/src/game/coach.worker.ts`), botların Worker'ından bağımsız. Öneri tohumludur (oyun kimliği + an), aynı an hep aynı öneriyi verir.
-- El analizi: insanın her kart hamlesi o anın önerisiyle derecelendirilir (`CoachMove`). Öneri hamleden sonra gelirse hamle sonradan derecelendirilir. Kayıt `king.coachLog` anahtarında, oyun kaydından ayrı tutulur; sonraki elde sıfırlanır.
+- El analizi: insanın her kart hamlesi o anın önerisiyle derecelendirilir (`CoachMove`); eş kart oynanırsa seçeneğin derecesini alır. Öneri hamleden sonra gelirse hamle sonradan derecelendirilir. Kayıt `king.coachLog.v2` anahtarında (gerekçe kodları değişince v1 silinir), oyun kaydından ayrı tutulur; sonraki elde sıfırlanır.
+- Öneri anahtarı (`adviceKey`) eldeki kartları da içerir: yeniden dağıtımda el numarası aynı kalır, eski el için hesaplanan öneri gösterilmez.
 - Kontrat seçimi el analizine girmez (yalnız kart hamleleri); kontrat önerisi yalnız öneri desteği açıkken hesaplanır.
+
+### Koç: öneri kalitesi (15.12.2026)
+
+Kullanıcı "öneriler iyi değil" dedi; öneriler gerçek oyunlarda tek tek incelendi ve şunlar düzeltildi:
+
+- **Oyun türüne göre hesap:** her seçenek o kontratın kendi puanlamasıyla el sonuna kadar oynatılır: kozda alınan her el +50, El Almaz'da her el −50, Son İki'de yalnız son iki el −180, cezalı oyunlarda yenen ceza kartları. Bu yüzden kozda el almaya, Son İki'de başta büyük kartları eritip (eli almak cezasızken: CLEAN_TRICK "Son iki el değil: bu eli almanın cezası yok") sonda el almamaya, cezalı oyunlarda cezadan kaçmaya göre öneri verir.
+- **Öneri = en yüksek beklenen puan.** Bütün seçenekler aynı örneklerle denenir ve her farkın örnekleme gürültüsü (eşli standart hata) hesaplanır. "Fark gürültü içindeyse daha güvenli ya da alışılmış kartı öner" kuralı denendi: eşli güç karşılaştırmasında (560 el, 100 örnek) el başına −9,2 ± 3,2 puan kaybettirdi (Son İki −38, El Almaz −11, Kupa −9). Kaldırıldı.
+- **Derece gürültüye duyarlı:** önerilen her zaman "En iyi". Kayıp ≤ 5 ya da ≤ 2 × gürültü → İyi; > 30 → Riskli; ceza olasılığı > %40 ve önerileninkinden en az 25 puan (yüzde) fazla → Riskli; yoksa Zayıf. Önerilen kart da aynı cezayı yiyorsa diğerleri yalnız bu yüzden Riskli olmaz.
+- **Eş kartlar tek seçenek:** aynı renkte, aralarında rakiplerde olabilecek kart yok, ceza durumu aynı ve yerdeki eli ikisi de alıyor ya da almıyor (yerdeki kartlar el bitince çıkar). Gösterilen kart kozda en küçüğü, cezada en büyüğü; Neden? panelinde "Aynı sonuç: ♦9 ♦7".
+- **Çelişki yok:** önerilen kartın gerekçelerinde onu kötüleyen cümle olmaz (KEEPS_HIGH_CARD, WASTES_LOW_CARD, WASTES_HIGH_CARD, OVERKILL). "%0 eli alır" yerine OVERTAKEN ("sonra gelenler geçer"), kesin el WINS_TRICK. Kozda yerdeki büyük kozun altında kozlamak "kozlarsın" değil WONT_WIN_TRICK.
+- **Sezgiye ters öneriler açıklanır:** cezalı oyunda eli almak ya da kozda eli bırakmak önerildiğinde başa CLEAN_TRICK / SHED_HIGH_CARD, yoksa hesabın özeti EXPECTED ("bu kartla elin sonuna kadar beklenen puanın −40; en yakın seçenek ♠9 ile −43") gelir.
+- **Çıkarım kanıtı doğru:** `InferenceFact.voidSuits` olgunun tek başına kanıtladığı yok renkleri verir; "♦ yok" ancak ♦'nin bütün kartlarını dışlayan bir olguyla gösterilir, yoksa "oynanan kartlardan anlaşılıyor".
+- **Kontrat:** gerekçe CONTRACT_VALUE ("bu kartlarla beklenen −25; ortalama kartlarla −100"); ikinci seçenek de İyi ise CLOSE_CONTRACT.

@@ -80,9 +80,10 @@ export function WhySheet({
   onClose(): void;
 }) {
   const best = advice.options[0]!;
-  // Yerdeki rengin yoklukları gerekçeyi destekler; açılışta en çok iki çıkarım.
+  // Yerdeki (açılışta önerilen kartın) rengindeki yokluklar gerekçeyi destekler; en çok iki çıkarım.
   const led = view.currentTrick.plays[0];
-  const facts = advice.facts.filter((f) => f.code === "PLAYER_VOID" && (led === undefined || f.suit === suitOf(led.card))).slice(0, 2);
+  const suit = suitOf(led === undefined ? advice.best : led.card);
+  const facts = advice.facts.filter((f) => f.code === "PLAYER_VOID" && f.suit === suit).slice(0, 2);
   const bullets = longReasons([...best.reasons, ...facts], names);
   return (
     <Sheet
@@ -114,6 +115,17 @@ export function WhySheet({
             </span>
             <span>
               <RichText segments={shortSummary(o.reasons, names)} />
+              {o.equivalents.length > 0 && (
+                <span className={s.same}>
+                  {c.sameResult}
+                  {o.equivalents.map((e) => (
+                    <span key={e}>
+                      {" "}
+                      <InlineCard card={e} />
+                    </span>
+                  ))}
+                </span>
+              )}
             </span>
             <RatingChip rating={o.rating} />
           </li>

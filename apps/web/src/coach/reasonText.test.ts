@@ -7,23 +7,35 @@ const names = ["Sen", "Ayşe", "Mert", "Zeynep"];
 /** Her gerekçe kodundan bir örnek (yeni kod eklenince buraya da eklenmeli; tip denetimi zorlar). */
 const SAMPLES: { [K in Reason["code"]]: Extract<Reason, { code: K }> } = {
   FORCED: { code: "FORCED", card: "S2" },
+  ALL_EQUIVALENT: { code: "ALL_EQUIVALENT", card: "S5" },
   WONT_WIN_TRICK: { code: "WONT_WIN_TRICK", card: "S10", highest: "S12" },
-  WINS_TRICK: { code: "WINS_TRICK", card: "S14" },
+  OVERTAKEN: { code: "OVERTAKEN", card: "S11", chance: 1 },
+  WINS_TRICK: { code: "WINS_TRICK", card: "S14", certain: true, chance: 100 },
   MAY_WIN_TRICK: { code: "MAY_WIN_TRICK", card: "S13", chance: 40 },
-  TAKES_PENALTY: { code: "TAKES_PENALTY", card: "S14", count: 2, contract: "kupa" },
-  NEXT_PLAYER_MAY_DUMP: { code: "NEXT_PLAYER_MAY_DUMP", seat: 1, suit: "S", contract: "kupa", known: false, forced: true },
+  TAKES_PENALTY: { code: "TAKES_PENALTY", card: "S14", count: 2, contract: "kupa", own: false },
+  PENALTY_RISK: { code: "PENALTY_RISK", card: "S9", chance: 12, contract: "kiz" },
+  NEXT_PLAYER_MAY_DUMP: { code: "NEXT_PLAYER_MAY_DUMP", seat: 1, suit: "S", contract: "kupa", known: false, forced: true, chance: 15 },
+  DUMP_AVOIDED: { code: "DUMP_AVOIDED", seat: 1, suit: "S", contract: "rifki", known: false, forced: true },
+  CLEAN_TRICK: { code: "CLEAN_TRICK", contract: "kiz", chance: 0, lead: false },
   SHED_HIGH_CARD: { code: "SHED_HIGH_CARD", card: "S10" },
-  KEEPS_HIGH_CARD: { code: "KEEPS_HIGH_CARD", card: "S7", kept: "S10" },
+  KEEPS_LOW_CARDS: { code: "KEEPS_LOW_CARDS", card: "S9" },
+  KEEPS_HIGH_CARD: { code: "KEEPS_HIGH_CARD", card: "S7", kept: "S10", keptPenalty: false },
   WASTES_LOW_CARD: { code: "WASTES_LOW_CARD", card: "S2" },
+  SAVES_HIGH_CARD: { code: "SAVES_HIGH_CARD", card: "D2" },
+  WASTES_HIGH_CARD: { code: "WASTES_HIGH_CARD", card: "D13", lower: "D2" },
+  CHEAPEST_WIN: { code: "CHEAPEST_WIN", card: "H9" },
+  OVERKILL: { code: "OVERKILL", card: "H14", lower: "H9" },
   DUMPS_PENALTY: { code: "DUMPS_PENALTY", card: "H12" },
   DISCARDS: { code: "DISCARDS", card: "D3" },
   RUFFS: { code: "RUFFS", card: "H5" },
   DRAWS_TRUMPS: { code: "DRAWS_TRUMPS", card: "S14" },
   LEAD_SAFE: { code: "LEAD_SAFE", card: "S2", chance: 3 },
   LEAD_WINS: { code: "LEAD_WINS", card: "S14", chance: 95 },
+  EXPECTED: { code: "EXPECTED", contract: "kiz", expected: -40, alt: "S9", altExpected: -43, close: true },
   PLAYER_VOID: { code: "PLAYER_VOID", seat: 3, suit: "C", card: "D2", trickIndex: 0, why: "didNotFollow" },
   TRUMP_STRONG: { code: "TRUMP_STRONG", suit: "S", length: 6, honors: ["S14", "S13", "S12"] },
-  LOW_PENALTY: { code: "LOW_PENALTY", contract: "kiz", expected: -25 },
+  CONTRACT_VALUE: { code: "CONTRACT_VALUE", contract: "kiz", trump: null, expected: -25, fair: -100 },
+  CLOSE_CONTRACT: { code: "CLOSE_CONTRACT", contract: "koz", trump: "S" },
 };
 
 describe("koç metinleri", () => {
@@ -38,7 +50,7 @@ describe("koç metinleri", () => {
   it("tasarımdaki cümleler (05)", () => {
     expect(toPlain(longReason(SAMPLES.WONT_WIN_TRICK, names))).toBe("Yerde Maça Kız var, Maça 10 bu eli almaz.");
     expect(toPlain(longReason(SAMPLES.NEXT_PLAYER_MAY_DUMP, names))).toBe(
-      "Ayşe senden sonra oynuyor. Maçası yoksa kupa atmak zorunda; eli alan yer.",
+      "Ayşe senden sonra oynuyor. Maçası yoksa kupa atmak zorunda; eli alan yer. Bu kartla cezayı yeme olasılığın %15.",
     );
     expect(toPlain(longReason(SAMPLES.SHED_HIGH_CARD, names))).toBe("Büyük maçanı şimdi eritmek, ileride zorla el alma riskini azaltır.");
     expect(toPlain(shortSummary([SAMPLES.WONT_WIN_TRICK, SAMPLES.SHED_HIGH_CARD], names))).toBe("Eli almaz, büyük maçan elden çıkar");
@@ -52,7 +64,38 @@ describe("koç metinleri", () => {
   });
 
   it("koz önerisi büyük kartları sayar", () => {
-    expect(toPlain(longReason(SAMPLES.TRUMP_STRONG, names))).toBe("Elin kozda güçlü: Maça 6 kart, A K Q.");
+    expect(toPlain(longReason(SAMPLES.TRUMP_STRONG, names))).toBe("Koz için en iyi rengin Maça: 6 kart, A K Q.");
+  });
+
+  it("değişkenli gerekçeler doğru cümleyi seçer", () => {
+    const plain = (r: Reason) => toPlain(longReason(r, names));
+    const short = (r: Reason) => toPlain(shortReason(r, names));
+    expect(plain({ ...SAMPLES.WINS_TRICK, certain: false, chance: 98 })).toBe("Maça As bu eli büyük olasılıkla alır (%98).");
+    expect(short(SAMPLES.WINS_TRICK)).toBe("eli kesin alırsın");
+    expect(plain({ ...SAMPLES.TAKES_PENALTY, own: true, count: 1, card: "S12", contract: "kiz" })).toBe("Eli alırsan kendi Maça Kız kartını yersin.");
+    expect(plain({ ...SAMPLES.TAKES_PENALTY, own: true, count: 2, card: "S13", contract: "erkek" })).toBe(
+      "Eli alırsan kendi Maça Papaz kartınla birlikte 2 erkek yersin.",
+    );
+    expect(plain(SAMPLES.DUMP_AVOIDED)).toBe("Bu kart eli almıyor: Ayşe Rıfkı'yı atsa bile sana gelmez.");
+    expect(short(SAMPLES.DUMP_AVOIDED)).toBe("Ayşe Rıfkı'yı atsa da sana gelmez");
+    expect(plain({ ...SAMPLES.CLEAN_TRICK, contract: "sonIki" })).toBe("Son iki el değil: bu eli almanın cezası yok.");
+    expect(plain({ ...SAMPLES.CLEAN_TRICK, lead: true, chance: 2 })).toBe("Bu ele ceza gelmesi zor (%2): eli alsan da büyük olasılıkla puan kaybetmezsin.");
+    expect(plain(SAMPLES.EXPECTED)).toBe(
+      "Koçun hesabı: bu kartla elin sonuna kadar beklenen puanın −40; en yakın seçenek Maça 9 ile −43. Fark küçük; Maça 9 oynamak da iyi.",
+    );
+    expect(plain({ ...SAMPLES.EXPECTED, alt: null, altExpected: null })).toBe("Koçun hesabı: bu kartla elin sonuna kadar beklenen puanın −40.");
+    expect(short({ ...SAMPLES.EXPECTED, contract: "koz" })).toBe("elin sonunda en çok el");
+    expect(plain({ ...SAMPLES.PLAYER_VOID, why: "counted", card: null, trickIndex: -1 })).toBe("Zeynep: Sinek yok (oynanan kartlardan anlaşılıyor).");
+    expect(plain({ ...SAMPLES.WASTES_HIGH_CARD, lower: null })).toBe("Karo Papaz ileride el alabilirdi; şimdi atınca boşa gider.");
+    expect(plain({ ...SAMPLES.KEEPS_HIGH_CARD, keptPenalty: true })).toBe("Maça 10 elinde kalır; ileride onu sen yiyebilirsin.");
+    expect(plain(SAMPLES.CONTRACT_VALUE)).toBe("Kız Almaz seçersen bu kartlarla beklenen puanın −25; ortalama kartlarla −100.");
+    expect(plain(SAMPLES.CLOSE_CONTRACT)).toBe("Yakın seçenek: Koz · Maça; fark küçük.");
+  });
+
+  it("eski kayıttaki bilinmeyen kod çökertmez ve atlanır", () => {
+    const old = { code: "LOW_PENALTY", contract: "kiz", expected: -25 } as unknown as Reason;
+    expect(longReason(old, names)).toEqual([]);
+    expect(toPlain(shortSummary([old, SAMPLES.WONT_WIN_TRICK], names))).toBe("Eli almaz");
   });
 
   it("'… oyna' için belirtme hâli eki değerin okunuşuna uyar", () => {

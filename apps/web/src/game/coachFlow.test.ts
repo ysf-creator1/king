@@ -2,7 +2,7 @@ import { easyPolicy, type Advice } from "@king/ai";
 import { createRandom, legalCards, legalContracts, viewFor } from "@king/engine";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TRAINING_OFF, quickCoach, trainingWith } from "../test/coach";
-import { adviceKey, computeAdvice, type CoachFn, type CoachRequest } from "./coach";
+import { adviceKey, computeAdvice, rateMove, type CoachFn, type CoachMove, type CoachRequest } from "./coach";
 import { memorySlot, type SaveSlot } from "./saveSlot";
 import { HUMAN_SEAT } from "./session";
 import { createGameStore, redealOffered, type GameStore } from "./store";
@@ -176,7 +176,37 @@ describe("eğitici mod: depo", () => {
     await untilHumanPlays(store);
     const view = viewFor(store.getState().session!.state, HUMAN_SEAT);
     const request = { view, seed: 99 };
-    const options = { samples: 4, selectionSamples: 2, timeBudgetMs: 0, thresholds: { good: 5, weak: 30, riskyPenaltyChance: 0.4 } };
+    const options = { samples: 4, selectionSamples: 2, timeBudgetMs: 0, thresholds: { good: 5, weak: 30, riskyPenaltyChance: 0.4, z: 2 } };
     expect(computeAdvice(request, options)).toEqual(computeAdvice(request, options));
+  });
+});
+
+describe("koç anahtarı ve değerlendirme", () => {
+  it("yeniden dağıtımda (el numarası aynı, kartlar farklı) öneri anahtarı değişir", () => {
+    const store = makeStore(trainingWith());
+    store.getState().startGame({ selectionMode: "naturel", levels: ["easy", "easy", "easy"] });
+    const view = { ...viewFor(store.getState().session!.state, HUMAN_SEAT), phase: "play" as const, turn: HUMAN_SEAT };
+    const key = adviceKey(view);
+    expect(key).not.toBeNull();
+    expect(adviceKey({ ...view, phase: "select", selector: HUMAN_SEAT })).not.toBe(adviceKey({ ...view, phase: "select", selector: HUMAN_SEAT, hand: view.hand.slice(1) }));
+    const redealt = { ...view, hand: [...view.hand].reverse().map((c, i) => (i === 0 ? (c === "S2" ? "S3" : "S2") : c)) };
+    expect(adviceKey(redealt)).not.toBe(key);
+    expect(adviceKey({ ...view })).toBe(key);
+  });
+
+  it("eş kart oynanınca seçeneğin derecesini alır", () => {
+    const advice: Advice = {
+      kind: "card",
+      best: "S10",
+      options: [
+        { card: "S10", equivalents: ["S7"], rating: "best", expected: -10, loss: 0, winChance: 0, penaltyChance: 0, reasons: [{ code: "WONT_WIN_TRICK", card: "S10", highest: "S12" }] },
+        { card: "S14", equivalents: [], rating: "risky", expected: -60, loss: 50, winChance: 1, penaltyChance: 0.8, reasons: [{ code: "WINS_TRICK", card: "S14", certain: true, chance: 100 }] },
+      ],
+      facts: [],
+      samples: 10,
+    };
+    const move: CoachMove = { key: "k", handIndex: 0, trickIndex: 1, card: "S7", best: null, rating: null, loss: 0, cardReasons: [], bestReasons: [] };
+    expect(rateMove(move, advice)).toMatchObject({ rating: "best", best: "S10", loss: 0 });
+    expect(rateMove({ ...move, card: "S14" }, advice)).toMatchObject({ rating: "risky", loss: 50 });
   });
 });

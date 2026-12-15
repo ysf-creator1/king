@@ -17,12 +17,16 @@ export type CoachResponse = { readonly id: number; readonly advice: Advice | nul
 /** Öneri hesaplayan işlev: eşzamanlı (testler, Worker yok) ya da Promise (Worker). */
 export type CoachFn = (request: CoachRequest) => Advice | null | Promise<Advice | null>;
 
-/** İnsanın karar anının anahtarı (öneri bu ana aittir); karar sırası onda değilse null. */
+/**
+ * İnsanın karar anının anahtarı (öneri bu ana aittir); karar sırası onda değilse null. Eldeki kartlar
+ * da anahtara girer: yeniden dağıtımda el numarası aynı kalır ama kartlar değişir.
+ */
 export function adviceKey(view: PlayerView): string | null {
   if (view.seat !== HUMAN_SEAT) return null;
-  if (view.phase === "select" && view.selector === HUMAN_SEAT) return `${view.handIndex}:select`;
+  const hand = view.hand.join(".");
+  if (view.phase === "select" && view.selector === HUMAN_SEAT) return `${view.handIndex}:select:${hand}`;
   if (view.phase === "play" && view.turn === HUMAN_SEAT) {
-    return `${view.handIndex}:${view.trickHistory.length}:${view.currentTrick.plays.length}`;
+    return `${view.handIndex}:${view.trickHistory.length}:${view.currentTrick.plays.length}:${hand}`;
   }
   return null;
 }
@@ -105,7 +109,8 @@ export interface CoachMove {
 /** Hamleyi öneriyle değerlendirir. */
 export function rateMove(move: CoachMove, advice: Advice | undefined): CoachMove {
   if (advice === undefined || advice.kind !== "card") return move;
-  const played = advice.options.find((o) => o.card === move.card);
+  // Eş kartlar tek seçenektir: oynanan kart seçeneğin gösterilen kartı ya da eşi olabilir.
+  const played = advice.options.find((o) => o.card === move.card || o.equivalents.includes(move.card));
   const best = advice.options[0];
   if (played === undefined || best === undefined) return move;
   return { ...move, best: advice.best, rating: played.rating, loss: played.loss, cardReasons: played.reasons, bestReasons: best.reasons };
@@ -117,10 +122,13 @@ export interface CoachLog {
   readonly moves: readonly CoachMove[];
 }
 
-const LOG_KEY = "king.coachLog";
+/** v2: gerekçe kodları değişti (eski kayıtlar okunmaz). */
+const LOG_KEY = "king.coachLog.v2";
+const OLD_LOG_KEY = "king.coachLog";
 
 export function loadCoachLog(sessionId: string, storage: Storage | undefined = globalThis.localStorage): CoachMove[] {
   try {
+    storage?.removeItem(OLD_LOG_KEY);
     const raw = storage?.getItem(LOG_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as Partial<CoachLog>;

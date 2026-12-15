@@ -29,6 +29,7 @@ export function policyFor(difficulty: Difficulty): CardPolicy {
 export {
   adviseCard,
   adviseContract,
+  cardClasses,
   rate,
   voidFacts,
   DEFAULT_COACH_OPTIONS,
@@ -40,6 +41,7 @@ export {
   type ContractAdvice,
   type ContractOption,
   type Rating,
+  type RateInput,
   type RatingThresholds,
   type Reason,
   type ReasonCode,

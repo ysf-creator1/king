@@ -167,6 +167,10 @@ export interface FirstTrickStats {
   won: boolean;
   /** `me` oyuncusunun yerdeki elden aldığı puan (ceza oyunlarında negatif ya da 0). */
   score: number;
+  /** `me`den sonra bu ele düşen cezalı kart sayısı (renk izlerken bırakılan ya da atılan). */
+  added: number;
+  /** `me`den sonra rengi izlemeden bu ele cezalı kart atan ilk oyuncu; yoksa -1. */
+  dumpSeat: number;
 }
 
 /**
@@ -200,6 +204,10 @@ export function rollout(start: SimStart, firstCard: number | null, firstTrick?: 
   let penaltiesLeft = start.penaltiesLeft;
   let score = 0;
   let forced = firstCard;
+  /** Yerdeki elde `me` kartını attı mı (sonrakilerin attıkları sayılır). */
+  let afterMe = false;
+  let added = 0;
+  let dumpSeat = -1;
 
   while (trickIndex < 13) {
     const hand = hands[turn]!;
@@ -228,7 +236,12 @@ export function rollout(start: SimStart, firstCard: number | null, firstTrick?: 
         if (contract === "koz" && rules.trumpMustRuff && suit !== trump && trump >= 0) voids[turn]![trump] = true;
         if (contract === "kupa" && rules.mustDiscardPenaltyWhenVoid && suit !== HEARTS) voids[turn]![HEARTS] = true;
       }
+      if (afterMe && trickIndex === start.trickIndex && pen[card]) {
+        added++;
+        if (suit !== led && dumpSeat < 0) dumpSeat = turn;
+      }
     }
+    if (trickIndex === start.trickIndex && turn === me) afterMe = true;
     hand.splice(hand.indexOf(card), 1);
     owner[card] = -1;
     counts[turn]!--;
@@ -252,6 +265,8 @@ export function rollout(start: SimStart, firstCard: number | null, firstTrick?: 
     if (firstTrick !== undefined && trickIndex === start.trickIndex) {
       firstTrick.won = winner === me;
       firstTrick.score = score - before;
+      firstTrick.added = added;
+      firstTrick.dumpSeat = dumpSeat;
     }
     penaltiesLeft -= penalties;
     trickIndex++;
