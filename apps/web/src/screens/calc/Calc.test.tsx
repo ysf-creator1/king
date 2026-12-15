@@ -96,17 +96,30 @@ describe("Hesaplayıcı ekranı", () => {
     expect(currentSession(calc.getState())!.hands).toHaveLength(1);
   });
 
-  it("koz: renk seçilmeden kaydedilmez; düzenle, geri al", async () => {
+  it("toplam dolunca artı düğmeleri kilitlenir, fazla giriş yapılamaz", async () => {
+    await setup();
+    await startSession();
+    fireEvent.click(chip(/^Kız/));
+    plus("Ali", 3);
+    expect(screen.getByRole("button", { name: format(t.increase, { name: "Ali" }) })).toBeEnabled();
+    plus("Burak");
+    for (const name of ["Ali", "Burak", "Ceren", "Deniz"]) {
+      expect(screen.getByRole("button", { name: format(t.increase, { name }) })).toBeDisabled();
+    }
+    fireEvent.click(screen.getByRole("button", { name: format(t.decrease, { name: "Ali" }) }));
+    expect(screen.getByRole("button", { name: format(t.increase, { name: "Ceren" }) })).toBeEnabled();
+  });
+
+  it("koz: renk sorulmaz; düzenle, geri al", async () => {
     const calc = await setup();
     await startSession();
     fireEvent.click(chip(/^Kupa/));
     plus("Ali", 13);
     fireEvent.click(saveButton());
+    // Koz rengi sorulmaz.
     fireEvent.click(chip(/^Koz 0\/8/));
     plus("Burak", 13);
-    expect(saveButton()).toBeDisabled();
-    expect(screen.getByText(t.pickTrump)).toBeInTheDocument();
-    fireEvent.click(within(screen.getByRole("radiogroup", { name: t.trumpSuit })).getByRole("radio", { name: "Maça" }));
+    expect(screen.queryByRole("radio", { name: "Maça" })).toBeNull();
     fireEvent.click(saveButton());
     expect(screen.getByRole("button", { name: /^Burak \+650/ })).toBeInTheDocument();
 
@@ -144,7 +157,6 @@ describe("Hesaplayıcı ekranı", () => {
     );
     for (let i = 0; i < 19; i++) {
       const st = calc.getState();
-      if (st.draft!.contract === "koz") st.pickTrump("H");
       const units = { elAlmaz: 13, kupa: 13, erkek: 8, kiz: 4, sonIki: 2, rifki: 1, koz: 13 }[st.draft!.contract!];
       for (let k = 0; k < units; k++) calc.getState().bump(((i + k) % 4) as 0 | 1 | 2 | 3, 1);
       calc.getState().saveDraft();
@@ -153,7 +165,6 @@ describe("Hesaplayıcı ekranı", () => {
     await setup(calc);
     fireEvent.click(screen.getByRole("button", { name: format(t.open, { name: "Test" }) }));
     expect(screen.getByRole("heading", { name: /El 20\/20/ })).toBeInTheDocument();
-    fireEvent.click(within(screen.getByRole("radiogroup", { name: t.trumpSuit })).getByRole("radio", { name: "Karo" }));
     plus("Ceren", 13);
     fireEvent.click(saveButton());
     expect(screen.getByText(t.gameOver)).toBeInTheDocument();

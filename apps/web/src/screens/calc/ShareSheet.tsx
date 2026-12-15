@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ShareIcon } from "../../components/icons";
 import { Sheet } from "../../components/Sheet";
 import { strings } from "../../i18n";
 import {
@@ -81,10 +82,10 @@ export function ShareSheet({
     }
   };
 
-  const send = async (preferShare: boolean) => {
+  const send = async () => {
     if (!image) return;
-    const outcome = await shareOrDownload(image.blob, shareFileName(input.sessionName, input.date), model.title, preferShare);
-    if (outcome === "downloaded") setStatus(t.downloaded);
+    const outcome = await shareOrDownload(image.blob, shareFileName(input.sessionName, input.date), model.title);
+    if (outcome === "downloaded") setStatus(t.shareUnsupported);
   };
 
   return (
@@ -110,16 +111,11 @@ export function ShareSheet({
             {status}
           </p>
         )}
-        <div className={s.sheetActions}>
-          {shareable && (
-            <button type="button" className={s.accentButton} disabled={!image} onClick={() => void send(true)}>
-              {t.shareButton}
-            </button>
-          )}
-          <button type="button" className={shareable ? s.outline : s.accentButton} disabled={!image} onClick={() => void send(false)}>
-            {t.downloadButton}
-          </button>
-        </div>
+        <button type="button" className={s.accentButton} disabled={!image} onClick={() => void send()}>
+          <ShareIcon size={20} />
+          {t.shareButton}
+        </button>
+        {!shareable && <p className={s.status}>{t.shareHint}</p>}
       </Sheet>
     </div>
   );

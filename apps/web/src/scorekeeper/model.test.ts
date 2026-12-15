@@ -15,6 +15,7 @@ import {
   isFinished,
   kingMade,
   linesOf,
+  maxCount,
   mergeSessions,
   newDraft,
   parseExport,
@@ -71,12 +72,12 @@ describe("Hesaplayıcı: el girişi", () => {
     expect(commitDraft(s, draft, 2)).toBe(s);
   });
 
-  it("kontrat seçilmeden ve koz rengi seçilmeden kayıt yapılmaz", () => {
+  it("kontrat seçilmeden kayıt yapılmaz; koz rengi gerekmez", () => {
     const s = commitDraft(session(), withCounts(pickContract(newDraft(session()), "kupa"), [13, 0, 0, 0]), 2);
     expect(draftProblem(s, newDraft(s))).toBe("noContract");
     const koz = withCounts(pickContract(newDraft(s), "koz"), [4, 3, 3, 3]);
-    expect(draftProblem(s, koz)).toBe("noTrump");
-    expect(draftProblem(s, { ...koz, trump: "H" })).toBeNull();
+    expect(draftProblem(s, koz)).toBeNull();
+    expect(commitDraft(s, koz, 3).hands[1]!.trump).toBeNull();
   });
 
   it("−/+ sayıyı 0 ile kontratın toplamı arasında tutar; kontrat değişince sıfırlanır", () => {
@@ -87,6 +88,17 @@ describe("Hesaplayıcı: el girişi", () => {
     d = bumpCount(d, 1, -1);
     expect(d.counts).toEqual([0, 0, 1, 0]);
     expect(pickContract(d, "kupa").counts).toEqual([0, 0, 0, 0]);
+  });
+
+  it("toplam kontratın birimini aşamaz: diğerlerinin girdiği düşülür", () => {
+    let d = pickContract(newDraft(session()), "kiz");
+    d = bumpCount(bumpCount(bumpCount(d, 0, 1), 0, 1), 1, 1);
+    d = bumpCount(d, 2, 1);
+    expect(d.counts).toEqual([2, 1, 1, 0]);
+    expect(bumpCount(d, 3, 1).counts).toEqual([2, 1, 1, 0]);
+    expect(bumpCount(d, 0, 1).counts).toEqual([2, 1, 1, 0]);
+    expect(maxCount(d, 3)).toBe(0);
+    expect(maxCount(bumpCount(d, 0, -1), 3)).toBe(1);
   });
 
   it("puan anında hesaplanır: birim × birim puan", () => {

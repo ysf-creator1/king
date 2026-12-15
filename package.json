@@ -14,6 +14,7 @@
   },
   "scripts": {
     "dev": "npm run dev -w @king/web",
+    "dev:https": "npm run dev:https -w @king/web",
     "build": "npm run build -w @king/web",
     "preview": "npm run preview -w @king/web",
     "test": "vitest run",

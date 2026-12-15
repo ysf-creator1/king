@@ -353,10 +353,13 @@ export function canShareFiles(): boolean {
   }
 }
 
-/** Paylaş menüsü (Web Share API, dosyayla); desteklenmezse PNG indirilir. */
-export async function shareOrDownload(blob: Blob, fileName: string, title: string, preferShare = true): Promise<ShareOutcome> {
+/**
+ * Paylaş menüsü (Web Share API, dosyayla): WhatsApp vb. seçilir, görsel doğrudan gider.
+ * Tarayıcı dosya paylaşamıyorsa (ör. HTTPS olmayan bağlantı) PNG indirilir.
+ */
+export async function shareOrDownload(blob: Blob, fileName: string, title: string): Promise<ShareOutcome> {
   const file = new File([blob], fileName, { type: "image/png" });
-  if (preferShare && canShareFiles()) {
+  if (canShareFiles()) {
     try {
       await navigator.share({ files: [file], title });
       return "shared";

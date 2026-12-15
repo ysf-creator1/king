@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from "node:fs";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
@@ -5,8 +6,17 @@ import { VitePWA } from "vite-plugin-pwa";
 // GitHub Pages gibi alt yolda yayınlarken BASE_PATH=/repo-adi/ verilir; Oracle'da kök (/) kullanılır.
 const base = process.env.BASE_PATH ?? "/";
 
+// Telefonda paylaş menüsünü denemek için HTTPS gerekir (Web Share API yalnız güvenli bağlantıda).
+// `npm run dev:https` → apps/web/.cert/ içindeki kendinden imzalı sertifikayı kullanır (scripts/dev-cert.sh üretir).
+const certDir = new URL("./.cert/", import.meta.url);
+const https =
+  process.env.DEV_HTTPS === "1" && existsSync(new URL("key.pem", certDir))
+    ? { key: readFileSync(new URL("key.pem", certDir)), cert: readFileSync(new URL("cert.pem", certDir)) }
+    : undefined;
+
 export default defineConfig({
   base,
+  server: { https },
   plugins: [
     react(),
     VitePWA({

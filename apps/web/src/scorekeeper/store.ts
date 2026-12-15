@@ -1,5 +1,5 @@
 /** Hesaplayıcı durumu (Zustand). Mantık `model.ts`'te; burada yalnız ekran durumu ve kayıt. */
-import { CLASSIC_RULES, type ContractKind, type PerSeat, type Seat, type SelectionMode, type Suit } from "@king/engine";
+import { CLASSIC_RULES, type ContractKind, type PerSeat, type Seat, type SelectionMode } from "@king/engine";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { format, strings } from "../i18n";
 import {
@@ -48,7 +48,6 @@ export interface CalcState {
   create(input: SetupInput): void;
   open(id: string): void;
   pickContract(kind: ContractKind): void;
-  pickTrump(suit: Suit): void;
   setSelector(seat: Seat): void;
   bump(seat: Seat, delta: number): void;
   saveDraft(): void;
@@ -149,7 +148,6 @@ export function createCalcStore(deps: CalcDeps): CalcStore {
       },
 
       pickContract: (kind) => updateDraft((d) => pickContract(d, kind)),
-      pickTrump: (suit) => updateDraft((d) => (d.contract === "koz" ? { ...d, trump: suit } : d)),
       setSelector: (seat) => updateDraft((d) => ({ ...d, selector: seat })),
       bump: (seat, delta) => updateDraft((d) => bumpCount(d, seat, delta)),
 

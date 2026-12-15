@@ -1,4 +1,4 @@
-import { SEATS, SUITS, handUnits, type PerSeat, type Seat } from "@king/engine";
+import { SEATS, type PerSeat, type Seat } from "@king/engine";
 import { useEffect, useMemo, useState } from "react";
 import { BackIcon, ShareIcon } from "../../components/icons";
 import { Sheet } from "../../components/Sheet";
@@ -15,6 +15,7 @@ import {
   isFinished,
   kingMade,
   linesOf,
+  maxCount,
   rightsOf,
   totals,
   winners,
@@ -83,7 +84,6 @@ function Entry({ session, draft, onPickSelector }: { session: Session; draft: Dr
   const chips = contractChips(session, index, draft.selector, draft.editIndex);
   const problem = draftProblem(session, draft);
   const unit = draft.contract ? session.rules.scores[draft.contract] : 0;
-  const max = draft.contract ? handUnits(draft.contract) : 0;
   const check = draft.contract ? checkCounts(draft.contract, draft.counts) : null;
   const editing = draft.editIndex !== null;
   const note = blockedNote(chips, session.rules.firstHandsPenaltyOnly);
@@ -92,7 +92,6 @@ function Entry({ session, draft, onPickSelector }: { session: Session; draft: Dr
   let message: { text: string; ok: boolean } | null = null;
   if (problem === "noContract") message = { text: t.pickContract, ok: false };
   else if (problem === "notAllowed") message = { text: t.notAllowed, ok: false };
-  else if (problem === "noTrump") message = { text: t.pickTrump, ok: false };
   else if (check && draft.contract) {
     const total = formatScore(check.sum * unit);
     if (check.ok) message = { text: `✓ ${format(t.checkOk, { sum: check.sum, need: check.need, total })}`, ok: true };
@@ -135,25 +134,6 @@ function Entry({ session, draft, onPickSelector }: { session: Session; draft: Dr
       {chips.length > 0 && chips.every((c) => !c.enabled) && <span className={[s.check, s.bad].join(" ")}>{t.noOptions}</span>}
       {note && <span className={s.muted}>{note}</span>}
 
-      {draft.contract === "koz" && (
-        <div className={s.suits} role="radiogroup" aria-label={t.trumpSuit}>
-          <span className={s.suitLabel}>{t.trumpSuit}</span>
-          {SUITS.map((suit) => (
-            <button
-              key={suit}
-              type="button"
-              role="radio"
-              aria-checked={draft.trump === suit}
-              aria-label={strings.suits[suit]}
-              className={[draft.trump === suit ? s.suitOn : s.suit, RED_SUITS.has(suit) ? s.red : s.black].join(" ")}
-              onClick={() => st.pickTrump(suit)}
-            >
-              <SuitIcon suit={suit} size={22} />
-            </button>
-          ))}
-        </div>
-      )}
-
       {draft.contract && (
         <div className={s.rows}>
           {SEATS.map((seat) => {
@@ -179,7 +159,7 @@ function Entry({ session, draft, onPickSelector }: { session: Session; draft: Dr
                   type="button"
                   className={s.step}
                   aria-label={format(t.increase, { name })}
-                  disabled={n >= max}
+                  disabled={n >= maxCount(draft, seat)}
                   onClick={() => st.bump(seat, 1)}
                 >
                   +

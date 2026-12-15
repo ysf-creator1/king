@@ -33,6 +33,7 @@
 ```
 npm install              # bağımlılıklar (kökte; npm workspaces)
 npm run dev              # geliştirme sunucusu (apps/web)
+npm run dev:https        # telefonda paylaş menüsünü denemek için HTTPS (önce: sh scripts/dev-cert.sh <IP>)
 npm run check            # lint + typecheck + birim testleri
 npm test                 # yalnız birim testleri (Vitest, bütün paketler)
 npm run lint             # ESLint

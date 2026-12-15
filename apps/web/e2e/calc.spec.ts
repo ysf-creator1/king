@@ -1,6 +1,17 @@
 import { expect, test } from "@playwright/test";
 
-test("Hesap tut: el girilir, yenilenince kalır, paylaşım görseli PNG olarak iner", async ({ page }) => {
+test("Hesap tut: el girilir, yenilenince kalır, görsel paylaş menüsüne PNG olarak gider", async ({ page }) => {
+  // Paylaş menüsü (Web Share API) taklidi: gönderilen dosyayı kaydeder.
+  await page.addInitScript(() => {
+    const w = window as unknown as { sharedFiles: { name: string; type: string; size: number }[] };
+    w.sharedFiles = [];
+    Object.defineProperty(navigator, "canShare", { value: (data: { files?: File[] }) => Boolean(data.files?.length) });
+    Object.defineProperty(navigator, "share", {
+      value: async (data: { files: File[] }) => {
+        for (const f of data.files) w.sharedFiles.push({ name: f.name, type: f.type, size: f.size });
+      },
+    });
+  });
   await page.goto("/");
   await page.getByRole("button", { name: /Hesap tut/ }).click();
   await page.getByRole("button", { name: "Yeni hesap" }).click();
@@ -33,7 +44,23 @@ test("Hesap tut: el girilir, yenilenince kalır, paylaşım görseli PNG olarak 
   expect(size).toEqual([1080, 1350]);
 
   await page.getByRole("radio", { name: "Krem" }).click();
+  await page.getByRole("button", { name: "Paylaş", exact: true }).click();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { sharedFiles: { name: string; type: string; size: number }[] }).sharedFiles))
+    .toEqual([{ name: expect.stringMatching(/^king-cuma-king-gecesi-\d{4}-\d{2}-\d{2}\.png$/), type: "image/png", size: expect.any(Number) }]);
+});
+
+test("paylaş menüsü yoksa görsel indirilir", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "canShare", { value: undefined });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Hesap tut/ }).click();
+  await page.getByRole("button", { name: "Yeni hesap" }).click();
+  await page.getByRole("button", { name: "Hesaba başla" }).click();
+  await page.getByRole("button", { name: "Sonucu paylaş" }).click();
+  await expect(page.getByText(/paylaş menüsü açılmıyor/)).toBeVisible();
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "PNG indir" }).click();
-  expect((await download).suggestedFilename()).toMatch(/^king-cuma-king-gecesi-\d{4}-\d{2}-\d{2}\.png$/);
+  await page.getByRole("button", { name: "Paylaş", exact: true }).click();
+  expect((await download).suggestedFilename()).toMatch(/\.png$/);
 });

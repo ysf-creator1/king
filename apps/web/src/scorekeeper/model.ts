@@ -31,7 +31,10 @@ import {
 export interface CalcHand {
   readonly selector: Seat;
   readonly contract: ContractKind;
-  /** Yalnız kozda; diğerlerinde `null`. */
+  /**
+   * Koz rengi. Hesaplayıcı sormaz (puanı etkilemez), yeni ellerde hep `null`.
+   * M5'in ilk sürümünde girilmiş eski kayıtlarda renk olabilir.
+   */
   readonly trump: Suit | null;
   /** Oyuncu başına alınan birim: el, kupa, K/J, kız, son iki el, Rıfkı ya da koz eli. */
   readonly counts: PerSeat<number>;
@@ -265,7 +268,7 @@ export function draftIndex(session: CalcSession, draft: Draft): number {
   return draft.editIndex ?? session.hands.length;
 }
 
-export type DraftProblem = "finished" | "noContract" | "notAllowed" | "noTrump" | "counts";
+export type DraftProblem = "finished" | "noContract" | "notAllowed" | "counts";
 
 /** Girişin kaydedilmesine engel olan ilk sorun; yoksa `null`. */
 export function draftProblem(session: CalcSession, draft: Draft): DraftProblem | null {
@@ -275,7 +278,6 @@ export function draftProblem(session: CalcSession, draft: Draft): DraftProblem |
     (c) => c.kind === draft.contract,
   );
   if (!chip?.enabled) return "notAllowed";
-  if (draft.contract === "koz" && draft.trump === null) return "noTrump";
   if (!checkCounts(draft.contract, draft.counts).ok) return "counts";
   return null;
 }
@@ -308,10 +310,17 @@ export function deleteHand(session: CalcSession, index: number, now: number): Ca
   return { ...session, hands: session.hands.filter((_, i) => i !== index), updatedAt: now };
 }
 
-/** Birim sayısını değiştirir; 0 ile kontratın toplamı arasında tutar. */
+/** Oyuncunun sayısı en fazla kaç olabilir: kontratın toplamından diğerlerinin girdiği düşülür. */
+export function maxCount(draft: Draft, seat: Seat): number {
+  if (draft.contract === null) return 0;
+  const others = draft.counts.reduce((a, b) => a + b, 0) - draft.counts[seat];
+  return Math.max(0, handUnits(draft.contract) - others);
+}
+
+/** Birim sayısını değiştirir; toplam kontratın birimini aşamaz (fazla giriş yapılamaz). */
 export function bumpCount(draft: Draft, seat: Seat, delta: number): Draft {
-  const max = draft.contract === null ? 0 : handUnits(draft.contract);
-  const counts = draft.counts.map((n, i) => (i === seat ? Math.min(max, Math.max(0, n + delta)) : n));
+  const max = maxCount(draft, seat);
+  const counts = draft.counts.map((n, i) => (i === seat ? Math.min(Math.max(n, max), Math.max(0, n + delta)) : n));
   return { ...draft, counts: counts as unknown as PerSeat<number> };
 }
 
@@ -352,12 +361,11 @@ export function parseSession(raw: unknown): CalcSession | null {
   for (const h of hands as unknown[]) {
     if (!isRecord(h) || !isSeat(h.selector) || !CONTRACT_KINDS.includes(h.contract as ContractKind)) return null;
     const contract = h.contract as ContractKind;
-    const trump = contract === "koz" ? h.trump : null;
-    if (contract === "koz" && !SUITS.includes(trump as Suit)) return null;
+    const trump = contract === "koz" && SUITS.includes(h.trump as Suit) ? (h.trump as Suit) : null;
     if (!Array.isArray(h.counts) || h.counts.length !== 4) return null;
     const counts = h.counts as unknown as PerSeat<number>;
     if (!checkCounts(contract, counts).ok) return null;
-    parsed.push({ selector: h.selector, contract, trump: trump as Suit | null, counts });
+    parsed.push({ selector: h.selector, contract, trump, counts });
   }
   return {
     version: 1,
