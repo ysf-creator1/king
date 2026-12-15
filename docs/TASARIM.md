@@ -115,3 +115,19 @@ CSS değerleri `design/source/KartDesenleri.dc.html` içinde. Uygulamada SVG ya 
 - Animasyon: kart atma 180–250 ms, el toplama 300 ms; "Hareketi azalt" ayarına uy.
 - Geri bildirim: el alındığında kısa vurgulama; ceza alındığında plakada kısa kırmızı sayı (−30).
 - Dikey ekran öncelikli; yatay ekran sonraki aşama.
+
+### Eğitici mod (M4, 15.12.2026)
+
+- **Ayarlar** bütün oyunlar için tektir (`king.training`); ana menü "Eğitici mod", Yeni oyun "Eğitici destekler ›" ve masa menüsü aynı ekranı açar. Masadan açılınca oyun bekler, geri dönünce sürer.
+- **Varsayılan seviye Başlangıç** (tasarım 02'deki "Açık · 5 destek"): öneri, soluklaştırma, kart takibi, renk bitti, ceza sayacı açık; hamle değerlendirmesi ve geri al kapalı (tasarım 07). Gelişen: öneri Sorunca, hamle değerlendirmesi açık. Usta: yalnız kart takibi, öneri El bitince. Bir destek elle değişince hiçbir seviye seçili görünmez, altında "Destekleri kendin seçtin." yazar.
+- **Bütün destekler kapalıysa** eğitici mod kapalı sayılır: koç hesaplanmaz, el analizi düğmesi çıkmaz. Soluklaştırma da bir destek olduğu için kapanabilir; kapalıyken kurala aykırı kart yine oynanamaz, yalnız görünüm değişir.
+- **Çalışma türü:** Rehberli oyun ve El analizi seçilebilir (El analizi seçiliyse analiz paneli her el sonunda kendiliğinden açılır). Kural turu ve Bulmacalar "Yakında" (M6).
+- **Koç düğmesi** öneri desteği açık ve zamanlama Hemen/Sorunca iken altın dolgulu. Sorunca modunda öneri düğmeye basınca gelir; balon açıkken düğme Neden? panelini açar. Kapalıyken ya da El bitince modunda dokununca nedenini söyler.
+- **Öneri balonu** denetim satırının üstünde: "Öneri: ♠10" + ilk gerekçe + Neden?. Önerilen kart 26 px yükselir, altın halka. "Kendim seçeyim" o an için öneriyi kapatır.
+- **Kontrat önerisi** seçim panelinin üstünde altın çerçeveli kutu: öneri + gerekçe + "Bunu seç".
+- **Kart takibi** düğmesinin rozeti yalnız destek açıkken görünür; panelde çıkarımlar her zaman listelenir. Renk bitti göstergesi rakip plakasında çizili renk simgeleridir.
+- **Kalan ceza sayacı** kontrat çipinin altında küçük hap ("9 kupa (ceza) duruyor", "8 el kaldı", "Dışarıda 5 koz").
+- **Hamle değerlendirmesi** 2,5 sn görünen kısa bildirim: "İyi hamle", "Riskli hamle · ♠10 daha iyiydi". Tasarımdaki "Hata" yerine Neden? panelindeki dört derece kullanılır (En iyi · İyi · Zayıf · Riskli).
+- **Geri al** sağda, koç düğmesinin üstünde. İnsanın son kartını ve ardından oynanan bot kartlarını geri alır; el bitince geri alınamaz.
+- **Renkler:** `trackerPlayedText` #7E9A8D → #9AB5A8 (çıkan kart zemininde 3.4:1 kalıyordu). Krem panelde "İyi" ve başlıklar için `warningOnCream` #7A5600 eklendi. "En iyi" etiketi açık yeşil zeminde 4.5:1'in altına düştüğü için zeminsiz, çerçeveli.
+- Metin içindeki kartlar ve renkler SVG simgeyle gösterilir (`components/RichText.tsx`); ekran okuyucu "Maça 10" okur.

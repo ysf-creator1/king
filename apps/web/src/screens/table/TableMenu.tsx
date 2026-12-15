@@ -5,7 +5,7 @@ import s from "./Table.module.css";
 
 const t = strings.tableMenu;
 
-export function TableMenu({ onClose, onLeave, onAbandon }: { onClose(): void; onLeave(): void; onAbandon(): void }) {
+export function TableMenu({ onClose, onLeave, onAbandon, onTraining }: { onClose(): void; onLeave(): void; onAbandon(): void; onTraining(): void }) {
   const [confirm, setConfirm] = useState(false);
   return (
     <Sheet title={confirm ? t.abandonConfirm : t.title} onClose={onClose}>
@@ -20,6 +20,10 @@ export function TableMenu({ onClose, onLeave, onAbandon }: { onClose(): void; on
         </div>
       ) : (
         <div className={s.menuList}>
+          <button type="button" className={s.menuItem} onClick={onTraining}>
+            <span className={s.optionName}>{t.training}</span>
+            <span className={s.optionHint}>{t.trainingHint}</span>
+          </button>
           <button type="button" className={s.menuItem} onClick={onLeave}>
             <span className={s.optionName}>{t.toMenu}</span>
             <span className={s.optionHint}>{t.toMenuHint}</span>

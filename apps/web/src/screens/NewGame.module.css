@@ -325,3 +325,10 @@
   font-size: 17px;
   cursor: pointer;
 }
+
+.shortcutButton {
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  min-height: var(--touch-target);
+}

@@ -31,6 +31,7 @@
 }
 
 .cream {
+  --inline-red: var(--color-suit-red);
   background: var(--color-cream);
   color: var(--color-text-on-cream);
 }

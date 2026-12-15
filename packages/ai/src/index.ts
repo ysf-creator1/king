@@ -26,3 +26,21 @@ const POLICIES: Readonly<Record<Difficulty, CardPolicy>> = {
 export function policyFor(difficulty: Difficulty): CardPolicy {
   return POLICIES[difficulty] ?? easyPolicy;
 }
+export {
+  adviseCard,
+  adviseContract,
+  rate,
+  voidFacts,
+  DEFAULT_COACH_OPTIONS,
+  DEFAULT_THRESHOLDS,
+  type Advice,
+  type CardAdvice,
+  type CardOption,
+  type CoachOptions,
+  type ContractAdvice,
+  type ContractOption,
+  type Rating,
+  type RatingThresholds,
+  type Reason,
+  type ReasonCode,
+} from "./coach.js";

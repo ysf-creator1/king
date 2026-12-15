@@ -52,7 +52,7 @@ function ContinueCard() {
   );
 }
 
-/** Ana menü (design/screens/01-ana-menu.png). Eğitici mod ve Hesap tut sonraki aşamalarda bağlanacak. */
+/** Ana menü (design/screens/01-ana-menu.png). Hesap tut M5'te bağlanacak. */
 export function MainMenu() {
   const store = useGameStore();
   return (
@@ -87,7 +87,7 @@ export function MainMenu() {
           hint={t.menu.vsComputerHint}
           onClick={() => store.getState().goTo("newGame")}
         />
-        <ModeButton icon={<TutorIcon />} title={t.menu.tutor} hint={t.menu.tutorHint} />
+        <ModeButton icon={<TutorIcon />} title={t.menu.tutor} hint={t.menu.tutorHint} onClick={() => store.getState().openTraining()} />
         <ModeButton icon={<CalculatorIcon />} title={t.menu.scorekeeper} hint={t.menu.scorekeeperHint} />
       </nav>
 

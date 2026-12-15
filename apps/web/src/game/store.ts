@@ -2,7 +2,7 @@
  * Uygulama durumu (Zustand): ekran, etkin oturum, zamanlama ve kayıt.
  * Oyun kuralları motorda, kararlar `session.ts` içinde; burada yalnız "ne zaman" var.
  */
-import type { Difficulty } from "@king/ai";
+import type { Advice, Difficulty } from "@king/ai";
 import {
   CLASSIC_RULES,
   viewFor,
@@ -32,8 +32,31 @@ import {
 } from "./session";
 import type { SaveSlot } from "./saveSlot";
 import { loadSettings, saveSettings, timingFor, type Settings } from "./settings";
+import {
+  adviceKey,
+  adviceSeed,
+  computeAdvice,
+  loadCoachLog,
+  rateMove,
+  saveCoachLog,
+  type CoachFn,
+  type CoachMove,
+} from "./coach";
+import { loadTraining, saveTraining, trainingActive, type TrainingSettings } from "./training";
 
-export type Screen = "menu" | "newGame" | "table";
+export type Screen = "menu" | "newGame" | "table" | "training";
+
+/** İnsanın şu anki kararı için koç önerisi. */
+export interface CurrentAdvice {
+  readonly key: string;
+  readonly advice: Advice;
+}
+
+/** Hamle değerlendirmesi (destek 6): son hamlenin derecesi, kısa süre görünür. */
+export interface MoveFeedback {
+  readonly id: number;
+  readonly move: CoachMove;
+}
 
 /** Tamamlanmış, toplanmayı bekleyen el (animasyon için yerde tutulur). */
 export interface HeldTrick {
@@ -75,6 +98,17 @@ export interface GameStoreState {
   /** Yeniden dağıtım önerisini insan geri çevirdi mi (bu dağıtım için anahtar). */
   readonly redealDeclined: string | null;
   readonly settings: Settings;
+  /** Eğitici mod ayarları (bütün oyunlar için). */
+  readonly training: TrainingSettings;
+  /** Eğitici mod ekranından dönülecek ekran. */
+  readonly returnTo: Screen;
+  /** İnsanın şu anki kararı için öneri (hazırsa). */
+  readonly advice: CurrentAdvice | null;
+  /** Bu eldeki insan hamleleri ve değerlendirmeleri (el analizi). */
+  readonly coachLog: readonly CoachMove[];
+  readonly moveFeedback: MoveFeedback | null;
+  /** Geri al (destek 7): insanın son kartından önceki oturum. */
+  readonly undo: GameSession | null;
 
   /** Kaydı okur (ana menüdeki "devam et" kartı için). */
   init(): void;
@@ -91,6 +125,12 @@ export interface GameStoreState {
   /** Oyunu bırak: kaydı siler. */
   abandonGame(): void;
   updateSettings(patch: Partial<Settings>): void;
+  updateTraining(next: TrainingSettings): void;
+  /** Eğitici mod ekranını açar; kapanınca bulunduğu ekrana döner. */
+  openTraining(): void;
+  closeTraining(): void;
+  /** İnsanın son kartını (ve ardından oynanan bot kartlarını) geri alır. */
+  undoMove(): void;
 }
 
 export interface StoreDeps {
@@ -102,6 +142,11 @@ export interface StoreDeps {
   readonly opponents?: (levels: OpponentLevels) => readonly [SeatInfo, SeatInfo, SeatInfo];
   /** Varsayılan: `botDecision` (eşzamanlı). Tarayıcıda Web Worker kullanılır (`botRunner.ts`). */
   readonly decide?: BotDecider;
+  /** Varsayılan: `computeAdvice` (eşzamanlı). Tarayıcıda ayrı bir Web Worker (`coach.ts`). */
+  readonly coach?: CoachFn;
+  readonly training?: TrainingSettings;
+  /** Eğitici ayarların ve hamle kaydının yazıldığı yer (varsayılan localStorage). */
+  readonly storage?: Storage;
   readonly humanName?: string;
 }
 
@@ -137,6 +182,13 @@ export function createGameStore(deps: StoreDeps): GameStore {
   const now = deps.now ?? Date.now;
   const random = deps.random ?? Math.random;
   const decide = deps.decide ?? botDecision;
+  const coach = deps.coach ?? computeAdvice;
+  const storage = deps.storage ?? globalThis.localStorage;
+  /** Bu oyunun hesaplanmış önerileri (anahtar → öneri). */
+  const adviceCache = new Map<string, Advice>();
+  /** Hesaplanmakta olan öneriler. */
+  const advicePending = new Set<string>();
+  let feedbackId = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
   /** Bekleyen eşzamansız kararın anahtarı; durum değişince eski sonuç yok sayılır. */
   let pending = 0;
@@ -176,6 +228,7 @@ export function createGameStore(deps: StoreDeps): GameStore {
       });
       persist(result.session);
       schedule();
+      refreshCoach();
     };
 
     /** Bekleyen işi (el toplama, bot hamlesi) zamanlar. İnsan beklenirken hiçbir şey yapmaz. */
@@ -218,6 +271,87 @@ export function createGameStore(deps: StoreDeps): GameStore {
       result.then(settle, () => settle(botDecision(session)));
     };
 
+    const saveLog = (moves: readonly CoachMove[]) => {
+      const session = get().session;
+      set({ coachLog: moves });
+      if (session !== null) saveCoachLog({ sessionId: session.id, moves }, storage);
+    };
+
+    /** Öneri geldi: önbelleğe al, bekleyen hamleyi derecelendir, şu anki karara aitse göster. */
+    const adviceReady = (sessionId: string, key: string, advice: Advice | null) => {
+      advicePending.delete(key);
+      const session = get().session;
+      if (advice === null || session === null || session.id !== sessionId) return;
+      adviceCache.set(key, advice);
+      const log = get().coachLog;
+      const index = log.findIndex((m) => m.key === key && m.rating === null);
+      if (index >= 0) {
+        const rated = rateMove(log[index]!, advice);
+        saveLog(log.map((m, i) => (i === index ? rated : m)));
+        if (index === log.length - 1) showFeedback(rated);
+      }
+      if (adviceKey(viewFor(session.state, HUMAN_SEAT)) === key) set({ advice: { key, advice } });
+    };
+
+    const requestAdvice = (session: GameSession, key: string) => {
+      if (adviceCache.has(key) || advicePending.has(key)) return;
+      const view = viewFor(session.state, HUMAN_SEAT);
+      const request = { view, seed: adviceSeed(session.id, key) };
+      advicePending.add(key);
+      let result: ReturnType<CoachFn>;
+      try {
+        result = coach(request);
+      } catch {
+        advicePending.delete(key);
+        return;
+      }
+      if (result instanceof Promise) {
+        result.then(
+          (advice) => adviceReady(session.id, key, advice),
+          () => adviceReady(session.id, key, computeAdvice(request)),
+        );
+      } else {
+        adviceReady(session.id, key, result);
+      }
+    };
+
+    /** İnsanın sırasıysa öneriyi hazırlar (eğitici mod açıkken). */
+    const refreshCoach = () => {
+      const { session, training } = get();
+      if (session === null || !trainingActive(training)) {
+        if (get().advice !== null) set({ advice: null });
+        return;
+      }
+      const view = viewFor(session.state, HUMAN_SEAT);
+      const key = adviceKey(view);
+      const current = get().advice;
+      if (key === null) {
+        if (current !== null) set({ advice: null });
+        return;
+      }
+      // Kontrat önerisi yalnız öneri desteği açıkken (el analizi kart hamlelerini değerlendirir).
+      if (view.phase === "select" && !training.supports.suggestion) return;
+      const cached = adviceCache.get(key);
+      if (cached !== undefined) {
+        if (current?.key !== key) set({ advice: { key, advice: cached } });
+        return;
+      }
+      if (current !== null) set({ advice: null });
+      requestAdvice(session, key);
+    };
+
+    const showFeedback = (move: CoachMove) => {
+      if (move.rating === null || !get().training.supports.moveRating) return;
+      set({ moveFeedback: { id: ++feedbackId, move } });
+    };
+
+    /** Yeni oyun ya da kayıttan devam: koç belleği sıfırlanır. */
+    const resetCoach = (moves: CoachMove[]) => {
+      adviceCache.clear();
+      advicePending.clear();
+      set({ advice: null, coachLog: moves, moveFeedback: null, undo: null });
+    };
+
     const human = (action: Action) => {
       const { session, heldTrick } = get();
       if (session === null || heldTrick !== null) return;
@@ -233,6 +367,12 @@ export function createGameStore(deps: StoreDeps): GameStore {
       flash: null,
       redealDeclined: null,
       settings: deps.settings ?? loadSettings(),
+      training: deps.training ?? loadTraining(storage),
+      returnTo: "menu",
+      advice: null,
+      coachLog: [],
+      moveFeedback: null,
+      undo: null,
 
       init() {
         const value = deps.slot.load();
@@ -254,19 +394,48 @@ export function createGameStore(deps: StoreDeps): GameStore {
           now: now(),
         });
         set({ session, screen: "table", heldTrick: null, flash: null, redealDeclined: null });
+        resetCoach([]);
+        saveCoachLog({ sessionId: session.id, moves: [] }, storage);
         persist(session);
         schedule();
+        refreshCoach();
       },
 
       continueGame() {
         const saved = get().saved;
         if (saved === null) return;
         set({ session: saved, screen: "table", heldTrick: null, flash: null, redealDeclined: null });
+        resetCoach(loadCoachLog(saved.id, storage).filter((m) => m.handIndex === saved.state.handIndex));
         schedule();
+        refreshCoach();
       },
 
       playCard(card) {
+        const { session: before, heldTrick, training } = get();
+        if (before === null || heldTrick !== null) return;
+        const view = viewFor(before.state, HUMAN_SEAT);
+        const key = adviceKey(view);
         human({ type: "playCard", seat: HUMAN_SEAT, card });
+        if (get().session === before) return;
+        set({ undo: training.supports.undo && get().session!.state.phase === "play" ? before : null });
+        if (key === null || !trainingActive(training)) return;
+        const move = rateMove(
+          {
+            key,
+            handIndex: view.handIndex,
+            trickIndex: view.trickHistory.length,
+            card,
+            best: null,
+            rating: null,
+            loss: 0,
+            cardReasons: [],
+            bestReasons: [],
+          },
+          adviceCache.get(key),
+        );
+        saveLog([...get().coachLog.filter((m) => m.handIndex === view.handIndex && m.key !== key), move]);
+        if (move.rating !== null) showFeedback(move);
+        else requestAdvice(before, key);
       },
 
       selectContract(contract, trump) {
@@ -288,6 +457,8 @@ export function createGameStore(deps: StoreDeps): GameStore {
         const session = get().session;
         if (session === null || session.state.phase !== "handComplete") return;
         set({ heldTrick: null });
+        resetCoach([]);
+        saveCoachLog({ sessionId: session.id, moves: [] }, storage);
         human({ type: "nextHand" });
       },
 
@@ -299,6 +470,8 @@ export function createGameStore(deps: StoreDeps): GameStore {
       abandonGame() {
         clearTimer();
         deps.slot.clear();
+        saveCoachLog(null, storage);
+        resetCoach([]);
         set({ screen: "menu", session: null, saved: null, heldTrick: null });
       },
 
@@ -307,6 +480,38 @@ export function createGameStore(deps: StoreDeps): GameStore {
         saveSettings(settings);
         set({ settings });
         schedule();
+      },
+
+      updateTraining(next) {
+        saveTraining(next, storage);
+        set({ training: next, ...(next.supports.undo ? {} : { undo: null }) });
+        refreshCoach();
+      },
+
+      openTraining() {
+        const screen = get().screen;
+        if (screen === "training") return;
+        clearTimer();
+        set({ returnTo: screen, screen: "training" });
+      },
+
+      closeTraining() {
+        get().goTo(get().returnTo);
+        refreshCoach();
+      },
+
+      undoMove() {
+        const { undo, session } = get();
+        if (undo === null || session === null) return;
+        set({ undo: null });
+        if (session.state.phase !== "play" || session.state.handIndex !== undo.state.handIndex) return;
+        clearTimer();
+        const log = get().coachLog;
+        set({ session: undo, heldTrick: null, flash: null, moveFeedback: null });
+        saveLog(log.slice(0, -1));
+        persist(undo);
+        schedule();
+        refreshCoach();
       },
 
     };

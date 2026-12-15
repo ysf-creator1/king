@@ -10,7 +10,7 @@ const t = strings.newGame;
 
 function setup(): GameStore {
   // Masa açıldığında botlar oynamasın diye zamanlama "normal" (zamanlayıcılar bu testte çalışmaz).
-  const store = createGameStore({ slot: memorySlot(), seed: () => 5, settings: { speed: "normal", oneTapPlay: false } });
+  const store = createGameStore({ coach: () => null, slot: memorySlot(), seed: () => 5, settings: { speed: "normal", oneTapPlay: false } });
   render(
     <GameStoreProvider store={store}>
       <App />

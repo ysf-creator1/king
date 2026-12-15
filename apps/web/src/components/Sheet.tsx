@@ -3,7 +3,9 @@ import { strings } from "../i18n";
 import s from "./Sheet.module.css";
 
 export interface SheetProps {
-  readonly title: string;
+  readonly title: ReactNode;
+  /** Başlığın solunda (örn. önerilen kartın küçük resmi). */
+  readonly leading?: ReactNode;
   readonly subtitle?: string;
   readonly children: ReactNode;
   /** Verilmezse panel kapatılamaz (örn. el sonu özeti bir karar bekler). */
@@ -12,7 +14,7 @@ export interface SheetProps {
 }
 
 /** Alttan açılan panel (TASARIM §5: "gerektiğinde açılma"). */
-export function Sheet({ title, subtitle, children, onClose, tone = "dark" }: SheetProps) {
+export function Sheet({ title, leading, subtitle, children, onClose, tone = "dark" }: SheetProps) {
   const titleId = useId();
   useEffect(() => {
     if (!onClose) return;
@@ -33,6 +35,7 @@ export function Sheet({ title, subtitle, children, onClose, tone = "dark" }: She
       <section className={[s.sheet, tone === "cream" ? s.cream : ""].join(" ")} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <span className={s.handle} aria-hidden="true" />
         <header className={s.header}>
+          {leading}
           <span className={s.titles}>
             <h2 id={titleId} className={s.title}>
               {title}

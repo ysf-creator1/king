@@ -112,3 +112,14 @@ type Advice = {
 - Metinleri LLM ile üretme; çevrimdışı ve deterministik olmalı.
 - Seviye (Başlangıç / Gelişen / Usta) yalnız **ne zaman ve ne kadar** gösterileceğini değiştirir, hesabı değil.
 - "El analizi": el bitince insan oyuncunun her hamlesini koçun değerlendirmesiyle karşılaştırıp "Riskli" ve "Zayıf" hamleleri listeler.
+
+### Koç: uygulama notları (M4, 15.12.2026)
+
+- Kod: `packages/ai/src/coach.ts` (`adviseCard`, `adviseContract`, `rate`, `voidFacts`). Hesap Ekstra zor ile aynı: çıkarımlara uyan örneklenmiş dağıtımlar, her yasal kart için `rollout` (200 örnek, 900 ms güvenlik süresi). Ortak örnekler kullanıldığı için kartlar arası fark gürültüsü düşük.
+- `rollout` artık isteğe bağlı olarak yerdeki elin sonucunu da yazar (`FirstTrickStats`): `winChance` (eli alma) ve `penaltyChance` (yerdeki elden ceza yeme) buradan gelir.
+- Derece: en iyi seçenek her zaman "En iyi"; kayıp ≤ 5 İyi, 5–30 Zayıf, > 30 Riskli. Ceza olasılığı > %40 olan seçenek, kaybı 5'i geçiyorsa Riskli. (En iyi kart da zorunlu olarak ceza yiyorsa diğerleri yalnız bu yüzden Riskli olmaz.) Eşikler `RatingThresholds` ile değiştirilebilir.
+- Gerekçe kodları (`Reason`): FORCED, WONT_WIN_TRICK, WINS_TRICK, MAY_WIN_TRICK, TAKES_PENALTY, NEXT_PLAYER_MAY_DUMP, SHED_HIGH_CARD, KEEPS_HIGH_CARD, WASTES_LOW_CARD, DUMPS_PENALTY, DISCARDS, RUFFS, DRAWS_TRUMPS, LEAD_SAFE, LEAD_WINS, PLAYER_VOID; kontrat için TRUMP_STRONG ve LOW_PENALTY. Türkçe şablonlar `apps/web/src/i18n/tr.ts` → `coach.long` / `coach.short`, doldurma `apps/web/src/coach/reasonText.ts`.
+- Sonra oynayanın ceza atma uyarısı (NEXT_PLAYER_MAY_DUMP) ceza olasılığı %2'yi geçince verilir; metin koşulludur ("Maçası yoksa…"). Rengi olmadığı biliniyorsa kesin dille söylenir. En iyi kart eli almıyorsa uyarı onun açıklamasına da eklenir (tasarım 05'teki gibi).
+- Web: koç ayrı bir Web Worker'da (`apps/web/src/game/coach.worker.ts`), botların Worker'ından bağımsız. Öneri tohumludur (oyun kimliği + an), aynı an hep aynı öneriyi verir.
+- El analizi: insanın her kart hamlesi o anın önerisiyle derecelendirilir (`CoachMove`). Öneri hamleden sonra gelirse hamle sonradan derecelendirilir. Kayıt `king.coachLog` anahtarında, oyun kaydından ayrı tutulur; sonraki elde sıfırlanır.
+- Kontrat seçimi el analizine girmez (yalnız kart hamleleri); kontrat önerisi yalnız öneri desteği açıkken hesaplanır.

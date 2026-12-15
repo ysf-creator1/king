@@ -25,8 +25,11 @@ export const color = {
   negative: "#F29299",
   positiveOnCream: "#1E7A4C",
   negativeOnCream: "#B02A35",
+  /** M4: "İyi" derecesi ve krem paneldeki altın başlıklar (altın #E8B43C kremde okunmaz). */
+  warningOnCream: "#7A5600",
   trackerPlayed: "#24463A",
-  trackerPlayedText: "#7E9A8D",
+  /** Tasarımda #7E9A8D; çıkan kartın zemininde 3.4:1 kaldığı için açıldı (TASARIM.md §2, M4). */
+  trackerPlayedText: "#9AB5A8",
 } as const;
 
 export const font = {

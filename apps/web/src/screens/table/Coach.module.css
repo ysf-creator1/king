@@ -1,0 +1,487 @@
+/* Eğitici mod parçaları: öneri balonu, Neden? paneli, kart takibi, el analizi (tasarım 04–06). */
+
+/* Öneri balonu: denetim satırının hemen üstünde, koç düğmesine doğru kuyruklu. */
+.balloon {
+  --inline-red: var(--color-suit-red);
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 8px;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 16px;
+  border-radius: var(--radius-panel);
+  background: var(--color-cream);
+  color: var(--color-text-on-cream);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  animation: pop 160ms ease-out;
+}
+
+.balloon::after {
+  content: "";
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  background: var(--color-cream);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.balloonText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.balloonTitle {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.balloonSub {
+  font-size: 13px;
+  color: var(--color-text-on-cream-muted);
+}
+
+.darkButton {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--color-felt);
+  color: var(--color-text);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+@keyframes pop {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+
+/* Neden? paneli */
+
+.thumb {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  width: 42px;
+  height: 54px;
+  border: 2px solid var(--color-accent);
+  border-radius: 8px;
+  background: var(--color-card-face);
+  font: 700 16px/1 var(--font-display);
+  color: var(--color-suit-black);
+}
+
+.thumb.red {
+  color: var(--color-suit-red);
+}
+
+.bullets {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.sectionTitle {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-warning-on-cream);
+}
+
+.dark .sectionTitle {
+  color: var(--color-accent);
+}
+
+.options {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.option {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+  font-size: 13px;
+}
+
+.optionCard {
+  font-size: 15px;
+}
+
+.chip {
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Yeşil yazı açık yeşil zeminde 4.5:1'in altına düşüyor: zemin yerine çerçeve. */
+.best {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+  color: var(--color-positive-on-cream);
+}
+
+.good {
+  background: rgba(232, 180, 60, 0.22);
+  color: var(--color-warning-on-cream);
+}
+
+.weak {
+  background: rgba(0, 0, 0, 0.07);
+  color: var(--color-text-on-cream-muted);
+}
+
+.risky {
+  background: rgba(176, 42, 53, 0.1);
+  color: var(--color-negative-on-cream);
+}
+
+.buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.lightButton {
+  min-height: 48px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--color-text-on-cream);
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.buttons .darkButton {
+  min-height: 48px;
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+/* Kart takibi */
+
+.modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-button);
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.mode,
+.modeOn {
+  min-height: 40px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.modeOn {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 18px repeat(13, minmax(0, 1fr));
+  gap: 3px;
+  align-items: center;
+}
+
+.rowSuit {
+  display: grid;
+  place-items: center;
+  color: var(--color-text);
+}
+
+.rowSuit.red {
+  color: var(--color-suit-red-on-dark);
+}
+
+.cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 30px;
+  border-radius: 4px;
+  background: var(--color-card-face);
+  color: var(--color-suit-black);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.cell.redCard {
+  color: var(--color-suit-red);
+}
+
+/* "Çıkan soluk": çıkan kart koyu zemin; "Çıkan canlı": çıkmayanlar soluk. */
+.cell.out {
+  background: var(--color-tracker-played);
+  color: var(--color-tracker-played-text);
+}
+
+.cell.faded {
+  opacity: 0.35;
+}
+
+.cell.mine::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 2px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-accent);
+}
+
+.legend {
+  display: flex;
+  gap: 16px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.inferences {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.divider {
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  margin: 2px 0;
+}
+
+/* El analizi (koyu panel) */
+
+.analysisList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.analysisItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius-panel);
+  background: var(--color-cream);
+  color: var(--color-text-on-cream);
+  font-size: 13px;
+  line-height: 1.4;
+  --inline-red: var(--color-suit-red);
+}
+
+.analysisHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.muted {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.summaryLine {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Plakadaki renk bitti göstergesi */
+
+.voids {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--color-text);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.voidSuit {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
+
+.voidSuit.red {
+  color: var(--color-suit-red-on-dark);
+}
+
+/* Simgenin üstünden çapraz çizgi: "yok". */
+.voidSuit::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  top: 50%;
+  height: 1.5px;
+  background: var(--color-text);
+  transform: rotate(-35deg);
+}
+
+/* Kalan ceza sayacı: kontrat çipinin altında */
+
+.counter {
+  position: absolute;
+  top: calc(64px + env(safe-area-inset-top));
+  left: 14px;
+  z-index: 4;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: var(--radius-chip);
+  background: rgba(0, 0, 0, 0.28);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Geri al */
+
+.undo {
+  position: absolute;
+  right: 12px;
+  top: -52px;
+  z-index: 6;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--color-text);
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* Hamle değerlendirmesi */
+
+.feedback {
+  --inline-red: var(--color-suit-red);
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  z-index: 8;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: var(--radius-panel);
+  background: var(--color-cream);
+  color: var(--color-text-on-cream);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  border-left: 5px solid var(--color-positive-on-cream);
+}
+
+.feedback.fbWeak {
+  border-left-color: var(--color-text-on-cream-muted);
+}
+
+.feedback.fbRisky {
+  border-left-color: var(--color-negative-on-cream);
+}
+
+/* Kontrat önerisi (seçim panelinde) */
+
+.contractAdvice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--color-accent);
+  background: rgba(232, 180, 60, 0.08);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.contractAdviceHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--color-accent);
+}
+
+.smallButton {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* Koç düğmesi açıkken altın dolgu (TASARIM §3). */
+.coachOn {
+  background: var(--color-accent) !important;
+  color: var(--color-on-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .balloon {
+    animation: none;
+  }
+}

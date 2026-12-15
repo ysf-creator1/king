@@ -8,13 +8,15 @@ import s from "./Table.module.css";
 export interface HandSummaryProps {
   readonly view: PlayerView;
   readonly names: readonly string[];
+  /** Eğitici mod açıksa "El analizi" düğmesi. */
+  readonly onAnalysis?: () => void;
   onNext(): void;
   onNewGame(): void;
   onMenu(): void;
 }
 
 /** El sonu özeti; son elden sonra oyun sonu sıralaması (SPEC §4). */
-export function HandSummary({ view, names, onNext, onNewGame, onMenu }: HandSummaryProps) {
+export function HandSummary({ view, names, onAnalysis, onNext, onNewGame, onMenu }: HandSummaryProps) {
   const last = view.history[view.history.length - 1];
   if (!last) return null;
   const over = view.phase === "gameOver";
@@ -73,6 +75,11 @@ export function HandSummary({ view, names, onNext, onNewGame, onMenu }: HandSumm
       </table>
       {over && sum === expectedTotal(view.rules, view.history) && (
         <p className={s.note}>{format(strings.gameOver.zeroCheck, { sum: formatScore(sum) })} ✓</p>
+      )}
+      {onAnalysis && (
+        <button type="button" className={s.secondary} onClick={onAnalysis}>
+          {strings.analysis.open}
+        </button>
       )}
       {over ? (
         <div className={s.buttonRow}>

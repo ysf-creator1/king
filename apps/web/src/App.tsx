@@ -3,6 +3,7 @@ import { useGame, useGameStore } from "./game/useGame";
 import { MainMenu } from "./screens/MainMenu";
 import { NewGame } from "./screens/NewGame";
 import { Table } from "./screens/table/Table";
+import { Training } from "./screens/Training";
 
 export function App() {
   const store = useGameStore();
@@ -17,6 +18,8 @@ export function App() {
       return <NewGame />;
     case "table":
       return <Table />;
+    case "training":
+      return <Training />;
     default:
       return <MainMenu />;
   }

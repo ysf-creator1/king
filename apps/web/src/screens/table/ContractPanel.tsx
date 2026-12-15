@@ -10,10 +10,12 @@ import {
   type PlayerView,
   type Suit,
 } from "@king/engine";
+import type { ContractAdvice } from "@king/ai";
 import { useEffect, useRef, useState } from "react";
 import { ContractIcon } from "../../components/ContractIcon";
 import { RED_SUITS, SuitIcon } from "../../components/SuitIcon";
 import { contractName, format, formatScore, strings } from "../../i18n";
+import { ContractAdviceBox } from "./CoachViews";
 import s from "./Table.module.css";
 
 const t = strings.select;
@@ -29,7 +31,18 @@ function lockReason(view: PlayerView, kind: ContractKind): string {
   return format(t.usedUp, { used: penaltyCounts(view.history)[kind as PenaltyKind], max: view.rules.maxPerPenalty });
 }
 
-export function ContractPanel({ view, onSelect }: { view: PlayerView; onSelect(contract: ContractKind, trump: Suit | null): void }) {
+export function ContractPanel({
+  view,
+  names,
+  advice,
+  onSelect,
+}: {
+  view: PlayerView;
+  names: readonly string[];
+  /** Koçun kontrat önerisi (eğitici mod, öneri görünürken). */
+  advice: ContractAdvice | null;
+  onSelect(contract: ContractKind, trump: Suit | null): void;
+}) {
   const legal = legalContractsFromView(view);
   const naturel = view.rules.selectionMode === "naturel";
   const [kind, setKind] = useState<ContractKind | null>(naturel ? (legal[0] ?? null) : null);
@@ -54,6 +67,16 @@ export function ContractPanel({ view, onSelect }: { view: PlayerView; onSelect(c
       <p className={s.panelHint}>
         {naturel ? t.naturelTrump : format(t.rights, { penalties: rights.penaltiesLeft, trumps: rights.trumpsLeft })}
       </p>
+      {advice && (
+        <ContractAdviceBox
+          advice={advice}
+          names={names}
+          onApply={() => {
+            setKind(advice.best.contract);
+            if (advice.best.trump !== null) setTrump(advice.best.trump);
+          }}
+        />
+      )}
       {!naturel && (
         <div className={s.contractGrid} role="radiogroup" aria-label={t.title}>
           {CONTRACT_KINDS.map((k) => {

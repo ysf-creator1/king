@@ -13,6 +13,10 @@ export interface FanHandProps {
   /** Sıra sende mi (oynanamaz kartlar yalnız o zaman soluklaşır). */
   readonly active: boolean;
   readonly oneTapPlay: boolean;
+  /** Oynanamaz kartlar soluklaşsın mı (eğitici destek 2). Kapalıyken yine oynanamaz, yalnız görünüm değişir. */
+  readonly dimIllegal?: boolean;
+  /** Koçun önerdiği kart: yükselir ve altın parlar (tasarım 04). */
+  readonly suggested?: CardId | null;
   onPlay(card: CardId): void;
   onIllegal(card: CardId): void;
 }
@@ -48,7 +52,7 @@ function useWidth() {
 }
 
 /** İki sıralı yelpaze el (TASARIM §3): dokun-seç ve tekrar dokun, ya da yukarı sürükle. */
-export function FanHand({ cards, legal, active, oneTapPlay, onPlay, onIllegal }: FanHandProps) {
+export function FanHand({ cards, legal, active, oneTapPlay, dimIllegal = true, suggested = null, onPlay, onIllegal }: FanHandProps) {
   const [ref, width] = useWidth();
   const [selected, setSelected] = useState<CardId | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -109,12 +113,17 @@ export function FanHand({ cards, legal, active, oneTapPlay, onPlay, onIllegal }:
         {cards.map((card, i) => {
           const slot = layout.slots[i]!;
           const playable = active && legalSet.has(card);
-          const dim = active && !playable;
+          const dim = active && !playable && dimIllegal;
           const isDragged = drag?.card === card && drag.moved;
-          const raised = chosen === card;
+          const raised = chosen === card || (chosen === null && active && suggested === card);
           const dx = isDragged ? drag.dx / scale : 0;
           const dy = isDragged ? drag.dy / scale : raised ? -RAISE : 0;
-          const label = [cardName(card), dim ? strings.table.unplayable : null, raised ? strings.table.selectedCard : null]
+          const label = [
+            cardName(card),
+            active && !playable ? strings.table.unplayable : null,
+            chosen === card ? strings.table.selectedCard : null,
+            suggested === card && active ? strings.table.suggestedCard : null,
+          ]
             .filter(Boolean)
             .join(", ");
           return (
@@ -131,6 +140,8 @@ export function FanHand({ cards, legal, active, oneTapPlay, onPlay, onIllegal }:
               aria-disabled={!playable || undefined}
               data-card={card}
               data-playable={playable ? "true" : "false"}
+              data-suggested={suggested === card && active ? "true" : undefined}
+              data-dim={dim ? "true" : undefined}
               onPointerDown={down(card)}
               onPointerMove={move}
               onPointerUp={up}

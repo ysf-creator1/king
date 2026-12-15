@@ -3,6 +3,7 @@ import type { SelectionMode } from "@king/engine";
 import { useState } from "react";
 import { BackIcon, ShieldIcon } from "../components/icons";
 import type { OpponentLevels } from "../game/store";
+import { activeSupportCount } from "../game/training";
 import { useGame, useGameStore } from "../game/useGame";
 import { format, strings } from "../i18n";
 import s from "./NewGame.module.css";
@@ -23,6 +24,7 @@ function Dots({ level }: { level: number }) {
 export function NewGame() {
   const store = useGameStore();
   const hasSave = useGame((st) => st.saved !== null);
+  const supportCount = useGame((st) => activeSupportCount(st.training));
   const [mode, setMode] = useState<SelectionMode>("secmeli");
   const [levels, setLevels] = useState<OpponentLevels>(["easy", "easy", "easy"]);
   const [perOpponent, setPerOpponent] = useState(false);
@@ -124,10 +126,10 @@ export function NewGame() {
           <span className={s.shortcutTitle}>{t.tableRules}</span>
           <span className={s.shortcutValue}>{t.tableRulesValue}</span>
         </div>
-        <div className={s.shortcut}>
-          <span className={s.shortcutTitle}>{t.tutorSupports}</span>
-          <span className={s.shortcutValue}>{t.tutorSupportsValue}</span>
-        </div>
+        <button type="button" className={[s.shortcut, s.shortcutButton].join(" ")} onClick={() => store.getState().openTraining()}>
+          <span className={s.shortcutTitle}>{t.tutorSupports} ›</span>
+          <span className={s.shortcutValue}>{supportCount > 0 ? format(t.tutorSupportsOn, { n: supportCount }) : t.tutorSupportsOff}</span>
+        </button>
       </div>
 
       <div className={s.footer}>

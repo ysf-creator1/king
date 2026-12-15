@@ -161,11 +161,20 @@ class SimKnowledge implements Knowledge {
   }
 }
 
+/** Yerdeki elin sonucu (Koç: "eli alır mı", "ceza yer mi"). `rollout` doldurur. */
+export interface FirstTrickStats {
+  /** `me` yerdeki eli aldı mı. */
+  won: boolean;
+  /** `me` oyuncusunun yerdeki elden aldığı puan (ceza oyunlarında negatif ya da 0). */
+  score: number;
+}
+
 /**
  * Yerdeki ele `first` kartını (sırası gelen oyuncu olarak) atar ve eli sonuna kadar oynatır.
  * `me` oyuncusunun bu andan sonra kazandığı puanı döner (ceza oyunlarında negatif).
+ * `firstTrick` verilirse yerdeki elin sonucu oraya yazılır.
  */
-export function rollout(start: SimStart, firstCard: number | null): number {
+export function rollout(start: SimStart, firstCard: number | null, firstTrick?: FirstTrickStats): number {
   const { rules, contract, trump, me } = start;
   const ccw = rules.direction === "ccw";
   const pen = penaltyMask(contract);
@@ -234,10 +243,15 @@ export function rollout(start: SimStart, firstCard: number | null): number {
     const winner = trickWinnerIndex(trick, trump);
     let penalties = 0;
     for (const p of trick) if (pen[p.card]) penalties++;
+    const before = score;
     if (winner === me) {
       if (contract === "elAlmaz" || contract === "koz") score += unit;
       else if (contract === "sonIki") score += trickIndex >= 11 ? unit : 0;
       else score += penalties * unit;
+    }
+    if (firstTrick !== undefined && trickIndex === start.trickIndex) {
+      firstTrick.won = winner === me;
+      firstTrick.score = score - before;
     }
     penaltiesLeft -= penalties;
     trickIndex++;

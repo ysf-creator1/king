@@ -1,0 +1,16 @@
+.card {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.icon {
+  align-self: center;
+}
+
+/* Kırmızı renkler: açık zeminde koyu kırmızı, koyu zeminde açık kırmızı (kontrast ≥ 4.5:1). */
+.red {
+  color: var(--inline-red, var(--color-suit-red-on-dark));
+}

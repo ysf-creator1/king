@@ -1,9 +1,13 @@
-import { legalCardsFromView, viewFor, type CardId, type PlayerView, type Seat } from "@king/engine";
+import { infer, voidFacts } from "@king/ai";
+import { legalCardsFromView, viewFor, type CardId, type PlayerView, type Seat, type Suit } from "@king/engine";
 import { useEffect, useMemo, useState } from "react";
 import { ContractIcon } from "../../components/ContractIcon";
 import { FanHand } from "../../components/FanHand";
 import { BulbIcon, GridIcon, MenuIcon } from "../../components/icons";
+import { adviceKey } from "../../game/coach";
 import { illegalReason } from "../../game/illegal";
+import { remainingText } from "../../game/tracking";
+import { liveSuggestions, matchingLevel, trainingActive } from "../../game/training";
 import { sortForHand } from "../../game/fan";
 import { HUMAN_SEAT } from "../../game/session";
 import { redealOffered, type ScoreFlash } from "../../game/store";
@@ -14,6 +18,8 @@ import { ContractPanel } from "./ContractPanel";
 import { HandSummary } from "./HandSummary";
 import { TableMenu } from "./TableMenu";
 import { TrickArea } from "./TrickArea";
+import { AnalysisSheet, CoachBalloon, MoveFeedbackToast, TrackerSheet, VoidBadge, WhySheet } from "./CoachViews";
+import cs from "./Coach.module.css";
 import s from "./Table.module.css";
 
 const t = strings.table;
@@ -31,7 +37,19 @@ function Flash({ flash, seat }: { flash: ScoreFlash | null; seat: Seat }) {
   );
 }
 
-function OpponentPlate({ view, seat, name, flash }: { view: PlayerView; seat: Exclude<Seat, 0>; name: string; flash: ScoreFlash | null }) {
+function OpponentPlate({
+  view,
+  seat,
+  name,
+  flash,
+  voids,
+}: {
+  view: PlayerView;
+  seat: Exclude<Seat, 0>;
+  name: string;
+  flash: ScoreFlash | null;
+  voids: readonly Suit[] | null;
+}) {
   const turn = view.turn === seat && view.phase === "play";
   const choosing = view.phase === "select" && view.selector === seat;
   return (
@@ -46,6 +64,7 @@ function OpponentPlate({ view, seat, name, flash }: { view: PlayerView; seat: Ex
           {seat === 2 && <span aria-hidden="true">·</span>}
           <span className={s.plateTricks}>{format(t.tricks, { n: view.tricksTaken[seat] })}</span>
         </span>
+        {voids && <VoidBadge suits={voids} name={name} />}
       </span>
       <Flash flash={flash} seat={seat} />
     </div>
@@ -60,7 +79,19 @@ export function Table() {
   const flash = useGame((st) => st.flash);
   const redealDeclined = useGame((st) => st.redealDeclined);
   const settings = useGame((st) => st.settings);
+  const training = useGame((st) => st.training);
+  const currentAdvice = useGame((st) => st.advice);
+  const coachLog = useGame((st) => st.coachLog);
+  const moveFeedback = useGame((st) => st.moveFeedback);
+  const canUndo = useGame((st) => st.undo !== null);
   const [menuOpen, setMenuOpen] = useState(false);
+  /** Sorunca modunda öneri istenen an; "Kendim seçeyim" ile kapatılan an. */
+  const [askedKey, setAskedKey] = useState<string | null>(null);
+  const [dismissedKey, setDismissedKey] = useState<string | null>(null);
+  const [panel, setPanel] = useState<"why" | "tracker" | "analysis" | null>(null);
+  /** Süresi dolan hamle değerlendirmesi; el analizinin kapatıldığı el. */
+  const [feedbackExpired, setFeedbackExpired] = useState<number | null>(null);
+  const [analysisClosedFor, setAnalysisClosedFor] = useState<number | null>(null);
   const [hint, setHint] = useState<{ id: number; text: string } | null>(null);
   const [showRule, setShowRule] = useState(false);
 
@@ -70,8 +101,16 @@ export function Table() {
     return () => clearTimeout(id);
   }, [hint]);
 
+  // Hamle değerlendirmesi kısa süre görünür.
+  useEffect(() => {
+    if (moveFeedback === null) return;
+    const id = setTimeout(() => setFeedbackExpired(moveFeedback.id), 2500);
+    return () => clearTimeout(id);
+  }, [moveFeedback]);
+
   const view = useMemo(() => (session ? viewFor(session.state, HUMAN_SEAT) : null), [session]);
   const hand = useMemo(() => (view ? sortForHand(view.hand) : []), [view]);
+  const inference = useMemo(() => (view && view.contract !== null ? infer(view) : null), [view]);
   if (!session || !view) return null;
 
   const actions = store.getState();
@@ -87,6 +126,42 @@ export function Table() {
   const played = view.trickHistory.length * 4 + view.currentTrick.plays.length;
 
   const showHint = (text: string) => setHint({ id: Date.now(), text });
+  const supports = training.supports;
+  const active = trainingActive(training);
+  const lastHand = view.history[view.history.length - 1];
+  // "El analizi" çalışma türünde analiz el bitince kendiliğinden açılır.
+  const showAnalysis =
+    handOver && lastHand !== undefined && active && (panel === "analysis" || (training.study === "analysis" && analysisClosedFor !== lastHand.handIndex));
+  const level = matchingLevel(training);
+  const levelLabel = level ? format(strings.coach.levelSuffix, { level: strings.training.levels[level] }) : strings.coach.customLevel;
+
+  // Koç önerisi: sıra sendeyse ve öneri bu ana aitse.
+  const key = adviceKey(view);
+  const adviceNow = currentAdvice !== null && currentAdvice.key === key ? currentAdvice.advice : null;
+  const cardAdvice = adviceNow?.kind === "card" ? adviceNow : null;
+  const contractAdvice = adviceNow?.kind === "contract" ? adviceNow : null;
+  const live = active && liveSuggestions(training);
+  const wantSuggestion =
+    live && key !== null && dismissedKey !== key && !offerRedeal && !handOver && (training.timing === "immediate" || askedKey === key);
+  const showBalloon = wantSuggestion && myTurn && (cardAdvice !== null || askedKey === key);
+  const voids = inference && supports.voids ? inference.voids : null;
+  const facts = inference ? voidFacts(inference) : [];
+  const counter = supports.penaltyCounter ? remainingText(view) : null;
+
+  const onCoach = () => {
+    if (!supports.suggestion) showHint(t.coachOff);
+    else if (training.timing === "handEnd") showHint(t.coachAtHandEnd);
+    else if (key === null || (!myTurn && !selecting)) showHint(t.coachWait);
+    else if (showBalloon && cardAdvice !== null) setPanel("why");
+    else {
+      setAskedKey(key);
+      setDismissedKey(null);
+    }
+  };
+  const onTracker = () => {
+    if (!supports.tracker) showHint(t.trackerOff);
+    else setPanel("tracker");
+  };
   const onIllegal = (card: CardId) => {
     navigator.vibrate?.(30);
     showHint(strings.illegal[illegalReason(view, card, legal)]);
@@ -115,6 +190,11 @@ export function Table() {
           <MenuIcon size={20} />
         </button>
       </div>
+      {counter && !showRule && (
+        <p className={cs.counter} data-testid="penalty-counter">
+          {counter}
+        </p>
+      )}
       {showRule && view.contract && (
         <p className={s.rulePop} role="status">
           {strings.contractRules[view.contract]}
@@ -123,12 +203,14 @@ export function Table() {
 
       <div className={s.middle}>
         {([1, 2, 3] as const).map((seat) => (
-          <OpponentPlate key={seat} view={view} seat={seat} name={names[seat]!} flash={flash} />
+          <OpponentPlate key={seat} view={view} seat={seat} name={names[seat]!} flash={flash} voids={voids ? voids[seat] : null} />
         ))}
         <TrickArea plays={plays} names={names} collectTo={heldTrick?.winner ?? null} collectDelay={Math.max(0, timing.trickHold - 320)}>
           {announcement && <p className={s.announce}>{announcement}</p>}
         </TrickArea>
-        {selecting && <ContractPanel view={view} onSelect={actions.selectContract} />}
+        {selecting && (
+          <ContractPanel view={view} names={names} advice={wantSuggestion ? contractAdvice : null} onSelect={actions.selectContract} />
+        )}
         {offerRedeal && (
           <section className={s.redeal} role="alert">
             <p>{t.redealPrompt}</p>
@@ -142,6 +224,8 @@ export function Table() {
             </div>
           </section>
         )}
+        {showBalloon && !hint && <CoachBalloon advice={cardAdvice} names={names} onWhy={() => setPanel("why")} />}
+        {!showBalloon && !hint && moveFeedback !== null && feedbackExpired !== moveFeedback.id && <MoveFeedbackToast move={moveFeedback.move} />}
         {hint && (
           <p key={hint.id} className={s.hint} role="status">
             {hint.text}
@@ -149,10 +233,22 @@ export function Table() {
         )}
       </div>
 
-      <div className={s.controls}>
-        <button type="button" className={s.roundButton} aria-label={format(t.tracker, { n: played })} onClick={() => showHint(t.tutorSoon)}>
+      <div className={s.controls} style={{ position: "relative" }}>
+        {supports.undo && canUndo && view.phase === "play" && !selecting && (
+          <button
+            type="button"
+            className={cs.undo}
+            onClick={() => {
+              actions.undoMove();
+              showHint(t.undone);
+            }}
+          >
+            {t.undo}
+          </button>
+        )}
+        <button type="button" className={s.roundButton} aria-label={format(t.tracker, { n: played })} onClick={onTracker}>
           <GridIcon size={22} />
-          {played > 0 && <span className={s.badge}>{played}</span>}
+          {supports.tracker && played > 0 && <span className={s.badge}>{played}</span>}
         </button>
         <div className={[s.myPlate, myTurn ? s.myTurn : ""].join(" ")} data-seat={HUMAN_SEAT}>
           <span className={s.plateName}>
@@ -165,7 +261,7 @@ export function Table() {
           )}
           <Flash flash={flash} seat={HUMAN_SEAT} />
         </div>
-        <button type="button" className={s.roundButton} aria-label={t.coach} aria-pressed={false} onClick={() => showHint(t.tutorSoon)}>
+        <button type="button" className={[s.roundButton, live ? cs.coachOn : ""].join(" ")} aria-label={t.coach} aria-pressed={live} onClick={onCoach}>
           <BulbIcon size={22} />
         </button>
       </div>
@@ -175,22 +271,69 @@ export function Table() {
         legal={legal}
         active={myTurn && !offerRedeal}
         oneTapPlay={settings.oneTapPlay}
+        dimIllegal={supports.dimIllegal}
+        suggested={showBalloon && cardAdvice ? cardAdvice.best : null}
         onPlay={actions.playCard}
         onIllegal={onIllegal}
       />
 
-      {handOver && (
+      {handOver && !showAnalysis && (
         <HandSummary
           view={view}
           names={names}
+          onAnalysis={active ? () => setPanel("analysis") : undefined}
           onNext={actions.nextHand}
           onNewGame={() => actions.goTo("newGame")}
           onMenu={actions.leaveTable}
         />
       )}
+      {showAnalysis && (
+        <AnalysisSheet
+          moves={coachLog.filter((m) => m.handIndex === lastHand.handIndex)}
+          handIndex={lastHand.handIndex}
+          contract={contractName(lastHand.contract, lastHand.trump)}
+          names={names}
+          onClose={() => {
+            setPanel(null);
+            setAnalysisClosedFor(lastHand.handIndex);
+          }}
+        />
+      )}
+      {panel === "why" && cardAdvice !== null && myTurn && (
+        <WhySheet
+          advice={cardAdvice}
+          view={view}
+          names={names}
+          levelLabel={levelLabel}
+          onPlay={(card) => {
+            setPanel(null);
+            actions.playCard(card);
+          }}
+          onSelf={() => {
+            setPanel(null);
+            setDismissedKey(key);
+          }}
+          onClose={() => setPanel(null)}
+        />
+      )}
+      {panel === "tracker" && supports.tracker && (
+        <TrackerSheet
+          view={view}
+          names={names}
+          facts={facts}
+          remaining={remainingText(view)}
+          mode={training.trackerMode}
+          onMode={(trackerMode) => actions.updateTraining({ ...training, trackerMode })}
+          onClose={() => setPanel(null)}
+        />
+      )}
       {menuOpen && (
         <TableMenu
           onClose={() => setMenuOpen(false)}
+          onTraining={() => {
+            setMenuOpen(false);
+            actions.openTraining();
+          }}
           onLeave={() => {
             setMenuOpen(false);
             actions.leaveTable();

@@ -7,7 +7,7 @@ import { createGameStore, redealOffered, type BotDecider, type GameStore } from 
 
 function makeStore(slot: SaveSlot, speed: "normal" | "instant" = "instant"): GameStore {
   let t = 1000;
-  return createGameStore({ slot, now: () => ++t, random: () => 0.5, seed: () => 4242, settings: { speed, oneTapPlay: false } });
+  return createGameStore({ coach: () => null, slot, now: () => ++t, random: () => 0.5, seed: () => 4242, settings: { speed, oneTapPlay: false } });
 }
 
 /** İnsanın sırasıysa Kolay politikayla oynar; değilse zamanı ilerletir. */
@@ -138,6 +138,7 @@ describe("oyun deposu", () => {
         setTimeout(() => resolve(botDecision(session)), 300);
       });
     const store = createGameStore({
+      coach: () => null,
       slot: memorySlot(),
       now: () => t,
       random: () => 0.5,
@@ -184,6 +185,7 @@ describe("oyun deposu", () => {
         release = () => resolve(botDecision(session));
       });
     const store = createGameStore({
+      coach: () => null,
       slot: memorySlot(),
       now: () => 1,
       random: () => 0,
@@ -206,6 +208,7 @@ describe("oyun deposu", () => {
 
   it("eşzamansız karar hata verirse aynı karar ana iş parçacığında hesaplanır", async () => {
     const store = createGameStore({
+      coach: () => null,
       slot: memorySlot(),
       now: () => 1,
       random: () => 0,

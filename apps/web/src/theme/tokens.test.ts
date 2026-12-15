@@ -28,6 +28,10 @@ const textPairs: [fg: ColorToken, bg: ColorToken][] = [
   ["accent", "feltDeep"],
   ["accent", "felt"],
   ["cardFace", "negativeOnCream"],
+  // M4: koç paneli (krem), kart takibi
+  ["warningOnCream", "cream"],
+  ["suitRed", "cream"],
+  ["trackerPlayedText", "trackerPlayed"],
 ];
 
 describe("tasarım belirteçleri", () => {
