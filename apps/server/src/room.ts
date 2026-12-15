@@ -25,7 +25,7 @@ import {
   type Seat,
   type TableRules,
 } from "@king/engine";
-import type { BotLevel, ClientMessage, ErrorCode, RoomInfo, RoomPhase, SeatStatus, ServerMessage, TurnSeconds, WaitKind } from "@king/protocol";
+import type { BotLevel, GameClientMessage as ClientMessage, ErrorCode, RoomInfo, RoomPhase, SeatStatus, ServerMessage, TurnSeconds, WaitKind } from "@king/protocol";
 import { decideNow, wantsRedeal, type BotAnswer, type BotDecider } from "./bots.js";
 
 /** Bir istemci bağlantısı (WebSocket ya da testte sahte). */
@@ -49,8 +49,8 @@ export interface RoomTiming {
 }
 
 export const DEFAULT_TIMING: RoomTiming = {
-  botMinMs: 500,
-  botMaxMs: 1000,
+  botMinMs: 850,
+  botMaxMs: 1150,
   trickHoldMs: 1300,
   graceMs: 15_000,
   readyMs: 30_000,
@@ -248,6 +248,13 @@ export class Room {
 
   get isClosed(): boolean {
     return this.closed;
+  }
+
+  /** Lobi teklifi için: jeton bu odada oturan birinin mi, oda lobide mi ve boş koltuk var mı. */
+  acceptsInviteFrom(token: string): boolean {
+    if (this.closed || this.phase !== "lobby") return false;
+    const member = this.seats.some((s) => s.kind === "human" && !s.left && s.token === token);
+    return member && this.seats.some((s) => s.kind === "empty");
   }
 
   // ------------------------------------------------------------ mesajlar

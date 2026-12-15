@@ -4,13 +4,14 @@
  */
 import { rankOf, suitOf, type CardId, type Suit } from "@king/engine";
 
-export const CARD_W = 78;
-export const CARD_H = 112;
-export const FAN_STEP = 50;
+/** Kart boyutu: CSS'teki --card-w / --card-h ile aynı olmalı (theme/global.css). */
+export const CARD_W = 70;
+export const CARD_H = 100;
+export const FAN_STEP = 46;
 /** Ön sıranın arka sıraya göre yatay kayması (yarım adım). */
-export const FRONT_SHIFT = 25;
-/** Ön sıranın arka sıraya göre dikey kayması (tasarım: 594 → 684). */
-export const FRONT_DROP = 90;
+export const FRONT_SHIFT = 23;
+/** Ön sıranın arka sıraya göre dikey kayması (tasarım 594 → 684, kart küçülünce oranla). */
+export const FRONT_DROP = 80;
 export const ROT_PER_CARD = 3.5;
 export const ARC_PER_CARD = 2.2;
 /** Seçilen / önerilen kartın yükselme miktarı. */

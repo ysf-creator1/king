@@ -69,6 +69,11 @@ export function Settings() {
         <SwitchRow id="reduce-motion" name={t.reduceMotion} hint={t.reduceMotionHint} checked={settings.reduceMotion} onChange={(v) => update({ reduceMotion: v })} />
       </ul>
 
+      <h2 className={f.section}>{t.onlineSection}</h2>
+      <ul className={f.list}>
+        <SwitchRow id="show-online" name={t.showOnline} hint={t.showOnlineHint} checked={settings.showOnline} onChange={(v) => update({ showOnline: v })} />
+      </ul>
+
       <h2 className={f.section}>{t.more}</h2>
       <ul className={f.list}>
         <LinkRow name={t.tableRules} hint={t.tableRulesHint} value={profileName} onClick={() => openScreen("rules")} />

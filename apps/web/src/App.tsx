@@ -7,6 +7,9 @@ import { MainMenu } from "./screens/MainMenu";
 import { Online } from "./screens/online/Online";
 import { takeInviteCode } from "./online/config";
 import { appOnlineStore } from "./online/useOnline";
+import { attachLobby } from "./online/lobbyLink";
+import { appLobbyStore } from "./online/useLobby";
+import { InviteBanner } from "./screens/online/Presence";
 import { NewGame } from "./screens/NewGame";
 import { Table } from "./screens/table/Table";
 import { Training } from "./screens/Training";
@@ -20,6 +23,7 @@ import { DeckPicker } from "./screens/settings/DeckPicker";
 import { Settings } from "./screens/settings/Settings";
 import { Stats } from "./screens/stats/Stats";
 import { applyDeck } from "./theme/decks";
+import type { Screen } from "./game/store";
 
 export function App() {
   const store = useGameStore();
@@ -40,6 +44,9 @@ export function App() {
 
   useEffect(() => attachFeedback(store, appOnlineStore()), [store]);
 
+  // Lobi: çevrimiçi sayısı ve oyun teklifleri (internet varken ve "Çevrimiçi görün" açıkken).
+  useEffect(() => attachLobby(store, appOnlineStore(), appLobbyStore()), [store]);
+
   useEffect(() => {
     // Tarayıcılar sesi ancak bir dokunuştan sonra açar.
     window.addEventListener("pointerdown", unlockAudio, { once: true });
@@ -52,6 +59,15 @@ export function App() {
     document.documentElement.toggleAttribute("data-reduce-motion", reduceMotion);
   }, [reduceMotion]);
 
+  return (
+    <>
+      <CurrentScreen screen={screen} />
+      <InviteBanner />
+    </>
+  );
+}
+
+function CurrentScreen({ screen }: { screen: Screen }) {
   switch (screen) {
     case "newGame":
       return <NewGame />;

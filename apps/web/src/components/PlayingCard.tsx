@@ -12,19 +12,31 @@ export interface PlayingCardProps {
   readonly small?: boolean;
 }
 
-/** Kart yüzü (Sade deste). Etkileşimi saran bileşen sağlar. */
+/**
+ * Kart yüzü. Sayı ve renk iki köşede (alttaki ters çevrilmiş): kart hangi yönden bakılsa ya da
+ * yelpazede hangi köşesi görünse okunur. Ortada büyük renk simgesi. Etkileşimi saran bileşen sağlar.
+ */
 export function PlayingCard({ card, className, style, small }: PlayingCardProps) {
   const suit = suitOf(card);
   const red = RED_SUITS.has(suit);
+  const rank = rankLabel(card);
+  // Alt köşenin sayısı CSS ile çizilir: metin olarak bir kez geçsin (ekran okuyucu ve
+  // erişilebilir ad denetimi kartı "Q" diye okur, "QQ" değil).
+  const corner = (extra: string | undefined, drawn: boolean) => (
+    <span className={[s.corner, extra].join(" ")}>
+      {drawn ? <span className={[s.rank, s.drawnRank].join(" ")} data-rank={rank} /> : <span className={s.rank}>{rank}</span>}
+      <SuitIcon suit={suit} size={small ? 12 : 16} className={s.pip} />
+    </span>
+  );
   return (
     <span
       className={[s.card, red ? s.red : s.black, small ? s.small : "", className ?? ""].join(" ")}
       style={style}
       aria-hidden="true"
     >
-      <span className={s.rank}>{rankLabel(card)}</span>
-      <SuitIcon suit={suit} size={small ? 12 : 20} className={s.pip} />
-      {!small && <SuitIcon suit={suit} size={40} className={s.big} />}
+      {corner(s.top, false)}
+      {!small && <SuitIcon suit={suit} size={30} className={s.big} />}
+      {!small && corner(s.bottom, true)}
     </span>
   );
 }

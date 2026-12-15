@@ -38,7 +38,7 @@ Bunu "dikkat ederek" değil, **mimariyle** garanti et:
 Notlar:
 
 - Örneklemede dağılımlar **yalnız çıkarımlara** dayanır; gerçek dağılıma asla bakılmaz.
-- Yapay zekâ hesaplaması arayüzü dondurmasın: Web Worker / ayrı iş parçacığı ya da parçalara bölünmüş hesap. Rakip hamlesi görsel olarak 400–900 ms gecikmeyle gelsin (doğal his).
+- Yapay zekâ hesaplaması arayüzü dondurmasın: Web Worker / ayrı iş parçacığı ya da parçalara bölünmüş hesap. Rakip hamlesi görsel olarak ≈ 1 sn (850–1150 ms) gecikmeyle gelsin (doğal his; kullanıcı geri bildirimi 15.12: daha hızlısı izlenemiyordu).
 - Her rakip ayrı seviyede olabilir (Yeni oyun ekranında "rakipleri ayrı ayrı ayarla").
 
 ### Kolay seviye: uygulama notları (M2, 14.12.2026)
@@ -69,7 +69,7 @@ Belgenin sessiz kaldığı yerlerde seçilen varsayılanlar (`packages/ai/src`):
   - Güvenlik süresi 800 ms. Dolarsa o ana kadarki örneklerle (en az 8) karar verir.
   - Kararlar tohumludur, kayıttan devam eden oyun aynı kararlarla sürer. Tek istisna, süre sınırına takılan çok yavaş cihazlar.
 - **Yeniden dağıtım:** Orta ve üstü, zayıf koz elinde her zaman ister.
-- **İş parçacığı:** Bütün bot kararları Web Worker'da hesaplanır (`apps/web/src/game/bot.worker.ts`). Hesap süresi 400–900 ms'lik görsel gecikmeden düşülür. Worker yoksa ya da hata verirse aynı karar ana iş parçacığında hesaplanır.
+- **İş parçacığı:** Bütün bot kararları Web Worker'da hesaplanır (`apps/web/src/game/bot.worker.ts`). Hesap süresi görsel gecikmeden (Normal hız 850–1150 ms, Hızlı 350–550 ms) düşülür. Worker yoksa ya da hata verirse aynı karar ana iş parçacığında hesaplanır.
 - **Ölçülen güç** (eşli karşılaştırma: aynı dağıtım ve kontrat, sınanan koltukta iki seviye, el başına puan farkı):
 
   | Karşılaştırma | Fark |

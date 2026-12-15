@@ -26,6 +26,8 @@ export interface Settings {
   readonly vibration: boolean;
   /** Hareketi azalt: animasyonlar kısalır (işletim sisteminin ayarı da ayrıca dikkate alınır). */
   readonly reduceMotion: boolean;
+  /** Çevrimiçi görün: uygulama açıkken lobiye bağlanır, çevrimiçi listede görünür ve teklif alır. */
+  readonly showOnline: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -38,6 +40,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sound: true,
   vibration: true,
   reduceMotion: false,
+  showOnline: true,
 };
 
 const KEY = "king.settings";
@@ -65,6 +68,7 @@ export function normalizeSettings(raw: unknown): Settings {
     sound: bool(p.sound, d.sound),
     vibration: bool(p.vibration, d.vibration),
     reduceMotion: bool(p.reduceMotion, d.reduceMotion),
+    showOnline: bool(p.showOnline, d.showOnline),
   };
 }
 
@@ -103,8 +107,9 @@ export function timingFor(speed: GameSpeed): Timing {
     case "instant":
       return { botMin: 0, botMax: 0, trickHold: 0 };
     case "fast":
-      return { botMin: 200, botMax: 350, trickHold: 450 };
+      return { botMin: 350, botMax: 550, trickHold: 600 };
     default:
-      return { botMin: 450, botMax: 900, trickHold: 1000 };
+      // Kullanıcı geri bildirimi (15.12): kartlar arası ≈ 1 sn, atılan kart gözle izlenebilsin.
+      return { botMin: 850, botMax: 1150, trickHold: 1300 };
   }
 }

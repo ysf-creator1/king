@@ -63,9 +63,10 @@ describe("oyun deposu", () => {
     expect(held).not.toBeNull();
     expect(held!.plays).toHaveLength(4);
     const before = store.getState().session;
-    await vi.advanceTimersByTimeAsync(500);
+    // Normal hızda el 1300 ms yerde kalır.
+    await vi.advanceTimersByTimeAsync(1100);
     expect(store.getState().session).toBe(before);
-    await vi.advanceTimersByTimeAsync(600);
+    await vi.advanceTimersByTimeAsync(300);
     expect(store.getState().heldTrick).toBeNull();
   });
 
@@ -141,7 +142,7 @@ describe("oyun deposu", () => {
   it("eşzamansız karar (Web Worker): hesap süresi görsel gecikmeden düşülür, botlar oynar", async () => {
     const calls: number[] = [];
     let t = 1000;
-    // Her karar 300 ms "düşünür"; gecikme 450–900 ms (random 0.5 → 675 ms).
+    // Her karar 300 ms "düşünür"; gecikme 850–1150 ms (random 0.5 → 1000 ms).
     const decide: BotDecider = (session) =>
       new Promise<BotDecision | null>((resolve) => {
         calls.push(t);
@@ -177,8 +178,8 @@ describe("oyun deposu", () => {
       }
       st.playCard(easyPolicy.chooseCard(viewFor(state, HUMAN_SEAT), legalCards(state, HUMAN_SEAT), rng));
       const before = store.getState().session;
-      // Karar 300 ms'de gelir, kalan 375 ms beklenir: toplam 675 ms (hesap ve bekleme toplanmaz).
-      await tick(600);
+      // Karar 300 ms'de gelir, kalan 700 ms beklenir: toplam 1000 ms (hesap ve bekleme toplanmaz).
+      await tick(920);
       expect(store.getState().session).toBe(before);
       await tick(100);
       expect(store.getState().session).not.toBe(before);

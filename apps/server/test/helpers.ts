@@ -1,5 +1,5 @@
 import { legalCardsFromView, legalContractsFromView } from "@king/engine/view";
-import type { ClientMessage, ServerMessage } from "@king/protocol";
+import type { GameClientMessage as ClientMessage, ServerMessage } from "@king/protocol";
 import type { Conn } from "../src/room.js";
 
 export type GameMessage = Extract<ServerMessage, { type: "game" }>;

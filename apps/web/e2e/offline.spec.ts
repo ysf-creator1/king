@@ -55,15 +55,18 @@ test("internetsiz: oyun (bot ve koç Worker'ı), hesaplayıcı, dersler, bulmaca
   const workers: string[] = [];
   const sockets: string[] = [];
   page.on("requestfailed", (req) => failed.push(`${req.url()} (${req.failure()?.errorText})`));
-  // Çevrimdışı bölümler oyun sunucusuna da bağlanmaz (WebSocket yalnız "Arkadaşlarla oyna"da açılır).
+  // İnternetsizken hiçbir WebSocket açılmaz: ne lobi (çevrimiçi sayısı) ne oyun odası.
   page.on("websocket", (ws) => sockets.push(ws.url()));
   page.on("worker", (w) => workers.push(w.url()));
 
   await page.goto("/");
   await waitForServiceWorker(page);
   await context.setOffline(true);
+  // İnternet varken lobi bağlanmış olabilir; bundan sonrası sayılır.
+  sockets.length = 0;
   await page.reload();
   await expect(page.getByRole("heading", { name: "King" })).toBeVisible();
+  await expect(page.getByText("İnternetsiz oynanır")).toBeVisible();
 
   // Bilgisayara karşı oyna, eğitici mod varsayılan açık (Başlangıç: koç önerisi hemen).
   await page.getByRole("button", { name: /Bilgisayara karşı oyna/ }).click();

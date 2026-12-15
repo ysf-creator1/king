@@ -174,6 +174,9 @@ test("hesaplayıcı", async ({ page }) => {
 test("arkadaşlarla oyna: giriş, lobi, çevrimiçi masa", async ({ page }) => {
   const problems: Problem[] = [];
   await page.goto("/");
+  // Lobiye bağlanınca ana menüde çevrimiçi sayısı görünür.
+  await expect(page.getByRole("button", { name: /çevrimiçi: oyuncu listesini aç/ })).toBeVisible();
+  await audit(page, "ana menü (çevrimiçi)", problems);
   await page.getByRole("button", { name: /Arkadaşlarla oyna/ }).click();
   await audit(page, "çevrimiçi giriş", problems);
   await page.getByRole("button", { name: "Oda kur" }).click();
@@ -182,6 +185,10 @@ test("arkadaşlarla oyna: giriş, lobi, çevrimiçi masa", async ({ page }) => {
   await page.getByRole("button", { name: "Oda kur" }).click();
   await expect(page.getByRole("heading", { name: /^Oda \d{3} \d{3}$/ })).toBeVisible();
   await audit(page, "lobi", problems);
+  await page.getByRole("button", { name: "Çevrimiçi oyuncuları çağır" }).click();
+  await expect(page.getByRole("heading", { name: "Çevrimiçi oyuncular" })).toBeVisible();
+  await audit(page, "çevrimiçi oyuncular", problems);
+  await page.getByRole("button", { name: "Kapat" }).last().click();
   await page.getByRole("button", { name: "Odadan çık" }).click();
   await audit(page, "lobi çıkış onayı", problems);
   await page.getByRole("button", { name: "Vazgeç" }).click();

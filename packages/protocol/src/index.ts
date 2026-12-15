@@ -22,6 +22,15 @@ import {
   type Suit,
   type TableRules,
 } from "@king/engine/view";
+import {
+  GAME_KINDS,
+  LOBBY_SERVER_TYPES,
+  PLAYER_STATUSES,
+  isLobbyId,
+  isLobbySecret,
+  type LobbyClientMessage,
+  type LobbyServerMessage,
+} from "./lobby.js";
 
 /** İstemci ile sunucu aynı sürümü konuşmazsa sunucu `version` hatası verir (sayfa yenilenmeli). */
 export const PROTOCOL_VERSION = 1;
@@ -40,7 +49,9 @@ export type BotLevel = (typeof BOT_LEVELS)[number];
 
 // ---------------------------------------------------------------- istemci → sunucu
 
-export type ClientMessage =
+export type ClientMessage = GameClientMessage | LobbyClientMessage;
+
+export type GameClientMessage =
   | {
       readonly type: "create";
       readonly v: number;
@@ -109,9 +120,13 @@ export type ErrorCode =
   | "notAllowed"
   | "rateLimited"
   /** Sunucudaki oda sınırı doldu. */
-  | "serverFull";
+  | "serverFull"
+  /** Lobi: teklif edilen oyuncu şu an teklif alamaz (oyunda ya da zaten teklifin var). */
+  | "busy";
 
-export type ServerMessage =
+export type ServerMessage = GameServerMessage | LobbyServerMessage;
+
+export type GameServerMessage =
   /** Odaya girildi: koltuk ve jeton (cihazda saklanır, `resume` için). */
   | { readonly type: "welcome"; readonly code: string; readonly seat: Seat; readonly token: string }
   | { readonly type: "room"; readonly room: RoomInfo }
@@ -243,6 +258,27 @@ export function parseClientMessage(data: string): ClientMessage | null {
     }
     case "playCard":
       return isCardId(raw.card) ? { type: "playCard", card: raw.card } : null;
+    case "hello": {
+      if (!versioned || !isLobbySecret(raw.secret) || !oneOf(raw.status, PLAYER_STATUSES)) return null;
+      const name = raw.name === null || raw.name === undefined ? null : cleanName(raw.name);
+      return { type: "hello", v, secret: raw.secret, name, status: raw.status };
+    }
+    case "profile": {
+      if (!oneOf(raw.status, PLAYER_STATUSES)) return null;
+      const name = raw.name === null || raw.name === undefined ? null : cleanName(raw.name);
+      return { type: "profile", name, status: raw.status };
+    }
+    case "watch":
+      return typeof raw.on === "boolean" ? { type: "watch", on: raw.on } : null;
+    case "invite": {
+      const room = normalizeCode(raw.room);
+      if (!isLobbyId(raw.to) || !oneOf(raw.game, GAME_KINDS) || room === null || !isToken(raw.token)) return null;
+      return { type: "invite", to: raw.to, game: raw.game, room, token: raw.token };
+    }
+    case "inviteReply":
+      return isLobbyId(raw.invite) && typeof raw.accept === "boolean" ? { type: "inviteReply", invite: raw.invite, accept: raw.accept } : null;
+    case "inviteCancel":
+      return isLobbyId(raw.invite) ? { type: "inviteCancel", invite: raw.invite } : null;
     case "start":
     case "requestRedeal":
     case "keepHand":
@@ -255,7 +291,7 @@ export function parseClientMessage(data: string): ClientMessage | null {
   }
 }
 
-const SERVER_TYPES = ["welcome", "room", "game", "error", "closed"] as const;
+const SERVER_TYPES = ["welcome", "room", "game", "error", "closed", ...LOBBY_SERVER_TYPES] as const;
 
 /**
  * Sunucudan gelen mesajı okur (istemci tarafı). Sunucu kendi kodumuz olduğu için yalnız kaba
@@ -281,6 +317,19 @@ export function parseServerMessage(data: unknown): ServerMessage | null {
       return typeof raw.code === "string" ? (raw as ServerMessage) : null;
     case "closed":
       return typeof raw.reason === "string" ? (raw as ServerMessage) : null;
+    case "lobbyWelcome":
+      return isObject(raw.me) ? (raw as ServerMessage) : null;
+    case "lobbyCount":
+      return typeof raw.count === "number" ? (raw as ServerMessage) : null;
+    case "lobbyPlayers":
+      return typeof raw.count === "number" && Array.isArray(raw.players) ? (raw as ServerMessage) : null;
+    case "invited":
+      return isObject(raw.invite) && isObject(raw.invite.from) ? (raw as ServerMessage) : null;
+    case "inviteGone":
+    case "inviteSent":
+    case "inviteResult":
+      return typeof raw.invite === "string" ? (raw as ServerMessage) : null;
   }
 }
 export * from "./rotate.js";
+export * from "./lobby.js";

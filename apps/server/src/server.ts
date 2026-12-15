@@ -6,9 +6,10 @@
 import { randomBytes, randomInt } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { MAX_CLIENT_MESSAGE_BYTES, parseClientMessage, type ServerMessage } from "@king/protocol";
+import { LOBBY_CLIENT_TYPES, MAX_CLIENT_MESSAGE_BYTES, parseClientMessage, type LobbyClientMessage, type ServerMessage } from "@king/protocol";
 import { WebSocket, WebSocketServer } from "ws";
 import type { BotDecider } from "./bots.js";
+import { Lobby } from "./lobby.js";
 import type { Conn, RoomTiming } from "./room.js";
 import { RoomManager } from "./rooms.js";
 
@@ -26,11 +27,14 @@ export interface ServerOptions {
   readonly random?: () => number;
   /** Bağlantı başına hız sınırı (varsayılan: 30 mesajlık kova, saniyede 10 dolar). */
   readonly rateLimit?: { readonly burst: number; readonly perSecond: number };
+  /** Lobi zamanlaması (testler için). */
+  readonly lobby?: { readonly inviteTtlMs?: number; readonly broadcastMs?: number };
 }
 
 export interface KingServer {
   readonly http: Server;
   readonly manager: RoomManager;
+  readonly lobby: Lobby;
   readonly port: number;
   close(): Promise<void>;
 }
@@ -50,6 +54,12 @@ export async function startServer(options: ServerOptions): Promise<KingServer> {
     ...(options.maxRooms !== undefined ? { maxRooms: options.maxRooms } : {}),
     ...(options.timing ? { timing: options.timing } : {}),
   });
+  const lobby = new Lobby({
+    id: () => randomBytes(8).toString("hex"),
+    acceptsInvite: (room, token) => manager.acceptsInvite(room, token),
+    ...options.lobby,
+  });
+  const isLobbyMessage = (m: { type: string }): m is LobbyClientMessage => (LOBBY_CLIENT_TYPES as readonly string[]).includes(m.type);
   const bucket = options.rateLimit?.burst ?? 30;
   const refillPerMs = (options.rateLimit?.perSecond ?? 10) / 1000;
   const origins = options.allowedOrigins?.filter((o) => o.length > 0) ?? [];
@@ -111,14 +121,18 @@ export async function startServer(options: ServerOptions): Promise<KingServer> {
         return;
       }
       try {
-        manager.message(conn, message);
+        if (isLobbyMessage(message)) lobby.message(conn, message);
+        else manager.message(conn, message);
       } catch (error) {
         // Beklenmeyen hata odayı ya da sunucuyu düşürmesin.
         console.error("Mesaj işlenemedi", error);
         conn.send({ type: "error", code: "notAllowed" });
       }
     });
-    ws.on("close", () => manager.disconnect(conn));
+    ws.on("close", () => {
+      lobby.disconnect(conn);
+      manager.disconnect(conn);
+    });
     ws.on("error", () => ws.terminate());
   });
 
@@ -139,9 +153,11 @@ export async function startServer(options: ServerOptions): Promise<KingServer> {
   return {
     http,
     manager,
+    lobby,
     port,
     async close() {
       clearInterval(heartbeat);
+      lobby.close();
       manager.closeAll();
       for (const ws of wss.clients) ws.terminate();
       await new Promise<void>((resolve) => wss.close(() => resolve()));

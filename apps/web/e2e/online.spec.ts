@@ -122,3 +122,31 @@ test("yanlış oda koduna anlaşılır hata", async ({ browser }) => {
   await page.getByRole("button", { name: "Katıl" }).click();
   await expect(page.getByRole("alert")).toHaveText("Bu kodla açık bir oda yok.");
 });
+
+test("çevrimiçi oyuncular: sayı görünür, teklif gönderilir, kabul eden aynı odaya girer", async ({ browser }) => {
+  const tag = Math.floor(Math.random() * 1e6).toString(36);
+  const ali = await player(browser);
+  const banu = await player(browser);
+  await ali.addInitScript((name) => localStorage.setItem("king.online.name", name), `Ali-${tag}`);
+  await banu.addInitScript((name) => localStorage.setItem("king.online.name", name), `Banu-${tag}`);
+  await ali.goto("/");
+  await banu.goto("/");
+
+  // Ana menüde çevrimiçi sayısı; dokununca liste.
+  const chip = ali.getByRole("button", { name: /çevrimiçi: oyuncu listesini aç/ });
+  await expect(chip).toBeVisible();
+  await chip.click();
+  await expect(ali.getByRole("heading", { name: "Çevrimiçi oyuncular" })).toBeVisible();
+  await ali.getByRole("button", { name: `Banu-${tag} oyuncusuna King teklif et` }).click();
+
+  // Ali için oda kendiliğinden kuruldu; Banu'ya teklif geldi.
+  await expect(ali.getByRole("heading", { name: /^Oda \d{3} \d{3}$/ })).toBeVisible();
+  const offer = banu.getByRole("alertdialog", { name: `Ali-${tag} seni King oynamaya çağırıyor` });
+  await expect(offer).toBeVisible();
+  await offer.getByRole("button", { name: "Kabul et" }).click();
+
+  await expect(banu.getByRole("heading", { name: /^Oda \d{3} \d{3}$/ })).toBeVisible();
+  await expect(ali.getByTestId("lobby-seats")).toContainText(`Banu-${tag}`);
+  await ali.context().close();
+  await banu.context().close();
+});

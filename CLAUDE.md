@@ -27,7 +27,7 @@
 - Tasarım değerleri tek kaynak: `apps/web/src/theme/tokens.ts` (CSS değişkenleri buradan üretilir: `--color-felt`, `--radius-card`...). Yeni metin/zemin çifti eklersen `tokens.test.ts` kontrast listesine ekle (≥ 4.5:1).
 - Oyun masası için referans `MasaV2` ekranlarıdır (görseller 03–06). `99-eski-masa-v1` kullanılmaz.
 - Başka King uygulamalarının görsellerini, kart çizimlerini ya da markasını kullanma; her şey özgün olsun.
-- Çevrimdışı: çevrimdışı modlar çalışma anında hiçbir ağ isteği yapmaz; fontlar ve bütün varlıklar pakete gömülü. Ağ yalnız çevrimiçi bölümde (M7) kullanılır. `e2e/offline.spec.ts` dış adrese istek atılmadığını da denetler.
+- Çevrimdışı: çevrimdışı modlar çalışma anında hiçbir ağ isteği yapmaz; fontlar ve bütün varlıklar pakete gömülü. Ağ yalnız çevrimiçi bölümde (M7) ve lobi bağlantısında kullanılır. Lobi (çevrimiçi sayısı, oyuncu listesi, oyun teklifleri) internet varken ve Ayarlar → "Çevrimiçi görün" açıkken uygulama boyunca açık kalır; internetsizken hiç denenmez (`online/lobbyLink.ts`). Lobi oyun türünden bağımsız kalsın (teklif `game` alanı taşır; ileride başka kahvehane oyunları da kullanacak). `e2e/offline.spec.ts` dış adrese istek atılmadığını da denetler.
 
 ## Komutlar
 

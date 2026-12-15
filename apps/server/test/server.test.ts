@@ -206,6 +206,44 @@ describe("sunucu", () => {
   });
 });
 
+describe("lobi (gerçek soket)", () => {
+  it("odadaki oyuncu çevrimiçi birine teklif gönderir; kabul eden odaya katılır", async () => {
+    const url = await start();
+    const secret = (n: number) => n.toString(16).padStart(32, "0");
+    // Ali: oyun bağlantısı (oda) + lobi bağlantısı. Banu: yalnız lobi, sonra oda.
+    const aliRoom = await client(url);
+    aliRoom.send({ type: "create", v: PROTOCOL_VERSION, name: "Ali", rules: CLASSIC_RULES, botLevel: "easy", turnSeconds: 0 });
+    await aliRoom.until(() => aliRoom.last("welcome") !== undefined);
+    const { code, token } = aliRoom.last("welcome")!;
+
+    const ali = await client(url);
+    const banu = await client(url);
+    ali.send({ type: "hello", v: PROTOCOL_VERSION, secret: secret(1), name: "Ali", status: "lobby" });
+    banu.send({ type: "hello", v: PROTOCOL_VERSION, secret: secret(2), name: null, status: "idle" });
+    await banu.until(() => banu.last("lobbyWelcome") !== undefined);
+    ali.send({ type: "watch", on: true });
+    await ali.until(() => (ali.last("lobbyPlayers")?.players.length ?? 0) === 1);
+    const target = ali.last("lobbyPlayers")!.players[0]!;
+    expect(target).toMatchObject({ name: null, status: "idle", code: banu.last("lobbyWelcome")!.me.code });
+
+    // Yanlış jetonla teklif reddedilir: başkasının odasına çağrılamaz.
+    ali.send({ type: "invite", to: target.id, game: "king", room: code, token: "cd".repeat(16) });
+    await ali.until(() => ali.last("error") !== undefined);
+    expect(ali.last("error")!.code).toBe("notAllowed");
+
+    ali.send({ type: "invite", to: target.id, game: "king", room: code, token });
+    await banu.until(() => banu.last("invited") !== undefined);
+    const invite = banu.last("invited")!.invite;
+    expect(invite).toMatchObject({ room: code, game: "king", from: { name: "Ali" } });
+
+    banu.send({ type: "inviteReply", invite: invite.id, accept: true });
+    await ali.until(() => ali.last("inviteResult")?.result === "accepted");
+    const banuRoom = await client(url);
+    banuRoom.send({ type: "join", v: PROTOCOL_VERSION, code: invite.room, name: "Oyuncu-" + target.code });
+    await aliRoom.until(() => aliRoom.last("room")?.room.seats.filter((x) => x.kind === "human").length === 2);
+  });
+});
+
 describe("bot iş parçacığı havuzu", () => {
   it("derlenmiş iş parçacığında karar verir", async () => {
     const { build } = await import("rolldown");

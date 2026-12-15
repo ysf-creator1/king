@@ -271,10 +271,10 @@
 
 .played {
   position: absolute;
-  left: -39px;
-  top: -56px;
+  left: calc(var(--card-w) / -2);
+  top: calc(var(--card-h) / -2);
   transform: translate(var(--x), var(--y)) rotate(var(--r));
-  animation: enter 220ms ease-out;
+  animation: enter 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .played > span:first-child {
@@ -283,14 +283,14 @@
 
 .collect {
   animation:
-    enter 220ms ease-out,
-    collect 300ms ease-in forwards;
+    enter 420ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    collect 420ms ease-in forwards;
 }
 
 @keyframes enter {
   from {
-    transform: translate(var(--from-x), var(--from-y)) rotate(0deg);
-    opacity: 0.4;
+    transform: translate(var(--from-x), var(--from-y)) rotate(0deg) scale(0.85);
+    opacity: 0.5;
   }
 }
 

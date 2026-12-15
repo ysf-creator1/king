@@ -9,6 +9,9 @@ import { inviteLink } from "../../online/config";
 import { useOnlineStore } from "../../online/useOnline";
 import { formatCode } from "./OnlineHome";
 import { LeaveSheet } from "./LeaveSheet";
+import { PlayersSheet } from "./PlayersSheet";
+import { useLobby } from "../../online/useLobby";
+import { FriendsIcon } from "../../components/icons";
 import s from "./Online.module.css";
 
 const t = strings.online;
@@ -30,6 +33,9 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
   const online = useOnlineStore();
   const [copied, setCopied] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [calling, setCalling] = useState(false);
+  const lobbyOn = useLobby((st) => st.status === "on");
+  const hasEmpty = room.seats.some((x) => x.kind === "empty");
   const isHost = room.host === mySeat;
   const humans = room.seats.filter((x) => x.kind === "human").length;
 
@@ -81,7 +87,13 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
             {t.copied}
           </span>
         )}
+        {lobbyOn && hasEmpty && (
+          <button type="button" className={f.secondary} onClick={() => setCalling(true)}>
+            <FriendsIcon size={18} /> {strings.lobby.callPlayers}
+          </button>
+        )}
       </div>
+      {calling && <PlayersSheet onClose={() => setCalling(false)} />}
 
       <h2 className={f.section}>{t.seatsSection}</h2>
       <ul className={f.list} data-testid="lobby-seats">

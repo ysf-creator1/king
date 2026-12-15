@@ -1,0 +1,112 @@
+/**
+ * Lobi deposunu uygulamaya bağlar:
+ *  - ne zaman bağlı: sunucu ayarlıysa, "Çevrimiçi görün" açıksa ve internet varsa. İnternetsizken
+ *    hiç denenmez (çevrimdışı bölümler ağa dokunmaz).
+ *  - ad ve durum: takma ad (yoksa null → "Oyuncu-kod"), çevrimiçi masada "playing", lobide "lobby".
+ *  - teklif gönderme: odada değilsen oda kendiliğinden kurulur, lobiye girilince teklif gider.
+ *  - teklif kabulü: davet edilen odaya katılınır.
+ */
+import { cleanName, type InviteInfo, type LobbyPlayer, type PlayerStatus } from "@king/protocol";
+import { selectedProfile } from "../game/ruleProfiles";
+import type { GameStore } from "../game/store";
+import { strings } from "../i18n";
+import { displayName, type LobbyStore } from "./lobby";
+import type { OnlineState, OnlineStore } from "./store";
+
+export interface LobbyEnvironment {
+  /** navigator.onLine */
+  readonly isOnline: () => boolean;
+  /** "online" / "offline" olaylarına abone olur; dönen işlev aboneliği bırakır. */
+  readonly onNetworkChange: (listener: () => void) => () => void;
+}
+
+export const browserEnvironment: LobbyEnvironment = {
+  isOnline: () => typeof navigator === "undefined" || navigator.onLine !== false,
+  onNetworkChange(listener) {
+    window.addEventListener("online", listener);
+    window.addEventListener("offline", listener);
+    return () => {
+      window.removeEventListener("online", listener);
+      window.removeEventListener("offline", listener);
+    };
+  },
+};
+
+function statusOf(online: OnlineState): PlayerStatus {
+  if (online.session === null) return "idle";
+  return online.game !== null && online.room?.phase !== "lobby" ? "playing" : "lobby";
+}
+
+/** Odaya hangi adla oturulur: takma ad, yoksa lobideki "Oyuncu-kod". */
+export function seatName(online: OnlineState, lobby: LobbyStore): string {
+  const me = lobby.getState().me;
+  return cleanName(online.name) ?? (me ? displayName(me, strings.lobby.anonymous) : strings.lobby.anonymous);
+}
+
+/** Gönderilmeyi bekleyen teklifler (oda kurulurken); bağlantı başına bir liste. */
+const queued = new WeakMap<LobbyStore, LobbyPlayer[]>();
+
+function flushQueue(online: OnlineStore, lobby: LobbyStore): void {
+  const list = queued.get(lobby);
+  const { session, room } = online.getState();
+  if (!list || list.length === 0 || session === null || room?.phase !== "lobby") return;
+  for (const target of list.splice(0)) lobby.getState().invite(target, { code: session.code, token: session.token });
+}
+
+export function attachLobby(game: GameStore, online: OnlineStore, lobby: LobbyStore, env: LobbyEnvironment = browserEnvironment): () => void {
+  const sync = () => {
+    const settings = game.getState().settings;
+    const o = online.getState();
+    const profile = { name: cleanName(o.name), status: statusOf(o) };
+    if (settings.showOnline && env.isOnline()) {
+      // Bağlıysa yalnız ad/durum güncellenir.
+      lobby.getState().start(profile);
+    } else if (lobby.getState().status !== "off") {
+      lobby.getState().stop();
+    }
+  };
+  sync();
+  const offGame = game.subscribe((next, prev) => {
+    if (next.settings.showOnline !== prev.settings.showOnline) sync();
+  });
+  const offOnline = online.subscribe((next, prev) => {
+    if (next.name !== prev.name || next.session !== prev.session || next.game !== prev.game || next.room?.phase !== prev.room?.phase) sync();
+    flushQueue(online, lobby);
+  });
+  const offNet = env.onNetworkChange(sync);
+  return () => {
+    offGame();
+    offOnline();
+    offNet();
+    lobby.getState().stop();
+  };
+}
+
+/**
+ * "Teklif et": lobideysen teklif hemen gider; değilsen oda kurulur (seçili masa kuralları, Orta
+ * yapay zekâ, 30 sn) ve lobiye girilince gider. Çevrimiçi bölüme geçilir.
+ */
+export function inviteToTable(target: LobbyPlayer, game: GameStore, online: OnlineStore, lobby: LobbyStore): void {
+  const list = queued.get(lobby) ?? [];
+  queued.set(lobby, list);
+  if (!list.some((p) => p.id === target.id)) list.push(target);
+  const o = online.getState();
+  if (o.session === null && o.status !== "connecting") {
+    const profile = selectedProfile(game.getState().ruleProfiles, strings.rules.classicName);
+    online.getState().create({ name: seatName(o, lobby), rules: profile.rules, botLevel: "medium", turnSeconds: 30 });
+  }
+  flushQueue(online, lobby);
+  if (game.getState().screen !== "online") game.getState().goTo("online");
+}
+
+/** Gelen teklifi kabul et: varsa lobideki odandan çıkılır ve davet edilen odaya katılınır. */
+export function acceptInvite(invite: InviteInfo, game: GameStore, online: OnlineStore, lobby: LobbyStore): void {
+  lobby.getState().reply(invite.id, true);
+  const o = online.getState();
+  if (o.session !== null) {
+    if (o.room?.phase === "lobby") online.getState().leave();
+    else online.getState().suspend();
+  }
+  online.getState().join(invite.room, seatName(online.getState(), lobby));
+  game.getState().goTo("online");
+}

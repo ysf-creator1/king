@@ -1,0 +1,339 @@
+/**
+ * Lobi deposu: kimler çevrimiçi ve oyun teklifleri (SPEC §11 "Lobi"). Oyun odası bağlantısından
+ * ayrı, kendi WebSocket'i olan hafif bir bağlantıdır; uygulama açıkken (internet varsa ve
+ * "Çevrimiçi görün" açıksa) `lobbyLink.ts` başlatır.
+ *
+ * Kimlik: cihazda bir kez üretilen gizli anahtar (`king.lobby.secret`). Sunucu bundan herkese
+ * görünen oyuncu kodunu türetir; ad yoksa ekranda "Oyuncu-48213" görünür.
+ */
+import {
+  PROTOCOL_VERSION,
+  parseServerMessage,
+  type ErrorCode,
+  type InviteInfo,
+  type InviteResult,
+  type LobbyClientMessage,
+  type LobbyPlayer,
+  type PlayerStatus,
+  type ServerMessage,
+} from "@king/protocol";
+import { createStore, type StoreApi } from "zustand/vanilla";
+import type { SocketLike } from "./store";
+
+const OPEN = 1;
+const SECRET_KEY = "king.lobby.secret";
+
+export type LobbyStatus = "off" | "connecting" | "on";
+
+export interface LobbyProfile {
+  readonly name: string | null;
+  readonly status: PlayerStatus;
+}
+
+export interface IncomingInvite {
+  readonly invite: InviteInfo;
+  /** Yerel saatle düşme anı. */
+  readonly expiresAt: number;
+}
+
+/** Gönderilen teklifin durumu: `sending` sunucu onayı bekliyor; `pending` karşı tarafın yanıtı bekleniyor. */
+export type OutgoingState = "sending" | "pending" | InviteResult | ErrorCode;
+
+export interface OutgoingInvite {
+  readonly id: string | null;
+  readonly to: LobbyPlayer;
+  readonly state: OutgoingState;
+}
+
+export interface LobbyState {
+  readonly status: LobbyStatus;
+  readonly me: LobbyPlayer | null;
+  /** Çevrimiçi oyuncu sayısı (kendin dahil); bağlı değilken null. */
+  readonly count: number | null;
+  /** İzlenirken oyuncu listesi (kendin hariç). */
+  readonly players: readonly LobbyPlayer[] | null;
+  readonly incoming: readonly IncomingInvite[];
+  readonly outgoing: readonly OutgoingInvite[];
+  /** Bağlantıyı bitiren sorun: başka sekmede açıldı ya da sürüm eski. */
+  readonly problem: "replaced" | "version" | null;
+
+  start(profile: LobbyProfile): void;
+  stop(): void;
+  setProfile(profile: LobbyProfile): void;
+  watch(on: boolean): void;
+  /** Gönderenin oturduğu odaya çağrı (oda kodu + koltuk jetonu). */
+  invite(to: LobbyPlayer, room: { readonly code: string; readonly token: string }): void;
+  reply(inviteId: string, accept: boolean): void;
+  cancel(inviteId: string): void;
+  clearOutgoing(): void;
+}
+
+export type LobbyStore = StoreApi<LobbyState>;
+
+export interface LobbyDeps {
+  readonly url: string | null;
+  readonly createSocket?: (url: string) => SocketLike;
+  readonly storage?: Storage;
+  readonly now?: () => number;
+  readonly retryDelays?: readonly number[];
+  readonly randomBytes?: (n: number) => Uint8Array;
+}
+
+/** Ekranda gösterilen ad: takma ad, yoksa "Oyuncu-kod". */
+export function displayName(player: Pick<LobbyPlayer, "name" | "code">, fallback: string): string {
+  return player.name ?? `${fallback}-${player.code}`;
+}
+
+function hex(bytes: Uint8Array): string {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export function createLobbyStore(deps: LobbyDeps): LobbyStore {
+  const storage = deps.storage ?? globalThis.localStorage;
+  const now = deps.now ?? Date.now;
+  const createSocket = deps.createSocket ?? ((url: string) => new WebSocket(url) as SocketLike);
+  const retryDelays = deps.retryDelays ?? [1000, 2000, 5000, 10_000, 30_000];
+  const randomBytes = deps.randomBytes ?? ((n: number) => crypto.getRandomValues(new Uint8Array(n)));
+
+  let socket: SocketLike | null = null;
+  let running = false;
+  let profile: LobbyProfile = { name: null, status: "idle" };
+  let watching = false;
+  let attempts = 0;
+  let retryTimer: ReturnType<typeof setTimeout> | null = null;
+  const expiryTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+  const secret = (): string => {
+    try {
+      const saved = storage?.getItem(SECRET_KEY);
+      if (saved && /^[0-9a-f]{32}$/.test(saved)) return saved;
+    } catch {
+      // Depolama yoksa her açılışta yeni kod.
+    }
+    const fresh = hex(randomBytes(16));
+    try {
+      storage?.setItem(SECRET_KEY, fresh);
+    } catch {
+      // yok say
+    }
+    return fresh;
+  };
+
+  return createStore<LobbyState>()((set, get) => {
+    const send = (message: LobbyClientMessage) => {
+      if (socket?.readyState === OPEN) socket.send(JSON.stringify(message));
+    };
+
+    const clearRetry = () => {
+      if (retryTimer !== null) clearTimeout(retryTimer);
+      retryTimer = null;
+    };
+
+    const dropIncoming = (id: string) => {
+      const timer = expiryTimers.get(id);
+      if (timer !== undefined) clearTimeout(timer);
+      expiryTimers.delete(id);
+      set({ incoming: get().incoming.filter((i) => i.invite.id !== id) });
+    };
+
+    const resetSession = () => {
+      for (const timer of expiryTimers.values()) clearTimeout(timer);
+      expiryTimers.clear();
+      // Gönderilenler bağlantıyla birlikte düşer (sunucu da düşürür).
+      set({
+        me: null,
+        count: null,
+        players: null,
+        incoming: [],
+        outgoing: get().outgoing.map((o) => (o.state === "sending" || o.state === "pending" ? { ...o, state: "gone" } : o)),
+      });
+    };
+
+    const dropSocket = () => {
+      clearRetry();
+      if (socket) {
+        socket.onopen = socket.onmessage = socket.onclose = socket.onerror = null;
+        if (socket.readyState <= OPEN) socket.close(1000);
+      }
+      socket = null;
+    };
+
+    const setOutgoing = (match: (o: OutgoingInvite) => boolean, patch: Partial<OutgoingInvite>) => {
+      let done = false;
+      set({
+        outgoing: get().outgoing.map((o) => {
+          if (done || !match(o)) return o;
+          done = true;
+          return { ...o, ...patch };
+        }),
+      });
+    };
+
+    const receive = (message: ServerMessage) => {
+      switch (message.type) {
+        case "lobbyWelcome":
+          attempts = 0;
+          set({ status: "on", me: message.me, problem: null });
+          if (watching) send({ type: "watch", on: true });
+          return;
+        case "lobbyCount":
+          set({ count: message.count });
+          return;
+        case "lobbyPlayers":
+          set({ count: message.count, players: watching ? message.players : null });
+          return;
+        case "invited": {
+          const { invite } = message;
+          if (get().incoming.some((i) => i.invite.id === invite.id)) return;
+          expiryTimers.set(
+            invite.id,
+            setTimeout(() => dropIncoming(invite.id), invite.ttlMs),
+          );
+          set({ incoming: [...get().incoming, { invite, expiresAt: now() + invite.ttlMs }] });
+          return;
+        }
+        case "inviteGone":
+          dropIncoming(message.invite);
+          return;
+        case "inviteSent":
+          setOutgoing((o) => o.state === "sending" && o.to.id === message.to.id, { id: message.invite, state: "pending" });
+          return;
+        case "inviteResult":
+          setOutgoing((o) => o.id === message.invite, { state: message.result });
+          return;
+        case "error":
+          if (message.code === "version") {
+            running = false;
+            dropSocket();
+            resetSession();
+            set({ status: "off", problem: "version" });
+            return;
+          }
+          // Teklif hataları sırayla gelir: en eski "gönderiliyor" teklifine yazılır.
+          setOutgoing((o) => o.state === "sending", { state: message.code });
+          return;
+        case "closed":
+          if (message.reason === "replaced") {
+            running = false;
+            dropSocket();
+            resetSession();
+            set({ status: "off", problem: "replaced" });
+          }
+          return;
+        default:
+          return;
+      }
+    };
+
+    const connect = () => {
+      if (!running || deps.url === null) return;
+      dropSocket();
+      set({ status: "connecting" });
+      let ws: SocketLike;
+      try {
+        ws = createSocket(deps.url);
+      } catch {
+        lost();
+        return;
+      }
+      socket = ws;
+      ws.onopen = () => {
+        ws.send(JSON.stringify({ type: "hello", v: PROTOCOL_VERSION, secret: secret(), name: profile.name, status: profile.status } satisfies LobbyClientMessage));
+      };
+      ws.onmessage = (event) => {
+        const message = parseServerMessage(event.data);
+        if (message) receive(message);
+      };
+      ws.onclose = () => {
+        if (socket !== ws) return;
+        socket = null;
+        lost();
+      };
+      ws.onerror = () => {
+        // Ardından close gelir.
+      };
+    };
+
+    const lost = () => {
+      resetSession();
+      if (!running) {
+        set({ status: "off" });
+        return;
+      }
+      set({ status: "connecting" });
+      const delay = retryDelays[Math.min(attempts, retryDelays.length - 1)]!;
+      attempts++;
+      clearRetry();
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        connect();
+      }, delay);
+    };
+
+    return {
+      status: "off",
+      me: null,
+      count: null,
+      players: null,
+      incoming: [],
+      outgoing: [],
+      problem: null,
+
+      start(next) {
+        if (running) {
+          get().setProfile(next);
+          return;
+        }
+        profile = next;
+        if (deps.url === null) return;
+        running = true;
+        attempts = 0;
+        connect();
+      },
+
+      stop() {
+        running = false;
+        dropSocket();
+        resetSession();
+        set({ status: "off" });
+      },
+
+      setProfile(next) {
+        if (next.name === profile.name && next.status === profile.status) return;
+        profile = next;
+        const me = get().me;
+        if (me) set({ me: { ...me, name: next.name, status: next.status } });
+        send({ type: "profile", name: next.name, status: next.status });
+      },
+
+      watch(on) {
+        watching = on;
+        if (!on) set({ players: null });
+        send({ type: "watch", on });
+      },
+
+      invite(to, room) {
+        // Aynı kişiye önceki sonuç ekrandan kalkar; yeni teklif onun yerine geçer.
+        set({ outgoing: [...get().outgoing.filter((o) => o.to.id !== to.id), { id: null, to, state: "sending" }] });
+        if (socket?.readyState !== OPEN) {
+          setOutgoing((o) => o.to.id === to.id && o.state === "sending", { state: "gone" });
+          return;
+        }
+        send({ type: "invite", to: to.id, game: "king", room: room.code, token: room.token });
+      },
+
+      reply(inviteId, accept) {
+        send({ type: "inviteReply", invite: inviteId, accept });
+        dropIncoming(inviteId);
+      },
+
+      cancel(inviteId) {
+        send({ type: "inviteCancel", invite: inviteId });
+      },
+
+      clearOutgoing() {
+        set({ outgoing: [] });
+      },
+    };
+  });
+}

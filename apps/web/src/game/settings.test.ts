@@ -46,6 +46,7 @@ describe("ayarlar", () => {
       sound: false,
       vibration: false,
       reduceMotion: true,
+      showOnline: false,
     } as const;
     saveSettings(all, st);
     expect(loadSettings(st)).toEqual(all);

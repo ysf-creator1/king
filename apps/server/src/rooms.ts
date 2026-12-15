@@ -2,7 +2,7 @@
  * Odaları ve bağlantı → koltuk eşlemesini tutar; doğrulanmış istemci mesajlarını yönlendirir.
  * Oda durumu yalnız bellekte (SPEC §11: ilk sürüm, kalıcı veri yok).
  */
-import { PROTOCOL_VERSION, ROOM_CODE_LENGTH, type ClientMessage, type ErrorCode } from "@king/protocol";
+import { PROTOCOL_VERSION, ROOM_CODE_LENGTH, type GameClientMessage as ClientMessage, type ErrorCode } from "@king/protocol";
 import type { Seat } from "@king/engine";
 import { Room, type Conn, type RoomTiming } from "./room.js";
 import type { BotDecider } from "./bots.js";
@@ -36,6 +36,11 @@ export class RoomManager {
 
   room(code: string): Room | undefined {
     return this.rooms.get(code);
+  }
+
+  /** Lobi teklifi: oda var, lobide, boş koltuğu var ve jeton oradaki bir oyuncunun. */
+  acceptsInvite(code: string, token: string): boolean {
+    return this.rooms.get(code)?.acceptsInviteFrom(token) ?? false;
   }
 
   /** Doğrulanmış mesajı işler; hata olursa bağlantıya `error` gönderir. */

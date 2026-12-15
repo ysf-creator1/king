@@ -363,7 +363,7 @@ export function TableView({
             timer={timerFor(seat)}
           />
         ))}
-        <TrickArea plays={plays} names={names} collectTo={heldTrick?.winner ?? null} collectDelay={Math.max(0, timing.trickHold - 320)}>
+        <TrickArea plays={plays} names={names} collectTo={heldTrick?.winner ?? null} collectDelay={Math.max(0, timing.trickHold - 440)}>
           {announcement && <p className={s.announce}>{announcement}</p>}
         </TrickArea>
         {selecting && (

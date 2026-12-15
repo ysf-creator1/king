@@ -14,8 +14,8 @@
 
 .slot {
   position: absolute;
-  width: 78px;
-  height: 112px;
+  width: var(--card-w);
+  height: var(--card-h);
   padding: 0;
   border: 0;
   background: none;

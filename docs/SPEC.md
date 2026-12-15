@@ -207,3 +207,11 @@ docs/, design/       # belgeler ve tasarım
 - **GitHub Pages:** `BASE_PATH=/<repo-adı>/` ile derlenir; GitHub Actions ile otomatik yayın.
 - **Oracle Cloud:** Always Free sanal sunucu, Caddy (otomatik HTTPS). Statik dosyalar `/var/www/king`. 80/443 portları hem OCI güvenlik listesinden hem sunucudaki iptables'tan açılmalı. Yayın: GitHub Actions → rsync (SSH anahtarı repo gizli anahtarı olarak). Adım adım: `deploy/README.md` (Caddyfile, systemd hizmeti, `.github/workflows/deploy.yml`).
 - **HTTPS şart:** Service worker (çevrimdışı) ve "Ana ekrana ekle" yalnız HTTPS'te çalışır; bu yüzden alan adı gerekir.
+
+### Lobi: çevrimiçi oyuncular ve teklifler (15.12.2026, kullanıcı isteği)
+- Ana menüde "● N çevrimiçi" (dokununca liste). Lobi bağlantısı oyun odasından ayrı bir WebSocket'tir (`packages/protocol/src/lobby.ts`, `apps/server/src/lobby.ts`, istemci `apps/web/src/online/lobby.ts` + `lobbyLink.ts`).
+- Kimlik: cihazda 128 bitlik anahtar (`king.lobby.secret`); sunucu bundan 5 haneli oyuncu kodunu türetir (sha256). Kod sunucu yeniden başlasa da değişmez, anahtarı bilmeyen o kodla görünemez. Ad yoksa "Oyuncu-48213" görünür. Aynı anahtar ikinci kez bağlanırsa eskisi düşer.
+- Durum: boşta / odada bekliyor / oyunda. Oyundakine teklif gönderilmez.
+- Teklif = gönderenin oturduğu odaya çağrı; sunucu koltuk jetonuyla gönderenin o odada olduğunu ve boş koltuk kaldığını doğrular. Odada değilsen oda kendiliğinden kurulur (seçili masa kuralları, Orta yapay zekâ, 30 sn). Teklif 45 sn'de düşer; en çok 3 bekleyen teklif. Kabul eden odaya katılır (lobideki kendi odasından çıkar).
+- Gizlilik: Ayarlar → "Çevrimiçi görün" (varsayılan açık); kapalıyken lobiye hiç bağlanılmaz. İnternetsizken denenmez.
+- Gelecek (kullanıcının planı): bütün kahvehane oyunları tek uygulamada (pişti, batak, 3-5-8, okey, 101, perişan, tavla). Lobi bu yüzden oyun türünden bağımsız (`GAME_KINDS`).

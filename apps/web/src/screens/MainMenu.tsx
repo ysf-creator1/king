@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { HUMAN_SEAT } from "../game/session";
 import { useOnline, useOnlineStore } from "../online/useOnline";
 import { formatCode } from "./online/OnlineHome";
+import { PresenceChip } from "./online/Presence";
 import { useGame, useGameStore } from "../game/useGame";
 import { contractName, format, formatScore, strings } from "../i18n";
 import {
@@ -11,7 +12,6 @@ import {
   CardsIcon,
   ChartIcon,
   FriendsIcon,
-  OfflineIcon,
   PlayIcon,
   SettingsIcon,
   StarIcon,
@@ -85,10 +85,7 @@ export function MainMenu() {
   return (
     <main className={s.screen}>
       <div className={s.topBar}>
-        <span className={s.offlineBadge}>
-          <OfflineIcon size={14} />
-          {t.app.offlineBadge}
-        </span>
+        <PresenceChip offlineClassName={s.offlineBadge} />
         <button type="button" className={s.iconButton} aria-label={t.app.settings} onClick={() => store.getState().openScreen("settings")}>
           <SettingsIcon size={20} />
         </button>

@@ -100,6 +100,8 @@ export interface OnlineState {
   /** Bağlantıyı kapatır ama odadan çıkmaz (sonra `resume` ile dönülür). */
   suspend(): void;
   setInvite(code: string | null): void;
+  /** Takma adı kaydeder (lobide ve sonraki odalarda görünür). */
+  setName(name: string): void;
   clearProblem(): void;
 }
 
@@ -393,6 +395,10 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
 
       setInvite(code) {
         set({ inviteCode: code });
+      },
+
+      setName(name) {
+        rememberName(name);
       },
 
       clearProblem() {
