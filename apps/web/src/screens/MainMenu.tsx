@@ -52,7 +52,7 @@ function ContinueCard() {
   );
 }
 
-/** Ana menü (design/screens/01-ana-menu.png). Hesap tut M5'te bağlanacak. */
+/** Ana menü (design/screens/01-ana-menu.png). */
 export function MainMenu() {
   const store = useGameStore();
   return (
@@ -88,7 +88,12 @@ export function MainMenu() {
           onClick={() => store.getState().goTo("newGame")}
         />
         <ModeButton icon={<TutorIcon />} title={t.menu.tutor} hint={t.menu.tutorHint} onClick={() => store.getState().openTraining()} />
-        <ModeButton icon={<CalculatorIcon />} title={t.menu.scorekeeper} hint={t.menu.scorekeeperHint} />
+        <ModeButton
+          icon={<CalculatorIcon />}
+          title={t.menu.scorekeeper}
+          hint={t.menu.scorekeeperHint}
+          onClick={() => store.getState().goTo("calc")}
+        />
       </nav>
 
       <div className={s.footer}>

@@ -15,6 +15,7 @@ import { timingFor } from "../../game/settings";
 import { useGame, useGameStore } from "../../game/useGame";
 import { contractName, format, formatScore, strings } from "../../i18n";
 import { ContractPanel } from "./ContractPanel";
+import { GameShare } from "./GameShare";
 import { HandSummary } from "./HandSummary";
 import { TableMenu } from "./TableMenu";
 import { TrickArea } from "./TrickArea";
@@ -88,7 +89,7 @@ export function Table() {
   /** Sorunca modunda öneri istenen an; "Kendim seçeyim" ile kapatılan an. */
   const [askedKey, setAskedKey] = useState<string | null>(null);
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
-  const [panel, setPanel] = useState<"why" | "tracker" | "analysis" | null>(null);
+  const [panel, setPanel] = useState<"why" | "tracker" | "analysis" | "share" | null>(null);
   /** Süresi dolan hamle değerlendirmesi; el analizinin kapatıldığı el. */
   const [feedbackExpired, setFeedbackExpired] = useState<number | null>(null);
   const [analysisClosedFor, setAnalysisClosedFor] = useState<number | null>(null);
@@ -277,7 +278,7 @@ export function Table() {
         onIllegal={onIllegal}
       />
 
-      {handOver && !showAnalysis && (
+      {handOver && !showAnalysis && panel !== "share" && (
         <HandSummary
           view={view}
           names={names}
@@ -285,7 +286,11 @@ export function Table() {
           onNext={actions.nextHand}
           onNewGame={() => actions.goTo("newGame")}
           onMenu={actions.leaveTable}
+          onShare={() => setPanel("share")}
         />
+      )}
+      {panel === "share" && view.phase === "gameOver" && (
+        <GameShare view={view} names={names} date={session.createdAt} onClose={() => setPanel(null)} />
       )}
       {showAnalysis && (
         <AnalysisSheet

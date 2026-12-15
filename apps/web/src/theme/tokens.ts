@@ -44,6 +44,54 @@ export const touchTarget = 44;
 export const feltBackground =
   "radial-gradient(ellipse 120% 70% at 50% 38%, #1C6049 0%, #11463A 55%, #0A2E23 100%)";
 
+/**
+ * Paylaşım görseli temaları (design/source/Paylas.dc.html, SPEC §6). Görsel <canvas> ile çizilir;
+ * `track` ve `line` yarı saydam, gerisi düz renk (kontrast testi: tokens.test.ts).
+ */
+export const shareThemes = {
+  felt: {
+    bg: "#0E3B2E",
+    fg: "#F3EFE4",
+    muted: "#A9C2B5",
+    panel: "#134736",
+    track: "rgba(255,255,255,0.1)",
+    line: "rgba(255,255,255,0.16)",
+    accent: "#E8B43C",
+    onAccent: "#1B1405",
+    positive: "#8FE0B0",
+    /** Tasarımda #F08A92; panelde 4.42:1 kaldığı için `color.negative` ile aynı. */
+    negative: "#F29299",
+  },
+  night: {
+    bg: "#14172B",
+    fg: "#EEF0FA",
+    muted: "#A6ACCB",
+    panel: "#1E2340",
+    track: "rgba(255,255,255,0.1)",
+    line: "rgba(255,255,255,0.16)",
+    accent: "#E8B43C",
+    onAccent: "#1B1405",
+    positive: "#8FE0B0",
+    negative: "#F59AA2",
+  },
+  cream: {
+    bg: "#F6F1E4",
+    fg: "#1C1C1C",
+    muted: "#5B5B52",
+    panel: "#ECE4D0",
+    track: "rgba(0,0,0,0.08)",
+    line: "rgba(0,0,0,0.14)",
+    accent: "#B8861B",
+    onAccent: "#1B1405",
+    /** Tasarımda #1E7A4C; krem panelde (#ECE4D0) 4.2:1 kaldığı için koyulaştırıldı. */
+    positive: "#1B7246",
+    negative: "#B02A35",
+  },
+} as const;
+
+export type ShareThemeName = keyof typeof shareThemes;
+export type ShareTheme = (typeof shareThemes)[ShareThemeName];
+
 export type ColorToken = keyof typeof color;
 
 function kebab(name: string): string {

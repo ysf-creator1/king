@@ -6,6 +6,7 @@ import {
   PENALTY_KINDS,
   contractOptions,
   handTotal,
+  handUnits,
   isPenaltyCard,
   scoreHand,
   validateRules,
@@ -88,6 +89,11 @@ describe("cezalı kartlar ve puanlar (KURALLAR §2)", () => {
   it("el toplamları belgedeki gibi", () => {
     const totals = Object.fromEntries(CONTRACT_KINDS.map((k) => [k, handTotal(k, CLASSIC_RULES)]));
     expect(totals).toEqual({ elAlmaz: -650, kupa: -390, erkek: -480, kiz: -400, sonIki: -360, rifki: -320, koz: 650 });
+  });
+
+  it("el başına dağıtılan birim sayısı (Hesaplayıcı doğrulaması)", () => {
+    const units = Object.fromEntries(CONTRACT_KINDS.map((k) => [k, handUnits(k)]));
+    expect(units).toEqual({ elAlmaz: 13, kupa: 13, erkek: 8, kiz: 4, sonIki: 2, rifki: 1, koz: 13 });
   });
 
   it("sıfır toplam: 12 ceza (her biri 2 kez) + 8 koz = 0", () => {

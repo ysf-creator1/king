@@ -107,6 +107,18 @@ docs/, design/       # belgeler ve tasarım
 - **Paylaşım görseli:** 1080×1350 PNG. Kazanan, sıralama ve çubuklar, 3 öne çıkan bilgi (en çok el alan, Rıfkı'yı yiyen, en iyi koz eli), tarih. Tema: Çuha yeşili / Gece / Krem. Paylaş menüsüyle (WhatsApp vb.) gönderilir ya da galeriye kaydedilir.
 - Geçmiş oturumlar listesi; eski oturumu aç ve görseli yeniden üret.
 
+### Uygulama notları (M5, 15.12.2026)
+
+- Kod: `apps/web/src/scorekeeper/` (`model.ts` saf mantık, `shareCard.ts` görsel, `repository.ts` kayıt, `store.ts` durum), ekranlar `apps/web/src/screens/calc/`. Haklar ve puanlar motorun fonksiyonlarıyla hesaplanır (`contractOptions`, `selectionRights`, `handTotal`, yeni `handUnits`).
+- **Oyuncu sırası:** Oyuncular oyun yönünde oturuş sırasıyla girilir; seçen her elde listede bir sonrakine geçer. Bu yüzden `rules.direction` Hesaplayıcı'da kullanılmaz. Seçen elle değiştirilirse sonraki el o kişiden devam eder.
+- **Girilen sayı** kontratın birimidir (alınan el, kupa, papaz/vale, kız, son iki el, Rıfkı, koz eli); puan = sayı × birim puan. Kontrat değişince sayılar sıfırlanır.
+- **Düzenleme:** Düzenlenen el kendi hakkını geri alır (haklar o el dışarıda bırakılarak hesaplanır). **Silme:** seçmeli düzende her el; naturel düzende yalnız son el (kontrat sırası elin sırasına bağlı). **Geri al** bellekteki son 30 değişikliği geri alır; başka hesap açılınca sıfırlanır.
+- **King yapma** (`kingEndsGame`) Hesaplayıcı'da da geçerli: koz elinde sınıra ulaşan oyuncu kazanır, parti biter. Kurulum ekranında şimdilik yalnız seçim düzeni seçilir (masa kuralları profili M6'da); diğer ayarlar Klasik.
+- **Öne çıkanlar:** "En çok el alan" yalnız El Almaz ve koz ellerini sayar (yalnız bunlarda her el tek tek girilir). Eşitlikte adlar birlikte yazılır.
+- **Kayıt:** Bütün hesaplar IndexedDB'de tek anahtarda (`calc.sessions`). En son değişen hesap localStorage'a da eşzamanlı yazılır (`king.calc.latest`) ve açılışta birleştirilir: el kaydedilir kaydedilmez sayfa kapansa da kaybolmaz. Yedek: listede "Dışa aktar / İçe aktar" (JSON, `king.calc-history`); içe aktarmada aynı kimlikte yeni olan kalır, bozuk kayıt atlanır.
+- **Paylaşım görseli** 540×675 mantıksal birimde canvas'a çizilir, 2 kat ölçekle 1080×1350 PNG olur. Paylaş menüsü dosya paylaşımını destekliyorsa "Paylaş", her zaman "PNG indir". Seçilen tema hatırlanır (`king.calc.shareTheme`). Oyun sürerken başlık "X önde", altta "El n/20 · oyun sürüyor".
+- **Bilgisayara karşı oyun** sonunda aynı panel açılır ("Görsel olarak paylaş"); insan "Ben" yazılır, tek başına kazandıysa başlık "Kazandım!".
+
 ## 7. Ayarlar
 
 - Kart desenleri (5 deste) ve "Büyük köşe rakamları"

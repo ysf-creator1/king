@@ -32,18 +32,25 @@ export const PENALTY_CARD_COUNT: Readonly<Partial<Record<PenaltyKind, number>>> 
 /** Ceza kartı tutulamaz kuralının geçerli olduğu kontratlar (KURALLAR §6). */
 export const DROP_WHEN_BEATEN_KINDS: readonly ContractKind[] = ["kiz", "erkek", "rifki"];
 
-/** Bir elde dağıtılan toplam puan (bütün cezalar alındığında / bütün eller oynandığında). */
-export function handTotal(kind: ContractKind, rules: TableRules): number {
-  const unit = rules.scores[kind];
+/**
+ * Bir elde dağıtılan birim sayısı: alınan el (El Almaz, koz), cezalı kart (kupa 13, erkek 8,
+ * kız 4, Rıfkı 1) ya da son iki el (2). Hesaplayıcı girişleri bu toplama uymalıdır.
+ */
+export function handUnits(kind: ContractKind): number {
   switch (kind) {
     case "elAlmaz":
     case "koz":
-      return 13 * unit;
+      return 13;
     case "sonIki":
-      return 2 * unit;
+      return 2;
     default:
-      return (PENALTY_CARD_COUNT[kind] ?? 0) * unit;
+      return PENALTY_CARD_COUNT[kind] ?? 0;
   }
+}
+
+/** Bir elde dağıtılan toplam puan (bütün cezalar alındığında / bütün eller oynandığında). */
+export function handTotal(kind: ContractKind, rules: TableRules): number {
+  return handUnits(kind) * rules.scores[kind];
 }
 
 /**

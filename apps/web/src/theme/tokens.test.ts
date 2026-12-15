@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contrastRatio } from "./contrast";
-import { color, cssVariables, type ColorToken } from "./tokens";
+import { color, cssVariables, shareThemes, type ColorToken } from "./tokens";
 
 /** Metin/zemin çiftleri: kabul ölçütü kontrast ≥ 4.5:1 (docs/SPEC.md §8). */
 const textPairs: [fg: ColorToken, bg: ColorToken][] = [
@@ -32,11 +32,31 @@ const textPairs: [fg: ColorToken, bg: ColorToken][] = [
   ["warningOnCream", "cream"],
   ["suitRed", "cream"],
   ["trackerPlayedText", "trackerPlayed"],
+  // M5: Hesaplayıcı "Sil" düğmesi.
+  ["onAccent", "negative"],
 ];
 
 describe("tasarım belirteçleri", () => {
   it.each(textPairs)("%s / %s kontrastı ≥ 4.5", (fg, bg) => {
     expect(contrastRatio(color[fg], color[bg])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  const sharePairs = Object.entries(shareThemes).flatMap(([name, t]) =>
+    (
+      [
+        ["fg", "bg"],
+        ["muted", "bg"],
+        ["fg", "panel"],
+        ["muted", "panel"],
+        ["positive", "panel"],
+        ["negative", "panel"],
+        ["onAccent", "accent"],
+      ] as const
+    ).map(([fg, bg]) => [name, fg, bg, t[fg], t[bg]] as const),
+  );
+
+  it.each(sharePairs)("paylaşım görseli %s: %s / %s kontrastı ≥ 4.5", (_name, _fg, _bg, fg, bg) => {
+    expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("CSS değişkenleri üretir", () => {

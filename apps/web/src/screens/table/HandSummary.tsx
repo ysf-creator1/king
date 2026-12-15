@@ -13,10 +13,12 @@ export interface HandSummaryProps {
   onNext(): void;
   onNewGame(): void;
   onMenu(): void;
+  /** Oyun sonunda "Görsel olarak paylaş". */
+  readonly onShare?: () => void;
 }
 
 /** El sonu özeti; son elden sonra oyun sonu sıralaması (SPEC §4). */
-export function HandSummary({ view, names, onAnalysis, onNext, onNewGame, onMenu }: HandSummaryProps) {
+export function HandSummary({ view, names, onAnalysis, onNext, onNewGame, onMenu, onShare }: HandSummaryProps) {
   const last = view.history[view.history.length - 1];
   if (!last) return null;
   const over = view.phase === "gameOver";
@@ -79,6 +81,11 @@ export function HandSummary({ view, names, onAnalysis, onNext, onNewGame, onMenu
       {onAnalysis && (
         <button type="button" className={s.secondary} onClick={onAnalysis}>
           {strings.analysis.open}
+        </button>
+      )}
+      {over && onShare && (
+        <button type="button" className={s.secondary} onClick={onShare}>
+          {strings.calc.shareImage}
         </button>
       )}
       {over ? (

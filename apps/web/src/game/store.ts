@@ -44,7 +44,7 @@ import {
 } from "./coach";
 import { loadTraining, saveTraining, trainingActive, type TrainingSettings } from "./training";
 
-export type Screen = "menu" | "newGame" | "table" | "training";
+export type Screen = "menu" | "newGame" | "table" | "training" | "calc";
 
 /** İnsanın şu anki kararı için koç önerisi. */
 export interface CurrentAdvice {

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useGame, useGameStore } from "./game/useGame";
+import { Calc } from "./screens/calc/Calc";
 import { MainMenu } from "./screens/MainMenu";
 import { NewGame } from "./screens/NewGame";
 import { Table } from "./screens/table/Table";
@@ -20,6 +21,8 @@ export function App() {
       return <Table />;
     case "training":
       return <Training />;
+    case "calc":
+      return <Calc />;
     default:
       return <MainMenu />;
   }

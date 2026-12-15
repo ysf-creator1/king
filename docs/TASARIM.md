@@ -131,3 +131,12 @@ CSS değerleri `design/source/KartDesenleri.dc.html` içinde. Uygulamada SVG ya 
 - **Geri al** sağda, koç düğmesinin üstünde. İnsanın son kartını ve ardından oynanan bot kartlarını geri alır; el bitince geri alınamaz.
 - **Renkler:** `trackerPlayedText` #7E9A8D → #9AB5A8 (çıkan kart zemininde 3.4:1 kalıyordu). Krem panelde "İyi" ve başlıklar için `warningOnCream` #7A5600 eklendi. "En iyi" etiketi açık yeşil zeminde 4.5:1'in altına düştüğü için zeminsiz, çerçeveli.
 - Metin içindeki kartlar ve renkler SVG simgeyle gösterilir (`components/RichText.tsx`); ekran okuyucu "Maça 10" okur.
+
+### Hesaplayıcı ve paylaşım görseli (M5, 15.12.2026)
+
+- Ekranlar: Hesap tut listesi (yeni hesap, geçmiş, dışa/içe aktar) → kurulum (oturum adı, 4 oyuncu, seçim düzeni, ilk seçen) → el girişi (tasarım 10). Kurulum son hesabın oyuncularını önerir; oturum adı varsayılanı "{gün} King gecesi".
+- El girişi: "Seçen: Deniz" altı noktalı; dokununca seçen değiştirilir. Oyuncu kartında seçenin altın çerçevesi. Kilitli çipler kesik kenarlı; sınırı dolan üstü çizili, diğer nedenler (hak bitti, ilk el ceza) çiplerin altında tek satır. Çipler 34 px görünür, dokunma alanı 44 px. −/+ düğmeleri tasarımdaki 36 yerine 40 px.
+- Tablo son 6 eli gösterir ("Önceki n eli göster ›"); satıra dokununca el giriş kartında düzenlenir (satır altın zeminli). "Geri al" tablonun altında sağda. Kayıt sonrası kısa bildirim ("El 11 kaydedildi.").
+- Oyun bitince giriş kartının yerine krem "Oyun bitti" kartı: kazanan, sıfır toplam kontrolü, "Görsel olarak paylaş", "Aynı oyuncularla yeni hesap".
+- Paylaşım görseli renkleri `tokens.ts` → `shareThemes`. Krem temada `positive` #1E7A4C → #1B7246 (krem panelde 4,2:1 kalıyordu), Çuha yeşilinde `negative` #F29299 (masa ile aynı). Kontrast `tokens.test.ts` içinde.
+- Görselde renk simgeleri ve ✓ çizimle (path) yapılır; gömülü fontlarda yok.
