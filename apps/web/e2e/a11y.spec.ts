@@ -64,6 +64,11 @@ async function audit(page: Page, screen: string, problems: Problem[]): Promise<v
   for (const t of await smallTargets(page)) problems.push({ screen, kind: "target-size-44", detail: t });
 }
 
+// Animasyonlar kapalı: koç balonu gibi geç beliren öğeler (bot hamlesinden sonra) "pop" ile
+// yarı saydam girer ve axe ara rengi ölçüp kontrastı düşük bulurdu (CI'da 3.55, rastgele).
+// Renkler aynıdır; yalnız ara kareler yok olur.
+test.use({ reducedMotion: "reduce" });
+
 function report(problems: Problem[]): string {
   return problems.map((p) => `[${p.screen}] ${p.kind}: ${p.detail}`).join("\n");
 }
