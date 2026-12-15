@@ -38,6 +38,7 @@ button {
   outline-offset: 2px;
 }
 
+/* "Hareketi azalt": işletim sisteminin ayarı ya da uygulamadaki ayar (TASARIM §5). */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -45,4 +46,11 @@ button {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+:root[data-reduce-motion] *,
+:root[data-reduce-motion] *::before,
+:root[data-reduce-motion] *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
 }

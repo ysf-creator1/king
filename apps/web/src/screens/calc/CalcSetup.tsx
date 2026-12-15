@@ -1,6 +1,8 @@
 import { SEATS, type PerSeat, type Seat, type SelectionMode } from "@king/engine";
 import { useState } from "react";
 import { BackIcon } from "../../components/icons";
+import { classicProfile, findProfile, selectedProfile } from "../../game/ruleProfiles";
+import { useGame } from "../../game/useGame";
 import { format, strings } from "../../i18n";
 import { MAX_NAME_LENGTH, MAX_SESSION_NAME_LENGTH } from "../../scorekeeper/model";
 import { useCalc, useCalcStore } from "../../scorekeeper/useCalc";
@@ -21,7 +23,12 @@ export function CalcSetup() {
   const [players, setPlayers] = useState<string[]>(() =>
     last ? [...last.players] : SEATS.map((seat) => format(t.defaultPlayer, { n: seat + 1 })),
   );
-  const [mode, setMode] = useState<SelectionMode>(last?.rules.selectionMode ?? "secmeli");
+  const profiles = useGame((st) => st.ruleProfiles);
+  const classicName = strings.rules.classicName;
+  const [profileId, setProfileId] = useState(() => selectedProfile(profiles, classicName).id);
+  const profile = findProfile(profiles, profileId, classicName) ?? classicProfile(classicName);
+  const allProfiles = [classicProfile(classicName), ...profiles.custom];
+  const [mode, setMode] = useState<SelectionMode>(() => selectedProfile(profiles, classicName).rules.selectionMode);
   const [first, setFirst] = useState<Seat>(0);
   const label = (seat: Seat) => players[seat]?.trim() || format(t.defaultPlayer, { n: seat + 1 });
 
@@ -30,6 +37,7 @@ export function CalcSetup() {
       name: name.trim() || defaultName(),
       players: SEATS.map(label) as unknown as PerSeat<string>,
       selectionMode: mode,
+      rules: profile.rules,
       firstSelector: first,
     });
 
@@ -65,6 +73,31 @@ export function CalcSetup() {
         ))}
       </div>
 
+      {allProfiles.length > 1 && (
+        <>
+          <h2 className={s.section} id="calc-rules">
+            {strings.newGame.tableRules}
+          </h2>
+          <div className={s.profileChips} role="radiogroup" aria-labelledby="calc-rules">
+            {allProfiles.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                role="radio"
+                aria-checked={p.id === profile.id}
+                className={p.id === profile.id ? s.segOn : s.seg}
+                onClick={() => {
+                  setProfileId(p.id);
+                  setMode(p.rules.selectionMode);
+                }}
+              >
+                {p.name}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
       <h2 className={s.section} id="calc-mode">
         {strings.newGame.selectionMode}
       </h2>
@@ -94,7 +127,7 @@ export function CalcSetup() {
         ))}
       </div>
       <p className={s.note}>
-        {t.firstSelectorHint} {strings.newGame.tableRules}: {strings.newGame.tableRulesValue}.
+        {t.firstSelectorHint} {strings.newGame.tableRules}: {profile.name}.
       </p>
 
       <button type="button" className={s.start} onClick={start}>

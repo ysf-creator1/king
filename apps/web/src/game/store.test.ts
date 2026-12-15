@@ -7,7 +7,7 @@ import { createGameStore, redealOffered, type BotDecider, type GameStore } from 
 
 function makeStore(slot: SaveSlot, speed: "normal" | "instant" = "instant"): GameStore {
   let t = 1000;
-  return createGameStore({ coach: () => null, slot, now: () => ++t, random: () => 0.5, seed: () => 4242, settings: { speed, oneTapPlay: false } });
+  return createGameStore({ coach: () => null, slot, now: () => ++t, random: () => 0.5, seed: () => 4242, settings: { speed } });
 }
 
 /** İnsanın sırasıysa Kolay politikayla oynar; değilse zamanı ilerletir. */
@@ -143,7 +143,7 @@ describe("oyun deposu", () => {
       now: () => t,
       random: () => 0.5,
       seed: () => 4242,
-      settings: { speed: "normal", oneTapPlay: false },
+      settings: { speed: "normal" },
       decide,
     });
     /** Uygulama saati (`now`) ile zamanlayıcılar birlikte, 10 ms adımlarla ilerler. */
@@ -190,7 +190,7 @@ describe("oyun deposu", () => {
       now: () => 1,
       random: () => 0,
       seed: () => 77,
-      settings: { speed: "instant", oneTapPlay: false },
+      settings: { speed: "instant" },
       decide,
     });
     // İnsan seçiyorsa bota sıra gelene kadar oyna.
@@ -213,7 +213,7 @@ describe("oyun deposu", () => {
       now: () => 1,
       random: () => 0,
       seed: () => 4242,
-      settings: { speed: "instant", oneTapPlay: false },
+      settings: { speed: "instant" },
       decide: () => Promise.reject(new Error("worker öldü")),
     });
     store.getState().startGame({ selectionMode: "secmeli", levels: ["hard", "hard", "hard"] });

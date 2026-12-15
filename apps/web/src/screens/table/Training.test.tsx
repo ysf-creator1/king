@@ -20,7 +20,7 @@ function setup(training: TrainingSettings, start = true): GameStore {
     coach: quickCoach,
     training,
     storage: undefined,
-    settings: { speed: "instant", oneTapPlay: false },
+    settings: { speed: "instant" },
   });
   render(
     <GameStoreProvider store={store}>

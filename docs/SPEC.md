@@ -95,6 +95,8 @@ docs/, design/       # belgeler ve tasarım
 - **Bulmacalar:** "Bu durumda hangi kart?" Ön ayarlı durumlar, tek doğru ya da derecelendirilmiş cevap, açıklama. JSON ile eklenebilir olsun.
 - **El analizi:** el/oyun sonunda hata raporu.
 
+**Uygulama notları (M6, 15.12.2026):** Ders ve bulmaca içeriği `apps/web/src/learn/content/lessons.json` ve `puzzles.json` (Türkçe). Metinde `{S10}` kart, `{H}` renk simgesi olur. Sahnede sen güneydesin; yerdeki kartlar atılış sırasıyla yazılır, koltuklar sondan geriye hesaplanır. Yasal kartları motor (`legalPlays`) belirler. `learn/model.test.ts` bütün içeriği motorla denetler: kartlar geçerli ve tekrarsız, kabul edilen/derecelenen kartlar yasal, bulmacada en az iki yasal kart ve bir "en iyi" kart. Yeni ders ya da bulmaca eklemek için JSON'a kayıt eklemek yeter. 8 ders (temel + 7 oyun türü, 3–5 adım) ve 8 bulmaca var. İlerleme `king.learn`.
+
 ## 6. Hesap tut (Hesaplayıcı)
 
 - **Kurulum:** 4 oyuncu adı (düzenlenebilir), oturum adı ("Cuma King gecesi"), masa kuralları profili (seçim hakları ve puanlar için).
@@ -114,7 +116,7 @@ docs/, design/       # belgeler ve tasarım
 - **Girilen sayı** kontratın birimidir (alınan el, kupa, papaz/vale, kız, son iki el, Rıfkı, koz eli); puan = sayı × birim puan. Kontrat değişince sayılar sıfırlanır. Toplam kontratın birimine ulaşınca bütün "+" düğmeleri kilitlenir: fazla giriş yapılamaz, yalnız eksik uyarısı kalır.
 - **Koz rengi sorulmaz** (kullanıcı kararı, 15.12.2026): puanı etkilemez. Yeni ellerde `trump` hep `null`; ilk sürümde girilmiş renkler tabloda görünmeye devam eder.
 - **Düzenleme:** Düzenlenen el kendi hakkını geri alır (haklar o el dışarıda bırakılarak hesaplanır). **Silme:** seçmeli düzende her el; naturel düzende yalnız son el (kontrat sırası elin sırasına bağlı). **Geri al** bellekteki son 30 değişikliği geri alır; başka hesap açılınca sıfırlanır.
-- **King yapma** (`kingEndsGame`) Hesaplayıcı'da da geçerli: koz elinde sınıra ulaşan oyuncu kazanır, parti biter. Kurulum ekranında şimdilik yalnız seçim düzeni seçilir (masa kuralları profili M6'da); diğer ayarlar Klasik.
+- **King yapma** (`kingEndsGame`) Hesaplayıcı'da da geçerli: koz elinde sınıra ulaşan oyuncu kazanır, parti biter. Kurulumda masa kuralları profili seçilir (M6; birden çok profil varsa).
 - **Öne çıkanlar:** "En çok el alan" yalnız El Almaz ve koz ellerini sayar (yalnız bunlarda her el tek tek girilir). Eşitlikte adlar birlikte yazılır.
 - **Kayıt:** Bütün hesaplar IndexedDB'de tek anahtarda (`calc.sessions`). En son değişen hesap localStorage'a da eşzamanlı yazılır (`king.calc.latest`) ve açılışta birleştirilir: el kaydedilir kaydedilmez sayfa kapansa da kaybolmaz. Yedek: listede "Dışa aktar / İçe aktar" (JSON, `king.calc-history`); içe aktarmada aynı kimlikte yeni olan kalır, bozuk kayıt atlanır.
 - **Paylaşım görseli** 540×675 mantıksal birimde canvas'a çizilir, 2 kat ölçekle 1080×1350 PNG olur. Tek düğme: "Paylaş" → telefonun paylaş menüsü (WhatsApp vb.), görsel dosya olarak gider. Web Share API yalnız güvenli bağlantıda (HTTPS) çalışır; desteklenmezse aynı düğme PNG indirir ve panelde nedeni yazar. Telefonda denemek için `npm run dev:https` (önce `sh scripts/dev-cert.sh <bilgisayarın IP'si>`). Seçilen tema hatırlanır (`king.calc.shareTheme`). Oyun sürerken başlık "X önde", altta "El n/20 · oyun sürüyor".
@@ -128,6 +130,8 @@ docs/, design/       # belgeler ve tasarım
 - Oyun hızı (rakip gecikmesi), ses, titreşim, "Hareketi azalt"
 - Masa kuralları profilleri
 - Eğitici mod varsayılanları
+
+**Uygulama notları (M6, 15.12.2026):** Ayarlar `king.settings` (eski `oneTapPlay` alanı `playStyle`'a taşınır). Masa kuralları profilleri `king.ruleProfiles`: "Klasik King" yerleşik ve değişmez; düzenlenmek istenince "Bizim masa" adıyla kopyası açılır ve seçilir. En fazla 12 profil. Puanlar tam sayı, cezalar ≤ 0, koz ≥ 0 (en çok 9990). Yeni oyun ve Hesaplayıcı kurulumu seçili profili kullanır; seçim düzeni (Seçmeli/Naturel) oyun başına ezilebilir. Naturel sırası şimdilik düzenlenmez (varsayılan sıra).
 
 ## 8. Kabul ölçütleri
 

@@ -1,0 +1,240 @@
+/* Kural turu ve bulmacalar. */
+
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: var(--color-panel);
+  text-align: left;
+  cursor: pointer;
+}
+
+.itemIcon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+}
+
+.doneBadge,
+.gradeBadge {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: var(--radius-chip);
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--color-felt-deep);
+  color: var(--color-positive);
+}
+
+.gradeBadge.best {
+  color: var(--color-positive);
+}
+
+.gradeBadge.good {
+  color: var(--color-accent);
+}
+
+.gradeBadge.bad {
+  color: var(--color-negative);
+}
+
+.text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.progress {
+  display: flex;
+  gap: 4px;
+}
+
+.progressDone,
+.progressNow,
+.progressTodo {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.progressDone {
+  background: var(--color-positive);
+}
+
+.progressNow {
+  background: var(--color-accent);
+}
+
+/* Sahne: küçük masa + el. */
+.scene {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.felt {
+  position: relative;
+  height: 250px;
+  border-radius: 18px;
+  background: var(--felt-background);
+  overflow: hidden;
+}
+
+/* Yerdeki kartlar: TrickArea masadaki yüzdeyle konumlanır; burada ortaya alınır. */
+.felt > [role="list"] {
+  top: 52%;
+  transform: none;
+}
+
+.contract {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 3px;
+  border-radius: var(--radius-chip);
+  background: var(--color-plate-bg);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.trickNo {
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.seat {
+  position: absolute;
+  padding: 2px 8px;
+  border-radius: var(--radius-chip);
+  background: var(--color-plate-bg);
+  font-size: 11px;
+  color: var(--color-text);
+}
+
+.seat1 {
+  right: 6px;
+  top: 50%;
+}
+
+.seat2 {
+  left: 50%;
+  top: 8px;
+  transform: translateX(-50%);
+}
+
+.seat3 {
+  left: 6px;
+  top: 50%;
+}
+
+.playedRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.playedLabel {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.playedCards {
+  display: flex;
+  gap: 4px;
+}
+
+.hint {
+  margin: 0;
+  min-height: 1.4em;
+  text-align: center;
+  font-size: 13px;
+  color: var(--color-accent);
+}
+
+.feedback {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: var(--radius-panel);
+  background: var(--color-felt-deep);
+  font-size: 14px;
+  line-height: 1.45;
+  border-left: 4px solid transparent;
+}
+
+.good {
+  border-left-color: var(--color-positive);
+}
+
+.bad {
+  border-left-color: var(--color-negative);
+}
+
+.okay {
+  border-left-color: var(--color-accent);
+}
+
+.okay .gradeTitle {
+  color: var(--color-accent);
+}
+
+.gradeTitle {
+  font-size: 15px;
+}
+
+.good .gradeTitle {
+  color: var(--color-positive);
+}
+
+.bad .gradeTitle {
+  color: var(--color-negative);
+}
+
+.finish {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+}
+
+.buttons {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.wide {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 8px;
+}
+
+.buttons .wide {
+  margin-top: 0;
+  min-height: 56px;
+}

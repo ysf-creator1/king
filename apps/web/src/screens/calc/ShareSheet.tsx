@@ -90,7 +90,7 @@ export function ShareSheet({
 
   return (
     <div className={s.sheetHost}>
-      <Sheet title={t.shareTitle} subtitle={model.title} onClose={onClose}>
+      <Sheet fixed title={t.shareTitle} subtitle={model.title} onClose={onClose}>
         <div className={s.segment} role="radiogroup" aria-label={t.theme}>
           {THEMES.map((name) => (
             <button

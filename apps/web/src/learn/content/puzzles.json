@@ -1,0 +1,80 @@
+[
+  {
+    "id": "elAlmaz-1",
+    "title": "Altında kal",
+    "level": 1,
+    "scene": { "contract": "elAlmaz", "trick": ["S10", "S13"], "hand": ["S14", "S11", "D4"] },
+    "prompt": "El Almaz. Yerde {S10} ve {S13} var. Hangi kartı atarsın?",
+    "grades": { "S11": "best", "S14": "bad" },
+    "explanation": "Eli yerdeki {S13} alıyor. {S11} onun altında kalır. {S14} atarsan eli sen alırsın (−50)."
+  },
+  {
+    "id": "koz-1",
+    "title": "Son söz senin",
+    "level": 1,
+    "scene": { "contract": "koz", "trump": "H", "trick": ["D9", "D13", "D4"], "hand": ["D14", "D2", "H5"] },
+    "prompt": "Koz kupa. Son atan sensin; yerde {D9}, {D13} ve {D4} var.",
+    "grades": { "D14": "best", "D2": "bad" },
+    "explanation": "Son atan sensin: {D14} eli kesin alır (+50). {D2} atarsan eli {D13} atan alır."
+  },
+  {
+    "id": "rifki-1",
+    "title": "Papazı koru",
+    "level": 1,
+    "scene": { "contract": "rifki", "trick": ["H5", "H9"], "heartsBroken": true, "hand": ["H13", "H2", "D7"] },
+    "prompt": "Rıfkı. Yerde {H5} ve {H9} var. Ne atarsın?",
+    "grades": { "H2": "best", "H13": "bad" },
+    "explanation": "{H13} atarsan eli ve Rıfkı'yı sen alırsın (−320). {H2} altında kalır; papazı, yerde {H14} düştüğünde ya da açılan renk elinde olmadığında atarsın."
+  },
+  {
+    "id": "erkek-1",
+    "title": "Kendi erkeğini alma",
+    "level": 2,
+    "scene": { "contract": "erkek", "trick": ["D10"], "hand": ["D13", "D11", "D4", "S5"] },
+    "prompt": "Erkek Almaz. Yerde {D10} var. Hangi karoyu atarsın?",
+    "grades": { "D4": "best", "D11": "bad", "D13": "bad" },
+    "explanation": "{D4} yerdeki {D10} altında kalır. {D11} ya da {D13} atarsan eli alırsın ve kendi kartın sana −60 yazar. Yerde {D10} olduğu için papaz ya da vale atmak zorunda değilsin: ikisi de ondan büyük."
+  },
+  {
+    "id": "kupa-1",
+    "title": "Nasıl açmalı",
+    "level": 2,
+    "scene": { "contract": "kupa", "heartsBroken": true, "hand": ["H2", "S14", "S13", "D3"], "played": ["H6", "H8", "C4", "C9"] },
+    "prompt": "Kupa Almaz, kupa kırıldı. Eli sen açıyorsun. Hangi kartla açarsın?",
+    "grades": { "H2": "best", "D3": "good", "S14": "bad", "S13": "bad" },
+    "notes": {
+      "D3": "Güvenli: en küçük karo eli almaz. Ama {H2} ile açınca tek kupandan da kurtulurdun.",
+      "S14": "Eli sen alırsın; maçası bitmiş biri üstüne kupa atarsa kupaları da sen alırsın."
+    },
+    "explanation": "{H2} ile açarsan kupası olan herkes daha büyük kupa atar; kupaları alan sen olmazsın ve tek kupandan da kurtulursun. {D3} de güvenli sayılır. {S14} ya da {S13} ile açarsan eli sen alırsın ve maçası olmayan biri üstüne kupa atabilir."
+  },
+  {
+    "id": "kiz-1",
+    "title": "Hangi küçük kart?",
+    "level": 2,
+    "scene": { "contract": "kiz", "trick": ["C10"], "hand": ["C12", "C9", "C3", "D6"] },
+    "prompt": "Kız Almaz. Yerde {C10} var. Elinde {C12}, {C9} ve {C3} var.",
+    "grades": { "C9": "best", "C3": "good", "C12": "bad" },
+    "notes": { "C3": "Olur, ama en küçük sineğini harcadın. İleride sinek açıldığında kızını korumak zorlaşır." },
+    "explanation": "{C9}, yerdeki {C10} altında kalan en büyük sineğin. En küçük {C3} sonra işine yarar. {C12} atarsan eli alırsın ve kendi kızın −100 yazar."
+  },
+  {
+    "id": "koz-2",
+    "title": "Hangi kozla kes?",
+    "level": 2,
+    "scene": { "contract": "koz", "trump": "S", "trick": ["C14"], "hand": ["S3", "S12", "H4"] },
+    "prompt": "Koz maça. Soldaki {C14} ile açtı, elinde sinek yok. Arkandan iki oyuncu daha atacak.",
+    "grades": { "S12": "best", "S3": "good" },
+    "notes": { "S3": "Arkandaki oyuncularda da sinek yoksa {S3} kozunun üstüne koz atıp eli alabilirler." },
+    "explanation": "Arkandan iki oyuncu atacak; onlarda da sinek yoksa daha büyük kozla kesebilirler. {S12} ile kesersen eli alman çok daha olası. {S3} büyük kozunu saklar ama eli kaçırabilirsin."
+  },
+  {
+    "id": "sonIki-1",
+    "title": "11. elde boşalt",
+    "level": 3,
+    "scene": { "contract": "sonIki", "trickNumber": 11, "trick": ["C6", "C9"], "hand": ["C3", "C13", "H4"], "played": ["C14", "C12", "C2", "C5"] },
+    "prompt": "Son İki, 11. el. Yerde {C6} ve {C9} var. Elinde {C3}, {C13} ve {H4} kaldı.",
+    "grades": { "C13": "best", "C3": "bad" },
+    "explanation": "11. el puansızdır. {C14} çıktığı için {C13} en büyük sinek: elinde kalırsa son iki elden birini almana yol açar (−180). Şimdi {C13} ile eli al, son iki ele {C3} ve {H4} ile gir."
+  }
+]

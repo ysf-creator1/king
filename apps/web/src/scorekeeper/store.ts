@@ -1,5 +1,5 @@
 /** Hesaplayıcı durumu (Zustand). Mantık `model.ts`'te; burada yalnız ekran durumu ve kayıt. */
-import { CLASSIC_RULES, type ContractKind, type PerSeat, type Seat, type SelectionMode } from "@king/engine";
+import { CLASSIC_RULES, type ContractKind, type PerSeat, type Seat, type SelectionMode, type TableRules } from "@king/engine";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { format, strings } from "../i18n";
 import {
@@ -28,6 +28,8 @@ export interface SetupInput {
   readonly name: string;
   readonly players: PerSeat<string>;
   readonly selectionMode: SelectionMode;
+  /** Masa kuralları profili (verilmezse Klasik King); seçim düzeni `selectionMode` ile ezilir. */
+  readonly rules?: TableRules;
   readonly firstSelector: Seat;
 }
 
@@ -132,7 +134,7 @@ export function createCalcStore(deps: CalcDeps): CalcStore {
           id: newId(),
           name: input.name,
           players: input.players,
-          rules: { ...CLASSIC_RULES, selectionMode: input.selectionMode },
+          rules: { ...(input.rules ?? CLASSIC_RULES), selectionMode: input.selectionMode },
           firstSelector: input.firstSelector,
           now: now(),
         });

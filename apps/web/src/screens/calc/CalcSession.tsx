@@ -301,7 +301,7 @@ function NamesSheet({ session, onClose }: { session: Session; onClose: () => voi
   const [players, setPlayers] = useState<string[]>([...session.players]);
   return (
     <div className={s.sheetHost}>
-      <Sheet title={t.editNames} onClose={onClose}>
+      <Sheet fixed title={t.editNames} onClose={onClose}>
         <label className={s.field}>
           <span className={s.label}>{t.sessionName}</span>
           <input className={s.input} value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
@@ -338,7 +338,7 @@ function SelectorSheet({ session, selector, onClose }: { session: Session; selec
   const store = useCalcStore();
   return (
     <div className={s.sheetHost}>
-      <Sheet title={t.selector} onClose={onClose}>
+      <Sheet fixed title={t.selector} onClose={onClose}>
         <div className={s.options} role="radiogroup" aria-label={t.selector}>
           {SEATS.map((seat) => (
             <button

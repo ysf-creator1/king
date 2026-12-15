@@ -15,7 +15,12 @@ export type IllegalReason =
   | "mustDropPenalty"
   | "mustOvertake";
 
-export function illegalReason(view: PlayerView, card: CardId, legal: readonly CardId[]): IllegalReason {
+/** Nedeni bulmak için gereken alanlar (oyun görüşü ya da ders sahnesi). */
+export type IllegalContext = Pick<PlayerView, "phase" | "turn" | "seat" | "contract" | "trump" | "hand"> & {
+  readonly currentTrick: Pick<PlayerView["currentTrick"], "plays">;
+};
+
+export function illegalReason(view: IllegalContext, card: CardId, legal: readonly CardId[]): IllegalReason {
   if (view.phase !== "play" || view.turn !== view.seat || view.contract === null) return "notYourTurn";
   const plays = view.currentTrick.plays;
   const suit = suitOf(card);

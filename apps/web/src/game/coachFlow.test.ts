@@ -32,7 +32,7 @@ function makeStore(training: TrainingSettings, coach: CoachFn = quickCoach, slot
     now: () => ++t,
     random: () => 0.5,
     seed: () => 4242,
-    settings: { speed: "instant", oneTapPlay: false },
+    settings: { speed: "instant" },
   });
 }
 

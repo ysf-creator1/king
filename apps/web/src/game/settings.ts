@@ -1,25 +1,77 @@
-/** Küçük ayarlar localStorage'da (SPEC §2). Ayarlar ekranı M6'da; şimdilik varsayılanlar. */
+/** Küçük ayarlar localStorage'da (SPEC §2, §7). Ayarlar ekranı: screens/settings/Settings.tsx. */
+import type { Suit } from "@king/engine";
+import { DECK_IDS, type DeckId } from "../theme/decks";
+
 export type GameSpeed = "normal" | "fast" | "instant";
+/** Kart nasıl oynanır: dokun-seç (dokun, sonra tekrar dokun ya da sürükle), tek dokunuş, yalnız sürükle. */
+export type PlayStyle = "tap" | "oneTap" | "drag";
+/** El sıralaması: renk sırası. Siyah–kırmızı sırayla iki seçenek. */
+export type SuitOrder = "SHCD" | "HSDC";
+export type RankOrder = "desc" | "asc";
+
+export const GAME_SPEEDS: readonly GameSpeed[] = ["normal", "fast", "instant"];
+export const PLAY_STYLES: readonly PlayStyle[] = ["tap", "oneTap", "drag"];
+export const SUIT_ORDERS: readonly SuitOrder[] = ["SHCD", "HSDC"];
+export const RANK_ORDERS: readonly RankOrder[] = ["desc", "asc"];
 
 export interface Settings {
   readonly speed: GameSpeed;
-  /** Kart tek dokunuşla oynansın (kapalıysa: dokun-seç, sonra tekrar dokun). */
-  readonly oneTapPlay: boolean;
+  readonly playStyle: PlayStyle;
+  readonly deck: DeckId;
+  /** Büyük köşe rakamları (TASARIM §4): bütün destelerde köşe rakamı ≈%30 büyür. */
+  readonly bigIndices: boolean;
+  readonly suitOrder: SuitOrder;
+  readonly rankOrder: RankOrder;
+  readonly sound: boolean;
+  readonly vibration: boolean;
+  /** Hareketi azalt: animasyonlar kısalır (işletim sisteminin ayarı da ayrıca dikkate alınır). */
+  readonly reduceMotion: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { speed: "normal", oneTapPlay: false };
+export const DEFAULT_SETTINGS: Settings = {
+  speed: "normal",
+  playStyle: "tap",
+  deck: "classic",
+  bigIndices: false,
+  suitOrder: "SHCD",
+  rankOrder: "desc",
+  sound: true,
+  vibration: true,
+  reduceMotion: false,
+};
 
 const KEY = "king.settings";
+
+function pick<T>(options: readonly T[], value: unknown, fallback: T): T {
+  return options.includes(value as T) ? (value as T) : fallback;
+}
+
+function bool(value: unknown, fallback: boolean): boolean {
+  return typeof value === "boolean" ? value : fallback;
+}
+
+/** Bilinmeyen ya da bozuk alanlar varsayılana döner. M2–M5'teki `oneTapPlay` alanı `playStyle`'a çevrilir. */
+export function normalizeSettings(raw: unknown): Settings {
+  const p = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  const d = DEFAULT_SETTINGS;
+  const legacyStyle: PlayStyle | undefined = p.oneTapPlay === true ? "oneTap" : undefined;
+  return {
+    speed: pick(GAME_SPEEDS, p.speed, d.speed),
+    playStyle: pick(PLAY_STYLES, p.playStyle, legacyStyle ?? d.playStyle),
+    deck: pick(DECK_IDS, p.deck, d.deck),
+    bigIndices: bool(p.bigIndices, d.bigIndices),
+    suitOrder: pick(SUIT_ORDERS, p.suitOrder, d.suitOrder),
+    rankOrder: pick(RANK_ORDERS, p.rankOrder, d.rankOrder),
+    sound: bool(p.sound, d.sound),
+    vibration: bool(p.vibration, d.vibration),
+    reduceMotion: bool(p.reduceMotion, d.reduceMotion),
+  };
+}
 
 export function loadSettings(storage: Storage | undefined = globalThis.localStorage): Settings {
   try {
     const raw = storage?.getItem(KEY);
-    if (!raw) return DEFAULT_SETTINGS;
-    const parsed = JSON.parse(raw) as Partial<Settings>;
-    return {
-      speed: parsed.speed === "fast" || parsed.speed === "instant" ? parsed.speed : "normal",
-      oneTapPlay: parsed.oneTapPlay === true,
-    };
+    return raw ? normalizeSettings(JSON.parse(raw)) : DEFAULT_SETTINGS;
   } catch {
     return DEFAULT_SETTINGS;
   }
@@ -31,6 +83,11 @@ export function saveSettings(settings: Settings, storage: Storage | undefined = 
   } catch {
     // Depolama kapalıysa ayar yalnız bu oturumda geçerli kalır.
   }
+}
+
+/** Elde renklerin gösterim sırası. */
+export function suitOrderOf(order: SuitOrder): readonly Suit[] {
+  return order === "HSDC" ? ["H", "S", "D", "C"] : ["S", "H", "C", "D"];
 }
 
 /** Zamanlamalar (ms). Rakip hamlesi 400–900 ms gecikmeyle gelir (docs/AI.md §2). */

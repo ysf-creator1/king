@@ -2,6 +2,7 @@ import type { CardId } from "@king/engine";
 import { useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { cardName, strings } from "../i18n";
 import { FAN_REF_WIDTH, RAISE, fanLayout } from "../game/fan";
+import type { PlayStyle } from "../game/settings";
 import { PlayingCard } from "./PlayingCard";
 import s from "./FanHand.module.css";
 
@@ -12,7 +13,8 @@ export interface FanHandProps {
   readonly legal: readonly CardId[];
   /** Sıra sende mi (oynanamaz kartlar yalnız o zaman soluklaşır). */
   readonly active: boolean;
-  readonly oneTapPlay: boolean;
+  /** Oynama biçimi (Ayarlar): dokun-seç, tek dokunuş ya da yalnız sürükle. */
+  readonly playStyle: PlayStyle;
   /** Oynanamaz kartlar soluklaşsın mı (eğitici destek 2). Kapalıyken yine oynanamaz, yalnız görünüm değişir. */
   readonly dimIllegal?: boolean;
   /** Koçun önerdiği kart: yükselir ve altın parlar (tasarım 04). */
@@ -51,8 +53,11 @@ function useWidth() {
   return [ref, width] as const;
 }
 
-/** İki sıralı yelpaze el (TASARIM §3): dokun-seç ve tekrar dokun, ya da yukarı sürükle. */
-export function FanHand({ cards, legal, active, oneTapPlay, dimIllegal = true, suggested = null, onPlay, onIllegal }: FanHandProps) {
+/**
+ * İki sıralı yelpaze el (TASARIM §3): dokun-seç ve tekrar dokun, ya da yukarı sürükle.
+ * "Yalnız sürükle" biçiminde dokunuş kartı yalnız seçer; klavye ve ekran okuyucu yine dokun-seç ile oynar.
+ */
+export function FanHand({ cards, legal, active, playStyle, dimIllegal = true, suggested = null, onPlay, onIllegal }: FanHandProps) {
   const [ref, width] = useWidth();
   const [selected, setSelected] = useState<CardId | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -63,13 +68,14 @@ export function FanHand({ cards, legal, active, oneTapPlay, dimIllegal = true, s
   const legalSet = new Set(legal);
   const chosen = selected !== null && legalSet.has(selected) ? selected : null;
 
-  const tap = (card: CardId) => {
+  const tap = (card: CardId, keyboard: boolean) => {
     if (!active || !legalSet.has(card)) {
       setSelected(null);
       onIllegal(card);
       return;
     }
-    if (oneTapPlay || chosen === card) {
+    const playsOnTap = playStyle === "oneTap" || (chosen === card && (playStyle === "tap" || keyboard));
+    if (playsOnTap) {
       setSelected(null);
       onPlay(card);
     } else {
@@ -146,12 +152,13 @@ export function FanHand({ cards, legal, active, oneTapPlay, dimIllegal = true, s
               onPointerMove={move}
               onPointerUp={up}
               onPointerCancel={() => setDrag(null)}
-              onClick={() => {
+              onClick={(e) => {
                 if (suppressClick.current) {
                   suppressClick.current = false;
                   return;
                 }
-                tap(card);
+                // detail 0: klavye ya da yardımcı teknoloji ile "tıklama".
+                tap(card, e.detail === 0);
               }}
             >
               <PlayingCard card={card} />

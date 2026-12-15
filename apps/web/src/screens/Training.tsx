@@ -18,7 +18,7 @@ const t = strings.training;
 export function Training() {
   const store = useGameStore();
   const training = useGame((st) => st.training);
-  const returnTo = useGame((st) => st.returnTo);
+  const returnTo = useGame((st) => st.screenStack.at(-1));
   const level = matchingLevel(training);
   const update = store.getState().updateTraining;
   const toggle = (key: keyof Supports) => update({ ...training, supports: { ...training.supports, [key]: !training.supports[key] } });
@@ -51,16 +51,12 @@ export function Training() {
           <span className={s.studyName}>{t.studies.guided}</span>
           <span className={s.studyHint}>{t.studies.guidedHint}</span>
         </button>
-        <button type="button" className={s.study} disabled>
-          <span className={s.studyName}>
-            {t.studies.rulesTour} <span className={s.soon}>{strings.app.comingSoon}</span>
-          </span>
+        <button type="button" className={s.study} onClick={() => store.getState().openScreen("lessons")}>
+          <span className={s.studyName}>{t.studies.rulesTour} ›</span>
           <span className={s.studyHint}>{t.studies.rulesTourHint}</span>
         </button>
-        <button type="button" className={s.study} disabled>
-          <span className={s.studyName}>
-            {t.studies.puzzles} <span className={s.soon}>{strings.app.comingSoon}</span>
-          </span>
+        <button type="button" className={s.study} onClick={() => store.getState().openScreen("puzzles")}>
+          <span className={s.studyName}>{t.studies.puzzles} ›</span>
           <span className={s.studyHint}>{t.studies.puzzlesHint}</span>
         </button>
         <button

@@ -103,6 +103,12 @@ export const BackIcon = (p: IconProps) => (
   </Icon>
 );
 
+export const ChevronIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M9 6l6 6-6 6" />
+  </Icon>
+);
+
 export const PlayIcon = (p: IconProps) => (
   <Icon {...p} fill="currentColor" stroke="none">
     <path d="M7 4.5v15l12-7.5z" />

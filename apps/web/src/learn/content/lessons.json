@@ -1,0 +1,249 @@
+[
+  {
+    "id": "temel",
+    "title": "Temel kurallar",
+    "summary": "Dağıtım, renk izleme, eli kim alır, seçim",
+    "steps": [
+      {
+        "text": "King 4 kişiyle ve 52 kartla oynanır. Herkese 13 kart dağıtılır. Bir parti 20 el sürer ve her elde bir oyun türü oynanır: 6 cezadan biri ya da koz."
+      },
+      {
+        "text": "Yerde {S10} var. Elinde maça varsa maça atmak zorundasın. Bir kart seç.",
+        "scene": { "contract": "elAlmaz", "trick": ["S10"], "hand": ["S3", "S12", "H5", "C9"] },
+        "task": { "success": "Doğru: açılan renk elinde varsa o renkten atmak zorundasın." }
+      },
+      {
+        "text": "Yerde {D9} var ama elinde karo yok. Bu durumda istediğin kartı atabilirsin.",
+        "scene": { "contract": "elAlmaz", "trick": ["D9"], "hand": ["S5", "H2", "C13"] },
+        "task": { "success": "Doğru. Başka renkten attığın kart eli alamaz: eli, açılan rengin en büyük kartı alır." }
+      },
+      {
+        "text": "Eli, açılan rengin en büyük kartı alır (koz oyununda koz atıldıysa en büyük koz). Eli alan bir sonraki eli açar."
+      },
+      {
+        "text": "Seçmeli düzende her oyuncu partide 5 kez seçer: 3 ceza ve 2 koz. Aynı ceza bir partide en çok 2 kez oynanır, ilk elde koz seçilemez. Cezaların toplamı −5200, kozların toplamı +5200: parti sonunda puanların toplamı hep 0 olur."
+      }
+    ]
+  },
+  {
+    "id": "elAlmaz",
+    "contract": "elAlmaz",
+    "title": "El Almaz",
+    "summary": "Aldığın her el −50",
+    "steps": [
+      {
+        "text": "El Almaz'da aldığın her el −50 puandır. 13 el var, elin toplamı −650. Amaç olabildiğince az el almak."
+      },
+      {
+        "text": "Yerde {S11} ve {S5} var. Eli almadan bir maça at.",
+        "scene": { "contract": "elAlmaz", "trick": ["S11", "S5"], "hand": ["S14", "S8", "H6"] },
+        "task": {
+          "accept": ["S8"],
+          "wrong": "{S14} yerdeki en büyük kart olan {S11} kartını geçer: eli sen alırsın.",
+          "success": "Güzel: {S8} yerdeki {S11} kartının altında kalıyor, eli almıyorsun."
+        }
+      },
+      {
+        "text": "Yerde {C10} var ve elinde sinek yok. Hangi kartı atarsın?",
+        "scene": { "contract": "elAlmaz", "trick": ["C10"], "hand": ["H14", "H3", "D13", "D2"] },
+        "task": {
+          "accept": ["H14", "D13"],
+          "wrong": "Küçük kartlarını sakla: ileride eli almadan geçmene yararlar. Rengin yokken büyük kartlarından kurtul.",
+          "success": "Doğru: rengin yokken büyük kartlarını at. Elde kalsalar sonra sana el aldırabilirler."
+        }
+      },
+      {
+        "text": "Eli sen açıyorsun. Hangi kartla açmak en güvenli?",
+        "scene": { "contract": "elAlmaz", "hand": ["S2", "S13", "H12", "D14"] },
+        "task": {
+          "accept": ["S2"],
+          "wrong": "Bu kart eli alabilir. En küçük kartınla açarsan başka biri daha büyüğünü atar ve eli o alır.",
+          "success": "Doğru: {S2} ile açtın. Maçası olan herkes daha büyük atacak."
+        }
+      }
+    ]
+  },
+  {
+    "id": "kupa",
+    "contract": "kupa",
+    "title": "Kupa Almaz",
+    "summary": "Aldığın her kupa −30",
+    "steps": [
+      {
+        "text": "Kupa Almaz'da aldığın her kupa −30 (13 kupa, toplam −390). İki kural var: kupa kırılmadan, yani bir ele kupa atılmadan kupayla el açılmaz (elinde yalnız kupa kalmadıysa). Açılan renk elinde yoksa kupa atmak zorundasın."
+      },
+      {
+        "text": "Eli sen açıyorsun ve kupa daha kırılmadı. Bir kart aç.",
+        "scene": { "contract": "kupa", "hand": ["H2", "H10", "S7", "C4"] },
+        "task": { "success": "Doğru: kupa kırılana kadar kupayla açamazsın." }
+      },
+      {
+        "text": "Yerde {D8} ve {D12} var, elinde karo yok. Ne atarsın?",
+        "scene": { "contract": "kupa", "trick": ["D8", "D12"], "hand": ["H13", "H5", "S9", "C2"] },
+        "task": {
+          "accept": ["H13"],
+          "wrong": "Kupa atmak zorundaydın, bu doğru. Ama büyük kupanı ({H13}) başkasının eline atmak daha iyi: elde kalırsa sana el aldırabilir.",
+          "success": "Doğru: karon yoksa kupa atmak zorundasın. Büyük kupanı başkasının eline atmak en iyisi."
+        }
+      },
+      {
+        "text": "Yerde {H9} ve {H12} var. Kupa almadan geç.",
+        "scene": { "contract": "kupa", "trick": ["H9", "H12"], "heartsBroken": true, "hand": ["H14", "H4", "C3"] },
+        "task": {
+          "accept": ["H4"],
+          "wrong": "{H14} yerdeki {H12} kartını geçer: eli ve yerdeki kupaları sen alırsın.",
+          "success": "Doğru: eli {H12} atan alıyor, sen kupa almadın."
+        }
+      }
+    ]
+  },
+  {
+    "id": "erkek",
+    "contract": "erkek",
+    "title": "Erkek Almaz",
+    "summary": "Aldığın her papaz ve vale −60",
+    "steps": [
+      {
+        "text": "Erkek Almaz'da aldığın her papaz (K) ve vale (J) −60 (8 kart, toplam −480). Ceza kartı tutulamaz: rengi izlerken yerde senin papazından ya da valenden büyük bir kart varsa onu atmak zorundasın."
+      },
+      {
+        "text": "Yerde {S14} var. Hangi maçayı atmalısın?",
+        "scene": { "contract": "erkek", "trick": ["S14"], "hand": ["S13", "S4", "D6"] },
+        "task": { "success": "Doğru: {S14} düştüğü için {S13} artık eli alamaz, kural onu atmanı ister. Papaz, {S14} atanın eline gider." }
+      },
+      {
+        "text": "Yerde {C7} var ve elinde sinek yok.",
+        "scene": { "contract": "erkek", "trick": ["C7"], "hand": ["D11", "H3", "S2"] },
+        "task": { "success": "Doğru: açılan renk elinde yoksa ceza kartını (papaz ya da vale) atmak zorundasın." }
+      },
+      {
+        "text": "Yerde {H8} var. Vale almadan geç.",
+        "scene": { "contract": "erkek", "trick": ["H8"], "hand": ["H11", "H6", "C5"] },
+        "task": {
+          "accept": ["H6"],
+          "wrong": "{H11} yerdeki {H8} kartından büyük: eli alırsın ve kendi valen sana −60 yazar.",
+          "success": "Doğru: {H6} küçük kalır. Valeni, yerde daha büyük bir kupa düştüğünde atarsın."
+        }
+      }
+    ]
+  },
+  {
+    "id": "kiz",
+    "contract": "kiz",
+    "title": "Kız Almaz",
+    "summary": "Aldığın her kız −100",
+    "steps": [
+      {
+        "text": "Kız Almaz'da aldığın her kız (Q) −100 (4 kız, toplam −400). Erkek'teki gibi: yerde kızından büyük bir kart varsa kızını atmak zorundasın. Açılan renk elinde yoksa kız atmak zorundasın."
+      },
+      {
+        "text": "Yerde {D13} var. Hangi karoyu atmalısın?",
+        "scene": { "contract": "kiz", "trick": ["D13"], "hand": ["D12", "D3", "S8"] },
+        "task": { "success": "Doğru: {D13} düştü, {D12} artık eli alamaz. Kızını hemen bırakmak zorundasın." }
+      },
+      {
+        "text": "Yerde {S6} var ve elinde maça yok.",
+        "scene": { "contract": "kiz", "trick": ["S6"], "hand": ["C12", "H2", "D9"] },
+        "task": { "success": "Doğru: rengin yoksa kızı atmak zorundasın. Kız, eli alan oyuncuya gider." }
+      },
+      {
+        "text": "Yerde {C10} var. Kendi kızını almadan geç.",
+        "scene": { "contract": "kiz", "trick": ["C10"], "hand": ["C12", "C9", "C3", "H5"] },
+        "task": {
+          "accept": ["C9", "C3"],
+          "wrong": "{C12} yerdeki {C10} kartını geçer: eli alırsın ve kendi kızın sana −100 yazar.",
+          "success": "Doğru. Kızını, yerde {C14} ya da {C13} düştüğünde bırakırsın."
+        }
+      }
+    ]
+  },
+  {
+    "id": "sonIki",
+    "contract": "sonIki",
+    "title": "Son İki",
+    "summary": "Son iki elin her biri −180",
+    "steps": [
+      {
+        "text": "Son İki'de 12. ve 13. eli alan −180 alır (toplam −360). İlk 11 el puan getirmez: tek amaç son iki eli almamak."
+      },
+      {
+        "text": "Elin başındasın. Yerde {C5} var. Hangisini atarsın?",
+        "scene": { "contract": "sonIki", "trick": ["C5"], "hand": ["C14", "C2", "H3", "D4"] },
+        "task": {
+          "accept": ["C14"],
+          "wrong": "Küçük kartını sakla: son ellerde eli almadan geçmene yarayacak.",
+          "success": "Doğru: ilk 11 el puan getirmez. Büyük kartını şimdi harca, küçüklerini sona sakla."
+        }
+      },
+      {
+        "text": "11. el, elinde 3 kart kaldı. Yerde {S8} var.",
+        "scene": { "contract": "sonIki", "trickNumber": 11, "trick": ["S8"], "hand": ["S2", "S14", "H3"] },
+        "task": {
+          "accept": ["S14"],
+          "wrong": "{S14} elinde kalırsa son iki elden birini alman çok olası. Ağır kartı şimdi, puansız eldeyken at.",
+          "success": "Doğru: 11. el puansız. {S14} ile eli alıp son iki ele küçük kartlarla giriyorsun."
+        }
+      }
+    ]
+  },
+  {
+    "id": "rifki",
+    "contract": "rifki",
+    "title": "Rıfkı",
+    "summary": "Kupa papazını alan −320",
+    "steps": [
+      {
+        "text": "Rıfkı'da kupa papazını ({H13}) alan −320 alır. Kupa kırılmadan kupayla el açılmaz. {H13} alınınca el biter."
+      },
+      {
+        "text": "Yerde {H14} var. Hangi kupayı atmalısın?",
+        "scene": { "contract": "rifki", "trick": ["H14"], "heartsBroken": true, "hand": ["H13", "H7", "S2"] },
+        "task": { "success": "Doğru: {H14} düştüğü için Rıfkı artık eli alamaz. Hemen atmak zorundasın; −320 {H14} atana yazılır." }
+      },
+      {
+        "text": "Yerde {S9} var ve elinde maça yok.",
+        "scene": { "contract": "rifki", "trick": ["S9"], "hand": ["H13", "D4", "C6"] },
+        "task": { "success": "Doğru: rengin yoksa Rıfkı'yı atmak zorundasın. Diğer kupaları atmak zorunlu değil." }
+      },
+      {
+        "text": "Yerde {H5} ve {H9} var. Ne atarsın?",
+        "scene": { "contract": "rifki", "trick": ["H5", "H9"], "heartsBroken": true, "hand": ["H13", "H2", "C8"] },
+        "task": {
+          "accept": ["H2"],
+          "wrong": "{H13} yerdeki kupaların hepsinden büyük: eli ve Rıfkı'yı sen alırsın, −320.",
+          "success": "Doğru: {H2} ile küçük kalırsın. Rıfkı'yı, yerde {H14} düştüğünde ya da açılan renk elinde olmadığında atarsın."
+        }
+      }
+    ]
+  },
+  {
+    "id": "koz",
+    "contract": "koz",
+    "title": "Koz",
+    "summary": "Aldığın her el +50",
+    "steps": [
+      {
+        "text": "Koz elinde seçen oyuncu koz rengini belirler. Alınan her el +50 (toplam +650). Açılan renk elinde yoksa koz atmak zorundasın. Kozla açılan elde yerdeki kozdan büyüğün varsa onu atmalısın. Koz kırılmadan kozla el açılmaz."
+      },
+      {
+        "text": "Koz maça. Yerde {D14} var, elinde karo yok.",
+        "scene": { "contract": "koz", "trump": "S", "trick": ["D14"], "hand": ["S5", "S10", "C3"] },
+        "task": {
+          "accept": ["S5"],
+          "wrong": "{S10} de eli alır ama küçük kozla almak yeter; büyük kozunu sonraya sakla.",
+          "success": "Doğru: karon yoksa koz atmak zorundasın. En küçük kozun eli almaya yetiyor."
+        }
+      },
+      {
+        "text": "Koz maça ve el kozla açıldı: yerde {S9} var.",
+        "scene": { "contract": "koz", "trump": "S", "trick": ["S9"], "trumpBroken": true, "hand": ["S12", "S3", "H8"] },
+        "task": { "success": "Doğru: kozla açılan elde yerdeki kozdan büyüğün varsa onu atmak zorundasın (yükseltme)." }
+      },
+      {
+        "text": "Koz maça ve daha kırılmadı. Eli sen açıyorsun.",
+        "scene": { "contract": "koz", "trump": "S", "hand": ["S14", "S13", "H12", "C2"] },
+        "task": { "success": "Doğru: koz kırılmadan kozla açamazsın. Kozların, rakipler kesmeye başlayınca değerlenir." }
+      }
+    ]
+  }
+]

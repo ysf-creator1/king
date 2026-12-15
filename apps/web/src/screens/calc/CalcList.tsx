@@ -123,7 +123,7 @@ export function CalcList() {
 
       {deleting && (
         <div className={s.sheetHost}>
-          <Sheet title={t.deleteSession} subtitle={format(t.deleteConfirm, { name: deleting.name })} onClose={() => setDeleting(null)}>
+          <Sheet fixed title={t.deleteSession} subtitle={format(t.deleteConfirm, { name: deleting.name })} onClose={() => setDeleting(null)}>
             <div className={s.sheetActions}>
               <button type="button" className={s.outline} onClick={() => setDeleting(null)}>
                 {t.cancel}

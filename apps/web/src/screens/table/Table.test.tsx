@@ -7,7 +7,7 @@ import { GameStoreProvider } from "../../game/useGame";
 import { strings } from "../../i18n";
 
 function setup(): GameStore {
-  const store = createGameStore({ coach: () => null, slot: memorySlot(), seed: () => 777, settings: { speed: "instant", oneTapPlay: false } });
+  const store = createGameStore({ coach: () => null, slot: memorySlot(), seed: () => 777, settings: { speed: "instant" } });
   render(
     <GameStoreProvider store={store}>
       <App />

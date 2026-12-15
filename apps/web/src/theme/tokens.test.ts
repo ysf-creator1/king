@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contrastRatio } from "./contrast";
+import { DECK_IDS, DECKS } from "./decks";
 import { color, cssVariables, shareThemes, type ColorToken } from "./tokens";
 
 /** Metin/zemin çiftleri: kabul ölçütü kontrast ≥ 4.5:1 (docs/SPEC.md §8). */
@@ -54,6 +55,16 @@ describe("tasarım belirteçleri", () => {
       ] as const
     ).map(([fg, bg]) => [name, fg, bg, t[fg], t[bg]] as const),
   );
+
+  // M6: her destede kart rengi yüz zeminine karşı.
+  const deckPairs = DECK_IDS.flatMap((id) => [
+    [id, "red", DECKS[id].red, DECKS[id].faceSolid],
+    [id, "black", DECKS[id].black, DECKS[id].faceSolid],
+  ]);
+
+  it.each(deckPairs)("deste %s: %s kart rengi kontrastı ≥ 4.5", (_id, _which, fg, bg) => {
+    expect(contrastRatio(fg!, bg!)).toBeGreaterThanOrEqual(4.5);
+  });
 
   it.each(sharePairs)("paylaşım görseli %s: %s / %s kontrastı ≥ 4.5", (_name, _fg, _bg, fg, bg) => {
     expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(4.5);

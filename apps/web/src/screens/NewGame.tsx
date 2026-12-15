@@ -2,6 +2,7 @@ import { AVAILABLE_DIFFICULTIES, DIFFICULTIES, type Difficulty } from "@king/ai"
 import type { SelectionMode } from "@king/engine";
 import { useState } from "react";
 import { BackIcon, ShieldIcon } from "../components/icons";
+import { selectedProfile } from "../game/ruleProfiles";
 import type { OpponentLevels } from "../game/store";
 import { activeSupportCount } from "../game/training";
 import { useGame, useGameStore } from "../game/useGame";
@@ -25,7 +26,12 @@ export function NewGame() {
   const store = useGameStore();
   const hasSave = useGame((st) => st.saved !== null);
   const supportCount = useGame((st) => activeSupportCount(st.training));
-  const [mode, setMode] = useState<SelectionMode>("secmeli");
+  const profile = selectedProfile(
+    useGame((st) => st.ruleProfiles),
+    strings.rules.classicName,
+  );
+  // Seçim düzeni profilden gelir; bu oyun için burada değiştirilebilir.
+  const [mode, setMode] = useState<SelectionMode>(profile.rules.selectionMode);
   const [levels, setLevels] = useState<OpponentLevels>(["easy", "easy", "easy"]);
   const [perOpponent, setPerOpponent] = useState(false);
   const mixed = levels.some((l) => l !== levels[0]);
@@ -122,10 +128,10 @@ export function NewGame() {
       </p>
 
       <div className={s.shortcuts}>
-        <div className={s.shortcut}>
-          <span className={s.shortcutTitle}>{t.tableRules}</span>
-          <span className={s.shortcutValue}>{t.tableRulesValue}</span>
-        </div>
+        <button type="button" className={[s.shortcut, s.shortcutButton].join(" ")} onClick={() => store.getState().openScreen("rules")}>
+          <span className={s.shortcutTitle}>{t.tableRules} ›</span>
+          <span className={s.shortcutValue}>{profile.name}</span>
+        </button>
         <button type="button" className={[s.shortcut, s.shortcutButton].join(" ")} onClick={() => store.getState().openTraining()}>
           <span className={s.shortcutTitle}>{t.tutorSupports} ›</span>
           <span className={s.shortcutValue}>{supportCount > 0 ? format(t.tutorSupportsOn, { n: supportCount }) : t.tutorSupportsOff}</span>

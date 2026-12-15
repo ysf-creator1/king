@@ -4,7 +4,6 @@
  */
 import type { Advice, Difficulty } from "@king/ai";
 import {
-  CLASSIC_RULES,
   viewFor,
   type Action,
   type CardId,
@@ -14,6 +13,7 @@ import {
   type Seat,
   type SelectionMode,
   type Suit,
+  type TableRules,
   type TrickPlay,
 } from "@king/engine";
 import { createStore, type StoreApi } from "zustand/vanilla";
@@ -31,7 +31,7 @@ import {
   type StepResult,
 } from "./session";
 import type { SaveSlot } from "./saveSlot";
-import { loadSettings, saveSettings, timingFor, type Settings } from "./settings";
+import { DEFAULT_SETTINGS, loadSettings, saveSettings, timingFor, type Settings } from "./settings";
 import {
   adviceKey,
   adviceSeed,
@@ -42,9 +42,25 @@ import {
   type CoachFn,
   type CoachMove,
 } from "./coach";
+import type { Grade } from "../learn/model";
+import { loadProgress, saveProgress, withLesson, withPuzzle, type LearnProgress } from "../learn/progress";
+import {
+  CLASSIC_PROFILE_ID,
+  classicProfile,
+  createProfile,
+  deleteProfile,
+  loadProfiles,
+  renameProfile,
+  saveProfiles,
+  selectProfile,
+  selectedProfile,
+  uniqueName,
+  updateRules,
+  type RuleProfiles,
+} from "./ruleProfiles";
 import { loadTraining, saveTraining, trainingActive, type TrainingSettings } from "./training";
 
-export type Screen = "menu" | "newGame" | "table" | "training" | "calc";
+export type Screen = "menu" | "newGame" | "table" | "training" | "calc" | "settings" | "decks" | "rules" | "ruleEditor" | "lessons" | "lesson" | "puzzles" | "puzzle";
 
 /** İnsanın şu anki kararı için koç önerisi. */
 export interface CurrentAdvice {
@@ -100,8 +116,8 @@ export interface GameStoreState {
   readonly settings: Settings;
   /** Eğitici mod ayarları (bütün oyunlar için). */
   readonly training: TrainingSettings;
-  /** Eğitici mod ekranından dönülecek ekran. */
-  readonly returnTo: Screen;
+  /** Üstüne açılan ekranlardan (eğitici mod, ayarlar, desteler) geri dönülecek ekranlar; sonuncusu en yakın. */
+  readonly screenStack: readonly Screen[];
   /** İnsanın şu anki kararı için öneri (hazırsa). */
   readonly advice: CurrentAdvice | null;
   /** Bu eldeki insan hamleleri ve değerlendirmeleri (el analizi). */
@@ -109,6 +125,12 @@ export interface GameStoreState {
   readonly moveFeedback: MoveFeedback | null;
   /** Geri al (destek 7): insanın son kartından önceki oturum. */
   readonly undo: GameSession | null;
+  /** Masa kuralları profilleri (KURALLAR §7) ve düzenlenen profil. */
+  readonly ruleProfiles: RuleProfiles;
+  readonly editingProfileId: string;
+  /** Açık ders ya da bulmaca ve ilerleme (kural turu, bulmacalar). */
+  readonly learnId: string | null;
+  readonly learnProgress: LearnProgress;
 
   /** Kaydı okur (ana menüdeki "devam et" kartı için). */
   init(): void;
@@ -129,8 +151,27 @@ export interface GameStoreState {
   /** Eğitici mod ekranını açar; kapanınca bulunduğu ekrana döner. */
   openTraining(): void;
   closeTraining(): void;
+  /** Ekranı mevcut ekranın üstüne açar (geri düğmesi `closeScreen`). Masadaysa botlar bekler. */
+  openScreen(screen: Screen): void;
+  closeScreen(): void;
   /** İnsanın son kartını (ve ardından oynanan bot kartlarını) geri alır. */
   undoMove(): void;
+  /** Yeni oyunda ve yeni hesapta kullanılacak profil. */
+  selectRuleProfile(id: string): void;
+  /** Profil düzenleme ekranını açar. */
+  editRuleProfile(id: string): void;
+  /** Seçili profilin kopyasını oluşturup düzenlemeye açar. */
+  createRuleProfile(): void;
+  /** Düzenlenen profilin kurallarını değiştirir (Klasik King ise önce kopyası açılır). */
+  updateRuleProfile(patch: Partial<TableRules>): void;
+  /** "Varsayılana dön": düzenlenen profil Klasik kurallara döner. */
+  resetRuleProfile(): void;
+  renameRuleProfile(name: string): void;
+  deleteRuleProfile(id: string): void;
+  openLesson(id: string): void;
+  openPuzzle(id: string): void;
+  completeLesson(id: string): void;
+  recordPuzzle(id: string, grade: Grade): void;
 }
 
 export interface StoreDeps {
@@ -138,13 +179,15 @@ export interface StoreDeps {
   readonly now?: () => number;
   readonly random?: () => number;
   readonly seed?: () => number;
-  readonly settings?: Settings;
+  readonly settings?: Partial<Settings>;
   readonly opponents?: (levels: OpponentLevels) => readonly [SeatInfo, SeatInfo, SeatInfo];
   /** Varsayılan: `botDecision` (eşzamanlı). Tarayıcıda Web Worker kullanılır (`botRunner.ts`). */
   readonly decide?: BotDecider;
   /** Varsayılan: `computeAdvice` (eşzamanlı). Tarayıcıda ayrı bir Web Worker (`coach.ts`). */
   readonly coach?: CoachFn;
   readonly training?: TrainingSettings;
+  readonly ruleProfiles?: RuleProfiles;
+  readonly learnProgress?: LearnProgress;
   /** Eğitici ayarların ve hamle kaydının yazıldığı yer (varsayılan localStorage). */
   readonly storage?: Storage;
   readonly humanName?: string;
@@ -199,6 +242,11 @@ export function createGameStore(deps: StoreDeps): GameStore {
       if (timer !== null) clearTimeout(timer);
       timer = null;
       pending++;
+    };
+
+    const setProfiles = (ruleProfiles: RuleProfiles) => {
+      saveProfiles(ruleProfiles, storage);
+      set({ ruleProfiles });
     };
 
     const persist = (session: GameSession) => {
@@ -366,9 +414,13 @@ export function createGameStore(deps: StoreDeps): GameStore {
       heldTrick: null,
       flash: null,
       redealDeclined: null,
-      settings: deps.settings ?? loadSettings(),
+      settings: deps.settings ? { ...DEFAULT_SETTINGS, ...deps.settings } : loadSettings(),
       training: deps.training ?? loadTraining(storage),
-      returnTo: "menu",
+      ruleProfiles: deps.ruleProfiles ?? loadProfiles(storage),
+      editingProfileId: CLASSIC_PROFILE_ID,
+      learnId: null,
+      learnProgress: deps.learnProgress ?? loadProgress(storage),
+      screenStack: [],
       advice: null,
       coachLog: [],
       moveFeedback: null,
@@ -381,19 +433,20 @@ export function createGameStore(deps: StoreDeps): GameStore {
       },
 
       goTo(screen) {
-        set({ screen });
+        set({ screen, screenStack: [] });
         schedule();
       },
 
       startGame({ selectionMode, levels }) {
+        const profile = selectedProfile(get().ruleProfiles, strings.rules.classicName);
         const session = newSession({
-          rules: { ...CLASSIC_RULES, selectionMode },
+          rules: { ...profile.rules, selectionMode },
           seed: (deps.seed ?? randomSeed)(),
           opponents: (deps.opponents ?? defaultOpponents)(levels),
           humanName: deps.humanName ?? "Sen",
           now: now(),
         });
-        set({ session, screen: "table", heldTrick: null, flash: null, redealDeclined: null });
+        set({ session, screen: "table", screenStack: [], heldTrick: null, flash: null, redealDeclined: null });
         resetCoach([]);
         saveCoachLog({ sessionId: session.id, moves: [] }, storage);
         persist(session);
@@ -404,7 +457,7 @@ export function createGameStore(deps: StoreDeps): GameStore {
       continueGame() {
         const saved = get().saved;
         if (saved === null) return;
-        set({ session: saved, screen: "table", heldTrick: null, flash: null, redealDeclined: null });
+        set({ session: saved, screen: "table", screenStack: [], heldTrick: null, flash: null, redealDeclined: null });
         resetCoach(loadCoachLog(saved.id, storage).filter((m) => m.handIndex === saved.state.handIndex));
         schedule();
         refreshCoach();
@@ -464,7 +517,7 @@ export function createGameStore(deps: StoreDeps): GameStore {
 
       leaveTable() {
         clearTimer();
-        set({ screen: "menu", session: null, heldTrick: null });
+        set({ screen: "menu", screenStack: [], session: null, heldTrick: null });
       },
 
       abandonGame() {
@@ -472,7 +525,7 @@ export function createGameStore(deps: StoreDeps): GameStore {
         deps.slot.clear();
         saveCoachLog(null, storage);
         resetCoach([]);
-        set({ screen: "menu", session: null, saved: null, heldTrick: null });
+        set({ screen: "menu", screenStack: [], session: null, saved: null, heldTrick: null });
       },
 
       updateSettings(patch) {
@@ -489,15 +542,25 @@ export function createGameStore(deps: StoreDeps): GameStore {
       },
 
       openTraining() {
-        const screen = get().screen;
-        if (screen === "training") return;
-        clearTimer();
-        set({ returnTo: screen, screen: "training" });
+        get().openScreen("training");
       },
 
       closeTraining() {
-        get().goTo(get().returnTo);
+        get().closeScreen();
         refreshCoach();
+      },
+
+      openScreen(next) {
+        const { screen, screenStack } = get();
+        if (screen === next) return;
+        clearTimer();
+        set({ screenStack: [...screenStack, screen], screen: next });
+      },
+
+      closeScreen() {
+        const { screenStack } = get();
+        set({ screen: screenStack.at(-1) ?? "menu", screenStack: screenStack.slice(0, -1) });
+        schedule();
       },
 
       undoMove() {
@@ -514,6 +577,73 @@ export function createGameStore(deps: StoreDeps): GameStore {
         refreshCoach();
       },
 
+      selectRuleProfile(id) {
+        setProfiles(selectProfile(get().ruleProfiles, id));
+      },
+
+      editRuleProfile(id) {
+        set({ editingProfileId: id });
+        get().openScreen("ruleEditor");
+      },
+
+      createRuleProfile() {
+        const profiles = get().ruleProfiles;
+        const from = selectedProfile(profiles, strings.rules.classicName);
+        const { profiles: next, id } = createProfile(profiles, from, uniqueName(profiles, strings.rules.copyName, [strings.rules.classicName]));
+        setProfiles(next);
+        get().editRuleProfile(id);
+      },
+
+      updateRuleProfile(patch) {
+        const { ruleProfiles, editingProfileId } = get();
+        const { profiles, id } = updateRules(ruleProfiles, editingProfileId, patch, {
+          classic: strings.rules.classicName,
+          copy: strings.rules.copyName,
+        });
+        setProfiles(profiles);
+        set({ editingProfileId: id });
+      },
+
+      resetRuleProfile() {
+        const { ruleProfiles, editingProfileId } = get();
+        if (editingProfileId === CLASSIC_PROFILE_ID) return;
+        const custom = ruleProfiles.custom.map((p) => (p.id === editingProfileId ? { ...p, rules: classicProfile("").rules } : p));
+        setProfiles({ ...ruleProfiles, custom });
+      },
+
+      renameRuleProfile(name) {
+        setProfiles(renameProfile(get().ruleProfiles, get().editingProfileId, name));
+      },
+
+      openLesson(id) {
+        set({ learnId: id });
+        get().openScreen("lesson");
+      },
+
+      openPuzzle(id) {
+        set({ learnId: id });
+        get().openScreen("puzzle");
+      },
+
+      completeLesson(id) {
+        const learnProgress = withLesson(get().learnProgress, id);
+        saveProgress(learnProgress, storage);
+        set({ learnProgress });
+      },
+
+      recordPuzzle(id, grade) {
+        const learnProgress = withPuzzle(get().learnProgress, id, grade);
+        saveProgress(learnProgress, storage);
+        set({ learnProgress });
+      },
+
+      deleteRuleProfile(id) {
+        setProfiles(deleteProfile(get().ruleProfiles, id));
+        if (get().editingProfileId === id) {
+          set({ editingProfileId: CLASSIC_PROFILE_ID });
+          if (get().screen === "ruleEditor") get().closeScreen();
+        }
+      },
     };
   });
   return store;

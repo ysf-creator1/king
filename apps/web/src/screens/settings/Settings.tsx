@@ -1,0 +1,81 @@
+import { LinkRow, ScreenHeader, Segmented, SwitchRow, formStyles as f } from "../../components/Form";
+import { CardBack } from "../../components/CardBack";
+import { selectedProfile } from "../../game/ruleProfiles";
+import { GAME_SPEEDS, PLAY_STYLES, RANK_ORDERS, SUIT_ORDERS } from "../../game/settings";
+import { useGame, useGameStore } from "../../game/useGame";
+import { strings } from "../../i18n";
+import s from "./Settings.module.css";
+
+const t = strings.settings;
+
+/** Ayarlar (SPEC §7). Ana menüden ve masadaki menüden açılır; geri düğmesi geldiği ekrana döner. */
+export function Settings() {
+  const store = useGameStore();
+  const settings = useGame((st) => st.settings);
+  const profileName = selectedProfile(
+    useGame((st) => st.ruleProfiles),
+    strings.rules.classicName,
+  ).name;
+  const { updateSettings: update, closeScreen, openScreen, openTraining } = store.getState();
+
+  return (
+    <main className={f.screen}>
+      <ScreenHeader title={t.title} onBack={closeScreen} />
+
+      <h2 className={f.section}>{t.look}</h2>
+      <ul className={f.list}>
+        <LinkRow
+          name={t.decks}
+          hint={strings.decks.descriptions[settings.deck]}
+          value={
+            <>
+              <CardBack style={{ width: 16, height: 22, borderRadius: 3, boxShadow: "none" }} />
+              {strings.decks.names[settings.deck]}
+            </>
+          }
+          onClick={() => openScreen("decks")}
+        />
+        <SwitchRow id="big-indices" name={t.bigIndices} hint={t.bigIndicesHint} checked={settings.bigIndices} onChange={(v) => update({ bigIndices: v })} />
+      </ul>
+
+      <h2 className={f.section}>{t.hand}</h2>
+      <ul className={f.list}>
+        <Segmented
+          id="suit-order"
+          label={t.suitOrder}
+          options={SUIT_ORDERS}
+          value={settings.suitOrder}
+          labelOf={(o) => t.suitOrders[o]}
+          ariaLabelOf={(o) => t.suitOrderLabels[o]}
+          onChange={(v) => update({ suitOrder: v })}
+        />
+        <Segmented id="rank-order" label={t.rankOrder} options={RANK_ORDERS} value={settings.rankOrder} labelOf={(o) => t.rankOrders[o]} onChange={(v) => update({ rankOrder: v })} />
+        <Segmented
+          id="play-style"
+          label={t.playStyle}
+          options={PLAY_STYLES}
+          value={settings.playStyle}
+          labelOf={(o) => t.playStyles[o]}
+          onChange={(v) => update({ playStyle: v })}
+          hint={t.playStyleHints[settings.playStyle]}
+        />
+      </ul>
+
+      <h2 className={f.section}>{t.game}</h2>
+      <ul className={f.list}>
+        <Segmented id="speed" label={t.speed} options={GAME_SPEEDS} value={settings.speed} labelOf={(o) => t.speeds[o]} onChange={(v) => update({ speed: v })} hint={t.speedHint} />
+        <SwitchRow id="sound" name={t.sound} hint={t.soundHint} checked={settings.sound} onChange={(v) => update({ sound: v })} />
+        <SwitchRow id="vibration" name={t.vibration} hint={t.vibrationHint} checked={settings.vibration} onChange={(v) => update({ vibration: v })} />
+        <SwitchRow id="reduce-motion" name={t.reduceMotion} hint={t.reduceMotionHint} checked={settings.reduceMotion} onChange={(v) => update({ reduceMotion: v })} />
+      </ul>
+
+      <h2 className={f.section}>{t.more}</h2>
+      <ul className={f.list}>
+        <LinkRow name={t.tableRules} hint={t.tableRulesHint} value={profileName} onClick={() => openScreen("rules")} />
+        <LinkRow name={t.training} hint={t.trainingHint} onClick={openTraining} />
+      </ul>
+
+      <p className={[f.hint, s.about].join(" ")}>{t.about}</p>
+    </main>
+  );
+}

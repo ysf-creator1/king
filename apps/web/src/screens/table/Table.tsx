@@ -11,7 +11,8 @@ import { liveSuggestions, matchingLevel, trainingActive } from "../../game/train
 import { sortForHand } from "../../game/fan";
 import { HUMAN_SEAT } from "../../game/session";
 import { redealOffered, type ScoreFlash } from "../../game/store";
-import { timingFor } from "../../game/settings";
+import { vibrate } from "../../game/feedback";
+import { suitOrderOf, timingFor } from "../../game/settings";
 import { useGame, useGameStore } from "../../game/useGame";
 import { contractName, format, formatScore, strings } from "../../i18n";
 import { ContractPanel } from "./ContractPanel";
@@ -110,7 +111,10 @@ export function Table() {
   }, [moveFeedback]);
 
   const view = useMemo(() => (session ? viewFor(session.state, HUMAN_SEAT) : null), [session]);
-  const hand = useMemo(() => (view ? sortForHand(view.hand) : []), [view]);
+  const hand = useMemo(
+    () => (view ? sortForHand(view.hand, suitOrderOf(settings.suitOrder), settings.rankOrder) : []),
+    [view, settings.suitOrder, settings.rankOrder],
+  );
   const inference = useMemo(() => (view && view.contract !== null ? infer(view) : null), [view]);
   if (!session || !view) return null;
 
@@ -164,7 +168,7 @@ export function Table() {
     else setPanel("tracker");
   };
   const onIllegal = (card: CardId) => {
-    navigator.vibrate?.(30);
+    if (settings.vibration) vibrate(30);
     showHint(strings.illegal[illegalReason(view, card, legal)]);
   };
 
@@ -271,7 +275,7 @@ export function Table() {
         cards={hand}
         legal={legal}
         active={myTurn && !offerRedeal}
-        oneTapPlay={settings.oneTapPlay}
+        playStyle={settings.playStyle}
         dimIllegal={supports.dimIllegal}
         suggested={showBalloon && cardAdvice ? cardAdvice.best : null}
         onPlay={actions.playCard}
@@ -338,6 +342,10 @@ export function Table() {
           onTraining={() => {
             setMenuOpen(false);
             actions.openTraining();
+          }}
+          onSettings={() => {
+            setMenuOpen(false);
+            actions.openScreen("settings");
           }}
           onLeave={() => {
             setMenuOpen(false);

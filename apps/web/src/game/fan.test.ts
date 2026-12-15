@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { suitOrderOf } from "./settings";
 import { CARD_W, FAN_REF_WIDTH, FAN_STEP, FRONT_DROP, FRONT_SHIFT, fanLayout, sortForHand } from "./fan";
 
 describe("yelpaze el", () => {
@@ -42,6 +43,19 @@ describe("yelpaze el", () => {
       "C8",
       "D13",
       "D3",
+    ]);
+  });
+
+  it("el sıralaması ayara göre: ♥ ♠ ♦ ♣ ve küçükten büyüğe", () => {
+    expect(sortForHand(["D3", "S2", "H14", "C8", "S14", "D13", "H5", "C11"], suitOrderOf("HSDC"), "asc")).toEqual([
+      "H5",
+      "H14",
+      "S2",
+      "S14",
+      "D3",
+      "D13",
+      "C8",
+      "C11",
     ]);
   });
 });

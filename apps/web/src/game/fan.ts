@@ -62,10 +62,15 @@ export function fanLayout(n: number, width = FAN_REF_WIDTH): FanLayout {
 /** Elde gösterim sırası: ♠ ♥ ♣ ♦ (siyah–kırmızı sırayla). */
 export const HAND_SUIT_ORDER: readonly Suit[] = ["S", "H", "C", "D"];
 
-/** Eli gösterim için sıralar: renklere göre gruplu, renk içinde büyükten küçüğe. */
-export function sortForHand(cards: readonly CardId[], order: readonly Suit[] = HAND_SUIT_ORDER): CardId[] {
+/** Eli gösterim için sıralar: renklere göre gruplu, renk içinde büyükten küçüğe (ya da ayara göre küçükten büyüğe). */
+export function sortForHand(
+  cards: readonly CardId[],
+  order: readonly Suit[] = HAND_SUIT_ORDER,
+  ranks: "desc" | "asc" = "desc",
+): CardId[] {
+  const sign = ranks === "asc" ? -1 : 1;
   return [...cards].sort((a, b) => {
     const bySuit = order.indexOf(suitOf(a)) - order.indexOf(suitOf(b));
-    return bySuit !== 0 ? bySuit : rankOf(b) - rankOf(a);
+    return bySuit !== 0 ? bySuit : sign * (rankOf(b) - rankOf(a));
   });
 }

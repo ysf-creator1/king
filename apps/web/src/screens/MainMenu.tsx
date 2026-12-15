@@ -62,7 +62,7 @@ export function MainMenu() {
           <OfflineIcon size={14} />
           {t.app.offlineBadge}
         </span>
-        <button type="button" className={s.iconButton} aria-label={t.app.settings}>
+        <button type="button" className={s.iconButton} aria-label={t.app.settings} onClick={() => store.getState().openScreen("settings")}>
           <SettingsIcon size={20} />
         </button>
       </div>
@@ -97,7 +97,7 @@ export function MainMenu() {
       </nav>
 
       <div className={s.footer}>
-        <button type="button" className={s.footerButton}>
+        <button type="button" className={s.footerButton} onClick={() => store.getState().openScreen("lessons")}>
           <BookIcon size={20} />
           {t.menu.rules}
         </button>

@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "../../App";
+import { CLASSIC_RULES } from "@king/engine";
+import type { RuleProfiles } from "../../game/ruleProfiles";
 import { memorySlot } from "../../game/saveSlot";
 import { createMemoryStore } from "../../game/storage";
 import { createGameStore } from "../../game/store";
@@ -37,8 +39,8 @@ function makeStore(): CalcStore {
   return createCalcStore({ repo: createCalcRepository(kv, local), now: () => ++clock, newId: () => `id-${++n}` });
 }
 
-async function setup(calc = makeStore()) {
-  const game = createGameStore({ coach: () => null, slot: memorySlot(), seed: () => 5, settings: { speed: "normal", oneTapPlay: false } });
+async function setup(calc = makeStore(), ruleProfiles?: RuleProfiles) {
+  const game = createGameStore({ coach: () => null, slot: memorySlot(), seed: () => 5, settings: { speed: "normal" }, ruleProfiles });
   render(
     <GameStoreProvider store={game}>
       <CalcStoreProvider store={calc}>
@@ -228,5 +230,33 @@ describe("Hesaplayıcı kaydı", () => {
     b.getState().importText(text);
     expect(b.getState().sessions.map((s) => s.name)).toEqual(["A"]);
     expect(b.getState().notice).toBe(format(t.imported, { n: 1 }));
+  });
+
+  it("kurulumda masa kuralları profili seçilir; hesap o kurallarla açılır (M6)", async () => {
+    const profiles: RuleProfiles = {
+      custom: [{ id: "p1", name: "Cuma masası", rules: { ...CLASSIC_RULES, firstHandsPenaltyOnly: 5, selectionMode: "naturel" } }],
+      selectedId: "p1",
+    };
+    const calc = await setup(makeStore(), profiles);
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(t.newSession) }));
+    const group = screen.getByRole("radiogroup", { name: strings.newGame.tableRules });
+    expect(within(group).getByRole("radio", { name: "Cuma masası" })).toHaveAttribute("aria-checked", "true");
+    // Seçim düzeni profilden gelir.
+    expect(within(screen.getByRole("radiogroup", { name: strings.newGame.selectionMode })).getByRole("radio", { name: strings.newGame.naturel })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: strings.newGame.selectionMode })).getByRole("radio", { name: strings.newGame.secmeli }));
+    fireEvent.click(screen.getByRole("button", { name: t.start }));
+    await screen.findByRole("heading", { name: t.title });
+    expect(currentSession(calc.getState())!.rules).toMatchObject({ firstHandsPenaltyOnly: 5, selectionMode: "secmeli" });
+
+    // Klasik seçilirse Klasik kurallar.
+    act(() => calc.getState().openList());
+    fireEvent.click(await screen.findByRole("button", { name: new RegExp(t.newSession) }));
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: strings.newGame.tableRules })).getByRole("radio", { name: strings.rules.classicName }));
+    fireEvent.click(screen.getByRole("button", { name: t.start }));
+    await screen.findByRole("heading", { name: t.title });
+    expect(currentSession(calc.getState())!.rules.firstHandsPenaltyOnly).toBe(1);
   });
 });
