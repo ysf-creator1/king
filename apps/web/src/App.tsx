@@ -38,7 +38,7 @@ export function App() {
     }
   }, [store]);
 
-  useEffect(() => attachFeedback(store), [store]);
+  useEffect(() => attachFeedback(store, appOnlineStore()), [store]);
 
   useEffect(() => {
     // Tarayıcılar sesi ancak bir dokunuştan sonra açar.
