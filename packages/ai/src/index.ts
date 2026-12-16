@@ -26,6 +26,7 @@ const POLICIES: Readonly<Record<Difficulty, CardPolicy>> = {
 export function policyFor(difficulty: Difficulty): CardPolicy {
   return POLICIES[difficulty] ?? easyPolicy;
 }
+export { AIM_FLOOR, AIM_Z, aimAlternative, aimOf, decideCard, fitsAim, againstAim, type Aim, type CardDecision, type EvalOptions } from "./evaluate.js";
 export {
   adviseCard,
   adviseContract,

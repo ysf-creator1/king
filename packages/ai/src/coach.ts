@@ -1,17 +1,20 @@
 /**
- * Koç (docs/AI.md §3): insan oyuncunun görüşünden (`PlayerView`) yasal kartları Ekstra zor gibi
- * değerlendirir (çıkarımlara uyan örneklenmiş dağıtımlar, el sonuna kadar simülasyon), derecelendirir
- * ve gerekçeleri kod olarak verir. Metinler arayüzde, Türkçe şablonlardan üretilir
- * (`apps/web/src/i18n/tr.ts` → `coach`). Bilgi sınırı yapay zekâ ile aynı: yalnız görüş ve çıkarımlar.
+ * Koç (docs/AI.md §3): insan oyuncunun görüşünden (`PlayerView`) kart ya da kontrat önerisi. Kart
+ * önerisi Ekstra zor'un o durumda oynayacağı karttır: ikisi aynı karar işlevini kullanır
+ * (`evaluate.ts`). Koç bunun üstüne seçenekleri derecelendirir ve gerekçeleri kod olarak verir.
+ * Metinler arayüzde, Türkçe şablonlardan üretilir (`apps/web/src/i18n/tr.ts` → `coach`). Bilgi sınırı
+ * yapay zekâ ile aynı: yalnız görüş ve çıkarımlar.
  *
  * Öneriyi sağlamlaştıran kurallar (docs/AI.md "Koç: öneri kalitesi"):
  * - Eş kartlar (aynı renk, aralarında rakiplerde kart yok, ceza durumu aynı, yerdeki eli ikisi de
  *   alıyor ya da almıyor) tek seçenektir.
  * - Bütün seçenekler aynı örneklerle denenir ve her farkın örnekleme gürültüsü (eşli standart hata)
- *   hesaplanır. Öneri en yüksek beklenen puandır; farkı gürültü içinde kalan seçenekler "İyi" olur.
+ *   hesaplanır. Öneri en yüksek beklenen puandır; eşitlikte (hata payı içinde) oyunun amacına uyan
+ *   kart (kozda eli alan, cezada almayan). Farkı gürültü içinde kalan seçenekler "İyi" olur.
  * - Bir seçenek ancak kaybı gürültüden belirgin büyükse Zayıf ya da Riskli olur.
- * - Önerilen kartın gerekçelerinde onu kötüleyen cümle olmaz. Sezgiye ters önerilerde hesabın
- *   karşılaştırması (beklenen puan) başa gelir.
+ * - Önerilen kartın gerekçelerinde onu kötüleyen cümle olmaz. Sezgiye ters önerilerde nedeni başa
+ *   gelir: kart nasılsa bir el alacaksa şimdi almanın daha ucuz olduğu, kozda büyük kartın sonra da
+ *   el alacağı (simülasyondaki akıbetiyle).
  *
  * Bütün çıktı düz JSON'dur: Web Worker'dan gelir, oturum kaydına girer.
  */
@@ -34,12 +37,13 @@ import {
 } from "@king/engine/view";
 import { CARD_COUNT, indexOf, suitIndex } from "./cardIndex.js";
 import { strategicAdjustment } from "./contractChoice.js";
-import { scoreCards } from "./heuristics.js";
+import { AIM_SURE_AVOID, AIM_SURE_WIN, decideCard, pairNoise, type CardClass, type CardDecision, type ClassSim } from "./evaluate.js";
 import { infer, type Inference, type InferenceFact, type InferenceReason } from "./inference.js";
-import { contextFromView, countingKnowledge } from "./knowledge.js";
 import type { ContractChoice } from "./policy.js";
 import { sampleHands } from "./sample.js";
-import { rollout, type FirstTrickStats, type SimStart } from "./simulate.js";
+import { rollout, type SimStart } from "./simulate.js";
+
+export { cardClasses } from "./evaluate.js";
 
 /** Seçeneğin derecesi: En iyi · İyi · Zayıf · Riskli. */
 export type Rating = "best" | "good" | "weak" | "risky";
@@ -117,6 +121,23 @@ export type Reason =
   | { readonly code: "LEAD_SAFE"; readonly card: CardId; readonly chance: number }
   /** Açılış: eli büyük olasılıkla alır. */
   | { readonly code: "LEAD_WINS"; readonly card: CardId; readonly chance: number }
+  /**
+   * Önerilen kart nasılsa bir el alacak: `instead` oynansa da sonraki ellerde `chance` olasılıkla el
+   * alır; o elden beklenen puan `later`, şimdi `now` (ceza oyunlarında negatif ya da 0).
+   */
+  | {
+      readonly code: "WINS_LATER_ANYWAY";
+      readonly card: CardId;
+      readonly instead: CardId;
+      readonly contract: ContractKind;
+      readonly chance: number;
+      readonly later: number;
+      readonly now: number;
+    }
+  /** Koz: `card` elde kalsa da sonra `chance` olasılıkla el alır; şimdi harcamaya gerek yok. */
+  | { readonly code: "KEEPS_WINNER"; readonly card: CardId; readonly chance: number }
+  /** Beklenen puanı biraz yüksek görünen `alt` ile fark hesabın hata payı içinde: oyunun amacına uyan kart seçildi. */
+  | { readonly code: "AIM_TIEBREAK"; readonly contract: ContractKind; readonly alt: CardId }
   /** Hesabın özeti: bu kartla bu andan el sonuna beklenen puan ve en yakın farklı seçenek. */
   | {
       readonly code: "EXPECTED";
@@ -268,21 +289,6 @@ export function rate(input: RateInput, isBest: boolean, t: RatingThresholds = DE
 const pct = (x: number) => Math.round(x * 100);
 const round1 = (x: number) => Math.round(x * 10) / 10;
 
-/** Eşli farkın standart hatası (aynı örneklerle denenen iki seçenek). */
-function pairNoise(a: Float64Array, b: Float64Array, n: number): number {
-  if (n < 2) return Infinity;
-  let sum = 0;
-  let sq = 0;
-  for (let i = 0; i < n; i++) {
-    const d = a[i]! - b[i]!;
-    sum += d;
-    sq += d * d;
-  }
-  const mean = sum / n;
-  const variance = Math.max(0, (sq - n * mean * mean) / (n - 1));
-  return Math.sqrt(variance / n);
-}
-
 /** Yerdeki kartı geçer mi (aynı renkte büyük ya da koz). */
 function beats(card: CardId, best: CardId, trump: Suit | null): boolean {
   if (suitOf(card) === suitOf(best)) return rankOf(card) > rankOf(best);
@@ -321,141 +327,6 @@ export function voidFacts(inference: Inference): Reason[] {
     }
   }
   return facts;
-}
-
-/**
- * Eş kartlar: aynı renkte, aralarında rakiplerde olabilecek kart olmayan, ceza durumu aynı ve yerdeki
- * eli ikisi de alan ya da ikisi de almayan yasal kartlar. Hangisi oynansa sonuç aynıdır (yerdeki
- * kartlar el bitince çıkar; yalnız eli kimin aldığını değiştirebilirler). Gruplar renk ve değer sırasıyla.
- */
-export function cardClasses(view: PlayerView, legal: readonly CardId[]): CardId[][] {
-  const contract = view.contract;
-  if (contract === null) throw new Error("Kontrat seçilmeden kart önerilmez");
-  const seen = new Set<CardId>(view.hand);
-  for (const t of view.trickHistory) for (const p of t.plays) seen.add(p.card);
-  for (const p of view.currentTrick.plays) seen.add(p.card);
-  const plays = view.currentTrick.plays;
-  const winner = plays.length > 0 ? trickWinner(plays, view.trump) : null;
-  const highest = winner === null ? null : plays.find((p) => p.seat === winner)!.card;
-  const winsNow = (c: CardId) => highest !== null && beats(c, highest, view.trump);
-  const unseenBetween = (a: CardId, b: CardId) => {
-    for (let r = rankOf(a) + 1; r < rankOf(b); r++) if (!seen.has(`${suitOf(a)}${r}` as CardId)) return true;
-    return false;
-  };
-  const out: CardId[][] = [];
-  for (const suit of SUITS) {
-    const cards = legal.filter((c) => suitOf(c) === suit).sort((a, b) => rankOf(a) - rankOf(b));
-    let group: CardId[] = [];
-    for (const c of cards) {
-      const prev = group[group.length - 1];
-      const split =
-        prev !== undefined &&
-        (isPenaltyCard(contract, prev) !== isPenaltyCard(contract, c) || winsNow(prev) !== winsNow(c) || unseenBetween(prev, c));
-      if (split) {
-        out.push(group);
-        group = [];
-      }
-      group.push(c);
-    }
-    if (group.length > 0) out.push(group);
-  }
-  return out;
-}
-
-interface CardClass {
-  /** Eş kartlar, küçükten büyüğe. */
-  readonly cards: readonly CardId[];
-  /** Gösterilen kart: kozda en küçüğü (büyükler saklanır), cezalarda en büyüğü (büyükler erir). */
-  readonly card: CardId;
-}
-
-interface ClassSim {
-  readonly n: number;
-  /** [seçenek][örnek] → bu andan el sonuna puan. */
-  readonly totals: readonly Float64Array[];
-  readonly mean: readonly number[];
-  /** Yerdeki eli alma olasılığı. */
-  readonly win: readonly number[];
-  /** Eli alıp ceza yeme olasılığı. */
-  readonly penalty: readonly number[];
-  /** Eli alıp sonra oynayanlardan cezalı kart yeme olasılığı. */
-  readonly added: readonly number[];
-  /** Eli alıp, sonra oynayanlardan rengi izlemeden atılan cezayı yeme olasılığı, koltuk başına. */
-  readonly dumps: readonly (readonly number[])[];
-}
-
-function simulateClasses(view: PlayerView, reps: readonly CardId[], rng: () => number, options: CoachOptions, inference: Inference): ClassSim {
-  const now = options.now ?? Date.now;
-  const started = now();
-  const ctx = contextFromView(view, reps);
-  const played = new Array<boolean>(CARD_COUNT).fill(false);
-  for (const t of view.trickHistory) for (const p of t.plays) played[indexOf(p.card)] = true;
-  for (const p of view.currentTrick.plays) played[indexOf(p.card)] = true;
-  const voids = SEATS.map((s) => SUITS.map((suit) => inference.voids[s].includes(suit)));
-  const base: Omit<SimStart, "hands"> = {
-    rules: view.rules,
-    contract: ctx.contract,
-    trump: ctx.trump,
-    me: view.seat,
-    trick: ctx.trick,
-    trickIndex: ctx.trickIndex,
-    trumpBroken: view.trumpBroken,
-    heartsBroken: view.heartsBroken,
-    played,
-    voids,
-    penaltiesLeft: ctx.penaltiesLeft,
-  };
-  const k = reps.length;
-  const cap = Math.max(MIN_SAMPLES, options.samples);
-  const totals = reps.map(() => new Float64Array(cap));
-  const wins = new Float64Array(k);
-  const pens = new Float64Array(k);
-  const adds = new Float64Array(k);
-  const dumps = reps.map(() => [0, 0, 0, 0]);
-  const stats: FirstTrickStats = { won: false, score: 0, added: 0, dumpSeat: -1 };
-  let done = 0;
-  const outOfTime = () => options.timeBudgetMs > 0 && done >= MIN_SAMPLES && now() - started > options.timeBudgetMs;
-  while (done < cap && !outOfTime()) {
-    const hands = sampleHands(inference, rng).map((h) => h.map(indexOf));
-    const start: SimStart = { ...base, hands };
-    for (let i = 0; i < k; i++) {
-      totals[i]![done] = rollout(start, ctx.legal[i]!, stats);
-      if (!stats.won) continue;
-      wins[i]!++;
-      if (stats.score < 0) pens[i]!++;
-      if (stats.added > 0) adds[i]!++;
-      if (stats.dumpSeat >= 0) dumps[i]![stats.dumpSeat]!++;
-    }
-    done++;
-  }
-  const d = Math.max(1, done);
-  return {
-    n: done,
-    totals,
-    mean: totals.map((t) => {
-      let sum = 0;
-      for (let i = 0; i < done; i++) sum += t[i]!;
-      return sum / d;
-    }),
-    win: Array.from(wins, (x) => x / d),
-    penalty: Array.from(pens, (x) => x / d),
-    added: Array.from(adds, (x) => x / d),
-    dumps: dumps.map((row) => row.map((x) => x / d)),
-  };
-}
-
-/**
- * Önerilecek seçenek: en yüksek beklenen puan (tam eşitlikte Zor'un sezgisel seçimi). Gürültü içindeki
- * farklarda bile en yüksek ortalama seçilir: eşli güç karşılaştırmasında "eşitse güvenli/alışılmış
- * kart" kuralı el başına belirgin puan kaybettirdi (docs/AI.md "Koç: öneri kalitesi").
- */
-function chooseClass(sim: ClassSim, natural: readonly number[]): number {
-  let ev = 0;
-  for (let i = 1; i < sim.mean.length; i++) {
-    const d = sim.mean[i]! - sim.mean[ev]!;
-    if (d > 1e-9 || (Math.abs(d) <= 1e-9 && natural[i]! > natural[ev]!)) ev = i;
-  }
-  return ev;
 }
 
 /** Gerekçe yazımı için masanın durumu. */
@@ -554,35 +425,28 @@ export function adviseCard(
 ): CardAdvice {
   if (legal.length === 0) throw new Error("Yasal kart yok");
   if (view.contract === null) throw new Error("Kontrat seçilmeden kart önerilmez");
-  const inference = infer(view);
-  const facts = voidFacts(inference);
   if (legal.length === 1) {
     const card = legal[0]!;
     return {
       kind: "card",
       best: card,
       options: [{ card, equivalents: [], rating: "best", expected: 0, loss: 0, winChance: 0, penaltyChance: 0, reasons: [{ code: "FORCED", card }] }],
-      facts,
+      facts: voidFacts(infer(view)),
       samples: 0,
     };
   }
 
-  const koz = view.contract === "koz";
-  const classes: CardClass[] = cardClasses(view, legal).map((cards) => ({ cards, card: koz ? cards[0]! : cards[cards.length - 1]! }));
-  const sim = simulateClasses(
-    view,
-    classes.map((c) => c.card),
-    rng,
-    options,
-    inference,
-  );
+  // Ekstra zor'un kararı (aynı işlev); koç ek olarak kartların sonraki ellerdeki akıbetini sayar.
+  const decision = decideCard(view, legal, rng, {
+    samples: options.samples,
+    minSamples: MIN_SAMPLES,
+    timeBudgetMs: options.timeBudgetMs,
+    now: options.now,
+    fate: true,
+  });
+  const { classes, sim, inference } = decision;
+  const rec = decision.choice;
   const t = options.thresholds;
-
-  // Alışılmış hamle: Zor'un sezgisel puanı (eş kartların en iyisi).
-  const scores = scoreCards(contextFromView(view, legal), countingKnowledge(inference));
-  const scoreOf = new Map(legal.map((c, i) => [c, scores[i]!]));
-  const natural = classes.map((cls) => Math.max(...cls.cards.map((c) => scoreOf.get(c)!)));
-  const rec = chooseClass(sim, natural);
 
   const noise = classes.map((_, i) => (i === rec ? 0 : pairNoise(sim.totals[rec]!, sim.totals[i]!, sim.n)));
   const losses = classes.map((_, i) => Math.max(0, sim.mean[rec]! - sim.mean[i]!));
@@ -592,7 +456,7 @@ export function adviseCard(
 
   const sit = situation(view, inference);
   const reasons = classes.map((_, i) => classReasons(sit, classes, sim, i, rec));
-  reasons[rec] = recommendedReasons(sit, classes, sim, rec, reasons, ratings);
+  reasons[rec] = recommendedReasons(sit, decision, reasons, ratings);
 
   const cardOptions: CardOption[] = classes.map((cls, i) => ({
     card: cls.card,
@@ -606,7 +470,7 @@ export function adviseCard(
   }));
   const best = classes[rec]!.card;
   cardOptions.sort((a, b) => (a.card === best ? -1 : b.card === best ? 1 : b.expected - a.expected));
-  return { kind: "card", best, options: cardOptions, facts, samples: sim.n };
+  return { kind: "card", best, options: cardOptions, facts: voidFacts(inference), samples: sim.n };
 }
 
 /** Bir seçeneğin olgu gerekçeleri (önerilen için kötüleyen gerekçeler yazılmaz). */
@@ -767,18 +631,58 @@ function withoutNegatives(reasons: Reason[], isRec: boolean): Reason[] {
   return isRec ? reasons.filter((r) => !NEGATIVE.has(r.code)) : reasons;
 }
 
+/** "Nasılsa el alır" gerekçesi için en az bu olasılık. */
+const LATER_LIKELY = 0.5;
+
+/**
+ * Sezgiye ters önerinin nedeni, simülasyondaki kart akıbetinden:
+ * - Ceza oyunu (Son İki'de yalnız son iki el), öneri eli alıyor ve eli almayan bir kart var: önerilen
+ *   kart, eli almayan kartların en iyisi oynansa da sonra el alıyorsa ("nasılsa alacak") şimdiki ve
+ *   sonraki elden beklenen puan.
+ * - Koz, öneri eli almıyor ve eli kesin alan bir kart var: o kart elde kalsa da sonra el alıyorsa.
+ */
+function fateReasons(sit: Situation, decision: CardDecision): Reason[] {
+  const { sim, classes } = decision;
+  const rec = decision.choice;
+  const win = sim.win[rec]!;
+  const bestWhere = (test: (i: number) => boolean) => {
+    let best = -1;
+    for (let i = 0; i < classes.length; i++) if (i !== rec && test(i) && (best < 0 || sim.mean[i]! > sim.mean[best]!)) best = i;
+    return best;
+  };
+  if (sit.koz) {
+    if (win >= 0.5) return [];
+    const other = bestWhere((i) => sim.win[i]! >= AIM_SURE_WIN);
+    if (other < 0) return [];
+    const kept = classes[other]!.card;
+    const chance = sim.laterWin[rec]![indexOf(kept)]!;
+    return chance < LATER_LIKELY ? [] : [{ code: "KEEPS_WINNER", card: kept, chance: pct(chance) }];
+  }
+  if (win < 0.5 || (sit.contract === "sonIki" && sit.view.trickHistory.length < 11)) return [];
+  const other = bestWhere((i) => sim.win[i]! <= AIM_SURE_AVOID);
+  if (other < 0) return [];
+  const recCard = classes[rec]!.card;
+  const otherCard = classes[other]!.card;
+  const card = indexOf(recCard);
+  const chance = sim.laterWin[other]![card]!;
+  if (chance < LATER_LIKELY) return [];
+  const later = Math.round(sim.laterScore[other]![card]! / chance);
+  const now = Math.round(sim.firstScore[rec]!);
+  // El Almaz ve Son İki'de her el aynı ceza: kazanç, küçük kartın kaçış için kalması. Cezalı kartlı
+  // oyunlarda ancak sonraki el daha pahalıysa gerekçe olur.
+  const perTrick = sit.contract === "elAlmaz" || sit.contract === "sonIki";
+  if (!perTrick && later >= now) return [];
+  return [{ code: "WINS_LATER_ANYWAY", card: recCard, instead: otherCard, contract: sit.contract, chance: pct(chance), later, now }];
+}
+
 /**
  * Önerilen seçeneğin gerekçeleri: olgular + (eli almıyorsa) kaçtığı ceza + hesabın özeti.
  * Sezgiye ters önerilerde (cezalı oyunda eli almak, kozda eli bırakmak) başa açıklayan gerekçe gelir.
+ * Eşitlikte amaca uyan kart seçildiyse (`AIM_TIEBREAK`) hesabın özetinden sonra bu söylenir.
  */
-function recommendedReasons(
-  sit: Situation,
-  classes: readonly CardClass[],
-  sim: ClassSim,
-  rec: number,
-  all: readonly Reason[][],
-  ratings: readonly Rating[],
-): Reason[] {
+function recommendedReasons(sit: Situation, decision: CardDecision, all: readonly Reason[][], ratings: readonly Rating[]): Reason[] {
+  const { classes, sim } = decision;
+  const rec = decision.choice;
   const out = [...all[rec]!];
   if (classes.length === 1) out.unshift({ code: "ALL_EQUIVALENT", card: classes[0]!.card });
   const win = sim.win[rec]!;
@@ -794,26 +698,33 @@ function recommendedReasons(
 
   let alt = -1;
   for (let i = 0; i < classes.length; i++) if (i !== rec && (alt < 0 || sim.mean[i]! > sim.mean[alt]!)) alt = i;
-  const expected: Reason = {
-    code: "EXPECTED",
-    contract: sit.contract,
-    expected: Math.round(sim.mean[rec]!),
-    alt: alt < 0 ? null : classes[alt]!.card,
-    altExpected: alt < 0 ? null : Math.round(sim.mean[alt]!),
-    close: alt >= 0 && ratings[alt] === "good",
-  };
+  const tieBreak = rec !== decision.evBest;
+  const tail: Reason[] = [
+    {
+      code: "EXPECTED",
+      contract: sit.contract,
+      expected: Math.round(sim.mean[rec]!),
+      alt: alt < 0 ? null : classes[alt]!.card,
+      altExpected: alt < 0 ? null : Math.round(sim.mean[alt]!),
+      close: !tieBreak && alt >= 0 && ratings[alt] === "good",
+    },
+  ];
+  if (tieBreak) tail.push({ code: "AIM_TIEBREAK", contract: sit.contract, alt: classes[decision.evBest]!.card });
 
   const others = classes.map((_, i) => i).filter((i) => i !== rec);
   const counterIntuitive = sit.koz
     ? win < 0.5 && others.some((i) => sim.win[i]! >= 0.5)
     : win >= 0.5 && others.some((i) => sim.win[i]! < 0.5);
-  if (!counterIntuitive) return [...out, expected];
-  // Cezalı oyunda eli alıyorsa en iyi açıklama "ceza yok" ve "büyük kartı erir"; yoksa hesabın özeti.
+  if (!counterIntuitive) return [...out, ...tail];
+  const head = fateReasons(sit, decision);
+  // Cezalı oyunda eli alıyorsa açıklama: "nasılsa alacak", "ceza yok", "büyük kartı erir".
   if (!sit.koz) {
     const isHead = (r: Reason) => r.code === "CLEAN_TRICK" || r.code === "SHED_HIGH_CARD";
-    if (out.some(isHead)) return [...out.filter(isHead), ...out.filter((r) => !isHead(r)), expected];
+    if (head.length > 0 || out.some(isHead)) return [...head, ...out.filter(isHead), ...out.filter((r) => !isHead(r)), ...tail];
+  } else if (head.length > 0) {
+    return [...head, ...out, ...tail];
   }
-  return [expected, ...out];
+  return [...tail, ...out];
 }
 
 /** Kontrat önerisi (Ekstra zor ile aynı hesap: örneklenmiş dağıtımlarla her seçeneği dener). */

@@ -17,13 +17,20 @@ import {
   DEFAULT_COACH_OPTIONS,
   adviseCard,
   adviseContract,
+  aimAlternative,
+  aimOf,
   cardClasses,
+  createExpertPolicy,
+  fitsAim,
+  againstAim,
   hardPolicy,
   rate,
   type CardAdvice,
   type CoachOptions,
+  type Reason,
   type ReasonCode,
 } from "../src/index.js";
+import { bestTrump } from "../src/contractChoice.js";
 
 const quick: CoachOptions = { ...DEFAULT_COACH_OPTIONS, samples: 60, selectionSamples: 12, timeBudgetMs: 0 };
 
@@ -307,5 +314,121 @@ describe("koç: gerçek oyunlarda", () => {
       }
     }
     expect(checked).toBeGreaterThan(20);
+  });
+});
+
+describe("koç: eşitlikte oyunun amacı", () => {
+  /** Sentetik simülasyon: seçenek başına ortalama ve sabit farklı örnekler (gürültü `spread`). Ceza olasılığı verilmezse eli alma olasılığı. */
+  function sim(means: number[], wins: number[], spread = 0, penalties: number[] = wins) {
+    const n = 40;
+    const totals = means.map((m, i) => Float64Array.from({ length: n }, (_, k) => m + (i === 0 ? 0 : (k % 2 === 0 ? spread : -spread))));
+    return { n, totals, mean: means, win: wins, penalty: penalties };
+  }
+
+  it("kozda eli almayan en iyiye eşit, eli kesin alan seçenek seçilir", () => {
+    expect(aimAlternative(sim([100, 98], [0.1, 1]), 0, "win", 50)).toBe(1);
+    // Fark belirgin (20 puan, gürültü yok): en iyi kalır.
+    expect(aimAlternative(sim([100, 80], [0.1, 1]), 0, "win", 50)).toBe(-1);
+  });
+
+  it("El Almaz'da eli alan en iyiye eşit, eli almayan seçenek seçilir; amaca uyanların en iyisi", () => {
+    expect(aimAlternative(sim([-50, -53, -52], [0.8, 0, 0.05]), 0, "avoidTricks", -50)).toBe(2);
+    // En iyi zaten amaca uyuyorsa ya da amaç yoksa (Son İki'nin başı) değişmez.
+    expect(aimAlternative(sim([-50, -51], [0.05, 0]), 0, "avoidTricks", -50)).toBe(-1);
+    expect(aimAlternative(sim([-50, -51], [0.8, 0]), 0, null, -180)).toBe(-1);
+  });
+
+  it("cezalı kartlı oyunlarda ölçü ceza: temiz eli alan en iyi kalır, ceza yiyebilen en iyinin yerine cezasız seçenek", () => {
+    // Kız: en iyi seçenek eli kesin alıyor ama ceza yemiyor (büyük kartı temiz elde eritiyor): değişmez.
+    expect(aimAlternative(sim([-40, -42], [1, 0], 0, [0, 0]), 0, "avoidPenalties", -100)).toBe(-1);
+    // %40 olasılıkla kız yiyebilen en iyi, 3 puan geride ve ceza riski olmayan seçeneğe bırakılır.
+    expect(aimAlternative(sim([-40, -43], [0.6, 0], 0, [0.4, 0]), 0, "avoidPenalties", -100)).toBe(1);
+    // Amaca uyan seçenek de %10 ceza riski taşıyorsa (eşik %5) seçilmez.
+    expect(aimAlternative(sim([-40, -43], [0.6, 0.3], 0, [0.4, 0.1]), 0, "avoidPenalties", -100)).toBe(-1);
+  });
+
+  it("pay gürültüyle büyür ama kontrat biriminin yarısını geçmez", () => {
+    // Eşli farkın standart hatası 100/√40 ≈ 16: 20 puan geride kalan 2σ içinde (kozda üst sınır 25).
+    expect(aimAlternative(sim([0, -20], [0.1, 1], 100), 0, "win", 50)).toBe(1);
+    // Aynı gürültüde Kupa'da (birim 30) üst sınır 15: seçilmez.
+    expect(aimAlternative(sim([0, -20], [0.8, 0], 100), 0, "avoidPenalties", -30)).toBe(-1);
+  });
+
+  it("amaç: koz eli almak, El Almaz ve Son İki'nin son iki eli el almamak, cezalı kartlı oyunlar ceza yememek", () => {
+    const base = view({ contract: "kupa", hand: ["S2"] });
+    expect(aimOf({ ...base, contract: "koz", trump: "S" })).toBe("win");
+    expect(aimOf({ ...base, contract: "elAlmaz" })).toBe("avoidTricks");
+    for (const contract of ["kupa", "erkek", "kiz", "rifki"] as const) expect(aimOf({ ...base, contract })).toBe("avoidPenalties");
+    expect(aimOf({ ...base, contract: "sonIki" })).toBeNull();
+    const ten = Array.from({ length: 11 }, (): CompletedTrick => ({ leader: 0, winner: 0, plays: [] }));
+    expect(aimOf({ ...base, contract: "sonIki", trickHistory: ten })).toBe("avoidTricks");
+  });
+});
+
+describe("koç: öneri = Ekstra zor'un hamlesi; amaca ters öneriler gerekçeli", () => {
+  const RULES = { ...CLASSIC_RULES, firstHandsPenaltyOnly: 0, misdealIfWeakTrumpHand: false, firstSelector: "manual" as const };
+  const SAMPLES = 40;
+  const coachOptions: CoachOptions = { ...quick, samples: SAMPLES };
+  const expert = createExpertPolicy({ samples: SAMPLES, selectionSamples: 6, timeBudgetMs: 0 });
+  const found = new Map<ReasonCode, Reason[]>();
+  let decisions = 0;
+
+  // Her kontrattan iki el (+ kozda saklanan kartın görüldüğü bir el); 0. koltuğun her kararı.
+  // Diğer koltuklarda Zor (hızlı).
+  const kinds = ["elAlmaz", "kupa", "erkek", "kiz", "sonIki", "rifki", "koz"] as const;
+  const deals = [...kinds, ...kinds].map((contract, h) => ({ contract, seed: 5000 + h * 7919, selector: (h % 4) as Seat }));
+  deals.push({ contract: "koz", seed: 16_919, selector: 1 });
+  for (const { contract, seed, selector } of deals) {
+    let state: GameState = createGame(RULES, { seed, firstSelector: selector }).state;
+    const trump = contract === "koz" ? bestTrump(state.hands[selector]).trump : null;
+    state = apply(state, { type: "selectContract", seat: selector, contract, trump }).state;
+    const rng = createRandom(seed);
+    while (state.phase === "play") {
+      const seat = state.turn!;
+      const legal = legalCards(state, seat);
+      const v = viewFor(state, seat);
+      if (seat === 0 && legal.length > 1) {
+        const at = seed + v.trickHistory.length * 13;
+        const advice = adviseCard(v, legal, createRandom(at), coachOptions);
+        const botCard = expert.chooseCard(v, legal, createRandom(at));
+        it(`${contract} ${v.trickHistory.length + 1}. el: öneri botun kartı, amaca uyan İyi seçenek varken amaca ters değil`, () => {
+          expect(advice.best).toBe(botCard);
+          const best = advice.options[0]!;
+          const aim = aimOf(v);
+          if (aim === null || !againstAim(aim, best.winChance, best.penaltyChance)) return;
+          const cap = Math.abs(v.rules.scores[contract]) / 2;
+          for (const o of advice.options.slice(1)) {
+            if (fitsAim(aim, o.winChance, o.penaltyChance) && o.rating === "good") expect(o.loss).toBeGreaterThan(cap);
+          }
+        });
+        decisions++;
+        for (const r of advice.options[0]!.reasons) {
+          if (r.code === "WINS_LATER_ANYWAY" || r.code === "KEEPS_WINNER" || r.code === "AIM_TIEBREAK") {
+            found.set(r.code, [...(found.get(r.code) ?? []), r]);
+            // Gerekçe öneriyi açıklar: başta (AIM_TIEBREAK hesabın özetinden hemen sonra).
+            const head = advice.options[0]!.reasons;
+            if (r.code === "AIM_TIEBREAK") expect(head[head.indexOf(r) - 1]!.code).toBe("EXPECTED");
+            else expect(head[0]).toBe(r);
+          }
+        }
+      }
+      state = apply(state, { type: "playCard", seat, card: hardPolicy.chooseCard(v, legal, rng) }).state;
+    }
+  }
+
+  it("yeterince karar denendi ve yeni gerekçelerin hepsi göründü", () => {
+    expect(decisions).toBeGreaterThan(100);
+    expect([...found.keys()].sort()).toEqual(["AIM_TIEBREAK", "KEEPS_WINNER", "WINS_LATER_ANYWAY"]);
+  });
+
+  it("'nasılsa el alır': olasılık ≥ %50; kozda saklanan kart eli kesin alan kart", () => {
+    for (const r of found.get("WINS_LATER_ANYWAY") ?? []) {
+      if (r.code !== "WINS_LATER_ANYWAY") continue;
+      expect(r.chance).toBeGreaterThanOrEqual(50);
+      expect(r.card).not.toBe(r.instead);
+      // Cezalı kartlı oyunlarda sonraki el şimdikinden pahalı.
+      if (r.contract !== "elAlmaz" && r.contract !== "sonIki") expect(r.later).toBeLessThan(r.now);
+    }
+    for (const r of found.get("KEEPS_WINNER") ?? []) if (r.code === "KEEPS_WINNER") expect(r.chance).toBeGreaterThanOrEqual(50);
   });
 });

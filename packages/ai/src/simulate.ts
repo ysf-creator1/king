@@ -174,11 +174,26 @@ export interface FirstTrickStats {
 }
 
 /**
+ * `me` oyuncusunun kartlarının akıbeti (Koç: "bu kart nasılsa bir el alacak"). Kart dizinine göre;
+ * `rollout` yalnız `me`nin elindeki kartları sıfırlayıp doldurur.
+ */
+export interface CardFate {
+  /** Kartın oynandığı eli `me` aldıysa 1. */
+  readonly won: Uint8Array;
+  /** O elden `me`nin aldığı puan (ceza oyunlarında negatif ya da 0). */
+  readonly score: Int16Array;
+}
+
+export function createCardFate(): CardFate {
+  return { won: new Uint8Array(CARD_COUNT), score: new Int16Array(CARD_COUNT) };
+}
+
+/**
  * Yerdeki ele `first` kartını (sırası gelen oyuncu olarak) atar ve eli sonuna kadar oynatır.
  * `me` oyuncusunun bu andan sonra kazandığı puanı döner (ceza oyunlarında negatif).
- * `firstTrick` verilirse yerdeki elin sonucu oraya yazılır.
+ * `firstTrick` verilirse yerdeki elin sonucu, `fate` verilirse `me`nin kartlarının akıbeti yazılır.
  */
-export function rollout(start: SimStart, firstCard: number | null, firstTrick?: FirstTrickStats): number {
+export function rollout(start: SimStart, firstCard: number | null, firstTrick?: FirstTrickStats, fate?: CardFate): number {
   const { rules, contract, trump, me } = start;
   const ccw = rules.direction === "ccw";
   const pen = penaltyMask(contract);
@@ -187,6 +202,12 @@ export function rollout(start: SimStart, firstCard: number | null, firstTrick?: 
   const canEndEarly = rules.endWhenPenaltiesGone && total !== undefined && contract !== "koz";
 
   const hands = start.hands.map((h) => [...h]);
+  if (fate !== undefined) {
+    for (const c of hands[me]!) {
+      fate.won[c] = 0;
+      fate.score[c] = 0;
+    }
+  }
   const owner = new Int8Array(CARD_COUNT).fill(-1);
   hands.forEach((h, s) => {
     for (const c of h) owner[c] = s;
@@ -261,6 +282,13 @@ export function rollout(start: SimStart, firstCard: number | null, firstTrick?: 
       if (contract === "elAlmaz" || contract === "koz") score += unit;
       else if (contract === "sonIki") score += trickIndex >= 11 ? unit : 0;
       else score += penalties * unit;
+    }
+    if (fate !== undefined && winner === me) {
+      for (const p of trick) {
+        if (p.seat !== me) continue;
+        fate.won[p.card] = 1;
+        fate.score[p.card] = score - before;
+      }
     }
     if (firstTrick !== undefined && trickIndex === start.trickIndex) {
       firstTrick.won = winner === me;

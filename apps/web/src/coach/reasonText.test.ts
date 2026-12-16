@@ -31,6 +31,9 @@ const SAMPLES: { [K in Reason["code"]]: Extract<Reason, { code: K }> } = {
   DRAWS_TRUMPS: { code: "DRAWS_TRUMPS", card: "S14" },
   LEAD_SAFE: { code: "LEAD_SAFE", card: "S2", chance: 3 },
   LEAD_WINS: { code: "LEAD_WINS", card: "S14", chance: 95 },
+  WINS_LATER_ANYWAY: { code: "WINS_LATER_ANYWAY", card: "C12", instead: "C3", contract: "kiz", chance: 92, later: -160, now: -100 },
+  KEEPS_WINNER: { code: "KEEPS_WINNER", card: "S6", chance: 100 },
+  AIM_TIEBREAK: { code: "AIM_TIEBREAK", contract: "erkek", alt: "D11" },
   EXPECTED: { code: "EXPECTED", contract: "kiz", expected: -40, alt: "S9", altExpected: -43, close: true },
   PLAYER_VOID: { code: "PLAYER_VOID", seat: 3, suit: "C", card: "D2", trickIndex: 0, why: "didNotFollow" },
   TRUMP_STRONG: { code: "TRUMP_STRONG", suit: "S", length: 6, honors: ["S14", "S13", "S12"] },
@@ -84,12 +87,41 @@ describe("koç metinleri", () => {
       "Koçun hesabı: bu kartla elin sonuna kadar beklenen puanın −40; en yakın seçenek Maça 9 ile −43. Fark küçük; Maça 9 oynamak da iyi.",
     );
     expect(plain({ ...SAMPLES.EXPECTED, alt: null, altExpected: null })).toBe("Koçun hesabı: bu kartla elin sonuna kadar beklenen puanın −40.");
-    expect(short({ ...SAMPLES.EXPECTED, contract: "koz" })).toBe("elin sonunda en çok el");
+    expect(short({ ...SAMPLES.EXPECTED, contract: "koz", alt: null, altExpected: null })).toBe("elin sonunda en çok el");
+    expect(short(SAMPLES.EXPECTED)).toBe("hesaba göre en iyisi: −40 (Maça 9 ile −43)");
     expect(plain({ ...SAMPLES.PLAYER_VOID, why: "counted", card: null, trickIndex: -1 })).toBe("Zeynep: Sinek yok (oynanan kartlardan anlaşılıyor).");
     expect(plain({ ...SAMPLES.WASTES_HIGH_CARD, lower: null })).toBe("Karo Papaz ileride el alabilirdi; şimdi atınca boşa gider.");
     expect(plain({ ...SAMPLES.KEEPS_HIGH_CARD, keptPenalty: true })).toBe("Maça 10 elinde kalır; ileride onu sen yiyebilirsin.");
     expect(plain(SAMPLES.CONTRACT_VALUE)).toBe("Kız Almaz seçersen bu kartlarla beklenen puanın −25; ortalama kartlarla −100.");
     expect(plain(SAMPLES.CLOSE_CONTRACT)).toBe("Yakın seçenek: Koz · Maça; fark küçük.");
+  });
+
+  it("sezgiye ters önerinin nedeni: kart nasılsa el alacak, koz sonra da alır, eşitlikte amaç", () => {
+    const plain = (r: Reason) => toPlain(longReason(r, names));
+    const short = (r: Reason) => toPlain(shortReason(r, names));
+    expect(plain(SAMPLES.WINS_LATER_ANYWAY)).toBe(
+      "Sinek Kız elinde kalırsa sonraki ellerde %92 olasılıkla bir el alır; o elde ortalama 160 puan ceza yersin. Şimdi oynarsan beklenen ceza 100 puan.",
+    );
+    expect(short(SAMPLES.WINS_LATER_ANYWAY)).toBe("Sinek Kız sonra daha pahalıya el alır");
+    const clean = { ...SAMPLES.WINS_LATER_ANYWAY, card: "C13", contract: "rifki", later: -96, now: 0 } as const;
+    expect(plain(clean)).toBe(
+      "Sinek Papaz elinde kalırsa sonraki ellerde %92 olasılıkla bir el alır; o elde ortalama 96 puan ceza yersin. Şimdi alırsan ceza yok.",
+    );
+    expect(short(clean)).toBe("Sinek Papaz şimdi cezasız gider");
+    const exit = { ...SAMPLES.WINS_LATER_ANYWAY, card: "D13", contract: "elAlmaz", chance: 99, later: -50, now: -50 } as const;
+    expect(plain(exit)).toBe(
+      "Karo Papaz nasılsa bir el alacak: Sinek 3 oynasan da sonraki ellerde %99 olasılıkla el alır. Şimdi alırsan Sinek 3 kaçış kartı olarak elinde kalır.",
+    );
+    expect(short(exit)).toBe("Karo Papaz nasılsa el alacak");
+    expect(plain(SAMPLES.KEEPS_WINNER)).toBe("Maça 6 elinde kalsa da sonra %100 olasılıkla el alır; onu şimdi harcamana gerek yok.");
+    expect(toPlain(shortSummary([SAMPLES.KEEPS_WINNER], names))).toBe("Maça 6 sonra da el alır");
+    expect(plain(SAMPLES.AIM_TIEBREAK)).toBe("Fark hesabın hata payı içinde: ikisi aynı derecede iyi. Bu elde ceza yeme riski taşımayan kart daha güvenli.");
+    expect(plain({ ...SAMPLES.AIM_TIEBREAK, contract: "elAlmaz" })).toBe("Fark hesabın hata payı içinde: ikisi aynı derecede iyi. Eli almayan kart daha güvenli.");
+    expect(plain({ ...SAMPLES.AIM_TIEBREAK, contract: "sonIki" })).toBe("Fark hesabın hata payı içinde: ikisi aynı derecede iyi. Eli almayan kart daha güvenli.");
+    expect(plain({ ...SAMPLES.AIM_TIEBREAK, contract: "koz" })).toBe("Fark hesabın hata payı içinde: ikisi aynı derecede iyi. Kozda eli almak daha sağlam.");
+    expect(short(SAMPLES.AIM_TIEBREAK)).toBe("eşit seçeneklerden cezasız olan");
+    expect(short({ ...SAMPLES.AIM_TIEBREAK, contract: "elAlmaz" })).toBe("eşit seçeneklerden eli almayan");
+    expect(short({ ...SAMPLES.AIM_TIEBREAK, contract: "koz" })).toBe("eşit seçeneklerden eli alan");
   });
 
   it("eski kayıttaki bilinmeyen kod çökertmez ve atlanır", () => {

@@ -2,8 +2,9 @@
  * Ekstra zor (docs/AI.md §2): Zor + olasılık örneklemesi (determinizasyon / Monte Carlo).
  *
  * Bilinmeyen kartları çıkarımlara uyan rastgele dağılımlarla yeniden dağıtır, her yasal kart için
- * eli sonuna kadar Zor gibi oynatır ve beklenen puanı en iyi olan kartı seçer. Kontrat seçiminde
- * her seçeneği aynı örneklerle dener. Örnekler YALNIZ çıkarımlara dayanır.
+ * eli sonuna kadar Zor gibi oynatır ve beklenen puanı en iyi olan kartı seçer (`evaluate.ts`; Koç da
+ * aynı kararı önerir). Kontrat seçiminde her seçeneği aynı örneklerle dener. Örnekler YALNIZ
+ * çıkarımlara dayanır.
  *
  * Kararlar tohumludur: aynı görüş ve aynı rng aynı kararı verir. Süre bütçesi yalnız güvenlik
  * içindir (çok yavaş cihazlar); normalde örnek sayısı sınırı önce dolar.
@@ -18,11 +19,10 @@ import {
   type ContractKind,
   type PlayerView,
 } from "@king/engine/view";
-import { CARD_COUNT, ID_OF, indexOf, suitIndex } from "./cardIndex.js";
+import { CARD_COUNT, indexOf, suitIndex } from "./cardIndex.js";
 import { strategicAdjustment } from "./contractChoice.js";
-import { heuristicCard } from "./heuristics.js";
+import { decideCard } from "./evaluate.js";
 import { infer, type Inference } from "./inference.js";
-import { contextFromView, countingKnowledge } from "./knowledge.js";
 import type { CardPolicy, ContractChoice } from "./policy.js";
 import { sampleHands } from "./sample.js";
 import { rollout, type SimStart } from "./simulate.js";
@@ -36,6 +36,10 @@ export interface ExpertOptions {
   readonly timeBudgetMs: number;
   /** Süre ölçümü (test için değiştirilebilir). */
   readonly now?: () => number;
+  /** Eşitlikte oyunun amacına uyan hamle (varsayılan açık; güç karşılaştırmasında kapatılır). */
+  readonly aimTieBreak?: boolean;
+  /** Eşitlik payı, standart hata cinsinden (`evaluate.ts` → `AIM_Z`). */
+  readonly aimZ?: number;
 }
 
 export const DEFAULT_EXPERT_OPTIONS: ExpertOptions = { samples: 200, selectionSamples: 40, timeBudgetMs: 800 };
@@ -47,10 +51,6 @@ function sampledIndices(inference: Inference, rng: () => number): number[][] {
   return sampleHands(inference, rng).map((h) => h.map(indexOf));
 }
 
-function voidsFrom(inference: Inference): boolean[][] {
-  return SEATS.map((s) => SUITS.map((suit) => inference.voids[s].includes(suit)));
-}
-
 export function createExpertPolicy(options: ExpertOptions = DEFAULT_EXPERT_OPTIONS): CardPolicy {
   const now = options.now ?? Date.now;
   const outOfTime = (started: number, done: number) =>
@@ -59,42 +59,16 @@ export function createExpertPolicy(options: ExpertOptions = DEFAULT_EXPERT_OPTIO
   function chooseCard(view: PlayerView, legal: readonly CardId[], rng: () => number): CardId {
     if (legal.length === 0) throw new Error("Yasal kart yok");
     if (legal.length === 1) return legal[0]!;
-    const started = now();
-    const inference = infer(view);
-    const ctx = contextFromView(view, legal);
-    const fallback = heuristicCard(ctx, countingKnowledge(inference));
-
-    const played = new Array<boolean>(CARD_COUNT).fill(false);
-    for (const t of view.trickHistory) for (const p of t.plays) played[indexOf(p.card)] = true;
-    for (const p of view.currentTrick.plays) played[indexOf(p.card)] = true;
-    const base: Omit<SimStart, "hands"> = {
-      rules: view.rules,
-      contract: ctx.contract,
-      trump: ctx.trump,
-      me: view.seat,
-      trick: ctx.trick,
-      trickIndex: ctx.trickIndex,
-      trumpBroken: view.trumpBroken,
-      heartsBroken: view.heartsBroken,
-      played,
-      voids: voidsFrom(inference),
-      penaltiesLeft: ctx.penaltiesLeft,
-    };
-
-    const totals = new Float64Array(ctx.legal.length);
-    let done = 0;
-    while (done < options.samples && !outOfTime(started, done)) {
-      const start: SimStart = { ...base, hands: sampledIndices(inference, rng) };
-      ctx.legal.forEach((card, i) => {
-        totals[i] = totals[i]! + rollout(start, card);
-      });
-      done++;
-    }
-
-    // Eşitlikte Zor'un seçimi kalır.
-    let best = ctx.legal.indexOf(fallback);
-    for (let i = 0; i < ctx.legal.length; i++) if (totals[i]! > totals[best]! + 1e-9) best = i;
-    return ID_OF[ctx.legal[best]!]!;
+    // Koçla aynı karar (evaluate.ts): eş kartlar tek seçenek, eşitlikte oyunun amacına uyan hamle.
+    const decision = decideCard(view, legal, rng, {
+      samples: options.samples,
+      minSamples: MIN_SAMPLES,
+      timeBudgetMs: options.timeBudgetMs,
+      now,
+      aimTieBreak: options.aimTieBreak,
+      aimZ: options.aimZ,
+    });
+    return decision.classes[decision.choice]!.card;
   }
 
   function chooseContract(view: PlayerView, legal: readonly ContractKind[], rng: () => number): ContractChoice {

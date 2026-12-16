@@ -12,6 +12,12 @@ type Param = string | number | Segment;
 
 const c = strings.coach;
 
+/** Eşitlikte seçilen kartın gerekçesi oyunun amacına göre: kozda eli almak, El Almaz'da ve Son İki'de eli almamak, cezalı kartlı oyunlarda ceza yememek. */
+function tieBreakKey(contract: ContractKind): "AIM_TIEBREAK_WIN" | "AIM_TIEBREAK_AVOID" | "AIM_TIEBREAK_PENALTY" {
+  if (contract === "koz") return "AIM_TIEBREAK_WIN";
+  return contract === "elAlmaz" || contract === "sonIki" ? "AIM_TIEBREAK_AVOID" : "AIM_TIEBREAK_PENALTY";
+}
+
 /** Şablonu doldurur; kart ve renk parametreleri ayrı parça olur. */
 export function fill(template: string, params: Record<string, Param>): Segment[] {
   const out: Segment[] = [];
@@ -144,6 +150,18 @@ export function longReason(reason: Reason, names: readonly string[]): Segment[] 
       return fill(t.LEAD_SAFE, { card: cardSeg(reason.card), chance: reason.chance });
     case "LEAD_WINS":
       return fill(t.LEAD_WINS, { card: cardSeg(reason.card), chance: reason.chance });
+    case "WINS_LATER_ANYWAY": {
+      const card = cardSeg(reason.card);
+      if (reason.contract === "elAlmaz" || reason.contract === "sonIki") {
+        return fill(t.WINS_LATER_EXIT, { card, instead: cardSeg(reason.instead), chance: reason.chance });
+      }
+      const params = { card, chance: reason.chance, later: Math.abs(reason.later), now: Math.abs(reason.now) };
+      return fill(reason.now === 0 ? t.WINS_LATER_CLEAN : t.WINS_LATER_COSTLIER, params);
+    }
+    case "KEEPS_WINNER":
+      return fill(t.KEEPS_WINNER, { card: cardSeg(reason.card), chance: reason.chance });
+    case "AIM_TIEBREAK":
+      return [t[tieBreakKey(reason.contract)]];
     case "EXPECTED": {
       const expected = formatScore(reason.expected);
       if (reason.alt === null || reason.altExpected === null) return fill(t.EXPECTED, { expected });
@@ -215,8 +233,18 @@ export function shortReason(reason: Reason, names: readonly string[]): Segment[]
       return fill(t.OVERKILL, { lower: cardSeg(reason.lower) });
     case "DISCARDS":
       return fill(t.DISCARDS, { card: cardSeg(reason.card) });
+    case "WINS_LATER_ANYWAY": {
+      const card = cardSeg(reason.card);
+      if (reason.contract === "elAlmaz" || reason.contract === "sonIki") return fill(t.WINS_LATER_EXIT, { card });
+      return fill(reason.now === 0 ? t.WINS_LATER_CLEAN : t.WINS_LATER_COSTLIER, { card });
+    }
+    case "KEEPS_WINNER":
+      return fill(t.KEEPS_WINNER, { card: cardSeg(reason.card) });
+    case "AIM_TIEBREAK":
+      return [t[tieBreakKey(reason.contract)]];
     case "EXPECTED":
-      return [reason.contract === "koz" ? t.EXPECTED_KOZ : t.EXPECTED];
+      if (reason.alt === null || reason.altExpected === null) return [reason.contract === "koz" ? t.EXPECTED_KOZ : t.EXPECTED];
+      return fill(t.EXPECTED_ALT, { expected: formatScore(reason.expected), alt: cardSeg(reason.alt), altExpected: formatScore(reason.altExpected) });
     case "PLAYER_VOID":
       return fill(t.PLAYER_VOID, { name: name(reason.seat), suit: { suit: reason.suit } });
     case "TRUMP_STRONG":
