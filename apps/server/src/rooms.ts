@@ -14,6 +14,8 @@ export interface ManagerOptions {
   readonly maxRooms?: number;
   readonly timing?: Partial<RoomTiming>;
   readonly now?: () => number;
+  /** Oda artık yeni oyuncu almıyor (kapandı ya da oyun başladı): lobideki çağrılar düşer. */
+  readonly onRoomClosedToJoin?: (code: string) => void;
 }
 
 interface Binding {
@@ -32,6 +34,11 @@ export class RoomManager {
 
   get roomCount(): number {
     return this.rooms.size;
+  }
+
+  /** Bağlı bir insanın oynadığı, süren oyunlar. */
+  get playingCount(): number {
+    return [...this.rooms.values()].filter((room) => room.isPlaying).length;
   }
 
   room(code: string): Room | undefined {
@@ -112,7 +119,9 @@ export class RoomManager {
       token: this.options.token,
       ...(this.options.timing ? { timing: this.options.timing } : {}),
       ...(this.options.now ? { now: this.options.now } : {}),
+      onStart: (started) => this.options.onRoomClosedToJoin?.(started.code),
       onClose: (closed) => {
+        this.options.onRoomClosedToJoin?.(closed.code);
         this.rooms.delete(closed.code);
         for (const [conn, b] of this.bindings) if (b.room === closed) this.bindings.delete(conn);
       },

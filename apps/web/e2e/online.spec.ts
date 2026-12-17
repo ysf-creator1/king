@@ -126,7 +126,7 @@ test("yanlış oda koduna anlaşılır hata", async ({ browser }) => {
   await expect(page.getByRole("alert")).toHaveText("Bu kodla açık bir oda yok.");
 });
 
-test("çevrimiçi oyuncular: sayı görünür, teklif gönderilir, kabul eden aynı odaya girer", async ({ browser }) => {
+test("çevrimiçi oyuncular: sayı görünür, davet gönderilir, kabul eden aynı odaya girer", async ({ browser }) => {
   const tag = Math.floor(Math.random() * 1e6).toString(36);
   const ali = await player(browser);
   const banu = await player(browser);
@@ -140,7 +140,7 @@ test("çevrimiçi oyuncular: sayı görünür, teklif gönderilir, kabul eden ay
   await expect(chip).toBeVisible();
   await chip.click();
   await expect(ali.getByRole("heading", { name: "Çevrimiçi oyuncular" })).toBeVisible();
-  await ali.getByRole("button", { name: `Banu-${tag} oyuncusuna King teklif et` }).click();
+  await ali.getByRole("button", { name: `Banu-${tag} oyuncusunu davet et` }).click();
 
   // Ali için oda kendiliğinden kuruldu; Banu'ya teklif geldi.
   await expect(ali.getByRole("heading", { name: /^Oda \d{3} \d{3}$/ })).toBeVisible();
@@ -150,6 +150,42 @@ test("çevrimiçi oyuncular: sayı görünür, teklif gönderilir, kabul eden ay
 
   await expect(banu.getByRole("heading", { name: /^Oda \d{3} \d{3}$/ })).toBeVisible();
   await expect(ali.getByTestId("lobby-seats")).toContainText(`Banu-${tag}`);
+  await ali.context().close();
+  await banu.context().close();
+});
+
+test("meşgul oyuncuya davet: kart açılmaz, masadaki mektup simgesinden kabul edilir, oyun kayıtlı kalır", async ({ browser }) => {
+  const tag = Math.floor(Math.random() * 1e6).toString(36);
+  const ali = await player(browser);
+  const banu = await player(browser);
+  await ali.addInitScript((name) => localStorage.setItem("king.online.name", name), `Ali-${tag}`);
+  await banu.addInitScript((name) => localStorage.setItem("king.online.name", name), `Banu-${tag}`);
+  await ali.goto("/");
+  await banu.goto("/");
+  await openKing(banu);
+  await banu.getByRole("button", { name: /^Oyna/ }).click();
+  await expect(banu.getByRole("group", { name: "Elin" })).toBeVisible();
+  await expect(banu.getByRole("button", { name: /^Davetler/ })).toHaveCount(0);
+
+  await ali.getByRole("button", { name: /çevrimiçi: oyuncu listesini aç/ }).click();
+  await expect(ali.getByRole("listitem").filter({ hasText: `Banu-${tag}` })).toContainText("Meşgul");
+  await ali.getByRole("button", { name: `Banu-${tag} oyuncusunu davet et` }).click();
+  await expect(ali.getByRole("heading", { name: /^Oda \d{3} \d{3}$/ })).toBeVisible();
+
+  const mail = banu.getByRole("button", { name: "Davetler, 1 yeni" });
+  await expect(mail).toBeVisible();
+  await expect(banu.getByRole("alertdialog")).toHaveCount(0);
+  await mail.click();
+  await expect(banu.getByText(/King · \d+ dk kaldı/)).toBeVisible();
+  await banu.getByRole("button", { name: `Kabul et: Ali-${tag}` }).click();
+  await expect(banu.getByRole("heading", { name: /^Oda \d{3} \d{3}$/ })).toBeVisible();
+  await expect(ali.getByTestId("lobby-seats")).toContainText(`Banu-${tag}`);
+
+  // Bilgisayara karşı oyun kaybolmadı.
+  await banu.getByRole("button", { name: "Odadan çık" }).click();
+  await banu.getByRole("button", { name: "Evet, çık" }).click();
+  await expectHome(banu);
+  await expect(banu.getByRole("button", { name: /Devam et/ })).toBeVisible();
   await ali.context().close();
   await banu.context().close();
 });

@@ -21,11 +21,14 @@ import {
 import type { Conn } from "./room.js";
 
 export interface LobbyOptions {
-  /** 16 onaltılık karakterlik kimlik üretici (bağlantı ve teklif kimlikleri). */
+  /** 16 onaltılık karakterlik teklif kimliği üretici. */
   readonly id: () => string;
   /** Teklif edilen oda gerçekten gönderenin mi ve hâlâ boş koltuğu var mı. */
   readonly acceptsInvite: (room: string, token: string) => boolean;
   readonly inviteTtlMs?: number;
+  /** Bağlantısı kopan oyuncuya gelen teklifler bu kadar bekler (telefonda uygulama değiştirmek koparır). */
+  readonly goneGraceMs?: number;
+  readonly now?: () => number;
   /** Sayı ve liste yayınları en çok bu sıklıkta (ms). */
   readonly broadcastMs?: number;
 }
@@ -34,16 +37,17 @@ interface Member {
   readonly conn: Conn;
   readonly id: string;
   readonly code: string;
-  readonly secretHash: string;
   name: string | null;
   status: PlayerStatus;
   watching: boolean;
 }
 
+/** Taraflar kimlikle tutulur: bağlantı kopup yenilense de teklif yaşar. */
 interface Invite {
   readonly id: string;
-  readonly from: Member;
-  readonly to: Member;
+  from: LobbyPlayer;
+  to: LobbyPlayer;
+  readonly expiresAt: number;
   readonly game: GameKind;
   readonly room: string;
   readonly timer: ReturnType<typeof setTimeout>;
@@ -55,11 +59,17 @@ export function playerCode(secret: string): string {
   return String(digest.readUInt32BE(0) % 10 ** PLAYER_CODE_LENGTH).padStart(PLAYER_CODE_LENGTH, "0");
 }
 
+/** Cihaz anahtarından değişmeyen oyuncu kimliği. Anahtara geri dönülemez. */
+export function playerId(secret: string): string {
+  return createHash("sha256").update(`king-lobby-id:${secret}`).digest("hex").slice(0, 16);
+}
+
 export class Lobby {
   private readonly members = new Map<Conn, Member>();
   private readonly byId = new Map<string, Member>();
   private readonly invites = new Map<string, Invite>();
   private readonly options: LobbyOptions;
+  private readonly goneTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private broadcastTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(options: LobbyOptions) {
@@ -81,17 +91,31 @@ export class Lobby {
     if (!member) return;
     this.members.delete(conn);
     this.byId.delete(member.id);
-    for (const invite of [...this.invites.values()]) {
-      if (invite.from === member) this.closeInvite(invite, "cancelled");
-      else if (invite.to === member) this.closeInvite(invite, "gone");
+    // Gönderdikleri odasıyla birlikte yaşar (`dropRoom`); aldıkları kısa süre dönmesini bekler.
+    if ([...this.invites.values()].some((i) => i.to.id === member.id)) {
+      this.clearGone(member.id);
+      this.goneTimers.set(
+        member.id,
+        setTimeout(() => {
+          this.goneTimers.delete(member.id);
+          this.closeInvites((i) => i.to.id === member.id, "gone");
+        }, this.options.goneGraceMs ?? 60_000),
+      );
     }
     this.scheduleBroadcast();
+  }
+
+  /** Oda kapandı ya da oyun başladı: o odaya çağrılar düşer. */
+  dropRoom(room: string): void {
+    this.closeInvites((i) => i.room === room, "cancelled");
   }
 
   close(): void {
     if (this.broadcastTimer !== null) clearTimeout(this.broadcastTimer);
     this.broadcastTimer = null;
     for (const invite of this.invites.values()) clearTimeout(invite.timer);
+    for (const timer of this.goneTimers.values()) clearTimeout(timer);
+    this.goneTimers.clear();
     this.invites.clear();
   }
 
@@ -103,8 +127,6 @@ export class Lobby {
       case "profile":
         me.name = message.name;
         me.status = message.status;
-        // Oyuna oturan oyuncuya gelen teklifler düşer.
-        if (me.status === "playing") for (const invite of [...this.invites.values()]) if (invite.to === me) this.closeInvite(invite, "busy");
         this.scheduleBroadcast();
         return null;
       case "watch":
@@ -115,13 +137,13 @@ export class Lobby {
         return this.invite(me, message);
       case "inviteReply": {
         const invite = this.invites.get(message.invite);
-        if (!invite || invite.to !== me) return "notFound";
+        if (!invite || invite.to.id !== me.id) return "notFound";
         this.closeInvite(invite, message.accept ? "accepted" : "declined");
         return null;
       }
       case "inviteCancel": {
         const invite = this.invites.get(message.invite);
-        if (!invite || invite.from !== me) return "notFound";
+        if (!invite || invite.from.id !== me.id) return "notFound";
         this.closeInvite(invite, "cancelled");
         return null;
       }
@@ -131,20 +153,19 @@ export class Lobby {
   private hello(conn: Conn, message: Extract<LobbyClientMessage, { type: "hello" }>): ErrorCode | null {
     if (message.v !== PROTOCOL_VERSION) return "version";
     if (this.members.has(conn)) return "notAllowed";
-    const secretHash = createHash("sha256").update(message.secret).digest("hex");
+    const id = playerId(message.secret);
     // Aynı cihaz (anahtar) ikinci kez bağlandıysa eskisi düşer: listede bir kez görünsün.
-    for (const other of [...this.members.values()]) {
-      if (other.secretHash === secretHash) {
-        other.conn.send({ type: "closed", reason: "replaced" });
-        other.conn.close();
-        this.disconnect(other.conn);
-      }
+    const other = this.byId.get(id);
+    if (other) {
+      other.conn.send({ type: "closed", reason: "replaced" });
+      other.conn.close();
+      this.disconnect(other.conn);
     }
+    this.clearGone(id);
     const member: Member = {
       conn,
-      id: this.uniqueId(),
+      id,
       code: playerCode(message.secret),
-      secretHash,
       name: message.name,
       status: message.status,
       watching: false,
@@ -153,6 +174,11 @@ export class Lobby {
     this.byId.set(member.id, member);
     conn.send({ type: "lobbyWelcome", me: this.publicOf(member) });
     conn.send({ type: "lobbyCount", count: this.members.size });
+    // Bağlantı koptuysa bekleyen teklifler yeniden bildirilir.
+    for (const invite of this.invites.values()) {
+      if (invite.to.id === id) this.sendInvited(invite);
+      else if (invite.from.id === id) conn.send({ type: "inviteSent", invite: invite.id, to: invite.to });
+    }
     this.scheduleBroadcast();
     return null;
   }
@@ -161,31 +187,51 @@ export class Lobby {
     const to = this.byId.get(message.to);
     if (!to || to === me) return "notFound";
     if (!this.options.acceptsInvite(message.room, message.token)) return "notAllowed";
-    const mine = [...this.invites.values()].filter((i) => i.from === me);
-    if (mine.some((i) => i.to === to) || to.status === "playing") return "busy";
+    const mine = [...this.invites.values()].filter((i) => i.from.id === me.id);
+    // Meşgul oyuncuya da gider: davet kutusunda bekler, oyununu bölmez.
+    if (mine.some((i) => i.to.id === to.id)) return "busy";
     if (mine.length >= MAX_OUTGOING_INVITES) return "notAllowed";
     const ttl = this.options.inviteTtlMs ?? INVITE_TTL_MS;
     const id = this.uniqueId();
     const invite: Invite = {
       id,
-      from: me,
-      to,
+      from: this.publicOf(me),
+      to: this.publicOf(to),
+      expiresAt: this.now() + ttl,
       game: message.game,
       room: message.room,
       timer: setTimeout(() => this.closeInvite(invite, "expired"), ttl),
     };
     this.invites.set(id, invite);
-    me.conn.send({ type: "inviteSent", invite: id, to: this.publicOf(to) });
-    to.conn.send({ type: "invited", invite: { id, from: this.publicOf(me), game: invite.game, room: invite.room, ttlMs: ttl } });
+    me.conn.send({ type: "inviteSent", invite: id, to: invite.to });
+    this.sendInvited(invite);
     return null;
+  }
+
+  private now(): number {
+    return (this.options.now ?? Date.now)();
+  }
+
+  private sendInvited({ id, from, to, game, room, expiresAt }: Invite): void {
+    this.byId.get(to.id)?.conn.send({ type: "invited", invite: { id, from, game, room, ttlMs: Math.max(1, expiresAt - this.now()) } });
+  }
+
+  private clearGone(playerId: string): void {
+    const timer = this.goneTimers.get(playerId);
+    if (timer !== undefined) clearTimeout(timer);
+    this.goneTimers.delete(playerId);
+  }
+
+  private closeInvites(match: (invite: Invite) => boolean, result: InviteResult): void {
+    for (const invite of [...this.invites.values()]) if (match(invite)) this.closeInvite(invite, result);
   }
 
   private closeInvite(invite: Invite, result: InviteResult): void {
     if (!this.invites.delete(invite.id)) return;
     clearTimeout(invite.timer);
-    invite.from.conn.send({ type: "inviteResult", invite: invite.id, to: invite.to.id, result });
+    this.byId.get(invite.from.id)?.conn.send({ type: "inviteResult", invite: invite.id, to: invite.to.id, result });
     // Kabul/ret davet edilenin kendi kararı; öteki durumlarda onun ekranındaki teklif kaldırılır.
-    if (result !== "accepted" && result !== "declined") invite.to.conn.send({ type: "inviteGone", invite: invite.id });
+    if (result !== "accepted" && result !== "declined") this.byId.get(invite.to.id)?.conn.send({ type: "inviteGone", invite: invite.id });
   }
 
   private publicOf(m: Member): LobbyPlayer {
@@ -195,7 +241,7 @@ export class Lobby {
   private uniqueId(): string {
     for (;;) {
       const id = this.options.id();
-      if (!this.byId.has(id) && !this.invites.has(id)) return id;
+      if (!this.invites.has(id)) return id;
     }
   }
 

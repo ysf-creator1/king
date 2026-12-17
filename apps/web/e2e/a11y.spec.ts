@@ -196,6 +196,10 @@ test("arkadaşlarla oyna: giriş, lobi, çevrimiçi masa", async ({ page }) => {
   // Lobiye bağlanınca ana menüde çevrimiçi sayısı görünür.
   await expect(page.getByRole("button", { name: /çevrimiçi: oyuncu listesini aç/ })).toBeVisible();
   await audit(page, "ana menü (çevrimiçi)", problems);
+  await page.getByRole("button", { name: "Davetler" }).click();
+  await expect(page.getByText("Bekleyen davet yok.")).toBeVisible();
+  await audit(page, "davet kutusu", problems);
+  await page.getByRole("button", { name: "Kapat" }).last().click();
   await openKing(page);
   await page.getByRole("button", { name: "Arkadaşlarla oyna" }).click();
   await audit(page, "çevrimiçi giriş", problems);

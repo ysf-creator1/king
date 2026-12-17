@@ -1,4 +1,4 @@
-import { PROTOCOL_VERSION, parseClientMessage, type LobbyClientMessage, type ServerMessage } from "@king/protocol";
+import { MAX_OUTGOING_INVITES, PROTOCOL_VERSION, parseClientMessage, type LobbyClientMessage, type ServerMessage } from "@king/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Lobby, playerCode } from "../src/lobby.js";
 import { FakeConn } from "./helpers.js";
@@ -7,7 +7,7 @@ const secret = (n: number) => n.toString(16).padStart(32, "0");
 let idCounter = 0;
 
 function setup(accepts: (room: string, token: string) => boolean = () => true) {
-  const lobby = new Lobby({ id: () => (++idCounter).toString(16).padStart(16, "0"), acceptsInvite: accepts, inviteTtlMs: 1_000, broadcastMs: 100 });
+  const lobby = new Lobby({ id: () => (++idCounter).toString(16).padStart(16, "0"), acceptsInvite: accepts, inviteTtlMs: 1_000, goneGraceMs: 300, broadcastMs: 100 });
   const join = (n: number, name: string | null = null) => {
     const conn = new FakeConn();
     send(lobby, conn, { type: "hello", v: PROTOCOL_VERSION, secret: secret(n), name, status: "idle" });
@@ -106,14 +106,16 @@ describe("lobi", () => {
 
     id = invite();
     lobby.disconnect(b);
+    expect(a.last("inviteResult")).toMatchObject({ result: "cancelled" }); // dönmesi beklenir
+    await vi.advanceTimersByTimeAsync(400);
     expect(a.last("inviteResult")).toMatchObject({ invite: id, result: "gone" });
   });
 
-  it("geçersiz teklifler: oda doğrulanamaz, kendine, oyundaki oyuncuya, aynı kişiye iki kez, en çok 3", () => {
+  it("geçersiz teklifler: oda doğrulanamaz, kendine, aynı kişiye iki kez, en çok 8", () => {
     let ok = false;
     const { lobby, join } = setup(() => ok);
     const a = join(1);
-    const others = [2, 3, 4, 5].map((n) => join(n));
+    const others = Array.from({ length: MAX_OUTGOING_INVITES + 1 }, (_, i) => join(i + 2));
     const to = (c: FakeConn) => ({ type: "invite", to: me(c).id, game: "king", room: "123456", token: TOKEN }) as const;
 
     send(lobby, a, to(others[0]!));
@@ -122,31 +124,63 @@ describe("lobi", () => {
     send(lobby, a, to(a));
     expect(errors(a).at(-1)).toBe("notFound");
 
-    send(lobby, others[0]!, { type: "profile", name: null, status: "playing" });
+    send(lobby, a, to(others[0]!));
     send(lobby, a, to(others[0]!));
     expect(errors(a).at(-1)).toBe("busy");
-
-    send(lobby, a, to(others[1]!));
-    send(lobby, a, to(others[1]!));
-    expect(errors(a).at(-1)).toBe("busy");
-    send(lobby, a, to(others[2]!));
-    send(lobby, a, to(others[3]!));
-    expect(a.messages.filter((m) => m.type === "inviteSent")).toHaveLength(3);
-    send(lobby, a, to(others[3]!));
-    expect(errors(a).at(-1)).toBe("busy");
+    for (const other of others.slice(1)) send(lobby, a, to(other));
+    expect(a.messages.filter((m) => m.type === "inviteSent")).toHaveLength(MAX_OUTGOING_INVITES);
+    expect(errors(a).at(-1)).toBe("notAllowed");
   });
 
-  it("oyuna oturan oyuncuya bekleyen teklif düşer; hello olmadan lobi mesajı reddedilir", () => {
+  it("meşgul oyuncuya davet gider ve oyuna oturunca düşmez; hello olmadan lobi mesajı reddedilir", () => {
     const { lobby, join } = setup();
     const a = join(1);
     const b = join(2);
-    send(lobby, a, { type: "invite", to: me(b).id, game: "king", room: "123456", token: TOKEN });
     send(lobby, b, { type: "profile", name: "Banu", status: "playing" });
-    expect(a.last("inviteResult")!.result).toBe("busy");
+    send(lobby, a, { type: "invite", to: me(b).id, game: "king", room: "123456", token: TOKEN });
+    expect(a.last("inviteSent")!.to.status).toBe("playing");
+    send(lobby, b, { type: "profile", name: "Banu", status: "playing" });
+    expect(a.last("inviteResult")).toBeUndefined();
+    send(lobby, b, { type: "inviteReply", invite: b.last("invited")!.invite.id, accept: true });
+    expect(a.last("inviteResult")!.result).toBe("accepted");
 
     const stranger = new FakeConn();
     send(lobby, stranger, { type: "watch", on: true });
     expect(errors(stranger)).toEqual(["notInRoom"]);
+  });
+
+  it("bağlantısı kopan taraf dönünce davet yeniden bildirilir, kalan süresi azalmıştır", async () => {
+    const { lobby, join } = setup();
+    const a = join(1, "Ali");
+    const b = join(2);
+    send(lobby, a, { type: "invite", to: me(b).id, game: "king", room: "123456", token: TOKEN });
+    const { id } = b.last("invited")!.invite;
+    lobby.disconnect(b);
+    await vi.advanceTimersByTimeAsync(200);
+    const again = join(2);
+    expect(me(again).id).toBe(me(b).id);
+    expect(again.last("invited")!.invite).toMatchObject({ id, ttlMs: 800 });
+    await vi.advanceTimersByTimeAsync(400);
+    expect(a.last("inviteResult")).toBeUndefined();
+
+    lobby.disconnect(a);
+    const aliAgain = join(1, "Ali");
+    expect(aliAgain.last("inviteSent")).toMatchObject({ invite: id, to: { id: me(b).id } });
+    send(lobby, again, { type: "inviteReply", invite: id, accept: true });
+    expect(aliAgain.last("inviteResult")!.result).toBe("accepted");
+  });
+
+  it("oda kapanınca ya da oyun başlayınca o odanın davetleri düşer", () => {
+    const { lobby, join } = setup();
+    const a = join(1);
+    const b = join(2);
+    const c = join(3);
+    send(lobby, a, { type: "invite", to: me(b).id, game: "king", room: "111111", token: TOKEN });
+    send(lobby, a, { type: "invite", to: me(c).id, game: "king", room: "222222", token: TOKEN });
+    lobby.dropRoom("111111");
+    expect(a.last("inviteResult")).toMatchObject({ to: me(b).id, result: "cancelled" });
+    expect(b.last("inviteGone")).toBeDefined();
+    expect(c.last("inviteGone")).toBeUndefined();
   });
 
   it("şema: bozuk anahtar, kimlik ve oyun türü okunmaz; ad temizlenir", () => {

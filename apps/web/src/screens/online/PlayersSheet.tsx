@@ -1,4 +1,4 @@
-import { NAME_MAX_LENGTH, cleanName, type LobbyPlayer } from "@king/protocol";
+import { MAX_OUTGOING_INVITES, NAME_MAX_LENGTH, cleanName, type LobbyPlayer } from "@king/protocol";
 import { useEffect, useState } from "react";
 import { formStyles as f } from "../../components/Form";
 import { Sheet } from "../../components/Sheet";
@@ -18,7 +18,7 @@ function outgoingText(invite: OutgoingInvite): string {
   return map[invite.state] ?? t.outgoing.error;
 }
 
-/** Çevrimiçi oyuncular: kendi adın, liste, "Teklif et" (ana menüdeki sayıdan ve lobiden açılır). */
+/** Çevrimiçi oyuncular: kendi adın, liste, "Davet et" (ana menüdeki sayıdan ve lobiden açılır). */
 export function PlayersSheet({ onClose }: { onClose(): void }) {
   const game = useGameStore();
   const online = useOnlineStore();
@@ -42,8 +42,7 @@ export function PlayersSheet({ onClose }: { onClose(): void }) {
   const inGame = session !== null && room !== null && room.phase !== "lobby";
   const full = room?.phase === "lobby" && room.seats.every((x) => x.kind !== "empty");
   const pendingCount = outgoing.filter((x) => x.state === "sending" || x.state === "pending").length;
-  const emptySeats = room?.phase === "lobby" ? room.seats.filter((x) => x.kind === "empty").length : 3;
-  const noSeatLeft = full || pendingCount >= emptySeats;
+  const tooMany = pendingCount >= MAX_OUTGOING_INVITES;
   const nameChanged = (cleanName(name) ?? "") !== (cleanName(savedName) ?? "");
 
   return (
@@ -78,6 +77,8 @@ export function PlayersSheet({ onClose }: { onClose(): void }) {
 
       {inGame && <p className={s.note}>{t.inGame}</p>}
       {!inGame && full && <p className={s.note}>{t.roomFull}</p>}
+      {!inGame && !full && tooMany && <p className={s.note}>{format(t.tooMany, { n: MAX_OUTGOING_INVITES })}</p>}
+      {players?.some((p) => p.status === "playing") && !inGame && <p className={s.note}>{t.busyHint}</p>}
 
       {status !== "on" || players === null ? (
         <p className={s.note} role="status">
@@ -92,7 +93,7 @@ export function PlayersSheet({ onClose }: { onClose(): void }) {
               key={p.id}
               player={p}
               outgoing={outgoing.find((x) => x.to.id === p.id) ?? null}
-              disabled={inGame || noSeatLeft}
+              disabled={inGame || full || tooMany}
               onOffer={() => inviteToTable(p, game, online, lobby)}
               onCancel={(id) => lobby.getState().cancel(id)}
             />
@@ -142,7 +143,7 @@ function PlayerRow({
         <button
           type="button"
           className={s.offer}
-          disabled={disabled || waiting || player.status === "playing"}
+          disabled={disabled || waiting}
           aria-label={format(t.offerLabel, { name })}
           onClick={onOffer}
         >

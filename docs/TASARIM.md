@@ -180,3 +180,5 @@ Tasarım görseli yok; ayar ekranlarının dili (Form bileşenleri, altın böl�
 - **Geri tuşu** (`nav/`): açık panel → önceki ekran → ana ekranda uygulamadan çıkış. Uygulama içi derinlik tarayıcı geçmişinde aynı sayıda kayıttır. Yeni bir panel `Sheet` ile yapılırsa kendiliğinden katılır; ekranın iç adımı için `useBackLayer`.
 - **Yeni sürüm** (`pwa/update.ts`): ana ekranda boş dururken kendiliğinden yüklenir, oyun sırasında asla.
 - Yardımcı metin en az 13 px; yeni ekranlarda dokunma alanı en az 48 px.
+- **Davet kutusu** (`screens/online/Presence.tsx`): sağ üstte mektup simgesi, üstünde kırmızı sayı. Kutuda her davet bir kart: ad, "King · 9 dk kaldı", Hayır / Kabul et. Boşta iken yeni davet bir kez üstte krem kart olarak çıkar ("Sonra bak" ya da 20 sn sonra kutuya iner). Masada yalnız simge görünür, o da davet varken.
+- **Durum noktası:** yeşil "Müsait", kırmızı "Meşgul"; yazı hep yanında durur, renk tek başına anlam taşımaz.

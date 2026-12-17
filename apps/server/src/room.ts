@@ -70,6 +70,8 @@ export interface RoomOptions {
   /** Jeton üretici (128 bit onaltılık). */
   readonly token: () => string;
   readonly onClose?: (room: Room) => void;
+  /** Oyun başladı: artık yeni oyuncu katılamaz. */
+  readonly onStart?: (room: Room) => void;
 }
 
 interface HumanSeat {
@@ -99,6 +101,7 @@ export class Room {
   private readonly now: () => number;
   private readonly token: () => string;
   private readonly onClose: (room: Room) => void;
+  private readonly onStart: (room: Room) => void;
 
   private seats: SeatSlot[] = [EMPTY, EMPTY, EMPTY, EMPTY];
   private host: Seat = 0;
@@ -131,6 +134,7 @@ export class Room {
     this.now = options.now ?? Date.now;
     this.token = options.token;
     this.onClose = options.onClose ?? (() => {});
+    this.onStart = options.onStart ?? (() => {});
   }
 
   // ------------------------------------------------------------ giriş, çıkış, bağlantı
@@ -246,6 +250,11 @@ export class Room {
     this.onClose(this);
   }
 
+  /** Oyun sürüyor ve en az bir oyuncu bağlı. */
+  get isPlaying(): boolean {
+    return !this.closed && this.phase === "playing" && this.seats.some((s) => s.kind === "human" && s.conn !== null);
+  }
+
   get isClosed(): boolean {
     return this.closed;
   }
@@ -299,6 +308,7 @@ export class Room {
     if (this.phase !== "lobby") return "notAllowed";
     this.seats = this.seats.map((s) => (s.kind === "empty" ? { kind: "bot" } : s));
     this.newGame();
+    this.onStart(this);
     return null;
   }
 

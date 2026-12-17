@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memorySlot } from "../game/saveSlot";
 import { createGameStore } from "../game/store";
 import { createLobbyStore, displayName } from "./lobby";
-import { acceptInvite, attachLobby, inviteToTable, type LobbyEnvironment } from "./lobbyLink";
+import { acceptInvite, acceptLeavesGame, attachLobby, inviteToTable, isPlaying, type LobbyEnvironment } from "./lobbyLink";
 import { createOnlineStore, type SocketLike } from "./store";
 
 class FakeSocket implements SocketLike {
@@ -147,6 +147,31 @@ describe("lobi deposu", () => {
     expect(lobby.getState().outgoing.find((o) => o.to.id === c.id)!.state).toBe("busy");
   });
 
+  it("görülen davet bir kez işaretlenir; kopunca süren davetler yeniden bildirilir", () => {
+    const { lobby, socket } = lobbySetup();
+    lobby.getState().start({ name: null, status: "lobby" });
+    welcome(socket());
+    const b = player("b");
+    const invite = { id: "1".repeat(16), from: b, game: "king" as const, room: "123456", ttlMs: 60_000 };
+    socket().receive({ type: "invited", invite });
+    lobby.getState().markSeen([invite.id]);
+    lobby.getState().markSeen([invite.id]);
+    expect(lobby.getState().seen).toEqual([invite.id]);
+    lobby.getState().invite(b, { code: "123456", token: "ab".repeat(16) });
+    socket().receive({ type: "inviteSent", invite: "9".repeat(16), to: b });
+
+    socket().drop();
+    expect(lobby.getState().incoming).toEqual([]);
+    expect(lobby.getState().outgoing[0]!.state).toBe("gone");
+    vi.advanceTimersByTime(100);
+    welcome(socket());
+    socket().receive({ type: "invited", invite: { ...invite, ttlMs: 50_000 } });
+    socket().receive({ type: "inviteSent", invite: "9".repeat(16), to: b });
+    expect(lobby.getState().incoming).toHaveLength(1);
+    expect(lobby.getState().seen).toEqual([invite.id]); // kart yeniden açılmaz
+    expect(lobby.getState().outgoing[0]!.state).toBe("pending");
+  });
+
   it("koparsa yeniden bağlanır; 'replaced' gelince bırakır", () => {
     const { lobby, socket } = lobbySetup();
     lobby.getState().start({ name: null, status: "idle" });
@@ -222,6 +247,24 @@ describe("lobi bağlantısı (uygulama)", () => {
     expect(lobbySocket.of("invite")).toEqual([{ type: "invite", to: target.id, game: "king", room: "654321", token: "cd".repeat(16) }]);
     // Durum lobiye geçti.
     expect(lobbySocket.of("profile").at(-1)).toMatchObject({ status: "lobby" });
+    a.detach();
+  });
+
+  it("bilgisayara karşı oynarken durum 'meşgul'; daveti kabul edince oyun kayıtlı kalır", () => {
+    const a = app();
+    const lobbySocket = FakeSocket.all[0]!;
+    welcome(lobbySocket);
+    a.game.getState().startGame({ selectionMode: "secmeli", levels: ["easy", "easy", "easy"] });
+    expect(a.game.getState().session).not.toBeNull();
+    expect(lobbySocket.of("profile").at(-1)).toMatchObject({ status: "playing" });
+    expect(isPlaying(a.game.getState(), a.online.getState())).toBe(true);
+    expect(acceptLeavesGame(a.online)).toBe(false);
+
+    const invite = { id: "1".repeat(16), from: player("b"), game: "king" as const, room: "111222", ttlMs: 30_000 };
+    acceptInvite(invite, a.game, a.online, a.lobby);
+    expect(a.game.getState()).toMatchObject({ session: null, screen: "online" });
+    expect(a.game.getState().saved).not.toBeNull();
+    expect(lobbySocket.of("profile").at(-1)).toMatchObject({ status: "idle" });
     a.detach();
   });
 

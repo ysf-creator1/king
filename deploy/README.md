@@ -1,47 +1,38 @@
-# Yayın: Oracle Cloud (Caddy) + GitHub Pages
+# Yayın: GitHub Pages (uygulama) + Oracle Cloud (çevrimiçi oyun sunucusu)
 
-Uygulama iki yerden sunulur (docs/SPEC.md §12):
+- **Uygulama:** https://ysf-creator1.github.io/king/ — her `main` gönderiminde `.github/workflows/pages.yml`.
+  Çevrimiçi bölüm depo değişkeni `KING_SERVER_URL`'deki sunucuya bağlanır; verilmemişse "sunucu ayarlı değil" der.
+  Çevrimdışı bölümler her durumda çalışır.
+- **Oyun sunucusu:** `wss://oyunhane.gulyabanikoyu.duckdns.org/ws`. Caddy (otomatik HTTPS) bu adresi
+  `127.0.0.1:8792`'deki `oyunhane` hizmetine aktarır. 17.12.2026'da kuruldu.
 
-- **GitHub Pages** (https://ysf-creator1.github.io/king/): her `main` gönderiminde `.github/workflows/pages.yml`.
-  Çevrimiçi bölüm, depo değişkeni `KING_SERVER_URL` (örn. `wss://king.ornek.com/ws`) verilmişse o sunucuya bağlanır;
-  verilmemişse "sunucu ayarlı değil" der. Çevrimdışı bölümler her durumda çalışır.
-- **Oracle Cloud sunucusu**: Caddy (otomatik HTTPS) uygulamayı `/var/www/king`'ten sunar ve `/ws` yolunu oyun
-  sunucusuna (`127.0.0.1:8787`, systemd hizmeti `king-server`) aktarır.
+## Yeni sürüm yayınlama
 
-HTTPS için alan adı şart (service worker ve tarayıcıların `wss://` zorunluluğu). Ücretsiz alt alan adı da olur
-(örn. DuckDNS: `king-rifki.duckdns.org` → sunucunun genel IP'si).
+```
+sh deploy/yayinla.sh
+```
 
-## Sunucuyu bir kez hazırlama (Ubuntu / Oracle Linux)
+Derler, `/opt/oyunhane`'ye kopyalar, hizmeti yeniden başlatır ve `/health`'i denetler. Oda durumu bellekte olduğu
+için yeniden başlatma odaları kapatır: süren oyun varsa betik durur (`ZORLA=1` ile geçilir). Protokol değiştiyse
+(`PROTOCOL_VERSION`) sunucuyu ve uygulamayı aynı anda yayınla; eski uygulama "yeni sürüm var" uyarısı görür.
 
-1. **Portlar:** OCI konsolunda VCN güvenlik listesine 80 ve 443 TCP girişi ekle. Sunucuda da aç:
-   `sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT` (443 için aynısı),
-   ardından `sudo netfilter-persistent save`.
-2. **Node.js 24+** ve **Caddy** kur (Caddy: https://caddyserver.com/docs/install).
-3. Kullanıcı ve klasörler:
-   ```
-   sudo useradd --system --no-create-home --shell /usr/sbin/nologin king
-   sudo mkdir -p /opt/king-server /var/www/king
-   sudo chown "$USER" /opt/king-server /var/www/king
-   ```
-4. `deploy/king-server.service` → `/etc/systemd/system/` (içindeki `ALAN_ADI`'nı değiştir), sonra
-   `sudo systemctl daemon-reload && sudo systemctl enable king-server`.
-5. `deploy/Caddyfile` → `/etc/caddy/Caddyfile` (`ALAN_ADI`'nı değiştir), `sudo systemctl reload caddy`.
-6. Yayın kullanıcısının `king-server`'ı parolasız yeniden başlatabilmesi için `/etc/sudoers.d/king`:
-   `<kullanıcı> ALL=(root) NOPASSWD: /usr/bin/systemctl restart king-server`
+Geri dönüş: `ssh oracle 'sudo rsync -a --delete /opt/oyunhane.onceki/ /opt/oyunhane/ && sudo systemctl restart oyunhane'`
 
-## Yayınlama
+Durum: `ssh oracle curl -s http://127.0.0.1:8792/status` · Günlük: `ssh oracle journalctl -u oyunhane -n 50`
 
-GitHub → Actions → **Sunucuya yayınla** (`.github/workflows/deploy.yml`, elle başlatılır). Gereken depo ayarları:
+## Aynı makinedeki diğer oyunlar
 
-| Tür | Ad | Değer |
-|---|---|---|
-| Gizli (secret) | `ORACLE_HOST` | sunucunun IP'si ya da alan adı |
-| Gizli | `ORACLE_USER` | SSH kullanıcısı (örn. `ubuntu`) |
-| Gizli | `ORACLE_SSH_KEY` | yalnız bu iş için üretilmiş SSH özel anahtarı |
-| Değişken (variable) | `KING_DOMAIN` | alan adı (örn. `king.ornek.com`) |
-| Değişken | `KING_SERVER_URL` | `wss://<KING_DOMAIN>/ws` (Pages derlemesi de kullanır) |
+Sunucuda Gulyabani, Misket Yarışı ve Vals da çalışır. `/etc/caddy/Caddyfile` ortaktır: **üstüne yazma**, yalnız
+`deploy/Caddyfile`'daki bloğu ekle/değiştir; önce yedekle, sonra `caddy validate`, en son `systemctl reload caddy`.
 
-İş akışı: sunucuyu (`apps/server/dist`, bağımlılıklar içinde) ve uygulamayı (kök yol `/`) derler, rsync ile
-`/opt/king-server` ve `/var/www/king`'e kopyalar, `king-server`'ı yeniden başlatır ve `/health`'i denetler.
+## Sıfırdan kurma (yeni makine)
+
+1. 80 ve 443 portları hem OCI güvenlik listesinde hem sunucudaki iptables'ta açık olmalı; alan adı sunucunun IP'sini göstermeli.
+2. Node.js 24+ (`/usr/local/bin/node`) ve Caddy kurulu olmalı.
+3. `sudo useradd --system --no-create-home --shell /usr/sbin/nologin oyunhane && sudo mkdir -p /opt/oyunhane`
+4. `deploy/oyunhane.service` → `/etc/systemd/system/oyunhane.service`, sonra
+   `sudo systemctl daemon-reload && sudo systemctl enable oyunhane`.
+5. `deploy/Caddyfile` bloğunu `/etc/caddy/Caddyfile`'a ekle (yukarıdaki nota göre).
+6. `sh deploy/yayinla.sh`, ardından `gh variable set KING_SERVER_URL --body wss://<alan-adı>/ws`.
 
 Elle denemek için: `npm run build -w @king/server && PORT=8787 node apps/server/dist/main.js`.

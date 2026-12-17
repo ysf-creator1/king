@@ -2,13 +2,13 @@
  * Lobi deposunu uygulamaya bağlar:
  *  - ne zaman bağlı: sunucu ayarlıysa, "Çevrimiçi görün" açıksa ve internet varsa. İnternetsizken
  *    hiç denenmez (çevrimdışı bölümler ağa dokunmaz).
- *  - ad ve durum: takma ad (yoksa null → "Oyuncu-kod"), çevrimiçi masada "playing", lobide "lobby".
+ *  - ad ve durum: takma ad (yoksa null → "Oyuncu-kod"), masada (bilgisayara karşı da) "playing", lobide "lobby".
  *  - teklif gönderme: odada değilsen oda kendiliğinden kurulur, lobiye girilince teklif gider.
  *  - teklif kabulü: davet edilen odaya katılınır.
  */
 import { cleanName, type InviteInfo, type LobbyPlayer, type PlayerStatus } from "@king/protocol";
 import { selectedProfile } from "../game/ruleProfiles";
-import type { GameStore } from "../game/store";
+import type { GameStore, GameStoreState } from "../game/store";
 import { strings } from "../i18n";
 import { displayName, type LobbyStore } from "./lobby";
 import type { OnlineState, OnlineStore } from "./store";
@@ -32,9 +32,15 @@ export const browserEnvironment: LobbyEnvironment = {
   },
 };
 
-function statusOf(online: OnlineState): PlayerStatus {
+/** Masada süren bir oyun var mı: bilgisayara karşı ya da çevrimiçi. Davet kartı bu sırada açılmaz. */
+export function isPlaying(game: GameStoreState, online: OnlineState): boolean {
+  return statusOf(game, online) === "playing";
+}
+
+function statusOf(game: GameStoreState, online: OnlineState): PlayerStatus {
+  if (game.session !== null && game.session.state.phase !== "gameOver") return "playing";
   if (online.session === null) return "idle";
-  return online.game !== null && online.room?.phase !== "lobby" ? "playing" : "lobby";
+  return online.game !== null && online.room?.phase === "playing" ? "playing" : "lobby";
 }
 
 /** Odaya hangi adla oturulur: takma ad, yoksa lobideki "Oyuncu-kod". */
@@ -57,7 +63,7 @@ export function attachLobby(game: GameStore, online: OnlineStore, lobby: LobbySt
   const sync = () => {
     const settings = game.getState().settings;
     const o = online.getState();
-    const profile = { name: cleanName(o.name), status: statusOf(o) };
+    const profile = { name: cleanName(o.name), status: statusOf(game.getState(), o) };
     if (settings.showOnline && env.isOnline()) {
       // Bağlıysa yalnız ad/durum güncellenir.
       lobby.getState().start(profile);
@@ -67,7 +73,7 @@ export function attachLobby(game: GameStore, online: OnlineStore, lobby: LobbySt
   };
   sync();
   const offGame = game.subscribe((next, prev) => {
-    if (next.settings.showOnline !== prev.settings.showOnline) sync();
+    if (next.settings.showOnline !== prev.settings.showOnline || next.session !== prev.session) sync();
   });
   const offOnline = online.subscribe((next, prev) => {
     if (next.name !== prev.name || next.session !== prev.session || next.game !== prev.game || next.room?.phase !== prev.room?.phase) sync();
@@ -83,7 +89,7 @@ export function attachLobby(game: GameStore, online: OnlineStore, lobby: LobbySt
 }
 
 /**
- * "Teklif et": lobideysen teklif hemen gider; değilsen oda kurulur (seçili masa kuralları, Orta
+ * "Davet et": lobideysen teklif hemen gider; değilsen oda kurulur (seçili masa kuralları, Orta
  * yapay zekâ, 30 sn) ve lobiye girilince gider. Çevrimiçi bölüme geçilir.
  */
 export function inviteToTable(target: LobbyPlayer, game: GameStore, online: OnlineStore, lobby: LobbyStore): void {
@@ -99,14 +105,21 @@ export function inviteToTable(target: LobbyPlayer, game: GameStore, online: Onli
   if (game.getState().screen !== "online") game.getState().goTo("online");
 }
 
-/** Gelen teklifi kabul et: varsa lobideki odandan çıkılır ve davet edilen odaya katılınır. */
+/** Kabul edilirse süren bir çevrimiçi oyun bırakılır: önce sorulmalı. */
+export function acceptLeavesGame(online: OnlineStore): boolean {
+  const { session, room } = online.getState();
+  return session !== null && room?.phase === "playing";
+}
+
+/**
+ * Gelen teklifi kabul et: varsa odadan çıkılır ve davet edilen odaya katılınır. Bilgisayara karşı
+ * oyun kayıtlı kalır (ana ekranda "Devam et").
+ */
 export function acceptInvite(invite: InviteInfo, game: GameStore, online: OnlineStore, lobby: LobbyStore): void {
   lobby.getState().reply(invite.id, true);
   const o = online.getState();
-  if (o.session !== null) {
-    if (o.room?.phase === "lobby") online.getState().leave();
-    else online.getState().suspend();
-  }
+  if (o.session !== null) online.getState().leave();
+  if (game.getState().session !== null) game.getState().leaveTable();
   online.getState().join(invite.room, seatName(online.getState(), lobby));
   game.getState().goTo("online");
 }

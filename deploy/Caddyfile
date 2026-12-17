@@ -1,22 +1,15 @@
-# Oracle Cloud sunucusu (docs/SPEC.md §12). ALAN_ADI yerine sunucunun alan adı yazılır;
-# Caddy HTTPS sertifikasını kendisi alır ve yeniler (80 ve 443 portları açık olmalı).
-ALAN_ADI {
-	encode zstd gzip
-
-	# Çevrimiçi oyun sunucusu (apps/server): WebSocket ve sağlık denetimi.
+# Oyunhane – çevrimiçi oyun sunucusu (uygulamanın kendisi GitHub Pages'te).
+# Bu blok sunucudaki /etc/caddy/Caddyfile'ın SONUNA eklenir; dosyada başka oyunların blokları da var,
+# üstüne yazılmaz (deploy/README.md).
+oyunhane.gulyabanikoyu.duckdns.org {
+	header -Server
 	handle /ws {
-		reverse_proxy 127.0.0.1:8787
+		reverse_proxy 127.0.0.1:8792
 	}
 	handle /health {
-		reverse_proxy 127.0.0.1:8787
+		reverse_proxy 127.0.0.1:8792
 	}
-
-	# Uygulama (PWA). Service worker her açılışta güncel olsun diye sw.js önbelleğe alınmaz.
 	handle {
-		root * /var/www/king
-		@sw path /sw.js /index.html /manifest.webmanifest
-		header @sw Cache-Control "no-cache"
-		try_files {path} /index.html
-		file_server
+		respond "Oyunhane sunucusu çalışıyor. Oyun: https://ysf-creator1.github.io/king/" 200
 	}
 }

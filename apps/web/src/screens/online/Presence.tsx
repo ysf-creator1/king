@@ -1,16 +1,21 @@
-import { useEffect, useState } from "react";
+import type { InviteInfo } from "@king/protocol";
+import { useEffect, useState, type ReactNode } from "react";
+import { MailIcon } from "../../components/icons";
+import { Sheet } from "../../components/Sheet";
 import { playSound, vibrate } from "../../game/feedback";
 import { useGame, useGameStore } from "../../game/useGame";
 import { format, strings } from "../../i18n";
 import { displayName } from "../../online/lobby";
-import { acceptInvite } from "../../online/lobbyLink";
+import { acceptInvite, acceptLeavesGame, isPlaying } from "../../online/lobbyLink";
 import { useLobby, useLobbyStore } from "../../online/useLobby";
-import { useOnlineStore } from "../../online/useOnline";
-import { formatCode } from "./OnlineHome";
+import { useOnline, useOnlineStore } from "../../online/useOnline";
+import ts from "../table/Table.module.css";
 import { PlayersSheet } from "./PlayersSheet";
 import s from "./Players.module.css";
 
 const t = strings.lobby;
+/** Davet kartı bu süre sonra kendiliğinden davet kutusuna iner. */
+const CARD_MS = 20_000;
 
 /** Ana ekranın sağ üstü: lobiye bağlıyken "● 12 çevrimiçi" (dokununca liste). Bağlı değilken görünmez. */
 export function PresenceChip() {
@@ -32,43 +37,171 @@ export function PresenceChip() {
   );
 }
 
-/** Gelen oyun teklifi: hangi ekranda olunursa olunsun üstte görünür (bir seferde biri). */
-export function InviteBanner() {
+const senderOf = (invite: InviteInfo) => displayName(invite.from, t.anonymous);
+const gameOf = (invite: InviteInfo) => strings.games[invite.game].name;
+
+/** Daveti kabul etmenin tek yolu: çevrimiçi oyun sürüyorsa önce sorar (dönen panel onu gösterir). */
+function useAccept(): { accept(invite: InviteInfo): void; question: ReactNode } {
   const game = useGameStore();
   const online = useOnlineStore();
   const lobby = useLobbyStore();
-  const first = useLobby((st) => st.incoming[0] ?? null);
-  const sound = useGame((st) => st.settings.sound);
-  const vibration = useGame((st) => st.settings.vibration);
-  const id = first?.invite.id;
-
-  useEffect(() => {
-    if (id === undefined) return;
-    if (sound) playSound("turn");
-    if (vibration) vibrate([60, 80, 60]);
-    // Yalnız yeni teklif geldiğinde.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
-
-  if (first === null) return null;
-  const { invite } = first;
-  const from = displayName(invite.from, t.anonymous);
-  return (
-    <section className={s.banner} role="alertdialog" aria-labelledby="invite-title" aria-describedby="invite-hint">
-      <p id="invite-title" className={s.bannerTitle}>
-        {format(t.invitedTitle, { name: from })}
-      </p>
-      <p id="invite-hint" className={s.bannerHint}>
-        {format(t.invitedHint, { code: formatCode(invite.room) })}
-      </p>
-      <div className={s.bannerButtons}>
-        <button type="button" className={s.decline} onClick={() => lobby.getState().reply(invite.id, false)}>
-          {t.decline}
+  const [asking, setAsking] = useState<InviteInfo | null>(null);
+  const accept = (invite: InviteInfo) => {
+    if (acceptLeavesGame(online)) setAsking(invite);
+    else acceptInvite(invite, game, online, lobby);
+  };
+  const question = asking && (
+    <Sheet fixed title={t.leaveTitle} subtitle={format(t.leaveHint, { name: senderOf(asking), game: gameOf(asking) })} onClose={() => setAsking(null)}>
+      <div className={ts.buttonRow}>
+        <button type="button" className={ts.secondary} onClick={() => setAsking(null)}>
+          {t.leaveNo}
         </button>
-        <button type="button" className={s.accept} onClick={() => acceptInvite(invite, game, online, lobby)}>
-          {t.accept}
+        <button type="button" className={ts.danger} onClick={() => {
+            setAsking(null);
+            acceptInvite(asking, game, online, lobby);
+          }}>
+          {t.leaveYes}
         </button>
       </div>
-    </section>
+    </Sheet>
+  );
+  return { accept, question };
+}
+
+/**
+ * Davet kutusu: mektup simgesi ve bekleyen davet sayısı. Ana ekranda lobiye bağlıyken hep, masada
+ * yalnız davet varken görünür (oyunun önüne hiçbir şey açılmaz).
+ */
+export function MailButton({ className, onlyWithMail = false }: { className: string | undefined; onlyWithMail?: boolean }) {
+  const lobby = useLobbyStore();
+  const on = useLobby((st) => st.status === "on");
+  const incoming = useLobby((st) => st.incoming);
+  const [open, setOpen] = useState(false);
+  const { accept, question } = useAccept();
+  if (!open && question === null && (onlyWithMail ? incoming.length === 0 : !on)) return null;
+  const count = incoming.length;
+  return (
+    <>
+      <button
+        type="button"
+        className={[className, s.mail].join(" ")}
+        aria-label={count > 0 ? format(t.mailboxLabel, { n: count }) : t.mailbox}
+        onClick={() => {
+          lobby.getState().markSeen(incoming.map((i) => i.invite.id));
+          setOpen(true);
+        }}
+      >
+        <MailIcon size={24} />
+        {count > 0 && (
+          <span className={s.badge} aria-hidden="true">
+            {count}
+          </span>
+        )}
+      </button>
+      {open && (
+        <Sheet fixed title={t.mailbox} subtitle={t.mailboxHint} onClose={() => setOpen(false)}>
+          {count === 0 ? (
+            <p className={s.note}>{t.mailboxEmpty}</p>
+          ) : (
+            <ul className={s.mailList}>
+              {incoming.map(({ invite, expiresAt }) => (
+                <MailRow
+                  key={invite.id}
+                  invite={invite}
+                  expiresAt={expiresAt}
+                  onAccept={() => {
+                    setOpen(false);
+                    accept(invite);
+                  }}
+                  onDecline={() => lobby.getState().reply(invite.id, false)}
+                />
+              ))}
+            </ul>
+          )}
+        </Sheet>
+      )}
+      {question}
+    </>
+  );
+}
+
+function MailRow({ invite, expiresAt, onAccept, onDecline }: { invite: InviteInfo; expiresAt: number; onAccept(): void; onDecline(): void }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 10_000);
+    return () => clearInterval(id);
+  }, []);
+  const name = senderOf(invite);
+  const minutes = Math.max(1, Math.ceil((expiresAt - now) / 60_000));
+  return (
+    <li className={s.mailRow}>
+      <span className={s.mailName}>{name}</span>
+      <span className={s.mailHint}>{format(t.inviteLine, { game: gameOf(invite), minutes })}</span>
+      <span className={s.mailButtons}>
+        <button type="button" className={s.mailDecline} aria-label={`${t.decline}: ${name}`} onClick={onDecline}>
+          {t.decline}
+        </button>
+        <button type="button" className={s.mailAccept} aria-label={`${t.accept}: ${name}`} onClick={onAccept}>
+          {t.accept}
+        </button>
+      </span>
+    </li>
+  );
+}
+
+/**
+ * Gelen davet kartı: oyunda değilken ekranın üstünde, her davet bir kez. "Sonra bak" denince ya da
+ * 20 saniye sonra davet kutusuna iner. Oyundayken kart açılmaz; ses, titreşim ve mektup simgesi uyarır.
+ */
+export function InviteBanner() {
+  const lobby = useLobbyStore();
+  const busyOffline = useGame((st) => st.session !== null && st.session.state.phase !== "gameOver");
+  const online = useOnlineStore();
+  const game = useGameStore();
+  useOnline((st) => st.game !== null && st.room?.phase === "playing");
+  const playing = busyOffline || isPlaying(game.getState(), online.getState());
+  const latest = useLobby((st) => st.incoming.at(-1)?.invite.id);
+  const first = useLobby((st) => st.incoming.find((i) => !st.seen.includes(i.invite.id)) ?? null);
+  const sound = useGame((st) => st.settings.sound);
+  const vibration = useGame((st) => st.settings.vibration);
+  const { accept, question } = useAccept();
+
+  useEffect(() => {
+    if (latest === undefined) return;
+    if (sound) playSound("turn");
+    if (vibration) vibrate([60, 80, 60]);
+    // Yalnız yeni davet geldiğinde.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [latest]);
+
+  const shown = playing ? undefined : first?.invite.id;
+  useEffect(() => {
+    if (shown === undefined) return;
+    const id = setTimeout(() => lobby.getState().markSeen([shown]), CARD_MS);
+    return () => clearTimeout(id);
+  }, [shown, lobby]);
+
+  if (first === null || playing) return question;
+  const { invite } = first;
+  return (
+    <>
+      <section className={s.banner} role="alertdialog" aria-labelledby="invite-title">
+        <p id="invite-title" className={s.bannerTitle}>
+          {format(t.invitedTitle, { name: senderOf(invite), game: gameOf(invite) })}
+        </p>
+        <div className={s.bannerButtons}>
+          <button type="button" className={s.decline} onClick={() => lobby.getState().reply(invite.id, false)}>
+            {t.decline}
+          </button>
+          <button type="button" className={s.accept} onClick={() => accept(invite)}>
+            {t.accept}
+          </button>
+        </div>
+        <button type="button" className={s.later} onClick={() => lobby.getState().markSeen([invite.id])}>
+          {t.later}
+        </button>
+      </section>
+      {question}
+    </>
   );
 }

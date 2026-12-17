@@ -40,11 +40,11 @@ King (Rıfkı) uygulaması bitti ve yayında. Kullanıcının asıl hayali, büt
 - Oyun kataloğu tek dosyada: `apps/web/src/games/catalog.ts` (id, bölüm, ad, hazır mı, kişi sayısı). Gezinme mevcut `openScreen/closeScreen` ile; telefonun geri tuşu da bir önceki ekrana döner.
 - Yeni sürüm, kullanıcı menüdeyken kendiliğinden yüklenir (eskiden ancak ikinci açılışta görünüyordu). Oyun sırasında asla yenilenmez.
 
-### 2. Çevrimiçi: meşgul durumu ve davet kutusu
+### 2. Çevrimiçi: meşgul durumu ve davet kutusu ✓ (17.12.2026)
 - Listede yeşil nokta "Müsait", kırmızı nokta "Meşgul". Bilgisayara karşı oynayan da meşgul sayılır.
 - Meşgul kişiye davet gidebilir. Sunucudaki engel (`apps/server/src/lobby.ts:107` ve `:165`) kalkar. Davet 45 saniye yerine 10 dakika bekler; oda kapanınca düşer.
 - Davetler mektup kutusunda toplanır (simgede sayı). Oyundayken masayı kapatan pencere çıkmaz, yalnız simge uyarır. Kabul edilince süren bilgisayar oyunu kaydedilir; çevrimiçi oyundan çıkılacaksa önce sorulur.
-- Davet ederken önce oyun seçilir, oda o oyunla açılır.
+- Davet ederken önce oyun seçilir, oda o oyunla açılır. *(İkinci oyun hazır olunca, Aşama 3'te: şimdilik yalnız King var.)*
 
 ### 3. Ortak altyapı + Okey
 - Yeni paket `packages/games`. Ortak arayüz `GameModule`: kişi sayısı, kurallar ve doğrulaması, `createGame`, `apply`, `viewFor`, izinli hamleler, sırası gelenler, ağdan gelen hamlenin ayrıştırılması, koltuk çevirme. King mevcut motoruyla bu arayüze bağlanır, motoru değişmez.
@@ -87,7 +87,7 @@ Her biri ayrı bir yardımcı ajan. Kodu görmez; derlenmiş uygulamayı Playwri
 
 ## Kullanıcıdan gereken
 
-**Sunucu:** Canlı sitede çevrimiçi sayısı ve davetler ancak oyun sunucusu yayına girince çalışır. Oracle IP adresi, SSH kullanıcı adı, anahtar dosyasının yolu ve bir alan adı gerekiyor (`deploy/README.md`). O zamana kadar bu bölüm yerelde test edilir, canlı sitede sayı gizli kalır. Diğer işler bunu beklemez.
+**Sunucu:** ✓ 17.12.2026'da kullanıcının izniyle Oracle sunucusuna kuruldu (`deploy/README.md`). Yeni sürüm: `sh deploy/yayinla.sh`.
 
 ## Doğrulama (her aşamada)
 

@@ -1,5 +1,6 @@
 /**
- * HTTP + WebSocket sunucusu. `GET /health` → "ok"; WebSocket yolu `/ws`.
+ * HTTP + WebSocket sunucusu. `GET /health` → "ok"; `GET /status` → oda sayıları (yayın betiği süren oyunu
+ * kesmesin diye bakar; Caddy dışarı açmaz); WebSocket yolu `/ws`.
  * Güvenlik: mesaj boyu sınırı, şema doğrulaması (`@king/protocol`), bağlantı başına hız sınırı,
  * izinli kaynaklar (Origin), ölü bağlantıların ping ile ayıklanması.
  */
@@ -53,8 +54,9 @@ export async function startServer(options: ServerOptions): Promise<KingServer> {
     token: () => randomBytes(16).toString("hex"),
     ...(options.maxRooms !== undefined ? { maxRooms: options.maxRooms } : {}),
     ...(options.timing ? { timing: options.timing } : {}),
+    onRoomClosedToJoin: (code) => lobby.dropRoom(code),
   });
-  const lobby = new Lobby({
+  const lobby: Lobby = new Lobby({
     id: () => randomBytes(8).toString("hex"),
     acceptsInvite: (room, token) => manager.acceptsInvite(room, token),
     ...options.lobby,
@@ -68,6 +70,11 @@ export async function startServer(options: ServerOptions): Promise<KingServer> {
     if (req.method === "GET" && req.url === "/health") {
       res.writeHead(200, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
       res.end("ok");
+      return;
+    }
+    if (req.method === "GET" && req.url === "/status") {
+      res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+      res.end(JSON.stringify({ rooms: manager.roomCount, playing: manager.playingCount, connections: wss.clients.size }));
       return;
     }
     res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });

@@ -45,11 +45,12 @@
 }
 
 .lobby {
-  background: var(--color-accent);
+  background: var(--color-positive);
 }
 
+/* Meşgul: kırmızı nokta, yanında hep yazısı. */
 .playing {
-  background: var(--color-text-muted);
+  background: var(--color-negative);
 }
 
 .result {
@@ -130,15 +131,9 @@
 }
 
 .bannerTitle {
-  margin: 0;
-  font-size: 16px;
+  margin: 0 0 12px;
+  font-size: 18px;
   font-weight: 700;
-}
-
-.bannerHint {
-  margin: 2px 0 12px;
-  font-size: 13px;
-  color: var(--color-text-on-cream-muted);
 }
 
 .bannerButtons {
@@ -172,4 +167,90 @@
     transform: translateY(-16px);
     opacity: 0;
   }
+}
+
+.later {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-on-cream-muted);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Davet kutusu */
+.mail {
+  position: relative;
+}
+
+.badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 11px;
+  background: var(--color-negative-on-cream);
+  color: var(--color-card-face);
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.mailList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mailRow {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--color-panel);
+}
+
+.mailName {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.mailHint {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.mailButtons {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.mailButtons button {
+  flex: 1;
+  min-height: 48px;
+  border-radius: var(--radius-button);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mailAccept {
+  border: 0;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.mailDecline {
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: transparent;
 }

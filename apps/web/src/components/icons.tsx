@@ -137,3 +137,11 @@ export const PuzzleIcon = (p: IconProps) => (
     <path d="M10 9.5a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.3v.4M12 16v.1" />
   </Icon>
 );
+
+/** Mektup: davet kutusu. */
+export const MailIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <path d="M3.5 7l8.5 6.5L20.5 7" />
+  </Icon>
+);

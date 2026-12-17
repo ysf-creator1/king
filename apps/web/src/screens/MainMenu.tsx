@@ -7,7 +7,7 @@ import { GAMES, SECTION_IDS, type SectionId } from "../games/catalog";
 import { format, formatScore, strings } from "../i18n";
 import { useOnline, useOnlineStore } from "../online/useOnline";
 import { formatCode } from "./online/OnlineHome";
-import { PresenceChip } from "./online/Presence";
+import { MailButton, PresenceChip } from "./online/Presence";
 import s from "./MainMenu.module.css";
 
 const t = strings;
@@ -83,6 +83,7 @@ export function MainMenu() {
           <p className={s.tagline}>{t.app.tagline}</p>
         </div>
         <PresenceChip />
+        <MailButton className={s.iconButton} />
         <button type="button" className={s.iconButton} aria-label={t.app.settings} onClick={() => store.getState().openScreen("settings")}>
           <SettingsIcon size={24} />
         </button>

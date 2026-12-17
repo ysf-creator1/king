@@ -24,6 +24,7 @@ import { TableMenu } from "./TableMenu";
 import { TrickArea } from "./TrickArea";
 import { AnalysisSheet, CoachBalloon, MoveFeedbackToast, TrackerSheet, VoidBadge, WhySheet } from "./CoachViews";
 import cs from "./Coach.module.css";
+import { MailButton } from "../online/Presence";
 import s from "./Table.module.css";
 
 const t = strings.table;
@@ -335,9 +336,12 @@ export function TableView({
             <span className={s.chipSub}>{format(t.handOf, { hand: view.handIndex + 1, total: view.totalHands, round })}</span>
           </span>
         </button>
-        <button type="button" className={s.roundButton} aria-label={t.menu} onClick={() => setMenuOpen(true)}>
-          <MenuIcon size={20} />
-        </button>
+        <span className={s.topButtons}>
+          <MailButton className={s.roundButton} onlyWithMail />
+          <button type="button" className={s.roundButton} aria-label={t.menu} onClick={() => setMenuOpen(true)}>
+            <MenuIcon size={20} />
+          </button>
+        </span>
       </div>
       {counter && !showRule && (
         <p className={cs.counter} data-testid="penalty-counter">

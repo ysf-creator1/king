@@ -1,21 +1,22 @@
-# /etc/systemd/system/king-server.service — çevrimiçi oyun sunucusu (apps/server/dist).
-# Kurulum: deploy/README.md
+# /etc/systemd/system/oyunhane.service — Oyunhane çevrimiçi oyun sunucusu (apps/server/dist).
+# Kurulum ve yayın: deploy/README.md, deploy/yayinla.sh
 [Unit]
-Description=King (Rıfkı) çevrimiçi oyun sunucusu
+Description=Oyunhane çevrimiçi oyun sunucusu
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=king
-Group=king
-WorkingDirectory=/opt/king-server
-ExecStart=/usr/bin/node /opt/king-server/main.js
+User=oyunhane
+Group=oyunhane
+WorkingDirectory=/opt/oyunhane
+ExecStart=/usr/local/bin/node /opt/oyunhane/main.js
 Environment=NODE_ENV=production
 Environment=HOST=127.0.0.1
-Environment=PORT=8787
+Environment=PORT=8792
+Environment=BOT_THREADS=2
 # Yalnız bu sayfalardan bağlanılabilir (virgülle ayrılır, sonda / yok).
-Environment=ALLOWED_ORIGINS=https://ysf-creator1.github.io,https://ALAN_ADI
+Environment=ALLOWED_ORIGINS=https://ysf-creator1.github.io
 Restart=always
 RestartSec=2
 # Sertleştirme: sunucu diske yazmaz, oda durumu bellekte.
@@ -29,7 +30,10 @@ ProtectKernelModules=true
 ProtectControlGroups=true
 RestrictSUIDSGID=true
 LockPersonality=true
-MemoryMax=512M
+MemoryMax=1G
+# Aynı makinede başka oyunlar da çalışır: bot hesapları onları yavaşlatmasın.
+CPUQuota=250%
+Nice=5
 
 [Install]
 WantedBy=multi-user.target

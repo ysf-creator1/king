@@ -15,19 +15,19 @@ export type GameKind = (typeof GAME_KINDS)[number];
 
 /** Oyuncu kodunun hane sayısı. */
 export const PLAYER_CODE_LENGTH = 5;
-/** Bir teklif bu kadar sürede yanıtlanmazsa düşer. */
-export const INVITE_TTL_MS = 45_000;
-/** Bir oyuncunun aynı anda bekleyen en çok teklifi (masada 3 boş koltuk olabilir). */
-export const MAX_OUTGOING_INVITES = 3;
+/** Bir teklif bu kadar sürede yanıtlanmazsa düşer. Meşgul oyuncu elini bitirip bakabilsin diye uzun. */
+export const INVITE_TTL_MS = 10 * 60_000;
+/** Bir oyuncunun aynı anda bekleyen en çok teklifi. Koltuktan çok kişi çağrılabilir: ilk gelen oturur. */
+export const MAX_OUTGOING_INVITES = 8;
 /** Listede en çok bu kadar oyuncu gönderilir. */
 export const MAX_LISTED_PLAYERS = 200;
 
-/** `idle`: menüde ya da bilgisayara karşı; `lobby`: çevrimiçi odanın lobisinde; `playing`: çevrimiçi masada. */
+/** `idle`: menüde; `lobby`: çevrimiçi odanın lobisinde; `playing`: meşgul (çevrimiçi ya da bilgisayara karşı oyunda). */
 export const PLAYER_STATUSES = ["idle", "lobby", "playing"] as const;
 export type PlayerStatus = (typeof PLAYER_STATUSES)[number];
 
 export interface LobbyPlayer {
-  /** Bu bağlantının kimliği (teklif hedefi). Bağlantı yenilenince değişir. */
+  /** Teklif hedefi. Cihaz anahtarından türetilir: bağlantı yenilense de aynı kalır. */
   readonly id: string;
   /** Herkese görünen oyuncu kodu, anahtardan türetilir. */
   readonly code: string;
@@ -47,13 +47,13 @@ export interface InviteInfo {
 }
 
 /**
- * Teklifin sonucu. `gone`: karşı taraf çevrimdışı oldu; `busy`: karşı taraf oyunda;
- * `cancelled`: gönderen vazgeçti ya da oda artık uygun değil.
+ * Teklifin sonucu. `gone`: karşı taraf çevrimdışı oldu; `cancelled`: gönderen vazgeçti, oda
+ * kapandı ya da oyun başladı.
  */
-export type InviteResult = "accepted" | "declined" | "expired" | "gone" | "busy" | "cancelled";
+export type InviteResult = "accepted" | "declined" | "expired" | "gone" | "cancelled";
 
 export type LobbyClientMessage =
-  /** Lobiye gir. Bağlantı başına bir kez; ardından `lobbyWelcome` gelir. */
+  /** Lobiye gir. Bağlantı başına bir kez; ardından `lobbyWelcome` ve bekleyen teklifler gelir. */
   | { readonly type: "hello"; readonly v: number; readonly secret: string; readonly name: string | null; readonly status: PlayerStatus }
   /** Ad ya da durum değişti. */
   | { readonly type: "profile"; readonly name: string | null; readonly status: PlayerStatus }

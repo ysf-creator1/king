@@ -110,6 +110,19 @@ afterEach(async () => {
 });
 
 describe("sunucu", () => {
+  it("/status oda sayılarını verir", async () => {
+    const url = await start();
+    const read = async () => (await fetch(url.replace("ws://", "http://").replace("/ws", "/status"))).json();
+    expect(await read()).toEqual({ rooms: 0, playing: 0, connections: 0 });
+    const ali = await client(url);
+    ali.send({ type: "create", v: PROTOCOL_VERSION, name: "Ali", rules: CLASSIC_RULES, botLevel: "easy", turnSeconds: 0 });
+    await ali.until(() => ali.last("welcome") !== undefined);
+    expect(await read()).toEqual({ rooms: 1, playing: 0, connections: 1 });
+    ali.send({ type: "start" });
+    await ali.until(() => ali.last("room")?.room.phase === "playing");
+    expect(await read()).toMatchObject({ rooms: 1, playing: 1 });
+  });
+
   it("/health yanıt verir", async () => {
     const url = await start();
     const res = await fetch(url.replace("ws://", "http://").replace("/ws", "/health"));

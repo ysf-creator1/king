@@ -54,6 +54,8 @@ export interface LobbyState {
   readonly players: readonly LobbyPlayer[] | null;
   readonly incoming: readonly IncomingInvite[];
   readonly outgoing: readonly OutgoingInvite[];
+  /** Ekranda bir kez gösterilmiş davetler: kartları yeniden açılmaz, davet kutusunda beklerler. */
+  readonly seen: readonly string[];
   /** Bağlantıyı bitiren sorun: başka sekmede açıldı ya da sürüm eski. */
   readonly problem: "replaced" | "version" | null;
 
@@ -66,6 +68,7 @@ export interface LobbyState {
   reply(inviteId: string, accept: boolean): void;
   cancel(inviteId: string): void;
   clearOutgoing(): void;
+  markSeen(inviteIds: readonly string[]): void;
 }
 
 export type LobbyStore = StoreApi<LobbyState>;
@@ -139,7 +142,7 @@ export function createLobbyStore(deps: LobbyDeps): LobbyStore {
     const resetSession = () => {
       for (const timer of expiryTimers.values()) clearTimeout(timer);
       expiryTimers.clear();
-      // Gönderilenler bağlantıyla birlikte düşer (sunucu da düşürür).
+      // Gönderilenler geçici olarak düşer; sunucu yeniden bağlanınca sürenleri `inviteSent` ile bildirir.
       set({
         me: null,
         count: null,
@@ -196,7 +199,8 @@ export function createLobbyStore(deps: LobbyDeps): LobbyStore {
           dropIncoming(message.invite);
           return;
         case "inviteSent":
-          setOutgoing((o) => o.state === "sending" && o.to.id === message.to.id, { id: message.invite, state: "pending" });
+          // Bağlantı kopup yenilenince sunucu süren davetleri yeniden bildirir: kimlik aynıdır.
+          setOutgoing((o) => o.id === message.invite || (o.state === "sending" && o.to.id === message.to.id), { id: message.invite, state: "pending" });
           return;
         case "inviteResult":
           setOutgoing((o) => o.id === message.invite, { state: message.result });
@@ -277,6 +281,7 @@ export function createLobbyStore(deps: LobbyDeps): LobbyStore {
       players: null,
       incoming: [],
       outgoing: [],
+      seen: [],
       problem: null,
 
       start(next) {
@@ -333,6 +338,12 @@ export function createLobbyStore(deps: LobbyDeps): LobbyStore {
 
       clearOutgoing() {
         set({ outgoing: [] });
+      },
+
+      markSeen(inviteIds) {
+        const seen = get().seen;
+        const fresh = inviteIds.filter((id) => !seen.includes(id));
+        if (fresh.length > 0) set({ seen: [...seen, ...fresh].slice(-50) });
       },
     };
   });
