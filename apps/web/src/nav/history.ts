@@ -23,13 +23,13 @@ function readDepth(state: unknown): number {
 
 export function attachHistory(nav: NavSource, win: Window = window): () => void {
   let at = readDepth(win.history.state);
-  /** Bizim başlattığımız geri gidişin olayı bekleniyor. */
-  let traversing = false;
+  /** Bizim başlattığımız geri gidişin varacağı derinlik; beklenen bir gidiş yoksa null. */
+  let target: number | null = null;
   let scheduled: ReturnType<typeof setTimeout> | null = null;
   let stuck: ReturnType<typeof setTimeout> | null = null;
 
   const settle = (depth: number) => {
-    traversing = false;
+    target = null;
     if (stuck !== null) clearTimeout(stuck);
     stuck = null;
     at = depth;
@@ -37,7 +37,7 @@ export function attachHistory(nav: NavSource, win: Window = window): () => void 
 
   /** Geçmişte geri gider; `popstate` gelince eşitleme sürer. */
   const unwind = (steps: number) => {
-    traversing = true;
+    target = at - steps;
     stuck = setTimeout(() => {
       settle(readDepth(win.history.state));
       schedule();
@@ -46,7 +46,7 @@ export function attachHistory(nav: NavSource, win: Window = window): () => void 
   };
 
   const sync = () => {
-    if (traversing) return;
+    if (target !== null) return;
     const want = nav.depth();
     if (want < at) {
       unwind(at - want);
@@ -65,7 +65,10 @@ export function attachHistory(nav: NavSource, win: Window = window): () => void 
 
   const onPop = (event: PopStateEvent) => {
     const depth = readDepth(event.state);
-    if (traversing) {
+    if (target !== null) {
+      // Daha erken başlamış başka bir geri gidişin olayı olabilir: hedefe varana kadar beklenir.
+      at = depth;
+      if (depth > target) return;
       settle(depth);
       schedule();
       return;

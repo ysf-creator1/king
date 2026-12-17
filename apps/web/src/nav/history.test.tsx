@@ -148,6 +148,18 @@ describe("telefonun geri tuşu", () => {
     detach();
   });
 
+  it("üst üste binen iki geri gidiş kullanıcının geri basması sayılmaz", async () => {
+    const { win, game, detach } = setup(new FakeWindow([null, { depth: 1 }, { depth: 2 }, { depth: 3 }]));
+    game.getState().openSection("cards");
+    game.getState().openGame("king");
+    // Açılışta 3 → 0 gidişi beklenirken, önceki açılıştan kalan 3 → 2 gidişinin olayı gelir.
+    win.dispatchEvent(Object.assign(new Event("popstate"), { state: { depth: 2 } }));
+    await settle();
+    expect(game.getState().screen).toBe("game");
+    expect(win.index).toBe(2);
+    detach();
+  });
+
   it("derinlik: yığının tabanı ana ekran değilse o da sayılır", () => {
     expect(screenDepth({ screen: "menu", screenStack: [] })).toBe(0);
     expect(screenDepth({ screen: "table", screenStack: [] })).toBe(1);
