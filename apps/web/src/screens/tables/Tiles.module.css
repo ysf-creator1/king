@@ -167,15 +167,15 @@
 .okeyMark {
   position: absolute;
   top: 1px;
-  right: 3px;
-  font-size: 30cqw;
-  color: var(--color-text-on-cream);
+  right: 2px;
+  width: 30cqw;
+  fill: var(--color-text-on-cream);
 }
 
 /* Sahte okey: büyük yıldız, altında okeyin değeri. */
 .isFake .star {
-  font-size: 52cqw;
-  color: var(--color-text-on-cream);
+  width: 52cqw;
+  fill: var(--color-text-on-cream);
 }
 
 .isFake .number {

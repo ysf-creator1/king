@@ -44,11 +44,11 @@ function useCues(view: BaseView, canAct: boolean, { sound, vibration }: Settings
     if (fresh.length === 0 && !turn) return;
     if (sound) {
       if (fresh.some((e) => e.type === "finish" || e.type === "trick")) playSound("trick");
-      else if (fresh.some((e) => e.type === "penalty")) playSound("penalty");
+      else if (fresh.some((e) => e.type.startsWith("penalty"))) playSound("penalty");
       else if (fresh.length > 0) playSound("card");
       if (turn) playSound("turn");
     }
-    if (vibration && fresh.some((e) => e.type === "penalty" && e.seat === view.me)) vibrate([40, 60, 40]);
+    if (vibration && fresh.some((e) => e.type.startsWith("penalty") && e.seat === view.me)) vibrate([40, 60, 40]);
   }, [view, last, canAct, sound, vibration]);
 }
 

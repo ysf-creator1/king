@@ -1,0 +1,266 @@
+/** 101 motoru: 4 kişi, 21/22 taş, 101 ile açma, işleme, cezalar (docs/kurallar/101.md). */
+import { IllegalMove, clone, emit, leaders, randomInt, shuffled, type GameEvent, type GameModule, type Phase, type RoundNote, type RoundResult } from "../core.js";
+import { FAKE, TILE_COUNT, WILD, faceOf, kindOf, okeyFor } from "../tiles/tiles.js";
+import { decideYuzBir } from "./ai.js";
+import {
+  FINE,
+  NOT_OPENED,
+  OPEN_PAIRS,
+  OPEN_POINTS,
+  YUZBIR_FIELDS,
+  discardFine,
+  extendMeld,
+  handPoints,
+  layProblem,
+  parseYuzBirMove,
+  partnerOf,
+  placesFor,
+  readGroups,
+  type OpenKind,
+  type TableMeld,
+  type YuzBirMove,
+  type YuzBirRules,
+  type YuzBirView,
+} from "./view.js";
+
+const PLAYERS = 4;
+
+export interface YuzBirState {
+  readonly rules: YuzBirRules;
+  rng: number;
+  phase: Phase;
+  round: number;
+  scores: number[];
+  starter: number;
+  turn: number;
+  step: "draw" | "play";
+  hands: number[][];
+  pile: number[];
+  indicator: number;
+  discards: number[][];
+  table: TableMeld[];
+  nextMeld: number;
+  opened: (OpenKind | null)[];
+  need: { points: number; pairs: number };
+  fines: number[];
+  drawn: number | null;
+  must: number | null;
+  declined: boolean;
+  /** Bu turda elini açan koltuk (elden bitme denetimi). */
+  openedThisTurn: boolean;
+  result: RoundResult | null;
+  winners: number[] | null;
+  events: GameEvent[];
+  eventId: number;
+}
+
+function deal(state: YuzBirState): void {
+  const tiles = shuffled(
+    state,
+    Array.from({ length: TILE_COUNT }, (_, i) => i),
+  );
+  const at = tiles.findIndex((t) => kindOf(t) !== FAKE);
+  state.indicator = tiles.splice(at, 1)[0]!;
+  state.hands = Array.from({ length: PLAYERS }, (_, seat) => tiles.splice(0, seat === state.starter ? 22 : 21));
+  state.pile = tiles;
+  state.turn = state.starter;
+  state.step = "play";
+  state.discards = Array.from({ length: PLAYERS }, () => []);
+  state.table = [];
+  state.nextMeld = 0;
+  state.opened = Array.from({ length: PLAYERS }, () => null);
+  state.need = { points: OPEN_POINTS, pairs: OPEN_PAIRS };
+  state.fines = Array.from({ length: PLAYERS }, () => 0);
+  state.drawn = null;
+  state.must = null;
+  state.declined = false;
+  state.openedThisTurn = false;
+  state.result = null;
+  state.phase = "play";
+  emit(state, "deal", state.starter);
+}
+
+function create(rules: YuzBirRules, _players: number, seed: number): YuzBirState {
+  const state = { rules, rng: seed >>> 0, round: 0, scores: [0, 0, 0, 0], starter: 0, winners: null, events: [], eventId: 0 } as unknown as YuzBirState;
+  state.starter = randomInt(state, PLAYERS);
+  deal(state);
+  return state;
+}
+
+/** Eli kapatır. `winner` null: ortadaki taşlar bitti, herkes elinde kalanı yazar. */
+function endRound(state: YuzBirState, winner: number | null, factor: number, notes: RoundNote[]): void {
+  const okey = okeyFor(state.indicator);
+  const deltas = state.hands.map((hand, seat) => {
+    const fine = state.fines[seat]!;
+    if (seat === winner) return fine - FINE * factor;
+    if (winner !== null && state.rules.partners && seat === partnerOf(winner)) return fine;
+    const open = state.opened[seat]!;
+    if (open === null) return fine + NOT_OPENED * factor;
+    return fine + handPoints(hand, okey) * factor * (open === "pairs" ? 2 : 1);
+  });
+  state.fines.forEach((n, seat) => {
+    if (n > 0) notes.push({ code: "fines", seat, n });
+  });
+  state.scores = state.scores.map((s, seat) => s + deltas[seat]!);
+  state.result = { deltas, winner, notes };
+  state.phase = state.round + 1 >= state.rules.rounds ? "over" : "roundOver";
+  if (state.phase === "over") {
+    const totals = state.rules.partners ? state.scores.map((s, seat) => s + state.scores[partnerOf(seat)]!) : state.scores;
+    state.winners = leaders(totals, true);
+  }
+  emit(state, winner === null ? "draw-round" : "finish", winner ?? -1);
+}
+
+function apply(input: YuzBirState, seat: number, move: YuzBirMove): YuzBirState {
+  if (input.phase !== "play" || input.turn !== seat) throw new IllegalMove("turn");
+  const state = clone(input);
+  const hand = state.hands[seat]!;
+  const okey = okeyFor(state.indicator);
+  const left = (seat + PLAYERS - 1) % PLAYERS;
+  if ((move.type === "draw") !== (state.step === "draw")) throw new IllegalMove("step");
+  switch (move.type) {
+    case "draw": {
+      let tile: number;
+      if (move.from === "left") {
+        const pile = state.discards[left]!;
+        if (pile.length === 0 || state.declined) throw new IllegalMove("empty");
+        tile = pile.pop()!;
+        state.must = tile;
+        emit(state, "take", seat, tile);
+      } else {
+        tile = state.pile.shift()!;
+        emit(state, "draw", seat);
+      }
+      hand.push(tile);
+      state.drawn = tile;
+      state.step = "play";
+      return state;
+    }
+    case "putBack": {
+      if (state.must === null) throw new IllegalMove("must");
+      hand.splice(hand.indexOf(state.must), 1);
+      state.discards[left]!.push(state.must);
+      state.must = null;
+      state.drawn = null;
+      state.declined = true;
+      state.step = "draw";
+      emit(state, "putBack", seat);
+      return state;
+    }
+    case "lay": {
+      const problem = layProblem({ hand, okey, need: state.need, opened: state.opened, me: seat, must: state.must }, move.groups);
+      if (problem !== null) throw new IllegalMove(problem);
+      const laying = readGroups(move.groups, okey)!;
+      const tiles = new Set(move.groups.flat());
+      state.hands[seat] = hand.filter((t) => !tiles.has(t));
+      if (state.must !== null && tiles.has(state.must)) state.must = null;
+      for (const meld of laying.melds) state.table.push({ ...meld, id: state.nextMeld++, seat });
+      if (state.opened[seat] === null) {
+        state.opened[seat] = laying.kind;
+        state.openedThisTurn = true;
+        if (state.rules.rising) {
+          if (laying.kind === "pairs") state.need.pairs = Math.max(state.need.pairs, move.groups.length + 1);
+          else state.need.points = Math.max(state.need.points, laying.points + 1);
+        }
+        emit(state, laying.kind === "pairs" ? "openPairs" : "open", seat, laying.kind === "pairs" ? move.groups.length : laying.points);
+      } else {
+        emit(state, "lay", seat);
+      }
+      return state;
+    }
+    case "add": {
+      const at = state.table.findIndex((m) => m.id === move.meld);
+      const meld = state.table[at];
+      if (meld === undefined || !hand.includes(move.tile) || state.opened[seat] === null) throw new IllegalMove("add");
+      if (hand.length < 2) throw new IllegalMove("last");
+      if (!placesFor(meld, move.tile, okey).includes(move.end)) throw new IllegalMove("fit");
+      hand.splice(hand.indexOf(move.tile), 1);
+      state.table[at] = extendMeld(meld, move.tile, move.end);
+      if (state.must === move.tile) state.must = null;
+      emit(state, "add", seat, move.tile);
+      return state;
+    }
+    case "discard": {
+      const at = hand.indexOf(move.tile);
+      if (at === -1) throw new IllegalMove("tile");
+      if (state.must !== null) throw new IllegalMove("must");
+      const withOkey = faceOf(move.tile, okey) === WILD;
+      const fine = discardFine({ hand, okey, table: state.table, rules: state.rules }, move.tile);
+      hand.splice(at, 1);
+      state.discards[seat]!.push(move.tile);
+      state.drawn = null;
+      emit(state, "discard", seat, move.tile);
+      if (hand.length === 0) {
+        const open = state.opened[seat]!;
+        const fromHand = state.openedThisTurn && state.opened.every((o, i) => i === seat || o === null);
+        const factor = (withOkey ? 2 : 1) * (open === "pairs" ? 2 : 1) * (fromHand ? 2 : 1);
+        const notes: RoundNote[] = [{ code: "finished", seat, n: FINE * factor }];
+        if (fromHand) notes.push({ code: "fromHand" });
+        if (open === "pairs") notes.push({ code: "pairs" });
+        if (withOkey) notes.push({ code: "okeyDiscard" });
+        endRound(state, seat, factor, notes);
+        return state;
+      }
+      if (fine !== null) {
+        state.fines[seat]! += FINE;
+        emit(state, fine === "okey" ? "penaltyOkey" : "penaltyFits", seat, FINE);
+      }
+      state.turn = (seat + 1) % PLAYERS;
+      state.step = "draw";
+      state.declined = false;
+      state.openedThisTurn = false;
+      if (state.pile.length === 0) endRound(state, null, 1, [{ code: "pileEmpty" }]);
+      return state;
+    }
+  }
+}
+
+function viewFor(state: YuzBirState, seat: number): YuzBirView {
+  return {
+    me: seat,
+    players: PLAYERS,
+    phase: state.phase,
+    turn: state.phase === "play" ? state.turn : null,
+    round: state.round,
+    scores: state.scores,
+    rules: state.rules,
+    events: state.events,
+    result: state.result,
+    winners: state.winners,
+    step: state.step,
+    hand: state.hands[seat]!,
+    handCounts: state.hands.map((h) => h.length),
+    indicator: state.indicator,
+    okey: okeyFor(state.indicator),
+    pileCount: state.pile.length,
+    discards: state.discards,
+    table: state.table,
+    opened: state.opened,
+    need: state.need,
+    fines: state.fines,
+    drawn: state.turn === seat ? state.drawn : null,
+    must: state.must,
+    declined: state.declined,
+  };
+}
+
+export const yuzBirGame: GameModule<YuzBirState, YuzBirView, YuzBirMove, YuzBirRules> = {
+  id: "yuzBir",
+  seats: [PLAYERS],
+  fields: YUZBIR_FIELDS,
+  create,
+  acting: (state) => (state.phase === "play" ? [state.turn] : []),
+  apply,
+  next(input) {
+    if (input.phase !== "roundOver") throw new IllegalMove("phase");
+    const state = clone(input);
+    state.round++;
+    state.starter = (state.starter + 1) % PLAYERS;
+    deal(state);
+    return state;
+  },
+  phase: (state) => state.phase,
+  viewFor,
+  parseMove: parseYuzBirMove,
+  decide: decideYuzBir,
+};

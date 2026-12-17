@@ -8,12 +8,12 @@ import { WILD, colorOfKind, faceOf, numberOfKind } from "./tiles.js";
 export type Slots = readonly (number | null)[];
 
 /** `melds`: "Seri diz"; `pairs`: "Çift diz". */
-export function arrangeRack(hand: readonly number[], okey: number, mode: "melds" | "pairs", rows: number, cols: number, goal: "tiles" | "points" = "tiles"): (number | null)[] {
+export function arrangeRack(hand: readonly number[], okey: number, mode: "melds" | "pairs", rows: number, cols: number, goal: "tiles" | "points" = "tiles", wrap = true): (number | null)[] {
   const order = (t: number) => {
     const face = faceOf(t, okey);
     return face === WILD ? 1000 : colorOfKind(face) * 20 + numberOfKind(face);
   };
-  const solution = mode === "melds" ? solve(hand, okey, goal) : solvePairs(hand, okey);
+  const solution = mode === "melds" ? solve(hand, okey, goal, wrap) : solvePairs(hand, okey);
   const groups = "melds" in solution ? solution.melds.map((m) => [...m.tiles]) : solution.pairs.map((p) => [...p]);
   const rest = [...solution.rest].sort((a, b) => order(a) - order(b));
   return placeGroups(groups, rest, rows, cols);

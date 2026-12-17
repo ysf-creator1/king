@@ -31,7 +31,9 @@ interface Choice {
 
 const SKIP_VALUE = 0;
 
-export function solve(tiles: readonly number[], okey: number, goal: Goal = "tiles"): Solution {
+/** `wrap`: 12-13-1 serisi olur mu (Okey'de olur, 101'de olmaz). */
+export function solve(tiles: readonly number[], okey: number, goal: Goal = "tiles", wrap = true): Solution {
+  const top = wrap ? 14 : 13;
   const wildTiles = tiles.filter((t) => faceOf(t, okey) === WILD);
   const real = tiles.filter((t) => faceOf(t, okey) !== WILD).sort((a, b) => faceOf(a, okey) - faceOf(b, okey) || a - b);
   const faces = real.map((t) => faceOf(t, okey));
@@ -97,7 +99,7 @@ export function solve(tiles: readonly number[], okey: number, goal: Goal = "tile
       let w = 0;
       let gain = 0;
       const meld: number[] = [];
-      for (let position = start; position <= 14 && meld.length < 5; position++) {
+      for (let position = start; position <= top && meld.length < 5; position++) {
         const kind = kindFrom(color, position === 14 ? 1 : position);
         const at = position === own ? i : position < own && own !== 14 ? -1 : free(used | mask | (1 << i), kind);
         if (at >= 0) {
@@ -112,7 +114,7 @@ export function solve(tiles: readonly number[], okey: number, goal: Goal = "tile
       }
     };
     for (let start = Math.max(1, number - wilds); start <= number; start++) tryRun(start, number);
-    if (number === 1) for (let start = 10; start <= 12; start++) tryRun(start, 14);
+    if (wrap && number === 1) for (let start = 10; start <= 12; start++) tryRun(start, 14);
 
     memo.set(key, best);
     return best.value;

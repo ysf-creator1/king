@@ -1,7 +1,8 @@
-import type { BaseView, ModuleId, OkeyView } from "@king/games";
+import { partnerOf, type BaseView, type ModuleId, type OkeyView, type YuzBirView } from "@king/games";
 import type { ComponentType } from "react";
 import { format, strings } from "../../i18n";
 import { OkeyBoard, OkeyRevealView } from "./okey/OkeyBoard";
+import { YuzBirBoard } from "./yuzbir/YuzBirBoard";
 import type { BoardProps } from "./types";
 
 /** Bir oyunun ekranı: tahtası ve ortak çerçevenin ihtiyaç duyduğu birkaç metin. */
@@ -36,5 +37,11 @@ export const GAME_UI: Readonly<Record<ModuleId, GameUi>> = {
     subtitle: (view) => format(t.round, { n: view.round + 1 }),
     Reveal: OkeyRevealView,
     totalLabel: strings.okey.left,
+  }),
+  yuzBir: ui<YuzBirView>({
+    Board: YuzBirBoard,
+    subtitle: (view) => format(t.roundOf, { n: view.round + 1, total: view.rules.rounds }),
+    scoreText: (view, seat) => (view.rules.partners ? format(strings.yuzBir.teamScore, { n: view.scores[seat]!, team: view.scores[seat]! + view.scores[partnerOf(seat)]! }) : String(view.scores[seat])),
+    lowWins: true,
   }),
 };

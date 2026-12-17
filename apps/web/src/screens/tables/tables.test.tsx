@@ -1,4 +1,4 @@
-import { GAME_MODULES, MODULE_IDS, kindFrom, type OkeyState } from "@king/games";
+import { GAME_MODULES, MODULE_IDS, kindFrom, type OkeyState, type YuzBirState, type YuzBirView } from "@king/games";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../App";
@@ -8,7 +8,7 @@ import { GameStoreProvider } from "../../game/useGame";
 import { format, strings } from "../../i18n";
 import { createTablesStore, moduleOf, type TablesStore } from "../../tables/store";
 import { TablesStoreProvider } from "../../tables/useTables";
-import { fieldText } from "./GameSettings";
+import { fieldText } from "./fieldText";
 
 const t = strings.gameMenu;
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
@@ -111,6 +111,64 @@ describe("yeni oyunların ekranları", () => {
     fireEvent.click(button(strings.tableMenu.abandonYes));
     expect(tables.getState().saved).toEqual({});
     expect(button(new RegExp(`^${t.play}`))).toBeInTheDocument();
+  });
+});
+
+describe("101 masası", () => {
+  const run = (color: number, from: number, n: number) => Array.from({ length: n }, (_, i) => kindFrom(color, from + i));
+  /** Gösterge mavi 5 (okey mavi 6), sıra oyuncuda. */
+  function seed(hand: number[], patch: Partial<YuzBirState> = {}) {
+    const game = GAME_MODULES.yuzBir;
+    const state = game.create({ rounds: 5, tilePenalty: true, rising: false, partners: false }, 4, 1);
+    const onTable = (patch.table ?? []).flatMap((m) => m.tiles);
+    const spare = Array.from({ length: 106 }, (_, i) => (i * 37) % 106).filter((x) => !hand.includes(x) && !onTable.includes(x) && x !== kindFrom(1, 5));
+    const next = { ...state, turn: 0, step: "play", indicator: kindFrom(1, 5), hands: [hand, spare.slice(0, 21), spare.slice(21, 42), spare.slice(42, 63)], pile: spare.slice(63), ...patch };
+    localStorage.setItem("king.games.yuzBir.table", JSON.stringify({ game: "yuzBir", state: next, players: 4, level: "easy", savedAt: 1 }));
+    const made = setup();
+    act(() => made.store.getState().resumeTable("yuzBir"));
+    return made;
+  }
+  const rack = () => within(screen.getByRole("group", { name: strings.tiles.rack }));
+  const tables = strings.yuzBir;
+
+  it("sayaç ıstakadaki perleri toplar; yetince Aç çıkar, perler yere iner", () => {
+    const made = seed([...run(0, 10, 4), ...run(2, 10, 4), ...run(3, 4, 3), kindFrom(0, 1), kindFrom(1, 9), kindFrom(2, 2), kindFrom(3, 12)]);
+    expect(screen.getByTestId("counter")).toHaveTextContent("107 / 101");
+    fireEvent.click(button(format(tables.open, { n: 107 })));
+    expect(made.tables.getState().view).toMatchObject({ opened: ["melds", null, null, null] });
+    expect(within(screen.getByRole("list", { name: tables.table })).getAllByRole("img")).toHaveLength(3);
+    expect(rack().getAllByRole("button")).toHaveLength(4);
+    expect(screen.getByText(format(strings.tables.events.open, { name: "Sen", n: 107 }))).toBeInTheDocument();
+  });
+
+  it("seçili taş parlayan pere işlenir; işleyen taşı atmak önce uyarır", () => {
+    const seq = { id: 4, seat: 1, type: "run" as const, tiles: run(0, 5, 3), faces: run(0, 5, 3) };
+    const made = seed([kindFrom(0, 8), kindFrom(0, 9), kindFrom(2, 2), kindFrom(3, 12)], { table: [seq], nextMeld: 5, opened: ["melds", "melds", null, null] });
+    fireEvent.click(rack().getByRole("button", { name: "Sarı 8" }));
+    fireEvent.click(button(strings.okey.discard));
+    expect(screen.getByText(tables.warnFits)).toBeInTheDocument();
+    expect(rack().getAllByRole("button")).toHaveLength(4);
+    expect(button(tables.discardAnyway)).toBeInTheDocument();
+    fireEvent.click(button(/^Buraya işle/));
+    expect(rack().getAllByRole("button")).toHaveLength(3);
+    // Sıradaki taş "İşle" düğmesiyle.
+    fireEvent.click(rack().getByRole("button", { name: "Sarı 9" }));
+    fireEvent.click(button(tables.add));
+    const view = made.tables.getState().view as unknown as YuzBirView;
+    expect(view.table[0]!.tiles).toEqual(run(0, 5, 5));
+    expect(view.fines).toEqual([0, 0, 0, 0]);
+  });
+
+  it("soldan alınan taş kullanılmadan atılamaz; Geri koy ile ortadan çekilir", () => {
+    const left = kindFrom(0, 11);
+    seed([kindFrom(0, 1), kindFrom(1, 9), kindFrom(2, 2), kindFrom(3, 12)], { step: "draw", discards: [[], [], [], [left]] });
+    fireEvent.click(button(format(strings.okey.take, { tile: "Sarı 11" })));
+    fireEvent.click(rack().getByRole("button", { name: "Sarı 1" }));
+    fireEvent.click(button(strings.okey.discard));
+    expect(screen.getAllByText(format(tables.useIt, { tile: "Sarı 11" })).length).toBeGreaterThan(0);
+    fireEvent.click(button(tables.putBack));
+    expect(button(strings.okey.drawButton)).toBeInTheDocument();
+    expect(rack().getAllByRole("button")).toHaveLength(4);
   });
 });
 

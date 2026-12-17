@@ -128,6 +128,9 @@ test("internetsiz: oyun (bot ve koç Worker'ı), hesaplayıcı, dersler, bulmaca
   await page.getByRole("button", { name: /Kart desenleri/ }).click();
   await page.getByRole("radio", { name: /Çini/ }).click();
   await page.getByRole("button", { name: "Desteyi uygula" }).click();
+  // Ekran kapanınca tarayıcı geçmişi düzeltilir; bitmeden yenilemek yüklemeyi iptal eder (CI'da oldu).
+  await expect(page.getByRole("button", { name: /Kart desenleri/ })).toBeVisible();
+  await page.waitForTimeout(300);
   await page.reload();
   await page.getByRole("button", { name: "Ayarlar" }).click();
   await page.getByRole("button", { name: /Kart desenleri/ }).click();

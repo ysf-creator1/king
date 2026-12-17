@@ -4,12 +4,16 @@ export * from "./tiles/solver.js";
 export * from "./tiles/rack.js";
 export * from "./okey/view.js";
 export { okeyGame, type OkeyState } from "./okey/game.js";
+export * from "./yuzbir/view.js";
+export { yuzBirGame, type YuzBirState } from "./yuzbir/game.js";
 
 import { okeyGame } from "./okey/game.js";
+import { yuzBirGame } from "./yuzbir/game.js";
 
 /** Oyun kimliği (menüdeki `GameId` ile aynı) → modül. King burada değil: kendi motoru var. */
 export const GAME_MODULES = {
   okey: okeyGame,
+  yuzBir: yuzBirGame,
 } as const;
 
 export type ModuleId = keyof typeof GAME_MODULES;

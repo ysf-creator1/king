@@ -7,7 +7,7 @@ export function kindName(kind: number): string {
   return `${t.colors[colorOfKind(kind)]} ${numberOfKind(kind)}`;
 }
 
-/** Ekran okuyucu adı: "Mavi 5", "Okey (Mavi 5)", "Sahte okey (Mavi 5 yerine)". */
+/** Ekran okuyucu adı: "Mavi 5", "Okey: Mavi 5", "Sahte okey: Mavi 5". */
 export function tileName(tile: number, okey: number): string {
   const kind = kindOf(tile);
   if (kind === FAKE) return format(t.fake, { tile: kindName(okey) });

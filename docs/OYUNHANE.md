@@ -52,7 +52,7 @@ King (Rıfkı) uygulaması bitti ve yayında. Kullanıcının asıl hayali, büt
 - `room.ts`, `botWorker.ts` ve protokol oyun kimliğine göre modül seçer; 2–4 koltuk desteklenir. Web'de yeni oyunlar için tek ortak depo; King'in deposuna dokunulmaz.
 - Okey: 4 kişi, gösterge/okey/sahte okey, seri ve küt, çift bitirme, okey atarak bitirme, 20'den düşme. Istaka: sürükle-bırak, "Seri diz" ve "Çift diz". Motorda el çözücü (en iyi diziliş) hem bitiş denetiminde hem yapay zekâda kullanılır.
 
-### 4. 101
+### 4. 101 ✓ (17.12.2026)
 Istaka ve taşlar Okey'den gelir. 101 ile açma, çift açma, işleme, ceza puanları, katlamalı ve eşli seçenekleri.
 
 ### 5. Batak

@@ -1,0 +1,253 @@
+import {
+  absolute,
+  arrangeRack,
+  discardFine,
+  fittingMeld,
+  layProblem,
+  leftDiscard,
+  moveOnRack,
+  placesFor,
+  rackGroups,
+  readGroups,
+  type MeldEnd,
+  type TableMeld,
+  type YuzBirMove,
+  type YuzBirView,
+} from "@king/games";
+import { useMemo, useState } from "react";
+import { format, strings } from "../../../i18n";
+import { Plate } from "../Plate";
+import { Rack } from "../Rack";
+import s from "../Tables.module.css";
+import { TileBack, TileFace } from "../Tile";
+import ti from "../Tiles.module.css";
+import { kindName, tileName } from "../tiles";
+import type { BoardProps } from "../types";
+import { useRack } from "../useRack";
+import y from "./YuzBir.module.css";
+
+const t = strings.yuzBir;
+const ROWS = 3;
+const COLS = 10;
+
+/** Istakada yan yana duran taşlardan yere konabilecek olanlar ve sayaç. */
+export function layable(view: YuzBirView, slots: readonly (number | null)[]) {
+  const groups = rackGroups(slots, COLS);
+  const melds = groups.filter((g) => g.length >= 3 && readGroups([g], view.okey) !== null);
+  const pairs = groups.flatMap((g) => {
+    // Çift diz yan yana dizebilir: iki taşlık grup ya da aralıksız çiftler.
+    const list: number[][] = [];
+    if (g.length % 2 !== 0) return list;
+    for (let i = 0; i < g.length; i += 2) list.push([g[i]!, g[i + 1]!]);
+    return readGroups(list, view.okey) ? list : [];
+  });
+  return { melds, pairs, points: melds.length === 0 ? 0 : readGroups(melds, view.okey)!.points };
+}
+
+function Melds({ view, names, target, onAdd }: { view: YuzBirView; names: readonly string[]; target: number | null; onAdd(meld: TableMeld, end: MeldEnd): void }) {
+  if (view.table.length === 0) return <p className={y.empty}>{format(t.emptyTable, { points: view.need.points, pairs: view.need.pairs })}</p>;
+  return (
+    <ul className={y.melds} aria-label={t.table} tabIndex={0}>
+      {view.table.map((meld) => {
+        const ends = target === null ? [] : placesFor(meld, target, view.okey);
+        const tiles = (
+          <span className={ti.group}>
+            {meld.tiles.map((tile, i) => (
+              <TileFace key={tile} tile={tile} okey={view.okey} label={false} {...(meld.faces[i] === undefined ? {} : { as: meld.faces[i] })} />
+            ))}
+          </span>
+        );
+        const label = format(t.meldOf, { name: names[meld.seat]!, tiles: meld.faces.map(kindName).join(", ") });
+        return (
+          <li key={meld.id} data-drop={`meld:${meld.id}`}>
+            {ends.length > 0 ? (
+              <button type="button" className={[y.meld, y.target].join(" ")} aria-label={format(t.addTo, { meld: label })} onClick={() => onAdd(meld, ends[0]!)}>
+                {tiles}
+              </button>
+            ) : (
+              <span className={y.meld} role="img" aria-label={label}>
+                {tiles}
+              </span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** 101 masası: üstte oyuncular, ortada açılan perler, altında deste, en altta üç sıralı ıstaka. */
+export function YuzBirBoard({ view, seats, canAct, act, say }: BoardProps<YuzBirView, YuzBirMove>) {
+  const [slots, setSlots] = useRack(`yuzBir-${view.round}`, view.hand, () => arrangeRack(view.hand, view.okey, "melds", ROWS, COLS, "points", false));
+  const [picked, setPicked] = useState<number | null>(null);
+  /** Ceza uyarısı gösterilen taş: ikinci "At" cezayı kabul eder. */
+  const [warned, setWarned] = useState<number | null>(null);
+  const selected = picked !== null && view.hand.includes(picked) ? picked : null;
+  const ready = useMemo(() => layable(view, slots), [view, slots]);
+
+  const drawing = canAct && view.step === "draw";
+  const playing = canAct && view.step === "play";
+  const open = view.opened[view.me] ?? null;
+  const left = leftDiscard(view);
+  const opponents = [absolute(view, 3), absolute(view, 2), absolute(view, 1)];
+
+  const pick = (tile: number | null) => {
+    setPicked(tile);
+    setWarned(null);
+  };
+
+  // Yere konabilecek gruplar: açtıysa aynı türden; açmadıysa önce per, olmazsa çift.
+  const test = (groups: number[][]) => (groups.length > 0 && layProblem(view, groups) === null ? groups : null);
+  const lay = !playing ? null : open === "melds" ? test(ready.melds) : open === "pairs" ? test(ready.pairs) : (test(ready.melds) ?? test(ready.pairs));
+  const layIsPairs = lay !== null && lay === ready.pairs;
+
+  const discard = (tile: number) => {
+    if (!playing) return say(drawing ? strings.okey.drawFirst : strings.okey.notYourTurn);
+    if (view.must !== null) return say(format(t.useIt, { tile: tileName(view.must, view.okey) }));
+    const fine = discardFine(view, tile);
+    if (fine !== null && warned !== tile) {
+      setPicked(tile);
+      setWarned(tile);
+      return say(fine === "okey" ? t.warnOkey : t.warnFits);
+    }
+    pick(null);
+    act({ type: "discard", tile });
+  };
+  const add = (tile: number, meld: TableMeld, end: MeldEnd) => {
+    if (!playing) return say(drawing ? strings.okey.drawFirst : strings.okey.notYourTurn);
+    if (open === null) return say(t.openFirst);
+    if (view.hand.length < 2) return say(t.keepLast);
+    pick(null);
+    act({ type: "add", tile, meld: meld.id, end });
+  };
+  const drop = (tile: number, target: string) => {
+    if (target === "discard") return discard(tile);
+    const meld = view.table.find((m) => `meld:${m.id}` === target);
+    if (!meld) return;
+    const [end] = placesFor(meld, tile, view.okey);
+    if (end === undefined) say(t.doesNotFit);
+    else add(tile, meld, end);
+  };
+  const arrange = (mode: "melds" | "pairs") => setSlots(arrangeRack(view.hand, view.okey, mode, ROWS, COLS, "points", false));
+
+  const canAdd = playing && open !== null && selected !== null && view.hand.length > 1 ? fittingMeld(view.table, selected, view.okey) : null;
+
+  let status: string;
+  if (drawing) status = strings.okey.draw;
+  else if (playing && view.must !== null) status = format(t.useIt, { tile: tileName(view.must, view.okey) });
+  else if (playing && selected !== null) status = canAdd ? t.tapMeld : strings.okey.discardHint;
+  else if (playing) status = strings.okey.pickTile;
+  else if (view.phase === "play" && view.turn !== null) status = format(strings.tables.playing, { name: seats.names[view.turn]! });
+  else status = "";
+
+  const counter = open === null ? (ready.pairs.length > ready.melds.length && ready.pairs.length >= 3 ? format(t.pairCount, { n: ready.pairs.length, need: view.need.pairs }) : format(t.pointCount, { n: ready.points, need: view.need.points })) : open === "pairs" ? t.openedPairs : t.opened;
+
+  return (
+    <>
+      <div className={y.players}>
+        {opponents.map((seat) => (
+          <Plate key={seat} view={view} seats={seats} seat={seat} score={view.scores[seat]}>
+            <span className={y.state}>
+              {view.opened[seat] && `${view.opened[seat] === "pairs" ? t.openedPairs : t.opened} · `}
+              {format(t.tiles, { n: view.handCounts[seat]! })}
+            </span>
+          </Plate>
+        ))}
+      </div>
+
+      <div className={y.table}>
+        <Melds view={view} names={seats.names} target={playing && open !== null ? selected : null} onAdd={(meld, end) => selected !== null && add(selected, meld, end)} />
+      </div>
+
+      <div className={y.deck}>
+        <button
+          type="button"
+          className={[ti.take, drawing && left !== null ? ti.callout : ""].join(" ")}
+          disabled={!drawing || left === null}
+          aria-label={left === null ? t.leftEmpty : drawing ? format(strings.okey.take, { tile: tileName(left, view.okey) }) : `${tileName(left, view.okey)} ${t.left}`}
+          onClick={() => act({ type: "draw", from: "left" })}
+        >
+          {left === null ? <span className={ti.emptyTile} /> : <TileFace tile={left} okey={view.okey} label={false} />}{" "}
+          <span className={ti.caption}>{drawing && left !== null ? strings.okey.takeShort : t.left}</span>
+        </button>
+        <button type="button" className={[ti.pile, drawing ? ti.callout : ""].join(" ")} disabled={!drawing} aria-label={format(strings.okey.pile, { n: view.pileCount })} onClick={() => act({ type: "draw", from: "pile" })}>
+          <TileBack />
+          <span className={ti.caption}>{format(strings.okey.pileCount, { n: view.pileCount })}</span>
+        </button>
+        <div className={ti.indicator}>
+          <span role="img" aria-label={format(strings.okey.okeyIs, { tile: kindName(view.okey) })}>
+            <TileFace tile={view.okey} okey={view.okey} label={false} />
+          </span>
+          <span className={ti.caption}>{strings.okey.okey}</span>
+        </div>
+        <div className={[ti.indicator, y.mine].join(" ")} data-drop="discard">
+          {view.discards[view.me]!.length === 0 ? <span className={ti.emptyTile} /> : <TileFace tile={view.discards[view.me]!.at(-1)!} okey={view.okey} />}
+          <span className={ti.caption}>{playing ? strings.okey.dropHere : t.mine}</span>
+        </div>
+      </div>
+
+      <div className={s.status}>
+        <Plate view={view} seats={seats} seat={view.me} score={view.scores[view.me]}>
+          <span className={y.state} data-testid="counter">
+            {counter}
+          </span>
+        </Plate>
+        {lay !== null ? (
+          <button type="button" className={s.special} onClick={() => act({ type: "lay", groups: lay })}>
+            {open !== null ? t.lay : layIsPairs ? format(t.openPairs, { n: lay.length }) : ready.points >= view.need.points ? format(t.open, { n: ready.points }) : t.openAll}
+          </button>
+        ) : view.must !== null && playing ? (
+          <>
+            <p className={[s.statusText, s.statusMine].join(" ")} role="status">
+              {status}
+            </p>
+            <button type="button" className={s.special} onClick={() => act({ type: "putBack" })}>
+              {t.putBack}
+            </button>
+          </>
+        ) : (
+          <p className={[s.statusText, canAct ? s.statusMine : ""].join(" ")} role="status">
+            {status}
+          </p>
+        )}
+      </div>
+
+      <Rack
+        slots={slots}
+        cols={COLS}
+        okey={view.okey}
+        selected={selected === null ? [] : [selected]}
+        fresh={view.drawn}
+        onSelect={(tile) => pick(tile === selected ? null : tile)}
+        onMove={(from, to) => {
+          pick(null);
+          setSlots(moveOnRack(slots, from, to, COLS));
+        }}
+        onDrop={drop}
+      />
+
+      <div className={s.actions}>
+        <button type="button" className={s.small} onClick={() => arrange("melds")}>
+          {strings.okey.arrangeMelds}
+        </button>
+        <button type="button" className={s.small} onClick={() => arrange("pairs")}>
+          {strings.okey.arrangePairs}
+        </button>
+        {canAdd !== null && (
+          <button type="button" className={s.small} onClick={() => add(selected!, canAdd.meld, canAdd.end)}>
+            {t.add}
+          </button>
+        )}
+        {drawing ? (
+          <button type="button" className={s.main} onClick={() => act({ type: "draw", from: "pile" })}>
+            {strings.okey.drawButton}
+          </button>
+        ) : (
+          <button type="button" className={s.main} disabled={!playing || selected === null} onClick={() => selected !== null && discard(selected)}>
+            {warned !== null && warned === selected ? t.discardAnyway : strings.okey.discard}
+          </button>
+        )}
+      </div>
+    </>
+  );
+}

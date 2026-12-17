@@ -1,0 +1,104 @@
+/* 101 masası: ortada açılan perler (kayar), altında deste. */
+
+.players {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px 10px;
+}
+
+/* Üç plaka yan yana: resim yerine ada yer kalsın. */
+.players > * {
+  justify-content: center;
+  padding: 5px 8px;
+  border-radius: 14px;
+  text-align: center;
+}
+
+.players > * > span[aria-hidden] {
+  display: none;
+}
+
+.state {
+  font-size: calc(13px * var(--table-text));
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.table {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  margin: 4px 10px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.16);
+  --tile: 25px;
+}
+
+.melds {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 6px 8px;
+  margin: 0;
+  padding: 8px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.meld {
+  display: block;
+  padding: 2px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+}
+
+/* Seçili taşın işlediği perler. */
+.target {
+  cursor: pointer;
+  background: rgba(232, 180, 60, 0.3);
+  box-shadow: 0 0 0 3px var(--color-accent);
+  animation: glow 900ms ease-in-out infinite alternate;
+}
+
+@keyframes glow {
+  to {
+    background: rgba(232, 180, 60, 0.1);
+  }
+}
+
+.empty {
+  margin: auto;
+  padding: 8px 16px;
+  max-width: 280px;
+  text-align: center;
+  font-size: calc(15px * var(--table-text));
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.deck {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 10px;
+  --tile: 32px;
+}
+
+.mine {
+  min-width: 64px;
+}
+
+@media (min-height: 780px) {
+  .table {
+    --tile: 30px;
+  }
+
+  .deck {
+    --tile: 40px;
+  }
+}

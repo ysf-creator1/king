@@ -152,7 +152,7 @@ export async function startServer(options: ServerOptions): Promise<KingServer> {
       alive.set(ws, false);
       ws.ping();
     }
-  }, options.heartbeatMs ?? 20_000);
+  }, options.heartbeatMs ?? 10_000);
 
   await new Promise<void>((resolve) => http.listen(options.port, options.host ?? "0.0.0.0", resolve));
   const port = (http.address() as AddressInfo).port;

@@ -4,22 +4,9 @@ import { useGame, useGameStore } from "../../game/useGame";
 import { format, strings } from "../../i18n";
 import { isModuleId, moduleOf } from "../../tables/store";
 import { useTables, useTablesStore } from "../../tables/useTables";
+import { fieldText, optionText } from "./fieldText";
 
 const t = strings.tables;
-
-interface FieldText {
-  readonly name: string;
-  readonly hint?: string;
-  /** Seçenek metni: "{n}" yerine değer gelir ya da değer başına ayrı metin. */
-  readonly option?: string;
-  readonly options?: Readonly<Record<string, string>>;
-}
-
-export function fieldText(game: ModuleId, key: string): FieldText {
-  return (strings.gameFields[game] as Readonly<Record<string, FieldText>>)[key] ?? { name: key };
-}
-
-const optionText = (text: FieldText, value: string | number) => text.options?.[String(value)] ?? format(text.option ?? "{n}", { n: value });
 
 /** Masa ayarları (yeni oyunlar): bilgisayarın seviyesi, kişi sayısı ve oyunun kuralları. */
 export function GameSettings() {

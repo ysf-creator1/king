@@ -52,14 +52,15 @@ const runKind = (color: number, position: number): number => kindFrom(color, pos
 
 /**
  * Verilen taşlar tek bir per oluşturuyor mu. Verilen sıraya uyan seri önce denenir (okey
- * oyuncunun koyduğu yerde sayılır); olmazsa taşlar sıralanır ve okeyler en çok puan verecek yere konur.
+ * oyuncunun koyduğu yerde sayılır; `wrap`: 12-13-1 olur mu); olmazsa taşlar sıralanır ve okeyler en çok puan verecek yere konur.
  */
-export function toMeld(tiles: readonly number[], okey: number): Meld | null {
+export function toMeld(tiles: readonly number[], okey: number, wrap = true): Meld | null {
   if (tiles.length < 3) return null;
-  return orderedRun(tiles, okey) ?? orderedRun([...tiles].reverse(), okey) ?? sortedRun(tiles, okey) ?? toSet(tiles, okey);
+  const top = wrap ? 14 : 13;
+  return orderedRun(tiles, okey, top) ?? orderedRun([...tiles].reverse(), okey, top) ?? sortedRun(tiles, okey, top) ?? toSet(tiles, okey);
 }
 
-function orderedRun(tiles: readonly number[], okey: number): Meld | null {
+function orderedRun(tiles: readonly number[], okey: number, top: number): Meld | null {
   if (tiles.length > 13) return null;
   const faces = tiles.map((t) => faceOf(t, okey));
   const at = faces.findIndex((f) => f !== WILD);
@@ -67,20 +68,20 @@ function orderedRun(tiles: readonly number[], okey: number): Meld | null {
   const color = colorOfKind(faces[at]!);
   const starts = numberOfKind(faces[at]!) === 1 ? [1 - at, 14 - at] : [numberOfKind(faces[at]!) - at];
   for (const start of starts) {
-    if (start < 1 || start + tiles.length - 1 > 14) continue;
+    if (start < 1 || start + tiles.length - 1 > top) continue;
     const kinds = tiles.map((_, i) => runKind(color, start + i));
     if (faces.every((f, i) => f === WILD || f === kinds[i])) return { type: "run", tiles: [...tiles], faces: kinds };
   }
   return null;
 }
 
-function sortedRun(tiles: readonly number[], okey: number): Meld | null {
+function sortedRun(tiles: readonly number[], okey: number, top: number): Meld | null {
   const wild = tiles.filter((t) => faceOf(t, okey) === WILD);
   const real = tiles.filter((t) => faceOf(t, okey) !== WILD);
   if (real.length === 0 || tiles.length > 13) return null;
   const color = colorOfKind(faceOf(real[0]!, okey));
   let best: Meld | null = null;
-  for (let start = 1; start + tiles.length - 1 <= 14; start++) {
+  for (let start = 1; start + tiles.length - 1 <= top; start++) {
     const slots = tiles.map((_, i) => runKind(color, start + i));
     const rest = [...real];
     const free = [...wild];

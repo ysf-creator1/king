@@ -41,6 +41,22 @@ const GAMES: readonly Game[] = [
       await tap(page, "At");
     },
   },
+  {
+    name: "101",
+    section: "Taş oyunları",
+    async step(page) {
+      if (await tap(page, "Taş çek")) return;
+      if (await tap(page, /ile aç$|çiftle aç$|^Hepsini aç$|^Yere indir$/)) return;
+      if (!(await page.getByText("Atacağın taşa dokun").isVisible())) return;
+      try {
+        await page.getByRole("group", { name: "Istakan" }).getByRole("button").last().click({ timeout: 1000 });
+      } catch {
+        return;
+      }
+      await tap(page, "At");
+      await tap(page, "Yine de at");
+    },
+  },
 ];
 
 const table = (page: Page) => page.getByTestId("module-table");

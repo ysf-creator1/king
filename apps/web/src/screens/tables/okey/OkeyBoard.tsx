@@ -96,7 +96,7 @@ export function OkeyBoard({ view, seats, canAct, act, say }: BoardProps<OkeyView
             aria-label={left === null ? format(strings.tiles.discardOf, { name: seats.names[leftSeat]! }) : format(t.take, { tile: tileName(left, view.okey) })}
             onClick={() => act({ type: "draw", from: "left" })}
           >
-            {left === null ? <span className={ti.emptyTile} /> : <TileFace tile={left} okey={view.okey} label={false} />}
+            {left === null ? <span className={ti.emptyTile} /> : <TileFace tile={left} okey={view.okey} label={false} />}{" "}
             <span className={ti.caption}>{drawing && left !== null ? t.takeShort : " "}</span>
           </button>
         </div>

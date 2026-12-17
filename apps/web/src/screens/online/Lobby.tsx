@@ -2,6 +2,7 @@ import type { RoomInfo, SeatStatus } from "@king/protocol";
 import { useEffect, useState } from "react";
 import { ScreenHeader, formStyles as f } from "../../components/Form";
 import { ShareIcon } from "../../components/icons";
+import { differingKeys } from "../../game/ruleProfiles";
 import { useGameStore } from "../../game/useGame";
 import { format, strings } from "../../i18n";
 import { leaveOnlineScreen } from "../../nav/appNav";
@@ -13,6 +14,7 @@ import { LeaveSheet } from "./LeaveSheet";
 import { PlayersSheet } from "./PlayersSheet";
 import { useLobby } from "../../online/useLobby";
 import { FriendsIcon } from "../../components/icons";
+import { changedRules } from "../tables/fieldText";
 import s from "./Online.module.css";
 
 const t = strings.online;
@@ -26,6 +28,13 @@ function seatLine(seat: SeatStatus, index: number, room: RoomInfo): { name: stri
     case "empty":
       return { name: format(t.emptySeat, { level: strings.difficulty[room.botLevel] }), note: null };
   }
+}
+
+/** Katılan, hangi kurallarla oynayacağını bekleme ekranında görsün. */
+function rulesLine(room: RoomInfo): string {
+  if (room.game !== "king") return changedRules(room.game, room.rules).join(" · ") || t.standardRules;
+  const n = differingKeys(room.rules).length;
+  return n === 0 ? strings.rules.classicName : format(strings.rules.differs, { n });
 }
 
 /** Oyun başlamadan önce oda: kod, davet, koltuklar, kurucu başlatır. */
@@ -124,6 +133,8 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
             <br />
           </>
         )}
+        {strings.rules.title}: {rulesLine(room)}
+        <br />
         {t.turnTime}: {room.turnSeconds === 0 ? t.noTimer : format(t.seconds, { n: room.turnSeconds })}
       </p>
 

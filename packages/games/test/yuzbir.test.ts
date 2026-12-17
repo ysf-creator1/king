@@ -1,0 +1,226 @@
+import { describe, expect, it } from "vitest";
+import { defaultRules, parseRules } from "../src/core";
+import { KINDS, TILE_COUNT, WILD, faceOf, kindFrom } from "../src/tiles/tiles";
+import { yuzBirGame, type YuzBirState } from "../src/yuzbir/game";
+import { YUZBIR_FIELDS, discardFine, layProblem, placesFor, readGroups, type YuzBirRules } from "../src/yuzbir/view";
+import { expectNoLeak, playOut } from "./harness";
+
+const RULES = defaultRules<YuzBirRules>(YUZBIR_FIELDS);
+const id = (color: number, number: number, copy = 0) => kindFrom(color, number) + copy * KINDS;
+const run = (color: number, from: number, n: number, copy = 0) => Array.from({ length: n }, (_, i) => id(color, from + i, copy));
+
+/** Gösterge mavi 5: okey mavi 6. */
+const INDICATOR = id(1, 5);
+const OKEY = id(1, 6);
+
+function checkTiles(state: YuzBirState): void {
+  const all = [state.indicator, ...state.pile, ...state.hands.flat(), ...state.discards.flat(), ...state.table.flatMap((m) => m.tiles)];
+  expect(all).toHaveLength(TILE_COUNT);
+  expect(new Set(all).size).toBe(TILE_COUNT);
+}
+
+/** 0. oyuncunun eli belli; diğerleri kalan taşlardan. */
+function rigged(hand: number[], rules: Partial<YuzBirRules> = {}, patch: Partial<YuzBirState> = {}): YuzBirState {
+  const state = yuzBirGame.create({ ...RULES, ...rules }, 4, 1);
+  const onTable = (patch.table ?? []).flatMap((m) => m.tiles);
+  const rest = Array.from({ length: TILE_COUNT }, (_, i) => (i * 37) % TILE_COUNT).filter((t) => !hand.includes(t) && t !== INDICATOR && !onTable.includes(t));
+  state.indicator = INDICATOR;
+  state.hands = [hand, rest.splice(0, 21), rest.splice(0, 21), rest.splice(0, 21)];
+  state.pile = rest;
+  state.turn = state.starter = 0;
+  state.step = "play";
+  return { ...state, ...patch };
+}
+const play = yuzBirGame.apply;
+const viewOf = (state: YuzBirState, seat = 0) => yuzBirGame.viewFor(state, seat);
+
+const HIGH = [run(0, 10, 4), run(2, 10, 4), run(3, 4, 3)]; // 46 + 46 + 15 = 107
+const JUNK = [id(0, 1), id(0, 3), id(1, 1), id(1, 8), id(1, 10), id(2, 2), id(2, 5), id(2, 7), id(3, 1), id(3, 8), id(3, 11)];
+
+describe("101 motoru", () => {
+  it("dağıtım: başlayan 22, diğerleri 21 taş", () => {
+    const state = yuzBirGame.create(RULES, 4, 3);
+    checkTiles(state);
+    expect(state.hands.map((h) => h.length).sort()).toEqual([21, 21, 21, 22]);
+    expect(state.hands[state.starter]).toHaveLength(22);
+    expect(state.pile).toHaveLength(20);
+  });
+
+  it("101'den azla açılmaz; 101 ve üstüyle açılır; seriler 13'te biter", () => {
+    const state = rigged([...HIGH.flat(), ...JUNK]);
+    expect(readGroups(HIGH, OKEY)).toMatchObject({ kind: "melds", points: 107 });
+    expect(layProblem(viewOf(state), HIGH.slice(0, 2))).toBe("need");
+    expect(() => play(state, 0, { type: "lay", groups: HIGH.slice(0, 2) })).toThrow("need");
+    const opened = play(state, 0, { type: "lay", groups: HIGH });
+    expect(opened.opened).toEqual(["melds", null, null, null]);
+    expect(opened.hands[0]).toEqual(JUNK);
+    expect(opened.table).toHaveLength(3);
+    checkTiles(opened);
+    expect(readGroups([[id(0, 12), id(0, 13), id(0, 1)]], OKEY)).toBeNull();
+    // Açtıktan sonra az puanlı per de konur.
+    expect(layProblem({ ...viewOf(opened), hand: [...opened.hands[0]!, ...run(0, 1, 3, 1)] }, [run(0, 1, 3, 1)])).toBeNull();
+  });
+
+  it("beş çiftle açılır; çift açan per koyamaz ama işleyebilir", () => {
+    const pairs = [1, 3, 5, 7, 9].map((n) => [id(0, n), id(0, n, 1)]);
+    const rest = [...run(3, 1, 3), id(2, 4), id(2, 9), id(2, 12), id(1, 2), id(1, 9), id(1, 12), id(3, 8), id(3, 10), id(3, 12)];
+    const state = rigged([...pairs.flat(), ...rest]);
+    expect(layProblem(viewOf(state), pairs.slice(0, 4))).toBe("need");
+    const opened = play(state, 0, { type: "lay", groups: pairs });
+    expect(opened.opened[0]).toBe("pairs");
+    expect(layProblem(viewOf(opened), [run(3, 1, 3)])).toBe("kind");
+    const withRun = { ...opened, table: [...opened.table, { id: 90, seat: 1, type: "run" as const, tiles: run(2, 1, 3), faces: run(2, 1, 3) }] };
+    expect(play(withRun, 0, { type: "add", tile: id(2, 4), meld: 90, end: "end" }).table.at(-1)!.tiles).toEqual(run(2, 1, 4));
+  });
+
+  it("işleme: serinin iki ucuna, kütün eksik rengine; okey her uca; açmadan işlenemez", () => {
+    const seq = { id: 1, seat: 1, type: "run" as const, tiles: run(0, 5, 3), faces: run(0, 5, 3) };
+    const set = { id: 2, seat: 1, type: "set" as const, tiles: [id(0, 9), id(1, 9), id(2, 9)], faces: [id(0, 9), id(1, 9), id(2, 9)] };
+    expect(placesFor(seq, id(0, 8), OKEY)).toEqual(["end"]);
+    expect(placesFor(seq, id(0, 4), OKEY)).toEqual(["start"]);
+    expect(placesFor(seq, OKEY, OKEY)).toEqual(["end", "start"]);
+    expect(placesFor(seq, id(1, 8), OKEY)).toEqual([]);
+    expect(placesFor(set, id(3, 9), OKEY)).toEqual(["end"]);
+    expect(placesFor(set, id(0, 9, 1), OKEY)).toEqual([]);
+    expect(placesFor({ ...seq, tiles: run(0, 11, 3), faces: run(0, 11, 3) }, id(0, 1), OKEY)).toEqual([]);
+
+    const hand = [id(0, 8), id(3, 9), ...JUNK];
+    const state = rigged(hand, {}, { table: [seq, set] });
+    expect(() => play(state, 0, { type: "add", tile: id(0, 8), meld: 1, end: "end" })).toThrow("add");
+    const open = { ...state, opened: ["melds", "melds", null, null] as YuzBirState["opened"] };
+    const added = play(open, 0, { type: "add", tile: id(0, 8), meld: 1, end: "end" });
+    expect(added.table[0]!.faces).toEqual(run(0, 5, 4));
+    expect(play(added, 0, { type: "add", tile: id(3, 9), meld: 2, end: "end" }).table[1]!.faces).toHaveLength(4);
+  });
+
+  it("soldan alınan taş kullanılmadan atılamaz; geri konunca ortadan çekilir", () => {
+    const state = rigged([...JUNK, ...run(3, 4, 3), id(3, 13), id(1, 13), id(0, 12), id(2, 12), id(0, 6), id(2, 10), id(0, 10)], {}, { step: "draw" });
+    state.discards[3] = [state.hands[3]!.pop()!];
+    const tile = state.discards[3][0]!;
+    const taken = play(state, 0, { type: "draw", from: "left" });
+    expect(viewOf(taken, 1).must).toBe(tile);
+    expect(() => play(taken, 0, { type: "discard", tile: JUNK[0]! })).toThrow("must");
+    const back = play(taken, 0, { type: "putBack" });
+    expect(back).toMatchObject({ step: "draw", must: null, declined: true });
+    expect(back.discards[3]).toEqual([tile]);
+    expect(() => play(back, 0, { type: "draw", from: "left" })).toThrow("empty");
+    const drawn = play(back, 0, { type: "draw", from: "pile" });
+    const done = play(drawn, 0, { type: "discard", tile: JUNK[0]! });
+    expect(done.declined).toBe(false);
+  });
+
+  it("ceza: okey ya da işleyen taş atınca 101; ayar kapalıyken yok", () => {
+    const seq = { id: 1, seat: 1, type: "run" as const, tiles: run(0, 5, 3), faces: run(0, 5, 3) };
+    const hand = [OKEY, id(0, 8), ...JUNK];
+    for (const on of [true, false]) {
+      const state = rigged(hand, { tilePenalty: on }, { table: [seq] });
+      expect(discardFine(viewOf(state), OKEY)).toBe(on ? "okey" : null);
+      expect(discardFine(viewOf(state), id(0, 8))).toBe(on ? "fits" : null);
+      expect(discardFine(viewOf(state), JUNK[0]!)).toBeNull();
+      expect(play(state, 0, { type: "discard", tile: id(0, 8) }).fines[0]).toBe(on ? 101 : 0);
+      expect(play(state, 0, { type: "discard", tile: OKEY }).fines[0]).toBe(on ? 101 : 0);
+    }
+  });
+
+  it("puanlama: biten −101; açmayan 202; açan elindeki, çift açan iki katı; okey elde 101", () => {
+    const last = (tile: number, opened: YuzBirState["opened"], rules: Partial<YuzBirRules> = {}) => {
+      const state = rigged([tile], rules, { opened });
+      state.hands[1] = [id(0, 5), id(2, 7)];
+      state.hands[2] = [id(0, 4), OKEY + KINDS];
+      return play(state, 0, { type: "discard", tile });
+    };
+    const done = last(id(3, 13), ["melds", "melds", "pairs", null]);
+    expect(done.result!.deltas).toEqual([-101, 12, 2 * (4 + 101), 202]);
+    expect(done.result!.winner).toBe(0);
+    // Okey atarak ya da çiftle bitince herkes iki kat.
+    expect(last(OKEY, ["melds", "melds", "pairs", null]).result!.deltas).toEqual([-202, 24, 4 * 105, 404]);
+    expect(last(id(3, 13), ["pairs", "melds", "pairs", null]).result!.deltas).toEqual([-202, 24, 4 * 105, 404]);
+    // Eşli: bitenin eşine yazılmaz.
+    expect(last(id(3, 13), ["melds", "melds", "pairs", null], { partners: true }).result!.deltas).toEqual([-101, 12, 0, 202]);
+  });
+
+  it("elden bitme: kimse açmadan bütün taşlar bir kerede inerse 101 aranmaz, puan iki katı", () => {
+    const groups = [run(0, 1, 5), run(2, 1, 5), run(3, 1, 5), run(0, 6, 3), run(2, 6, 3)];
+    const state = rigged([...groups.flat(), id(1, 13)], {});
+    expect(readGroups(groups, OKEY)!.points).toBe(45 + 42);
+    expect(layProblem(viewOf(state), groups)).toBeNull();
+    const done = play(play(state, 0, { type: "lay", groups }), 0, { type: "discard", tile: id(1, 13) });
+    expect(done.result!.deltas).toEqual([-202, 404, 404, 404]);
+    expect(done.result!.notes.map((n) => n.code)).toContain("fromHand");
+  });
+
+  it("katlamalı: sonraki açan en az bir fazlasıyla açar; kapalıyken 101 yeter", () => {
+    for (const rising of [true, false]) {
+      const state = play(rigged([...HIGH.flat(), ...JUNK], { rising }), 0, { type: "lay", groups: HIGH });
+      expect(state.need).toEqual({ points: rising ? 108 : 101, pairs: 5 });
+    }
+  });
+
+  it("ortadaki taş bitince el biter: bitiren yok, herkes elindekini yazar", () => {
+    const state = rigged([id(0, 3), id(2, 4)], {}, { pile: [], opened: ["melds", null, null, null] });
+    const done = play(state, 0, { type: "discard", tile: id(0, 3) });
+    expect(done.phase).toBe("roundOver");
+    expect(done.result).toMatchObject({ winner: null, deltas: [4, 202, 202, 202] });
+  });
+
+  it("el sayısı dolunca en az puanlı kazanır; eşlide takım toplamı", () => {
+    const end = (partners: boolean) => {
+      const state = rigged([id(3, 13)], { rounds: 1, partners }, { opened: ["melds", "melds", "melds", "melds"], scores: [0, 0, 0, 0] });
+      state.hands[1] = [id(0, 1)];
+      state.hands[2] = [id(0, 13)];
+      state.hands[3] = [id(0, 2)];
+      return play(state, 0, { type: "discard", tile: id(3, 13) });
+    };
+    expect(end(false)).toMatchObject({ phase: "over", winners: [0] });
+    expect(end(true)).toMatchObject({ phase: "over", winners: [0, 2] });
+  });
+
+  it("görüş başkasının elini, desteyi ve rastgeleliği sızdırmaz", () => {
+    const { state } = playOut(yuzBirGame, { rules: RULES, players: 4, seed: 11, levels: ["medium"], rounds: 1, check: (s: YuzBirState) => {
+      if (s.eventId % 7 !== 0) return;
+      expectNoLeak(yuzBirGame, s, (copy: YuzBirState, seat) => {
+        copy.pile.reverse();
+        copy.rng ^= 0xabcdef;
+        const other = (seat + 1) % 4;
+        const [a, b] = [copy.hands[other]!, copy.pile];
+        if (b.length > 0) [a[0], b[0]] = [b[0]!, a[0]!];
+      });
+    } });
+    expect(state.phase).toBe("roundOver");
+  });
+
+  it("botlarla yüzlerce el: taşlar korunur, oyun biter, puanlar tutar (bütün ayarlarla)", () => {
+    const variants: Partial<YuzBirRules>[] = [{}, { rising: true }, { partners: true }, { tilePenalty: false }, { rising: true, partners: true }];
+    let opened = 0;
+    let hands = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const rules = { ...RULES, rounds: 3, ...variants[seed % variants.length]! };
+      const { state } = playOut(yuzBirGame, {
+        rules,
+        players: 4,
+        seed,
+        levels: ["easy", "medium", "hard"],
+        check: (s: YuzBirState) => {
+          checkTiles(s);
+          if (s.phase === "play") expect(s.hands.every((h) => h.length > 0)).toBe(true);
+          if (s.result) {
+            hands += 4;
+            opened += s.opened.filter((o) => o !== null).length;
+          }
+        },
+      });
+      expect(state.round).toBe(2);
+      expect(state.winners!.length).toBeGreaterThan(0);
+      if (!rules.tilePenalty) expect(state.fines).toEqual([0, 0, 0, 0]);
+    }
+    // Botlar gerçekten açıyor.
+    expect(opened / hands).toBeGreaterThan(0.5);
+  }, 60_000);
+
+  it("hamle ve kural ayrıştırma bozuk veriyi reddeder", () => {
+    for (const raw of [null, {}, { type: "lay" }, { type: "lay", groups: [] }, { type: "lay", groups: [[1]] }, { type: "lay", groups: [[1, 999]] }, { type: "add", tile: 1, meld: -1, end: "end" }, { type: "add", tile: 1, meld: 0, end: "x" }, { type: "discard" }, { type: "draw", from: "x" }])
+      expect(yuzBirGame.parseMove(raw)).toBeNull();
+    expect(parseRules(YUZBIR_FIELDS, { ...RULES, rounds: 4 })).toBeNull();
+    expect(faceOf(OKEY, OKEY)).toBe(WILD);
+  });
+});
