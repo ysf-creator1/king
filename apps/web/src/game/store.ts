@@ -17,7 +17,7 @@ import {
   type TrickPlay,
 } from "@king/engine";
 import { createStore, type StoreApi } from "zustand/vanilla";
-import type { GameId, SectionId } from "../games/catalog";
+import { gameInfo, type GameId, type SectionId } from "../games/catalog";
 import { strings } from "../i18n";
 import {
   HUMAN_SEAT,
@@ -63,7 +63,7 @@ import {
 import { loadStats, resultOf, saveStats, withResult, EMPTY_STATS, type StatsData } from "./stats";
 import { loadTraining, saveTraining, trainingActive, type TrainingSettings } from "./training";
 
-export type Screen = "menu" | "section" | "game" | "newGame" | "table" | "training" | "calc" | "settings" | "decks" | "rules" | "ruleEditor" | "lessons" | "lesson" | "puzzles" | "puzzle" | "stats" | "online";
+export type Screen = "menu" | "section" | "game" | "newGame" | "table" | "training" | "calc" | "settings" | "decks" | "rules" | "ruleEditor" | "lessons" | "lesson" | "puzzles" | "puzzle" | "stats" | "online" | "play" | "gameSettings" | "gameRules";
 
 /** İnsanın şu anki kararı için koç önerisi. */
 export interface CurrentAdvice {
@@ -148,6 +148,10 @@ export interface GameStoreState {
   goTo(screen: Screen): void;
   openSection(id: SectionId): void;
   openGame(id: GameId): void;
+  /** Oyunun kuralları: King'de dersler, diğerlerinde kurallar sayfası. */
+  openRules(id: GameId): void;
+  /** Ana ekrandan yarım oyuna: altında oyun sayfası kalır (geri oraya döner). */
+  resumeTable(id: GameId): void;
   startGame(options: NewGameOptions): void;
   continueGame(): void;
   playCard(card: CardId): void;
@@ -469,6 +473,15 @@ export function createGameStore(deps: StoreDeps): GameStore {
       openGame(id) {
         set({ gameId: id });
         get().openScreen("game");
+      },
+
+      openRules(id) {
+        set({ gameId: id });
+        get().openScreen(id === "king" ? "lessons" : "gameRules");
+      },
+
+      resumeTable(id) {
+        set({ gameId: id, sectionId: gameInfo(id).section, screen: "play", screenStack: ["menu", "game"] });
       },
 
       startGame({ selectionMode, levels }) {

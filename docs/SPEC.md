@@ -39,6 +39,7 @@ packages/engine      # kurallar, durum makinesi, puanlama, PlayerView üretimi
                      #   "@king/engine"      tam API (GameState dahil)
                      #   "@king/engine/view" yalnız oyuncunun görebildikleri (ai bunu kullanır)
 packages/ai          # seviyeler, inference, koç (yalnız @king/engine/view görür)
+packages/games       # King dışındaki oyunlar: ortak GameModule arayüzü, motor + görüş + yapay zekâ (docs/OYUNHANE.md)
 packages/protocol    # (M7) çevrimiçi mesajlar, doğrulama, koltuk döndürme (yalnız @king/engine/view görür)
 apps/web             # PWA: ekranlar, bileşenler, temalar, desteler, i18n
 apps/server          # (M7) çevrimiçi oyun sunucusu (Node + ws), deploy/ yayın dosyaları

@@ -12,20 +12,31 @@ import { LeaveSheet } from "./LeaveSheet";
 
 const t = strings.online;
 
-/** Plakadaki ad: insanın takma adı ya da koltuğa göre yapay zekâ adı ("Can · YZ"). */
-export function seatName(slot: SeatStatus, absoluteSeat: Seat): string {
-  if (slot.kind === "human") return slot.name;
-  if (slot.kind === "bot") return format(t.botName, { name: t.botNames[absoluteSeat] });
-  return "—";
+/** Plakadaki adlar (mutlak koltuk sırasıyla): insanın takma adı ya da yapay zekâ adı ("Can · YZ"). */
+export function seatNames(seats: readonly SeatStatus[]): string[] {
+  const bots = botNamesFor(seats);
+  return seats.map((slot, seat) => (slot.kind === "human" ? slot.name : slot.kind === "bot" ? format(t.botName, { name: bots[seat]! }) : "—"));
+}
+
+/** Her koltuğun yapay zekâ adı: masadaki insanların adları kullanılmaz, yoksa iki "Deniz" olur. */
+export function botNamesFor(seats: readonly SeatStatus[]): string[] {
+  const fold = (name: string) => name.toLocaleLowerCase("tr");
+  const humans = new Set(seats.flatMap((x) => (x.kind === "human" ? [fold(x.name)] : [])));
+  return t.botNames.filter((name) => !humans.has(fold(name)));
 }
 
 /** Çevrimiçi masa menüsü: ayarlar, ana menüye dön (oda açık kalır), odadan çık. */
-function OnlineMenu({ onClose, onSettings, onToMenu, onLeave }: { onClose(): void; onSettings(): void; onToMenu(): void; onLeave(): void }) {
+export function OnlineMenu({ onClose, onRules, onSettings, onToMenu, onLeave }: { onClose(): void; onRules?: () => void; onSettings(): void; onToMenu(): void; onLeave(): void }) {
   const [confirm, setConfirm] = useState(false);
   if (confirm) return <LeaveSheet onCancel={() => setConfirm(false)} onLeave={onLeave} />;
   return (
     <Sheet title={strings.tableMenu.title} onClose={onClose}>
       <div className={ts.menuList}>
+        {onRules && (
+          <button type="button" className={ts.menuItem} onClick={onRules}>
+            <span className={ts.optionName}>{strings.gameMenu.rules}</span>
+          </button>
+        )}
         <button type="button" className={ts.menuItem} onClick={onSettings}>
           <span className={ts.optionName}>{strings.tableMenu.settings}</span>
           <span className={ts.optionHint}>{strings.tableMenu.settingsHint}</span>
@@ -54,7 +65,8 @@ export function OnlineTable({ room, game, mySeat }: { room: RoomInfo; game: Onli
 
   /** Göreli koltuğun odadaki durumu. */
   const slotOf = (seat: Seat) => room.seats[unrotateSeat(seat, mySeat)];
-  const names = ([0, 1, 2, 3] as const).map((seat) => seatName(slotOf(seat), unrotateSeat(seat, mySeat)));
+  const allNames = seatNames(room.seats);
+  const names = ([0, 1, 2, 3] as const).map((seat) => allNames[unrotateSeat(seat, mySeat)]!);
   const mine = pending.includes(0) && !heldTrick;
   const toMenu = () => {
     online.getState().suspend();

@@ -1,0 +1,295 @@
+/* Okey taşları, ıstaka ve taş masası (Okey, 101). */
+
+.table {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 6px;
+  padding: 4px 10px;
+  --tile: 36px;
+}
+
+@media (max-height: 700px) {
+  .table {
+    --tile: 32px;
+  }
+}
+
+.top {
+  justify-self: center;
+  align-self: start;
+}
+
+.left {
+  justify-self: start;
+  max-width: 100%;
+}
+
+.right {
+  justify-self: end;
+  max-width: 100%;
+}
+
+.corner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+}
+
+.topLeft,
+.bottomLeft {
+  justify-self: start;
+}
+
+.topRight,
+.bottomRight {
+  justify-self: end;
+  align-items: center;
+}
+
+.bottomLeft {
+  grid-column: 1;
+}
+
+.bottomRight {
+  grid-column: 3;
+  min-width: 64px;
+  border-radius: 10px;
+}
+
+.center {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.pile,
+.take {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 52px;
+  padding: 4px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pile:disabled,
+.take:disabled {
+  cursor: default;
+}
+
+.callout {
+  box-shadow: 0 0 0 3px var(--color-accent);
+  background: rgba(232, 180, 60, 0.14);
+}
+
+.indicator {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.caption {
+  margin-top: 3px;
+  min-height: 1.2em;
+  font-size: calc(13px * var(--table-text));
+  line-height: 1.2;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.callout .caption {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+/* --- Taş --- */
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: var(--tile, 34px);
+  aspect-ratio: 0.7;
+  border-radius: 5px;
+  background: linear-gradient(#fdfaf0, #f1e9d4);
+  box-shadow:
+    0 2px 0 #cdbf9c,
+    0 3px 5px rgba(0, 0, 0, 0.35);
+  color: var(--color-suit-black);
+  /* Yazı taşın genişliğine göre: ekranın ve yazı ayarının boyu taşı taşırmaz. */
+  container-type: inline-size;
+  line-height: 1;
+}
+
+.number {
+  font-weight: 800;
+  font-size: 66cqw;
+  letter-spacing: -0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.pip {
+  width: 34cqw;
+  height: 34cqw;
+  fill: currentColor;
+}
+
+.tile[data-color="yellow"] {
+  color: var(--color-tile-yellow);
+}
+
+.tile[data-color="blue"] {
+  color: var(--color-tile-blue);
+}
+
+.tile[data-color="red"] {
+  color: var(--color-suit-red);
+}
+
+.isOkey {
+  background: linear-gradient(#fff3c4, #fde49a);
+}
+
+.okeyMark {
+  position: absolute;
+  top: 1px;
+  right: 3px;
+  font-size: 30cqw;
+  color: var(--color-text-on-cream);
+}
+
+/* Sahte okey: büyük yıldız, altında okeyin değeri. */
+.isFake .star {
+  font-size: 52cqw;
+  color: var(--color-text-on-cream);
+}
+
+.isFake .number {
+  font-size: 40cqw;
+}
+
+.isFake .pip {
+  display: none;
+}
+
+.back {
+  background: linear-gradient(#e9dfc4, #d9cba4);
+}
+
+.back::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 2px solid rgba(132, 29, 52, 0.55);
+  border-radius: 4px;
+}
+
+.emptyTile {
+  display: block;
+  width: var(--tile, 34px);
+  aspect-ratio: 0.7;
+  border: 2px dashed rgba(255, 255, 255, 0.25);
+  border-radius: 5px;
+}
+
+/* --- Istaka --- */
+
+.rack {
+  flex: none;
+  display: grid;
+  gap: 5px 2px;
+  padding: 7px 6px 9px;
+  background: linear-gradient(#8a5528, #6b3d1a);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.18);
+  touch-action: none;
+}
+
+.slot {
+  position: relative;
+  aspect-ratio: 0.7;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.tileButton {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  cursor: grab;
+  touch-action: none;
+  transition: transform 120ms ease-out;
+}
+
+.tileButton .tile {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+.chosen {
+  transform: translateY(-7px);
+  box-shadow: 0 0 0 3px var(--color-accent);
+  z-index: 2;
+}
+
+.fresh .tile {
+  outline: 3px solid var(--color-text);
+  outline-offset: -1px;
+}
+
+.dragging {
+  z-index: 30;
+  pointer-events: none;
+  transition: none;
+}
+
+/* --- El sonunda bitenin taşları --- */
+
+.reveal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  --tile: 26px;
+}
+
+.group {
+  display: flex;
+  gap: 2px;
+}
+
+.lastTile {
+  opacity: 0.75;
+}
+
+/* Yan oyuncular dar sütunda: resim üstte, ad altta. */
+.left > *,
+.right > * {
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  border-radius: 16px;
+  text-align: center;
+}
+
+@media (min-height: 780px) {
+  .table {
+    --tile: 44px;
+  }
+}

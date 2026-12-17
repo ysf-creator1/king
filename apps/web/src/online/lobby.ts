@@ -7,6 +7,7 @@
  * görünen oyuncu kodunu türetir; ad yoksa ekranda "Oyuncu-48213" görünür.
  */
 import {
+  type GameKind,
   PROTOCOL_VERSION,
   parseServerMessage,
   type ErrorCode,
@@ -64,7 +65,7 @@ export interface LobbyState {
   setProfile(profile: LobbyProfile): void;
   watch(on: boolean): void;
   /** Gönderenin oturduğu odaya çağrı (oda kodu + koltuk jetonu). */
-  invite(to: LobbyPlayer, room: { readonly code: string; readonly token: string }): void;
+  invite(to: LobbyPlayer, room: { readonly code: string; readonly token: string; readonly game: GameKind }): void;
   reply(inviteId: string, accept: boolean): void;
   cancel(inviteId: string): void;
   clearOutgoing(): void;
@@ -324,7 +325,7 @@ export function createLobbyStore(deps: LobbyDeps): LobbyStore {
           setOutgoing((o) => o.to.id === to.id && o.state === "sending", { state: "gone" });
           return;
         }
-        send({ type: "invite", to: to.id, game: "king", room: room.code, token: room.token });
+        send({ type: "invite", to: to.id, game: room.game, room: room.code, token: room.token });
       },
 
       reply(inviteId, accept) {

@@ -7,6 +7,7 @@
  * açılınca oyuna dönülebilir.
  */
 import type { CardId, ContractKind, PerSeat, PlayerView, Seat, Suit, TableRules } from "@king/engine";
+import type { BaseView } from "@king/games";
 import {
   PROTOCOL_VERSION,
   parseServerMessage,
@@ -16,6 +17,8 @@ import {
   type BotLevel,
   type ClientMessage,
   type ErrorCode,
+  type ModuleGameKind,
+  type ModuleRules,
   type RoomInfo,
   type ServerMessage,
   type TurnSeconds,
@@ -52,19 +55,31 @@ export interface OnlineGame {
   readonly deadline: number | null;
 }
 
+/** King dışındaki oyunların masası: görüş döndürülmez, koltuklar mutlak (`view.me` oyuncudur). */
+export interface OnlineModuleTable {
+  readonly view: BaseView;
+  readonly pending: readonly number[];
+  readonly wait: "turn" | "ready" | null;
+  readonly deadline: number | null;
+}
+
 export interface OnlineSession {
   readonly code: string;
   readonly token: string;
   /** Mutlak koltuk (sunucudaki). */
-  readonly seat: Seat;
+  readonly seat: number;
 }
 
-export interface CreateOptions {
+/** Kurulacak odanın oyunu ve masa ayarları. */
+export type GameChoice =
+  | { readonly game: "king"; readonly rules: TableRules }
+  | { readonly game: ModuleGameKind; readonly rules: ModuleRules; readonly players: number };
+
+export type CreateOptions = GameChoice & {
   readonly name: string;
-  readonly rules: TableRules;
   readonly botLevel: BotLevel;
   readonly turnSeconds: TurnSeconds;
-}
+};
 
 export interface OnlineState {
   readonly status: OnlineStatus;
@@ -73,6 +88,8 @@ export interface OnlineState {
   /** Oda bilgisi (mutlak koltuklarla). */
   readonly room: RoomInfo | null;
   readonly game: OnlineGame | null;
+  /** King dışında bir oyun oynanıyorsa masası. */
+  readonly table: OnlineModuleTable | null;
   readonly heldTrick: HeldTrick | null;
   readonly flash: ScoreFlash | null;
   /** Kayıtlı oda (yeniden açılışta "odaya dön"). */
@@ -92,6 +109,8 @@ export interface OnlineState {
   playCard(card: CardId): void;
   selectContract(contract: ContractKind, trump: Suit | null): void;
   requestRedeal(): void;
+  /** King dışındaki oyunların hamlesi. */
+  move(move: unknown): void;
   keepHand(): void;
   ready(): void;
   rematch(): void;
@@ -136,7 +155,7 @@ function loadSaved(storage: Storage | undefined, now: number): SavedSession | nu
     const v = JSON.parse(raw) as Partial<SavedSession>;
     if (typeof v.code !== "string" || typeof v.token !== "string" || typeof v.seat !== "number" || typeof v.savedAt !== "number") return null;
     if (now - v.savedAt > SAVED_TTL_MS) return null;
-    return { code: v.code, token: v.token, seat: v.seat as Seat, name: typeof v.name === "string" ? v.name : "", savedAt: v.savedAt };
+    return { code: v.code, token: v.token, seat: v.seat, name: typeof v.name === "string" ? v.name : "", savedAt: v.savedAt };
   } catch {
     return null;
   }
@@ -189,7 +208,7 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
       if (holdTimer !== null) clearTimeout(holdTimer);
       holdTimer = null;
       save(null);
-      set({ status: "idle", session: null, room: null, game: null, heldTrick: null, flash: null, problem });
+      set({ status: "idle", session: null, room: null, game: null, table: null, heldTrick: null, flash: null, problem });
     };
 
     const send = (message: ClientMessage) => {
@@ -250,7 +269,7 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
     const onGame = (message: Extract<ServerMessage, { type: "game" }>) => {
       const session = get().session;
       if (!session) return;
-      const offset = session.seat;
+      const offset = session.seat as Seat;
       const view = rotateView(message.view, offset);
       const events = message.events.map((e) => rotateEvent(e, offset));
       const prev = get().game;
@@ -300,6 +319,17 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
         case "game":
           onGame(message);
           return;
+        case "table":
+          if (get().session === null) return;
+          set({
+            table: {
+              view: message.view as unknown as BaseView,
+              pending: message.pending,
+              wait: message.wait,
+              deadline: message.timerMs === null ? null : now() + message.timerMs,
+            },
+          });
+          return;
         case "error":
           // Odaya girerken gelen hata girişi bitirir; oyundaki "notAllowed" gibi hatalar yarış
           // sonucudur (görüş zaten güncel gelir) ve yok sayılır.
@@ -338,7 +368,7 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
     };
 
     const enter = (message: ClientMessage) => {
-      set({ status: "connecting", problem: null, session: null, room: null, game: null, heldTrick: null, flash: null });
+      set({ status: "connecting", problem: null, session: null, room: null, game: null, table: null, heldTrick: null, flash: null });
       attempts = 0;
       open(message);
     };
@@ -349,6 +379,7 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
       session: null,
       room: null,
       game: null,
+      table: null,
       heldTrick: null,
       flash: null,
       saved: loadSaved(storage, now()),
@@ -377,6 +408,7 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
       selectContract: (contract, trump) => send({ type: "selectContract", contract, trump }),
       requestRedeal: () => send({ type: "requestRedeal" }),
       keepHand: () => send({ type: "keepHand" }),
+      move: (move) => send({ type: "move", move: move as Readonly<Record<string, unknown>> }),
       ready: () => send({ type: "ready" }),
       rematch: () => send({ type: "rematch" }),
 
@@ -390,7 +422,7 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
         entry = null;
         if (holdTimer !== null) clearTimeout(holdTimer);
         holdTimer = null;
-        set({ status: "idle", session: null, room: null, game: null, heldTrick: null, flash: null, saved: loadSaved(storage, now()) });
+        set({ status: "idle", session: null, room: null, game: null, table: null, heldTrick: null, flash: null, saved: loadSaved(storage, now()) });
       },
 
       setInvite(code) {

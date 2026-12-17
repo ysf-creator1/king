@@ -23,8 +23,11 @@ const create = (patch: Record<string, unknown> = {}) => ({
 
 describe("parseClientMessage", () => {
   it("geçerli mesajları okur ve bilinmeyen alanları atar", () => {
+    expect(msg(create({ game: "okey", rules: { startPoints: 20, showIndicator: true }, players: 4 }))).toMatchObject({ game: "okey", players: 4, rules: { startPoints: 20 } });
+    expect(msg({ type: "move", move: { type: "draw", from: "pile" } })).toEqual({ type: "move", move: { type: "draw", from: "pile" } });
     expect(msg(create({ extra: 1 }))).toEqual({
       type: "create",
+      game: "king",
       v: PROTOCOL_VERSION,
       name: "Ayşe",
       rules: CLASSIC_RULES,
@@ -61,6 +64,10 @@ describe("parseClientMessage", () => {
       create({ rules: { ...CLASSIC_RULES, direction: "up" } }),
       create({ rules: { ...CLASSIC_RULES, scores: { ...CLASSIC_RULES.scores, rifki: 1e9 } } }),
       create({ rules: null }),
+      create({ game: "satranç" }),
+      create({ game: "okey", rules: { startPoints: { x: 1 } }, players: 4 }),
+      create({ game: "okey", rules: { startPoints: 20 }, players: 7 }),
+      { type: "move", move: "discard" },
       { type: "join", v: 1, code: "12345", name: "A" },
       { type: "join", v: 1, code: "abcdef", name: "A" },
       { type: "resume", v: 1, code: "123456", token: "short" },

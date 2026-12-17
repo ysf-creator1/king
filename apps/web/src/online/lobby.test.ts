@@ -1,3 +1,4 @@
+import { CLASSIC_RULES } from "@king/engine";
 import type { LobbyClientMessage, LobbyPlayer, ServerMessage } from "@king/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memorySlot } from "../game/saveSlot";
@@ -134,7 +135,7 @@ describe("lobi deposu", () => {
     welcome(socket());
     const b = player("b");
     const c = player("c");
-    lobby.getState().invite(b, { code: "123456", token: "ab".repeat(16) });
+    lobby.getState().invite(b, { code: "123456", token: "ab".repeat(16), game: "king" });
     expect(socket().of("invite").at(-1)).toEqual({ type: "invite", to: b.id, game: "king", room: "123456", token: "ab".repeat(16) });
     expect(lobby.getState().outgoing[0]!.state).toBe("sending");
     socket().receive({ type: "inviteSent", invite: "9".repeat(16), to: b });
@@ -142,7 +143,7 @@ describe("lobi deposu", () => {
     socket().receive({ type: "inviteResult", invite: "9".repeat(16), to: b.id, result: "declined" });
     expect(lobby.getState().outgoing[0]!.state).toBe("declined");
 
-    lobby.getState().invite(c, { code: "123456", token: "ab".repeat(16) });
+    lobby.getState().invite(c, { code: "123456", token: "ab".repeat(16), game: "king" });
     socket().receive({ type: "error", code: "busy" });
     expect(lobby.getState().outgoing.find((o) => o.to.id === c.id)!.state).toBe("busy");
   });
@@ -157,7 +158,7 @@ describe("lobi deposu", () => {
     lobby.getState().markSeen([invite.id]);
     lobby.getState().markSeen([invite.id]);
     expect(lobby.getState().seen).toEqual([invite.id]);
-    lobby.getState().invite(b, { code: "123456", token: "ab".repeat(16) });
+    lobby.getState().invite(b, { code: "123456", token: "ab".repeat(16), game: "king" });
     socket().receive({ type: "inviteSent", invite: "9".repeat(16), to: b });
 
     socket().drop();
@@ -224,7 +225,7 @@ describe("lobi bağlantısı (uygulama)", () => {
     const lobbySocket = FakeSocket.all[0]!;
     welcome(lobbySocket);
     const target = player("b");
-    inviteToTable(target, a.game, a.online, a.lobby);
+    inviteToTable(target, { game: "king", rules: CLASSIC_RULES }, a.game, a.online, a.lobby);
     expect(a.game.getState().screen).toBe("online");
     const roomSocket = FakeSocket.all.at(-1)!;
     roomSocket.accept();
@@ -235,11 +236,12 @@ describe("lobi bağlantısı (uygulama)", () => {
     roomSocket.receive({
       type: "room",
       room: {
+        game: "king",
         code: "654321",
         phase: "lobby",
         host: 0,
         seats: [{ kind: "human", name: "Oyuncu-48213", connected: true, away: false }, { kind: "empty" }, { kind: "empty" }, { kind: "empty" }],
-        rules: a.online.getState().room?.rules ?? (undefined as never),
+        rules: CLASSIC_RULES,
         botLevel: "medium",
         turnSeconds: 30,
       },

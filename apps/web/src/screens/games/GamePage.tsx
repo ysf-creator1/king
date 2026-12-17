@@ -1,6 +1,8 @@
 import { viewFor } from "@king/engine";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ScreenHeader, formStyles as f } from "../../components/Form";
+import { Sheet } from "../../components/Sheet";
+import type { ModuleId } from "@king/games";
 import { BookIcon, CalculatorIcon, ChartIcon, FriendsIcon, PlayIcon, PuzzleIcon, SettingsIcon, TutorIcon } from "../../components/icons";
 import { selectedProfile } from "../../game/ruleProfiles";
 import { HUMAN_SEAT } from "../../game/session";
@@ -8,6 +10,9 @@ import { useGame, useGameStore } from "../../game/useGame";
 import { SECTION_ART } from "../../games/art";
 import { gameInfo, type GameId } from "../../games/catalog";
 import { format, formatScore, strings } from "../../i18n";
+import { HUMAN, isModuleId, moduleOf } from "../../tables/store";
+import { useTables, useTablesStore } from "../../tables/useTables";
+import ts from "../table/Table.module.css";
 import s from "./Games.module.css";
 
 const t = strings.gameMenu;
@@ -112,7 +117,57 @@ function KingPage() {
   );
 }
 
-/** Seçili oyunun sayfası. Menüde yalnız hazır oyunlar açılabildiği için bugün hep King. */
+/** King dışındaki oyunlar: hepsi aynı sayfa. */
+function ModulePage({ game }: { game: ModuleId }) {
+  const store = useGameStore();
+  const tables = useTablesStore();
+  const saved = useTables((st) => st.saved[game] ?? null);
+  const { level } = useTables((st) => st.options[game]);
+  const [confirm, setConfirm] = useState(false);
+  const { openScreen, openRules } = store.getState();
+  const start = () => {
+    tables.getState().start(game);
+    openScreen("play");
+  };
+  const view = saved === null ? null : moduleOf(game).viewFor(saved.state, HUMAN);
+  const primary =
+    view === null
+      ? { title: t.play, hint: format(t.playHint, { level: strings.difficulty[level] }), onClick: start }
+      : {
+          title: strings.menu.continueTitle,
+          hint: format(strings.tables.resumeHint, { n: view.round + 1, score: view.scores[HUMAN]! }),
+          onClick: () => openScreen("play"),
+        };
+  return (
+    <>
+      <GamePageLayout
+        game={game}
+        primary={primary}
+        onNewGame={view === null ? undefined : () => setConfirm(true)}
+        onOnline={() => openScreen("online")}
+        actions={[
+          { title: t.rules, icon: <BookIcon />, onClick: () => openRules(game) },
+          { title: t.tableSettings, icon: <SettingsIcon />, onClick: () => openScreen("gameSettings") },
+        ]}
+      />
+      {confirm && (
+        <Sheet fixed title={t.newGame} subtitle={strings.newGame.replaceWarning} onClose={() => setConfirm(false)}>
+          <div className={ts.buttonRow}>
+            <button type="button" className={ts.secondary} onClick={() => setConfirm(false)}>
+              {strings.tableMenu.cancel}
+            </button>
+            <button type="button" className={ts.primary} onClick={start}>
+              {strings.tables.startNew}
+            </button>
+          </div>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+/** Seçili oyunun sayfası. */
 export function GamePage() {
-  return <KingPage />;
+  const game = useGame((st) => st.gameId);
+  return isModuleId(game) ? <ModulePage key={game} game={game} /> : <KingPage />;
 }

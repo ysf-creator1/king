@@ -1,0 +1,36 @@
+import { relative, type BaseView } from "@king/games";
+import type { ReactNode } from "react";
+import { Countdown } from "../table/Table";
+import s from "./Tables.module.css";
+import type { SeatsInfo } from "./types";
+
+export type PlatePlace = "left" | "right" | "top";
+
+/** Rakibin ekrandaki yeri: sıradaki oyuncu sağda (iki kişide karşıda). */
+export function placeOf(view: Pick<BaseView, "me" | "players">, seat: number): PlatePlace {
+  const r = relative(view, seat);
+  if (view.players === 2) return "top";
+  if (view.players === 3) return r === 1 ? "right" : "left";
+  return r === 1 ? "right" : r === 2 ? "top" : "left";
+}
+
+/** Oyuncu plakası: adı, puanı, sıra çerçevesi, kalan süre ve bağlantı notu. */
+export function Plate({ view, seats, seat, score, children }: { view: BaseView; seats: SeatsInfo; seat: number; score?: ReactNode; children?: ReactNode }) {
+  const name = seats.names[seat]!;
+  const note = seats.note(seat);
+  const turn = view.turn === seat;
+  return (
+    <div className={[s.plate, turn ? s.plateTurn : ""].join(" ")} data-seat={seat} aria-current={turn || undefined}>
+      <span className={s.avatar} aria-hidden="true">
+        {name.charAt(0)}
+      </span>
+      <span className={s.plateText}>
+        <span className={s.plateName}>{name}</span>
+        {score !== undefined && <span className={s.plateScore}>{score}</span>}
+        {children}
+        {note && <span className={s.plateNote}>{note}</span>}
+      </span>
+      {seats.timer?.seats.includes(seat) && <Countdown deadline={seats.timer.deadline} />}
+    </div>
+  );
+}

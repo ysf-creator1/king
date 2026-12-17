@@ -1,0 +1,109 @@
+import { GAME_MODULES, MODULE_IDS, defaultRules, type BaseView, type Rules } from "@king/games";
+import { GAME_KINDS, PROTOCOL_VERSION, parseClientMessage, type GameClientMessage, type ModuleGameKind } from "@king/protocol";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { inlineDecider, moduleOf } from "../src/bots.js";
+import { RoomManager } from "../src/rooms.js";
+import { FakeConn } from "./helpers.js";
+
+let seed = 0;
+beforeEach(() => {
+  vi.useFakeTimers();
+  seed = 1;
+});
+afterEach(() => vi.useRealTimers());
+
+/** Tekrarlanabilir [0, 1). */
+const random = () => ((seed = (seed * 48271) % 2147483647) - 1) / 2147483646;
+
+function setup() {
+  let n = 0;
+  const manager = new RoomManager({
+    decide: inlineDecider,
+    random,
+    token: () => (++n).toString(16).padStart(32, "0"),
+    timing: { botMinMs: 5, botMaxMs: 10, trickHoldMs: 20, graceMs: 100, readyMs: 1000, idleMs: 60_000 },
+  });
+  const send = (conn: FakeConn, message: GameClientMessage) => {
+    const parsed = parseClientMessage(JSON.stringify(message));
+    if (parsed === null) throw new Error(`Geçersiz: ${JSON.stringify(message)}`);
+    manager.message(conn, parsed as GameClientMessage);
+  };
+  return { manager, send };
+}
+
+const create = (game: ModuleGameKind, patch: object = {}): GameClientMessage => {
+  const module = moduleOf(game);
+  return { type: "create", v: PROTOCOL_VERSION, game, name: "Ali", rules: defaultRules<Rules>(module.fields), players: module.seats[0]!, botLevel: "easy", turnSeconds: 30, ...patch } as GameClientMessage;
+};
+const tableOf = (conn: FakeConn) => conn.last("table")!;
+const viewOf = (conn: FakeConn) => tableOf(conn).view as unknown as BaseView;
+
+/** Sıra bu bağlantıdaysa yapay zekânın kararını oyuncu gibi gönderir. */
+function act(send: (conn: FakeConn, m: GameClientMessage) => void, game: ModuleGameKind, conn: FakeConn): boolean {
+  const table = tableOf(conn);
+  const view = viewOf(conn);
+  if (!table.pending.includes(view.me)) return false;
+  if (table.wait === "ready") send(conn, { type: "ready" });
+  else send(conn, { type: "move", move: moduleOf(game).decide(view as never, "medium", random) as Record<string, unknown> });
+  return true;
+}
+
+describe("modül odası", () => {
+  it("protokoldeki oyunlar ile modüller aynı", () => {
+    expect(GAME_KINDS.filter((g) => g !== "king").sort()).toEqual([...MODULE_IDS].sort());
+    for (const id of MODULE_IDS) expect(GAME_MODULES[id].id).toBe(id);
+  });
+
+  it.each(MODULE_IDS)("%s: iki insan + botlar iki el oynar, kopan oyuncunun yerine oynanır", async (game) => {
+    const { manager, send } = setup();
+    const ali = new FakeConn();
+    const banu = new FakeConn();
+    send(ali, create(game));
+    const { code } = ali.last("welcome")!;
+    send(banu, { type: "join", v: PROTOCOL_VERSION, code, name: "Banu" });
+    expect(ali.last("room")!.room).toMatchObject({ game, phase: "lobby", seats: { length: moduleOf(game).seats[0] } });
+    send(ali, { type: "start" });
+    expect(viewOf(ali).me).toBe(0);
+    expect(viewOf(banu).me).toBe(1);
+    // Sırası olmayanın hamlesi ve bozuk hamle reddedilir.
+    send(ali, { type: "move", move: { type: "yok" } });
+    expect(ali.last("error")!.code).toBe("badMessage");
+
+    let dropped = false;
+    let back: FakeConn | null = null;
+    for (let i = 0; i < 4000 && viewOf(ali).round < 2 && viewOf(ali).phase !== "over"; i++) {
+      const moved = act(send, game, ali) || (!dropped && act(send, game, banu)) || (back !== null && act(send, game, back));
+      if (!moved) await vi.advanceTimersByTimeAsync(10);
+      if (i === 10) {
+        dropped = true;
+        manager.disconnect(banu);
+      }
+      if (i === 60) {
+        back = new FakeConn();
+        send(back, { type: "resume", v: PROTOCOL_VERSION, code, token: banu.last("welcome")!.token });
+        expect(back.last("table")).toBeDefined();
+      }
+    }
+    expect(viewOf(ali).round >= 2 || viewOf(ali).phase === "over").toBe(true);
+    expect(ali.messages.filter((m) => m.type === "error")).toHaveLength(1);
+    manager.closeAll();
+  });
+
+  it("geçersiz kural ya da kişi sayısıyla oda kurulmaz; süresi dolanın yerine oynanır", async () => {
+    const { manager, send } = setup();
+    const ali = new FakeConn();
+    send(ali, create("okey", { rules: { startPoints: 7 } }));
+    expect(ali.last("error")!.code).toBe("badMessage");
+    send(ali, create("okey", { players: 2 }));
+    expect(ali.last("error")!.code).toBe("badMessage");
+    expect(manager.roomCount).toBe(0);
+    send(ali, create("okey", { turnSeconds: 15 }));
+    send(ali, { type: "start" });
+    for (let i = 0; i < 400 && !(tableOf(ali).pending.includes(0) && tableOf(ali).wait === "turn"); i++) await vi.advanceTimersByTimeAsync(10);
+    expect(tableOf(ali).timerMs).toBeGreaterThan(14_000);
+    const before = viewOf(ali).events.at(-1)!.id;
+    await vi.advanceTimersByTimeAsync(15_100);
+    expect(viewOf(ali).events.at(-1)!.id).toBeGreaterThan(before);
+    manager.closeAll();
+  });
+});

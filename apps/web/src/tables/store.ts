@@ -1,0 +1,232 @@
+/**
+ * Yeni oyunların (`@king/games`) bilgisayara karşı masası. King'in deposundan ayrıdır: her oyunun
+ * kendi yarım kalan kaydı, masa ayarları ve rakip seviyesi vardır (`king.games.*`).
+ *
+ * Ekran yalnız `view`i okur; tam durum (`table.state`) kayıt ve motor içindir.
+ */
+import { createRandom } from "@king/engine";
+import { GAME_MODULES, IllegalMove, LEVELS, MODULE_IDS, normalizeRules, type BaseView, type GameModule, type Level, type ModuleId, type Rules } from "@king/games";
+import { createStore, type StoreApi } from "zustand/vanilla";
+import type { Timing } from "../game/settings";
+
+export type AnyModule = GameModule<unknown, BaseView<Rules>, unknown, Rules>;
+export const moduleOf = (id: ModuleId): AnyModule => GAME_MODULES[id] as unknown as AnyModule;
+export const isModuleId = (id: string): id is ModuleId => (MODULE_IDS as readonly string[]).includes(id);
+
+/** Oyuncu bilgisayara karşı hep 0. koltukta. */
+export const HUMAN = 0;
+
+export interface TableOptions {
+  readonly players: number;
+  readonly level: Level;
+  readonly rules: Rules;
+}
+
+export interface LocalTable {
+  readonly game: ModuleId;
+  readonly state: unknown;
+  readonly players: number;
+  readonly level: Level;
+  readonly savedAt: number;
+}
+
+export interface BotJob {
+  readonly game: ModuleId;
+  readonly view: unknown;
+  readonly level: Level;
+  readonly seed: number;
+}
+export type ModuleDecider = (job: BotJob) => Promise<unknown>;
+
+export function decideJob({ game, view, level, seed }: BotJob): unknown {
+  return moduleOf(game).decide(view as never, level, createRandom(seed));
+}
+
+export interface TablesState {
+  readonly saved: Readonly<Partial<Record<ModuleId, LocalTable>>>;
+  readonly options: Readonly<Record<ModuleId, TableOptions>>;
+  /** Masada açık oyun. */
+  readonly table: LocalTable | null;
+  readonly view: BaseView<Rules> | null;
+
+  setOptions(game: ModuleId, patch: Partial<TableOptions>): void;
+  start(game: ModuleId): void;
+  resume(game: ModuleId): void;
+  act(move: unknown): void;
+  nextRound(): void;
+  /** Masadan kalk; oyun kayıtlı kalır. */
+  leave(): void;
+  /** Oyunu sil. */
+  abandon(): void;
+}
+
+export type TablesStore = StoreApi<TablesState>;
+
+export interface TablesDeps {
+  readonly storage?: Storage | undefined;
+  readonly timing: () => Timing;
+  readonly decide?: ModuleDecider;
+  readonly random?: () => number;
+  readonly now?: () => number;
+}
+
+const SAVE_KEY = (id: ModuleId) => `king.games.${id}.table`;
+const OPTIONS_KEY = (id: ModuleId) => `king.games.${id}.options`;
+
+const read = (storage: Storage | undefined, key: string): unknown => {
+  try {
+    return JSON.parse(storage?.getItem(key) ?? "null");
+  } catch {
+    return null;
+  }
+};
+const write = (storage: Storage | undefined, key: string, value: unknown): void => {
+  try {
+    if (value === null) storage?.removeItem(key);
+    else storage?.setItem(key, JSON.stringify(value));
+  } catch {
+    // Depolama kapalı ya da dolu: oyun sürer, yalnız kaydedilemez.
+  }
+};
+
+function loadOptions(storage: Storage | undefined, id: ModuleId): TableOptions {
+  const raw = (read(storage, OPTIONS_KEY(id)) ?? {}) as Partial<TableOptions>;
+  const module = moduleOf(id);
+  return {
+    players: module.seats.includes(raw.players!) ? raw.players! : module.seats[0]!,
+    level: LEVELS.includes(raw.level!) ? raw.level! : "easy",
+    rules: normalizeRules(module.fields, raw.rules),
+  };
+}
+
+/** Kayıt okunabiliyor mu: eski sürümün durumu görüş üretemiyorsa atılır. */
+function loadTable(storage: Storage | undefined, id: ModuleId): LocalTable | null {
+  const raw = read(storage, SAVE_KEY(id)) as LocalTable | null;
+  if (raw === null || raw.game !== id || !LEVELS.includes(raw.level)) return null;
+  try {
+    const view = moduleOf(id).viewFor(raw.state, HUMAN);
+    return view.phase === "over" ? null : raw;
+  } catch {
+    return null;
+  }
+}
+
+export function createTablesStore(deps: TablesDeps): TablesStore {
+  const storage = deps.storage ?? globalThis.localStorage;
+  const random = deps.random ?? Math.random;
+  const now = deps.now ?? Date.now;
+  const decide: ModuleDecider = deps.decide ?? ((job) => Promise.resolve().then(() => decideJob(job)));
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  /** Masa her değiştiğinde artar; geç gelen bot kararı yok sayılır. */
+  let step = 0;
+
+  return createStore<TablesState>()((set, get) => {
+    const stop = () => {
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+      step++;
+    };
+
+    const seed = () => Math.floor(random() * 2 ** 32) >>> 0;
+
+    const put = (table: LocalTable, pause: number) => {
+      const module = moduleOf(table.game);
+      const over = module.phase(table.state) === "over";
+      const { [table.game]: _old, ...others } = get().saved;
+      set({ table, view: module.viewFor(table.state, HUMAN), saved: over ? others : { ...others, [table.game]: table } });
+      write(storage, SAVE_KEY(table.game), over ? null : table);
+      schedule(pause);
+    };
+
+    /** Sıra bottaysa kısa gecikmeyle oynatır. */
+    const schedule = (pause: number) => {
+      stop();
+      const { table } = get();
+      if (table === null) return;
+      const module = moduleOf(table.game);
+      const seat = module.acting(table.state).find((s) => s !== HUMAN);
+      if (module.acting(table.state).length === 0 || seat === undefined) return;
+      const { botMin, botMax } = deps.timing();
+      const mine = step;
+      timer = setTimeout(() => {
+        timer = null;
+        const job: BotJob = { game: table.game, view: module.viewFor(table.state, seat), level: table.level, seed: seed() };
+        decide(job)
+          .catch(() => decideJob({ ...job, level: "easy" }))
+          .then((move) => {
+            if (mine === step && get().table === table) apply(seat, move);
+          });
+      }, pause + botMin + random() * (botMax - botMin));
+    };
+
+    const apply = (seat: number, move: unknown): void => {
+      const { table } = get();
+      if (table === null) return;
+      const module = moduleOf(table.game);
+      let state: unknown;
+      try {
+        state = module.apply(table.state, seat, move);
+      } catch (error) {
+        // Ekran yalnız geçerli hamle sunar; yine de yarış olursa hamle yok sayılır.
+        if (error instanceof IllegalMove) return;
+        throw error;
+      }
+      put({ ...table, state, savedAt: now() }, module.holds?.(table.state, state) ? deps.timing().trickHold : 0);
+    };
+
+    return {
+      saved: Object.fromEntries(MODULE_IDS.flatMap((id) => {
+        const table = loadTable(storage, id);
+        return table === null ? [] : [[id, table]];
+      })),
+      options: Object.fromEntries(MODULE_IDS.map((id) => [id, loadOptions(storage, id)])) as Record<ModuleId, TableOptions>,
+      table: null,
+      view: null,
+
+      setOptions(game, patch) {
+        const next = { ...get().options[game], ...patch };
+        set({ options: { ...get().options, [game]: next } });
+        write(storage, OPTIONS_KEY(game), next);
+      },
+
+      start(game) {
+        const { players, level, rules } = get().options[game];
+        put({ game, players, level, state: moduleOf(game).create(rules, players, seed()), savedAt: now() }, 0);
+      },
+
+      resume(game) {
+        const table = get().saved[game];
+        if (table) put({ ...table, savedAt: now() }, 0);
+      },
+
+      act(move) {
+        apply(HUMAN, move);
+      },
+
+      nextRound() {
+        const { table } = get();
+        if (table === null || moduleOf(table.game).phase(table.state) !== "roundOver") return;
+        put({ ...table, state: moduleOf(table.game).next(table.state), savedAt: now() }, 0);
+      },
+
+      leave() {
+        stop();
+        set({ table: null, view: null });
+      },
+
+      abandon() {
+        const { table } = get();
+        stop();
+        if (table === null) return;
+        const { [table.game]: _gone, ...others } = get().saved;
+        write(storage, SAVE_KEY(table.game), null);
+        set({ table: null, view: null, saved: others });
+      },
+    };
+  });
+}
+
+/** En son oynanan yarım oyun. */
+export function latestSaved(saved: TablesState["saved"]): LocalTable | null {
+  return Object.values(saved).reduce<LocalTable | null>((best, t) => (best === null || t.savedAt > best.savedAt ? t : best), null);
+}

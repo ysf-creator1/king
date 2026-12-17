@@ -22,6 +22,7 @@
 - Yapay zekâ (`packages/ai`) yalnız `@king/engine/view` import eder; `GameState`'e erişemez. ESLint kuralıyla zorlanır ve `packages/ai/test/boundary.test.ts` kuralı denetler; bunu gevşetme. `@king/engine/view` içinden başka oyuncunun eline erişen hiçbir şey dışa aktarma.
 - Eylemler, olaylar ve `PlayerView` düz JSON olsun (kartlar `CardId`): çevrimiçi oyunda ağdan gider.
 - Çevrimiçi (M7): sunucu yetkili. `packages/protocol` yalnız `@king/engine/view` import eder (ESLint); istemciye `GameState` ya da başka oyuncunun eli giden bir mesaj tanımlama. Ağdan gelen her mesaj `parseClientMessage` ile okunur. `PlayerView`'a alan eklersen `rotateView`'ı ve `rotate.test.ts`'teki alan listesini güncelle.
+- Yeni oyunlar (`packages/games`): her oyun bir `GameModule`. Görüş (`viewFor`) başka oyuncunun elini, desteyi ya da rastgelelik durumunu taşıyamaz; `ai.ts` dosyaları `game.ts`'i içeri alamaz (ESLint + `boundary.test.ts`). Ekleme adımları: `docs/OYUNHANE.md` → "Yeni oyun ekleme listesi". Kurallar: `docs/kurallar/<oyun>.md`.
 - Her masa ayarı (`TableRules`) için açık ve kapalı durumu test et.
 - Kural belirsizse `docs/KURALLAR.md` ne diyorsa o; belge sessizse varsayılanı seç, belgeye ekle ve özetinde belirt.
 - Tasarımda ekran görüntülerini temel al. `design/source/*.dc.html` dosyaları yalnız renk, boyut ve metin değerlerini okumak için; o biçimi kopyalama.

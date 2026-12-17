@@ -1,13 +1,16 @@
-import { MAX_OUTGOING_INVITES, NAME_MAX_LENGTH, cleanName, type LobbyPlayer } from "@king/protocol";
+import { GAME_KINDS, MAX_OUTGOING_INVITES, NAME_MAX_LENGTH, cleanName, type GameKind, type LobbyPlayer } from "@king/protocol";
 import { useEffect, useState } from "react";
 import { formStyles as f } from "../../components/Form";
 import { Sheet } from "../../components/Sheet";
 import { useGameStore } from "../../game/useGame";
 import { format, strings } from "../../i18n";
 import { displayName, type OutgoingInvite } from "../../online/lobby";
-import { inviteToTable } from "../../online/lobbyLink";
+import { gameChoice, inviteToTable } from "../../online/lobbyLink";
 import { useLobby, useLobbyStore } from "../../online/useLobby";
 import { useOnline, useOnlineStore } from "../../online/useOnline";
+import { GameEmblem } from "../../components/GameEmblem";
+import { gameInfo } from "../../games/catalog";
+import { useTablesStore } from "../../tables/useTables";
 import o from "./Online.module.css";
 import s from "./Players.module.css";
 
@@ -23,6 +26,9 @@ export function PlayersSheet({ onClose }: { onClose(): void }) {
   const game = useGameStore();
   const online = useOnlineStore();
   const lobby = useLobbyStore();
+  const tables = useTablesStore();
+  /** Masan yoksa davetten önce oyun seçilir. */
+  const [picking, setPicking] = useState<LobbyPlayer | null>(null);
   const status = useLobby((st) => st.status);
   const me = useLobby((st) => st.me);
   const count = useLobby((st) => st.count);
@@ -44,6 +50,23 @@ export function PlayersSheet({ onClose }: { onClose(): void }) {
   const pendingCount = outgoing.filter((x) => x.state === "sending" || x.state === "pending").length;
   const tooMany = pendingCount >= MAX_OUTGOING_INVITES;
   const nameChanged = (cleanName(name) ?? "") !== (cleanName(savedName) ?? "");
+
+  const offer = (player: LobbyPlayer, kind: GameKind) => inviteToTable(player, gameChoice(kind, game, tables), game, online, lobby);
+
+  if (picking !== null) {
+    return (
+      <Sheet title={t.pickGame} subtitle={format(t.pickGameHint, { name: displayName(picking, t.anonymous) })} onClose={() => setPicking(null)} fixed>
+        <div className={s.games}>
+          {GAME_KINDS.filter((kind) => gameInfo(kind).ready).map((kind) => (
+            <button key={kind} type="button" className={s.gamePick} onClick={() => offer(picking, kind)}>
+              <GameEmblem game={kind} />
+              {strings.games[kind].name}
+            </button>
+          ))}
+        </div>
+      </Sheet>
+    );
+  }
 
   return (
     <Sheet title={t.title} subtitle={count === null ? t.connecting : format(t.subtitle, { n: count })} onClose={onClose} fixed>
@@ -94,7 +117,7 @@ export function PlayersSheet({ onClose }: { onClose(): void }) {
               player={p}
               outgoing={outgoing.find((x) => x.to.id === p.id) ?? null}
               disabled={inGame || full || tooMany}
-              onOffer={() => inviteToTable(p, game, online, lobby)}
+              onOffer={() => (session === null ? setPicking(p) : offer(p, room?.game ?? "king"))}
               onCancel={(id) => lobby.getState().cancel(id)}
             />
           ))}

@@ -1,5 +1,6 @@
 /* Ana ekran (docs/OYUNHANE.md "Tasarım ilkeleri"): üç büyük resimli bölüm, gerisi üst satırda. */
 .screen {
+  zoom: var(--text-zoom);
   min-height: 100%;
   max-width: 480px;
   margin: 0 auto;
@@ -60,6 +61,13 @@
   color: var(--color-on-accent);
   text-align: left;
   cursor: pointer;
+}
+
+/* Çevrimiçi oda: bilgisayara karşı yarım oyundan ayrılsın. */
+.resumeOnline {
+  background: var(--color-panel);
+  color: var(--color-text);
+  box-shadow: inset 0 0 0 2px var(--color-accent);
 }
 
 .resumeText {

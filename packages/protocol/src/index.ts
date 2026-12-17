@@ -28,12 +28,14 @@ import {
   PLAYER_STATUSES,
   isLobbyId,
   isLobbySecret,
+  type GameKind,
   type LobbyClientMessage,
   type LobbyServerMessage,
+  type ModuleGameKind,
 } from "./lobby.js";
 
 /** İstemci ile sunucu aynı sürümü konuşmazsa sunucu `version` hatası verir (sayfa yenilenmeli). */
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 export const ROOM_CODE_LENGTH = 6;
 export const NAME_MAX_LENGTH = 16;
 /** Tek mesajın en büyük boyu (bayt). En büyük istemci mesajı `create` (≈ 1 KB). */
@@ -51,15 +53,20 @@ export type BotLevel = (typeof BOT_LEVELS)[number];
 
 export type ClientMessage = GameClientMessage | LobbyClientMessage;
 
+interface CreateCommon {
+  readonly type: "create";
+  readonly v: number;
+  readonly name: string;
+  readonly botLevel: BotLevel;
+  readonly turnSeconds: TurnSeconds;
+}
+
+/** Yeni oyunların masa ayarları: ilkel değerler. Geçerliliğini oyunun modülü denetler (sunucu). */
+export type ModuleRules = Readonly<Record<string, string | number | boolean>>;
+
 export type GameClientMessage =
-  | {
-      readonly type: "create";
-      readonly v: number;
-      readonly name: string;
-      readonly rules: TableRules;
-      readonly botLevel: BotLevel;
-      readonly turnSeconds: TurnSeconds;
-    }
+  | (CreateCommon & { readonly game: "king"; readonly rules: TableRules })
+  | (CreateCommon & { readonly game: ModuleGameKind; readonly rules: ModuleRules; readonly players: number })
   | { readonly type: "join"; readonly v: number; readonly code: string; readonly name: string }
   /** Kopan bağlantıdan sonra aynı koltuğa dönüş (jeton cihazda saklanır). */
   | { readonly type: "resume"; readonly v: number; readonly code: string; readonly token: string }
@@ -67,6 +74,8 @@ export type GameClientMessage =
   | { readonly type: "start" }
   | { readonly type: "selectContract"; readonly contract: ContractKind; readonly trump: Suit | null }
   | { readonly type: "playCard"; readonly card: CardId }
+  /** King dışındaki oyunların hamlesi; biçimini oyunun modülü okur (`parseMove`). */
+  | { readonly type: "move"; readonly move: Readonly<Record<string, unknown>> }
   | { readonly type: "requestRedeal" }
   /** Yeniden dağıtım hakkı varken eli tutma kararı. */
   | { readonly type: "keepHand" }
@@ -92,15 +101,28 @@ export type SeatStatus =
 
 export type RoomPhase = "lobby" | "playing" | "over";
 
-export interface RoomInfo {
+interface RoomCommon {
   readonly code: string;
   readonly phase: RoomPhase;
-  readonly host: Seat;
-  readonly seats: PerSeat<SeatStatus>;
-  readonly rules: TableRules;
+  readonly host: number;
   readonly botLevel: BotLevel;
   readonly turnSeconds: TurnSeconds;
 }
+
+export interface KingRoomInfo extends RoomCommon {
+  readonly game: "king";
+  readonly seats: PerSeat<SeatStatus>;
+  readonly rules: TableRules;
+}
+
+export interface ModuleRoomInfo extends RoomCommon {
+  readonly game: ModuleGameKind;
+  /** 2–4 koltuk. */
+  readonly seats: readonly SeatStatus[];
+  readonly rules: ModuleRules;
+}
+
+export type RoomInfo = KingRoomInfo | ModuleRoomInfo;
 
 export type WaitKind = "turn" | "redeal" | "ready";
 
@@ -128,7 +150,7 @@ export type ServerMessage = GameServerMessage | LobbyServerMessage;
 
 export type GameServerMessage =
   /** Odaya girildi: koltuk ve jeton (cihazda saklanır, `resume` için). */
-  | { readonly type: "welcome"; readonly code: string; readonly seat: Seat; readonly token: string }
+  | { readonly type: "welcome"; readonly code: string; readonly seat: number; readonly token: string }
   | { readonly type: "room"; readonly room: RoomInfo }
   | {
       readonly type: "game";
@@ -145,6 +167,17 @@ export type GameServerMessage =
        * dağıtım kararı (bu sürede kart oynanmaz); `ready`: el özetinde "hazır" bekleniyor.
        */
       readonly wait: WaitKind | null;
+    }
+  /**
+   * King dışındaki oyunlarda bu oyuncunun gördüğü masa (`GameModule.viewFor`). Koltuklar mutlak,
+   * görüşün `me` alanı oyuncudur. Başka oyuncunun eli ASLA burada değildir.
+   */
+  | {
+      readonly type: "table";
+      readonly view: Readonly<Record<string, unknown>>;
+      readonly timerMs: number | null;
+      readonly pending: readonly number[];
+      readonly wait: "turn" | "ready" | null;
     }
   | { readonly type: "error"; readonly code: ErrorCode }
   /** Sunucu bu bağlantıyı kapatıyor. `replaced`: aynı koltuk başka bir bağlantıdan alındı. */
@@ -185,6 +218,14 @@ export function sanitizeRules(raw: unknown): TableRules | null {
   // Puanlar sonlu olmalı (validateRules) ve makul büyüklükte: toplamlar ekranda okunur kalsın.
   if (Object.values(rules.scores).some((s) => Math.abs(s) > 10_000)) return null;
   return rules;
+}
+
+/** Yeni oyunların ayarları: yalnız ilkel değerli, az sayıda alan. Anlamını sunucuda modül denetler. */
+function moduleRules(raw: unknown): ModuleRules | null {
+  if (!isObject(raw)) return null;
+  const entries = Object.entries(raw);
+  const primitive = (v: unknown) => typeof v === "boolean" || (typeof v === "number" && Number.isFinite(v)) || (typeof v === "string" && v.length <= 24);
+  return entries.length <= 24 && entries.every(([, v]) => primitive(v)) ? (Object.fromEntries(entries) as ModuleRules) : null;
 }
 
 /**
@@ -234,11 +275,21 @@ export function parseClientMessage(data: string): ClientMessage | null {
   switch (raw.type) {
     case "create": {
       const name = cleanName(raw.name);
-      const rules = sanitizeRules(raw.rules);
-      if (!versioned || name === null || rules === null) return null;
+      // İlk sürümün `create` mesajında oyun alanı yoktu: King sayılır (ardından `version` hatası alır).
+      const game: unknown = raw.game ?? "king";
+      if (!versioned || name === null || !oneOf<GameKind>(game, GAME_KINDS)) return null;
       if (!oneOf(raw.botLevel, BOT_LEVELS) || !oneOf(raw.turnSeconds, TURN_SECONDS)) return null;
-      return { type: "create", v, name, rules, botLevel: raw.botLevel, turnSeconds: raw.turnSeconds };
+      const common = { type: "create", v, name, botLevel: raw.botLevel, turnSeconds: raw.turnSeconds } as const;
+      if (game === "king") {
+        const rules = sanitizeRules(raw.rules);
+        return rules === null ? null : { ...common, game, rules };
+      }
+      const rules = moduleRules(raw.rules);
+      if (rules === null || !oneOf(raw.players, [2, 3, 4])) return null;
+      return { ...common, game, rules, players: raw.players };
     }
+    case "move":
+      return isObject(raw.move) ? { type: "move", move: raw.move } : null;
     case "join": {
       const name = cleanName(raw.name);
       const code = normalizeCode(raw.code);
@@ -291,7 +342,7 @@ export function parseClientMessage(data: string): ClientMessage | null {
   }
 }
 
-const SERVER_TYPES = ["welcome", "room", "game", "error", "closed", ...LOBBY_SERVER_TYPES] as const;
+const SERVER_TYPES = ["welcome", "room", "game", "table", "error", "closed", ...LOBBY_SERVER_TYPES] as const;
 
 /**
  * Sunucudan gelen mesajı okur (istemci tarafı). Sunucu kendi kodumuz olduğu için yalnız kaba
@@ -310,9 +361,11 @@ export function parseServerMessage(data: unknown): ServerMessage | null {
     case "welcome":
       return typeof raw.code === "string" && oneOf(raw.seat, [0, 1, 2, 3]) && isToken(raw.token) ? (raw as ServerMessage) : null;
     case "room":
-      return isObject(raw.room) && Array.isArray(raw.room.seats) && raw.room.seats.length === 4 ? (raw as ServerMessage) : null;
+      return isObject(raw.room) && Array.isArray(raw.room.seats) && raw.room.seats.length >= 2 && raw.room.seats.length <= 4 ? (raw as ServerMessage) : null;
     case "game":
       return isObject(raw.view) && Array.isArray(raw.events) && Array.isArray(raw.pending) ? (raw as ServerMessage) : null;
+    case "table":
+      return isObject(raw.view) && Array.isArray(raw.pending) ? (raw as ServerMessage) : null;
     case "error":
       return typeof raw.code === "string" ? (raw as ServerMessage) : null;
     case "closed":

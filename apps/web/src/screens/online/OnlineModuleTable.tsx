@@ -1,0 +1,63 @@
+import type { ModuleRoomInfo } from "@king/protocol";
+import { useGame, useGameStore } from "../../game/useGame";
+import { format, strings } from "../../i18n";
+import type { OnlineModuleTable as TableState } from "../../online/store";
+import { useOnlineStore } from "../../online/useOnline";
+import { ModuleTable } from "../tables/ModuleTable";
+import { OnlineMenu, seatNames } from "./OnlineTable";
+
+const t = strings.online;
+
+/** King dışındaki oyunların çevrimiçi masası: ortak masa çerçevesi, sunucudan gelen görüşle. */
+export function OnlineModuleTable({ room, table, mySeat }: { room: ModuleRoomInfo; table: TableState; mySeat: number }) {
+  const gameStore = useGameStore();
+  const online = useOnlineStore();
+  const settings = useGame((st) => st.settings);
+  const { view, pending, wait, deadline } = table;
+  const { move, ready, rematch } = online.getState();
+  const leave = () => {
+    online.getState().leave();
+    gameStore.getState().goTo("menu");
+  };
+  return (
+    <ModuleTable
+      game={room.game}
+      view={view}
+      seats={{
+        names: seatNames(room.seats),
+        note: (seat) => {
+          const slot = room.seats[seat];
+          if (slot?.kind !== "human") return null;
+          return slot.away ? t.away : slot.connected ? null : t.disconnected;
+        },
+        timer: deadline !== null && wait === "turn" ? { seats: pending, deadline } : null,
+      }}
+      canAct={wait === "turn" && pending.includes(mySeat)}
+      settings={settings}
+      act={move}
+      onNext={ready}
+      onNewGame={room.host === mySeat ? rematch : undefined}
+      onExit={leave}
+      exitLabel={strings.gameOver.mainMenu}
+      waiting={view.phase === "roundOver" && wait === "ready" && !pending.includes(mySeat) ? format(t.waitingPlayers, { n: pending.length }) : null}
+      renderMenu={(close) => (
+        <OnlineMenu
+          onClose={close}
+          onRules={() => {
+            close();
+            gameStore.getState().openRules(room.game);
+          }}
+          onSettings={() => {
+            close();
+            gameStore.getState().openScreen("settings");
+          }}
+          onToMenu={() => {
+            online.getState().suspend();
+            gameStore.getState().goTo("menu");
+          }}
+          onLeave={leave}
+        />
+      )}
+    />
+  );
+}

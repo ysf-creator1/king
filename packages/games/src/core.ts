@@ -1,0 +1,176 @@
+/**
+ * Bütün yeni oyunların ortak arayüzü (docs/OYUNHANE.md, Aşama 3). Masa ekranı, çevrimiçi oda ve
+ * bot iş parçacığı oyunu yalnız bu arayüzden tanır; King kendi motorunda (`@king/engine`) kalır.
+ *
+ * - Durum (`S`) ve hamleler (`M`) düz JSON: kayda yazılır, ağdan gider.
+ * - Oyuncuya ve yapay zekâya yalnız görüş (`V`) verilir. Görüşte başkasının eli, deste ya da
+ *   rastgelelik durumu ASLA olmaz (`test/hidden.ts` her oyun için denetler).
+ * - Görüş döndürülmez: koltuklar mutlak, `me` alanı bakan oyuncudur. Ekran yerleşimi için `relative`.
+ */
+import { nextRandom, shuffle } from "@king/engine";
+
+export const LEVELS = ["easy", "medium", "hard"] as const;
+export type Level = (typeof LEVELS)[number];
+
+/** `roundOver`: el bitti, puanlar görünüyor, `next` bekleniyor; `over`: oyun bitti. */
+export type Phase = "play" | "roundOver" | "over";
+
+/** Herkesin gördüğü son olaylar (ses, animasyon, "Ayşe okey attı" satırı). `id` sürekli artar. */
+export interface GameEvent {
+  readonly id: number;
+  readonly type: string;
+  readonly seat: number;
+  /** Olayın taşı, kartı ya da sayısı (yalnız herkese açık bilgi). */
+  readonly value?: string | number;
+}
+
+export interface RoundResult {
+  /** Bu elde kim ne aldı. */
+  readonly deltas: readonly number[];
+  /** Eli bitiren / kazanan oyuncu; yoksa null (örn. taş bitti). */
+  readonly winner: number | null;
+  /** Ekrandaki açıklama satırları: `i18n` anahtarı ve sayılar. */
+  readonly notes: readonly RoundNote[];
+}
+
+export interface RoundNote {
+  readonly code: string;
+  readonly seat?: number;
+  readonly n?: number;
+}
+
+export interface BaseView<R = unknown> {
+  readonly me: number;
+  readonly players: number;
+  readonly phase: Phase;
+  /** Sırası gelen oyuncu; el bittiyse null. */
+  readonly turn: number | null;
+  /** Kaçıncı el (0'dan). */
+  readonly round: number;
+  readonly scores: readonly number[];
+  readonly rules: R;
+  readonly events: readonly GameEvent[];
+  readonly result: RoundResult | null;
+  /** Oyun bittiyse kazananlar. */
+  readonly winners: readonly number[] | null;
+}
+
+/** Masa ayarları: hepsi ilkel değer. Alan listesi (`RuleField`) ayar ekranını ve doğrulamayı üretir. */
+export type Rules = Readonly<Record<string, boolean | number | string>>;
+
+export type RuleField<R = Rules> =
+  | { readonly key: keyof R & string; readonly kind: "toggle"; readonly fallback: boolean }
+  | { readonly key: keyof R & string; readonly kind: "choice"; readonly options: readonly (string | number)[]; readonly fallback: string | number };
+
+export interface GameModule<S = unknown, V extends BaseView<R> = BaseView<never>, M = unknown, R = Rules> {
+  readonly id: string;
+  /** Seçilebilen kişi sayıları; ilki varsayılan. */
+  readonly seats: readonly number[];
+  readonly fields: readonly RuleField<R>[];
+  create(rules: R, players: number, seed: number): S;
+  /** Kararı beklenen koltuklar; el ya da oyun bittiyse boş. */
+  acting(state: S): readonly number[];
+  /** Hamleyi uygular; geçersizse `IllegalMove` atar. Girdi değişmez. */
+  apply(state: S, seat: number, move: M): S;
+  /** El bittiyse sonraki eli dağıtır. */
+  next(state: S): S;
+  phase(state: S): Phase;
+  /** Hamleden sonra masa kısa süre dursun mu (tamamlanan el yerde görünsün diye). */
+  holds?(before: S, after: S): boolean;
+  viewFor(state: S, seat: number): V;
+  /** Ağdan ya da kayıttan gelen hamle; biçimi bozuksa null. */
+  parseMove(raw: unknown): M | null;
+  /** Yapay zekâ: yalnız görüşe bakar. Her zaman geçerli bir hamle döner. */
+  decide(view: V, level: Level, random: () => number): M;
+}
+
+export class IllegalMove extends Error {
+  readonly code: string;
+  constructor(code: string) {
+    super(`Geçersiz hamle: ${code}`);
+    this.code = code;
+  }
+}
+
+export function defaultRules<R>(fields: readonly RuleField<R>[]): R {
+  return Object.fromEntries(fields.map((f) => [f.key, f.fallback])) as R;
+}
+
+/** Bilinmeyen alanları atar, eksik ya da geçersiz alanda varsayılana döner (kayıt ve profil için). */
+export function normalizeRules<R>(fields: readonly RuleField<R>[], raw: unknown): R {
+  const source = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  return Object.fromEntries(
+    fields.map((f) => {
+      const value = source[f.key];
+      const ok = f.kind === "toggle" ? typeof value === "boolean" : f.options.includes(value as string | number);
+      return [f.key, ok ? value : f.fallback];
+    }),
+  ) as R;
+}
+
+/** Ağdan gelen kurallar: bir alan bile eksik ya da geçersizse null. */
+export function parseRules<R>(fields: readonly RuleField<R>[], raw: unknown): R | null {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null;
+  const source = raw as Record<string, unknown>;
+  const rules = normalizeRules(fields, raw) as Record<string, unknown>;
+  return fields.every((f) => rules[f.key] === source[f.key]) ? (rules as R) : null;
+}
+
+// ---------------------------------------------------------------- durum yardımcıları
+
+/** Rastgelelik durumunu taşıyan oyun durumu. Görüşe asla konmaz. */
+export interface WithRandom {
+  rng: number;
+}
+
+export function shuffled<T>(state: WithRandom, items: readonly T[]): T[] {
+  const [out, next] = shuffle(items, state.rng);
+  state.rng = next;
+  return out;
+}
+
+/** [0, n) aralığında tam sayı. */
+export function randomInt(state: WithRandom, n: number): number {
+  const [value, next] = nextRandom(state.rng);
+  state.rng = next;
+  return Math.floor(value * n);
+}
+
+const MAX_EVENTS = 12;
+
+export interface WithEvents {
+  events: GameEvent[];
+  eventId: number;
+}
+
+export function emit(state: WithEvents, type: string, seat: number, value?: string | number): void {
+  const event: GameEvent = { id: ++state.eventId, type, seat, ...(value === undefined ? {} : { value }) };
+  state.events = [...state.events, event].slice(-MAX_EVENTS);
+}
+
+/** Durum düz JSON olduğu için derin kopya. Motorlar kopyayı değiştirir, girdi aynı kalır. */
+export function clone<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
+/** Bakan oyuncuya göre koltuk: 0 ben, 1 sağım (sıradaki), ... */
+export function relative(view: { readonly me: number; readonly players: number }, seat: number): number {
+  return (seat - view.me + view.players) % view.players;
+}
+
+export function absolute(view: { readonly me: number; readonly players: number }, position: number): number {
+  return (view.me + position) % view.players;
+}
+
+export const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+export const isIndex = (v: unknown, below: number): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0 && v < below;
+
+/** En iyisi(leri): `best` en büyük ya da en küçük puan. */
+export function leaders(scores: readonly number[], lowWins = false): number[] {
+  const best = lowWins ? Math.min(...scores) : Math.max(...scores);
+  return scores.flatMap((s, i) => (s === best ? [i] : []));
+}
+
+export function pickRandom<T>(items: readonly T[], random: () => number): T {
+  return items[Math.min(items.length - 1, Math.floor(random() * items.length))]!;
+}

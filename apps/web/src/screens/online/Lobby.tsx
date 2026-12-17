@@ -1,4 +1,3 @@
-import { SEATS } from "@king/engine";
 import type { RoomInfo, SeatStatus } from "@king/protocol";
 import { useEffect, useState } from "react";
 import { ScreenHeader, formStyles as f } from "../../components/Form";
@@ -9,6 +8,7 @@ import { leaveOnlineScreen } from "../../nav/appNav";
 import { inviteLink } from "../../online/config";
 import { useOnlineStore } from "../../online/useOnline";
 import { formatCode } from "./OnlineHome";
+import { botNamesFor } from "./OnlineTable";
 import { LeaveSheet } from "./LeaveSheet";
 import { PlayersSheet } from "./PlayersSheet";
 import { useLobby } from "../../online/useLobby";
@@ -22,7 +22,7 @@ function seatLine(seat: SeatStatus, index: number, room: RoomInfo): { name: stri
     case "human":
       return { name: seat.name, note: seat.away ? t.away : seat.connected ? null : t.disconnected };
     case "bot":
-      return { name: format(t.botLevelName, { name: t.botNames[index]!, level: strings.difficulty[seat.level] }), note: null };
+      return { name: format(t.botLevelName, { name: botNamesFor(room.seats)[index]!, level: strings.difficulty[seat.level] }), note: null };
     case "empty":
       return { name: format(t.emptySeat, { level: strings.difficulty[room.botLevel] }), note: null };
   }
@@ -37,6 +37,7 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
   const [calling, setCalling] = useState(false);
   const lobbyOn = useLobby((st) => st.status === "on");
   const hasEmpty = room.seats.some((x) => x.kind === "empty");
+  const gameName = strings.games[room.game].name;
   const isHost = room.host === mySeat;
   const humans = room.seats.filter((x) => x.kind === "human").length;
 
@@ -48,7 +49,7 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
 
   const invite = async () => {
     const url = inviteLink(room.code);
-    const text = format(t.inviteText, { code: formatCode(room.code) });
+    const text = format(t.inviteText, { game: gameName, code: formatCode(room.code) });
     try {
       if (navigator.share) {
         await navigator.share({ title: strings.app.name, text, url });
@@ -69,7 +70,7 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
     <main className={f.screen}>
       <ScreenHeader
         title={format(t.lobbyTitle, { code: formatCode(room.code) })}
-        subtitle={t.lobbySubtitle}
+        subtitle={gameName}
         onBack={() => leaveOnlineScreen(game, online)}
       />
 
@@ -95,8 +96,7 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
 
       <h2 className={f.section}>{t.seatsSection}</h2>
       <ul className={f.list} data-testid="lobby-seats">
-        {SEATS.map((seat) => {
-          const slot = room.seats[seat];
+        {room.seats.map((slot, seat) => {
           const line = seatLine(slot, seat, room);
           return (
             <li key={seat} className={f.row}>
@@ -118,8 +118,12 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
 
       <h2 className={f.section}>{t.settingsSection}</h2>
       <p className={s.summary}>
-        {t.selectionMode}: {room.rules.selectionMode === "naturel" ? strings.newGame.naturel : strings.newGame.secmeli}
-        <br />
+        {room.game === "king" && (
+          <>
+            {t.selectionMode}: {room.rules.selectionMode === "naturel" ? strings.newGame.naturel : strings.newGame.secmeli}
+            <br />
+          </>
+        )}
         {t.turnTime}: {room.turnSeconds === 0 ? t.noTimer : format(t.seconds, { n: room.turnSeconds })}
       </p>
 
@@ -127,7 +131,7 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
         {isHost ? (
           <button type="button" className={f.primary} onClick={() => online.getState().start()}>
             {t.start}
-            <span className={s.buttonHint}>{format(t.startHint, { humans, bots: 4 - humans })}</span>
+            <span className={s.buttonHint}>{format(t.startHint, { humans, bots: room.seats.length - humans })}</span>
           </button>
         ) : (
           <p className={s.status} role="status">

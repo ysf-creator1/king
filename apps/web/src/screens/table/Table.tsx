@@ -139,7 +139,7 @@ export interface TableViewProps {
 }
 
 /** Kalan süre (saniye), her saniye yenilenir. */
-function Countdown({ deadline, className }: { deadline: number; className?: string }) {
+export function Countdown({ deadline, className }: { deadline: number; className?: string }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 250);

@@ -1,7 +1,7 @@
 import { LinkRow, ScreenHeader, Segmented, SwitchRow, formStyles as f } from "../../components/Form";
 import { CardBack } from "../../components/CardBack";
 import { selectedProfile } from "../../game/ruleProfiles";
-import { GAME_SPEEDS, PLAY_STYLES, RANK_ORDERS, SUIT_ORDERS } from "../../game/settings";
+import { GAME_SPEEDS, PLAY_STYLES, RANK_ORDERS, SUIT_ORDERS, TEXT_SIZES } from "../../game/settings";
 import { useGame, useGameStore } from "../../game/useGame";
 import { strings } from "../../i18n";
 import s from "./Settings.module.css";
@@ -24,6 +24,7 @@ export function Settings() {
 
       <h2 className={f.section}>{t.look}</h2>
       <ul className={f.list}>
+        <Segmented id="text-size" label={t.textSize} options={TEXT_SIZES} value={settings.textSize} labelOf={(o) => t.textSizes[o]} onChange={(v) => update({ textSize: v })} />
         <LinkRow
           name={t.decks}
           hint={strings.decks.descriptions[settings.deck]}

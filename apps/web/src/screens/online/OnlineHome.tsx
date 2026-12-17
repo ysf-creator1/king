@@ -1,4 +1,5 @@
-import { BOT_LEVELS, NAME_MAX_LENGTH, TURN_SECONDS, cleanName, normalizeCode, type BotLevel, type TurnSeconds } from "@king/protocol";
+import { BOT_LEVELS, GAME_KINDS, NAME_MAX_LENGTH, TURN_SECONDS, cleanName, normalizeCode, type BotLevel, type GameKind, type TurnSeconds } from "@king/protocol";
+import { LEVELS } from "@king/games";
 import { useState } from "react";
 import { LinkRow, ScreenHeader, Segmented, formStyles as f } from "../../components/Form";
 import { PlayIcon } from "../../components/icons";
@@ -6,7 +7,9 @@ import { selectedProfile } from "../../game/ruleProfiles";
 import { useGame, useGameStore } from "../../game/useGame";
 import { format, strings } from "../../i18n";
 import { leaveOnlineScreen } from "../../nav/appNav";
+import { gameChoice } from "../../online/lobbyLink";
 import { useOnline, useOnlineStore } from "../../online/useOnline";
+import { useTablesStore } from "../../tables/useTables";
 import s from "./Online.module.css";
 
 const t = strings.online;
@@ -15,6 +18,11 @@ const t = strings.online;
 export function OnlineHome() {
   const game = useGameStore();
   const online = useOnlineStore();
+  const tables = useTablesStore();
+  // Kurulacak oda, sayfasından gelinen oyunundur; ana ekrandan ya da davetten gelindiyse King.
+  const gameId = useGame((st) => st.gameId);
+  const kind: GameKind = (GAME_KINDS as readonly string[]).includes(gameId) ? (gameId as GameKind) : "king";
+  const gameName = strings.games[kind].name;
   const status = useOnline((st) => st.status);
   const problem = useOnline((st) => st.problem);
   const saved = useOnline((st) => st.saved);
@@ -108,13 +116,17 @@ export function OnlineHome() {
         </button>
       </form>
 
-      <h2 className={f.section}>{t.createSection}</h2>
+      <h2 className={f.section}>{format(t.createSection, { game: gameName })}</h2>
       <ul className={f.list}>
-        <LinkRow name={strings.newGame.tableRules} value={profile.name} onClick={() => game.getState().openScreen("rules")} />
+        {kind === "king" ? (
+          <LinkRow name={strings.newGame.tableRules} value={profile.name} onClick={() => game.getState().openScreen("rules")} />
+        ) : (
+          <LinkRow name={strings.gameMenu.tableSettings} onClick={() => game.getState().openScreen("gameSettings")} />
+        )}
         <Segmented
           id="online-bots"
           label={t.botLevel}
-          options={BOT_LEVELS}
+          options={kind === "king" ? BOT_LEVELS : LEVELS}
           value={botLevel}
           labelOf={(d: BotLevel) => strings.difficulty[`${d}Short`]}
           ariaLabelOf={(d: BotLevel) => strings.difficulty[d]}
@@ -134,7 +146,7 @@ export function OnlineHome() {
         type="button"
         className={f.primary}
         disabled={busy}
-        onClick={() => withName((clean) => online.getState().create({ name: clean, rules: profile.rules, botLevel, turnSeconds }))}
+        onClick={() => withName((clean) => online.getState().create({ ...gameChoice(kind, game, tables), name: clean, botLevel, turnSeconds }))}
       >
         {t.createButton}
       </button>

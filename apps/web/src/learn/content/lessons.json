@@ -21,7 +21,7 @@
         "text": "Eli, açılan rengin en büyük kartı alır (koz oyununda koz atıldıysa en büyük koz). Eli alan bir sonraki eli açar."
       },
       {
-        "text": "Seçmeli düzende her oyuncu partide 5 kez seçer: 3 ceza ve 2 koz. Aynı ceza bir partide en çok 2 kez oynanır, ilk elde koz seçilemez. Cezaların toplamı −5200, kozların toplamı +5200: parti sonunda puanların toplamı hep 0 olur."
+        "text": "Her elden önce bir oyuncu o elin oyununu seçer. Sana parti boyunca 5 kez sıra gelir: 3 kez ceza oyunu, 2 kez koz seçersin. Cezada eksi puan, kozda artı puan yazılır. Sonunda puanı en yüksek olan kazanır. Seçemeyeceğin oyunlar soluk görünür, ezberlemen gerekmez."
       }
     ]
   },

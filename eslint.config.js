@@ -8,6 +8,8 @@ const PLATFORM_IMPORTS = ["react", "react/*", "react-dom", "react-dom/*", "react
 const AI_BOUNDARY =
   "Yapay zekâ yalnız PlayerView görür (docs/AI.md §1). Yalnız '@king/engine/view' içeri alınabilir. Bu kuralı gevşetme.";
 
+const GAME_AI_BOUNDARY = "Yapay zekâ yalnız oyuncunun görüşünü görür: oyunun durumu (game.ts) içeri alınamaz. Bu kuralı gevşetme.";
+
 export default tseslint.config(
   {
     ignores: ["**/node_modules/**", "**/dist/**", "**/dev-dist/**", "**/playwright-report/**", "**/test-results/**", "design/**"],
@@ -53,6 +55,31 @@ export default tseslint.config(
             { group: ["@king/engine/*", "!@king/engine/view"], message: AI_BOUNDARY },
             { regex: "(^|/)engine/src(/|$)", message: AI_BOUNDARY },
             { group: PLATFORM_IMPORTS, message: "Yapay zekâ saf TypeScript kalır; arayüz kodu import etmez." },
+          ],
+        },
+      ],
+    },
+  },
+
+  // Yeni oyunlar: saf TypeScript; yapay zekâ dosyaları yalnız görüşü görür.
+  {
+    files: ["packages/games/src/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [{ group: [...PLATFORM_IMPORTS, "@king/ai", "@king/ai/*", "@king/protocol", "node:*"], message: "Oyun modülleri saf TypeScript kalır." }] },
+      ],
+    },
+  },
+  {
+    files: ["packages/games/src/**/ai.ts", "packages/games/src/**/ai/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            { group: [...PLATFORM_IMPORTS, "@king/ai", "@king/ai/*", "@king/protocol", "@king/engine", "@king/engine/*"], message: GAME_AI_BOUNDARY },
+            { regex: "/(game|index)(\\.js)?$", message: GAME_AI_BOUNDARY },
           ],
         },
       ],

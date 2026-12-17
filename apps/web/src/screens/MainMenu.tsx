@@ -1,8 +1,10 @@
 import { viewFor } from "@king/engine";
-import { PlayIcon, SettingsIcon } from "../components/icons";
+import { FriendsIcon, PlayIcon, SettingsIcon } from "../components/icons";
 import { HUMAN_SEAT } from "../game/session";
 import { useGame, useGameStore } from "../game/useGame";
 import { SECTION_ART } from "../games/art";
+import { latestSaved, moduleOf, HUMAN } from "../tables/store";
+import { useTables } from "../tables/useTables";
 import { GAMES, SECTION_IDS, type SectionId } from "../games/catalog";
 import { format, formatScore, strings } from "../i18n";
 import { useOnline, useOnlineStore } from "../online/useOnline";
@@ -12,10 +14,10 @@ import s from "./MainMenu.module.css";
 
 const t = strings;
 
-function ResumeRow({ title, hint, onClick }: { title: string; hint: string; onClick(): void }) {
+function ResumeRow({ title, hint, online = false, onClick }: { title: string; hint: string; online?: boolean; onClick(): void }) {
   return (
-    <button type="button" className={s.resume} onClick={onClick}>
-      <PlayIcon size={24} />
+    <button type="button" className={[s.resume, online ? s.resumeOnline : ""].join(" ")} onClick={onClick}>
+      {online ? <FriendsIcon size={24} /> : <PlayIcon size={24} />}
       <span className={s.resumeText}>
         <span className={s.resumeTitle}>{title}</span>
         <span className={s.resumeHint}>{hint}</span>
@@ -24,10 +26,17 @@ function ResumeRow({ title, hint, onClick }: { title: string; hint: string; onCl
   );
 }
 
-/** Bitmemiş bilgisayara karşı oyun. */
+/** Bitmemiş bilgisayara karşı oyun; birden çoksa en son oynanan (diğerleri kendi oyun sayfasında). */
 function ContinueRow() {
   const store = useGameStore();
   const saved = useGame((st) => st.saved);
+  const tables = useTables((st) => st.saved);
+  const table = latestSaved(tables);
+  if (table !== null && (saved === null || table.savedAt > saved.updatedAt)) {
+    const view = moduleOf(table.game).viewFor(table.state, HUMAN);
+    const hint = format(t.tables.menuHint, { game: t.games[table.game].name, n: view.round + 1 });
+    return <ResumeRow title={t.menu.continueTitle} hint={hint} onClick={() => store.getState().resumeTable(table.game)} />;
+  }
   if (saved === null) return null;
   const view = viewFor(saved.state, HUMAN_SEAT);
   const hint = format(t.menu.continueHint, {
@@ -47,6 +56,7 @@ function OnlineContinueRow() {
   if (saved === null) return null;
   return (
     <ResumeRow
+      online
       title={t.menu.onlineContinue}
       hint={format(t.online.savedHint, { code: formatCode(saved.code), name: saved.name })}
       onClick={() => {

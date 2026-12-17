@@ -47,6 +47,7 @@ npm run icons -w @king/web    # ikonları ve menü resimlerini kaynak resimden y
 ```
 packages/engine   Oyun motoru: kurallar, puanlama, durum (saf TypeScript)
 packages/ai       Yapay zekâ ve Koç: yalnız oyuncunun görebildiği bilgiyle çalışır
+packages/games    King dışındaki oyunlar (Okey...): kurallar, görüş, yapay zekâ
 packages/protocol Çevrimiçi oyun mesajları ve doğrulaması
 apps/web          PWA arayüzü (Vite + React)
 apps/server       Çevrimiçi oyun sunucusu (Node + WebSocket); yayın: deploy/README.md

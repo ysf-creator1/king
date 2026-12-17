@@ -34,7 +34,7 @@
 
 .section {
   margin: 6px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -162,7 +162,7 @@
   padding: 2px 8px;
   border-radius: var(--radius-chip);
   background: rgba(255, 255, 255, 0.08);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--color-text-muted);
 }
@@ -226,7 +226,7 @@
 
 .opponentPlace {
   font-weight: 400;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--color-text-muted);
 }
 
@@ -296,7 +296,7 @@
 }
 
 .shortcutValue {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--color-text-muted);
 }
 
@@ -310,7 +310,7 @@
 
 .warning {
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
   text-align: center;
   color: var(--color-text-muted);
 }

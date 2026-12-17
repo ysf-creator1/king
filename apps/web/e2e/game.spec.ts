@@ -34,7 +34,7 @@ test("bir el oynanır; sayfa yenilenince oyun kaldığı yerden sürer", async (
   // Oyunu bırakınca kayıt silinir.
   await page.getByRole("button", { name: "Menü" }).click();
   await page.getByRole("button", { name: "Oyunu bırak" }).click();
-  await page.getByRole("button", { name: "Evet, oyunu bırak" }).click();
+  await page.getByRole("button", { name: "Evet, bırak ve sil" }).click();
   await expectHome(page);
   await page.reload();
   await expectHome(page);

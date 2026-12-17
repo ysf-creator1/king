@@ -1,0 +1,125 @@
+import type { Slots } from "@king/games";
+import { useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { format, strings } from "../../i18n";
+import { TileFace } from "./Tile";
+import s from "./Tiles.module.css";
+import { tileName } from "./tiles";
+
+const t = strings.tiles;
+/** Bu kadar hareket dokunuş değil sürükleme sayılır. */
+const DRAG_START = 8;
+
+interface Drag {
+  readonly tile: number;
+  readonly from: number;
+  readonly x0: number;
+  readonly y0: number;
+  readonly dx: number;
+  readonly dy: number;
+  readonly moved: boolean;
+}
+
+/** Parmağın altındaki hedef: ıstakada yuva (`slot`) ya da masada `data-drop` alanı. */
+function targetAt(x: number, y: number): { slot: number } | { drop: string } | null {
+  const el = document.elementFromPoint?.(x, y);
+  const slot = el?.closest<HTMLElement>("[data-slot]");
+  if (slot) return { slot: Number(slot.dataset.slot) };
+  const drop = el?.closest<HTMLElement>("[data-drop]");
+  return drop ? { drop: drop.dataset.drop! } : null;
+}
+
+/**
+ * Istaka: taşa dokununca seçilir, başka yuvaya dokununca oraya gider; taş sürüklenerek de dizilir
+ * ya da masadaki bir yere (atma köşesi, orta) bırakılır. Ok tuşları seçili taşı kaydırır.
+ */
+export function Rack({
+  slots,
+  cols,
+  okey,
+  selected,
+  fresh = null,
+  onSelect,
+  onMove,
+  onDrop,
+}: {
+  slots: Slots;
+  cols: number;
+  okey: number;
+  selected: readonly number[];
+  /** Yeni çekilen taş (işaretlenir). */
+  fresh?: number | null;
+  onSelect(tile: number): void;
+  onMove(from: number, to: number): void;
+  onDrop(tile: number, target: string): void;
+}) {
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const suppressClick = useRef(false);
+
+  const down = (tile: number, from: number) => (e: PointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0) return;
+    suppressClick.current = false;
+    setDrag({ tile, from, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, moved: false });
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+  const move = (e: PointerEvent<HTMLButtonElement>) => {
+    if (drag === null) return;
+    const [dx, dy] = [e.clientX - drag.x0, e.clientY - drag.y0];
+    setDrag({ ...drag, dx, dy, moved: drag.moved || Math.hypot(dx, dy) > DRAG_START });
+  };
+  const up = (e: PointerEvent<HTMLButtonElement>) => {
+    if (drag === null) return;
+    setDrag(null);
+    if (!drag.moved) return;
+    suppressClick.current = true;
+    const target = targetAt(e.clientX, e.clientY);
+    if (target === null) return;
+    if ("slot" in target) onMove(drag.from, target.slot);
+    else onDrop(drag.tile, target.drop);
+  };
+  const key = (from: number) => (e: KeyboardEvent) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[e.key];
+    if (step === undefined || from + step < 0 || from + step >= slots.length) return;
+    e.preventDefault();
+    onMove(from, from + step);
+  };
+  const onEmpty = (e: MouseEvent<HTMLElement>) => {
+    const slot = (e.target as HTMLElement).closest<HTMLElement>("[data-slot]");
+    const chosen = selected.length === 1 ? slots.indexOf(selected[0]!) : -1;
+    if (slot && chosen >= 0 && slots[Number(slot.dataset.slot)] === null) onMove(chosen, Number(slot.dataset.slot));
+  };
+
+  return (
+    <div className={s.rack} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }} role="group" aria-label={t.rack} data-fan onClick={onEmpty}>
+      {slots.map((tile, i) => {
+        const chosen = tile !== null && selected.includes(tile);
+        const dragging = drag !== null && drag.moved && drag.tile === tile;
+        return (
+          <div key={i} className={s.slot} data-slot={i}>
+            {tile !== null && (
+              <button
+                key={tile}
+                type="button"
+                className={[s.tileButton, chosen ? s.chosen : "", tile === fresh ? s.fresh : "", dragging ? s.dragging : ""].join(" ")}
+                style={dragging ? { transform: `translate(${drag.dx}px, ${drag.dy}px) scale(1.15)` } : undefined}
+                aria-pressed={chosen}
+                aria-label={tile === fresh ? format(t.fresh, { tile: tileName(tile, okey) }) : tileName(tile, okey)}
+                data-tile={tile}
+                onPointerDown={down(tile, i)}
+                onPointerMove={move}
+                onPointerUp={up}
+                onPointerCancel={() => setDrag(null)}
+                onKeyDown={key(i)}
+                onClick={() => {
+                  if (suppressClick.current) suppressClick.current = false;
+                  else onSelect(tile);
+                }}
+              >
+                <TileFace tile={tile} okey={okey} label={false} />
+              </button>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

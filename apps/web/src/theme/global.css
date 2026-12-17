@@ -39,6 +39,23 @@ button {
   color: inherit;
 }
 
+/* Ayarlar → Yazı boyutu. Ekranlar ve paneller `zoom` ile büyür (yerleşim daralan genişliğe göre
+   yeniden akar); masada yalnız yazılar büyür, kartların ve taşların yeri değişmez. */
+:root {
+  --text-zoom: 1;
+  --table-text: 1;
+}
+
+:root[data-text="large"] {
+  --text-zoom: 1.15;
+  --table-text: 1.12;
+}
+
+:root[data-text="xlarge"] {
+  --text-zoom: 1.3;
+  --table-text: 1.22;
+}
+
 :focus-visible {
   outline: 3px solid var(--color-accent);
   outline-offset: 2px;

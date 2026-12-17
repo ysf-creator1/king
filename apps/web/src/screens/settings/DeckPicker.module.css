@@ -36,7 +36,7 @@
   position: absolute;
   right: 12px;
   bottom: 10px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--color-accent);
 }
@@ -85,13 +85,13 @@
 }
 
 .dots {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 2px;
   color: var(--color-accent);
 }
 
 .deckDesc {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.35;
   color: var(--color-text-muted);
 }

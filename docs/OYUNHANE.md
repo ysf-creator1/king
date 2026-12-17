@@ -46,7 +46,7 @@ King (Rıfkı) uygulaması bitti ve yayında. Kullanıcının asıl hayali, büt
 - Davetler mektup kutusunda toplanır (simgede sayı). Oyundayken masayı kapatan pencere çıkmaz, yalnız simge uyarır. Kabul edilince süren bilgisayar oyunu kaydedilir; çevrimiçi oyundan çıkılacaksa önce sorulur.
 - Davet ederken önce oyun seçilir, oda o oyunla açılır. *(İkinci oyun hazır olunca, Aşama 3'te: şimdilik yalnız King var.)*
 
-### 3. Ortak altyapı + Okey
+### 3. Ortak altyapı + Okey ✓ (17.12.2026)
 - Yeni paket `packages/games`. Ortak arayüz `GameModule`: kişi sayısı, kurallar ve doğrulaması, `createGame`, `apply`, `viewFor`, izinli hamleler, sırası gelenler, ağdan gelen hamlenin ayrıştırılması, koltuk çevirme. King mevcut motoruyla bu arayüze bağlanır, motoru değişmez.
 - Gizli bilgi kuralı aynen sürer: yapay zekâ ve istemci yalnız oyuncunun görüşünü alır (ESLint sınırı + `boundary.test.ts` deseni).
 - `room.ts`, `botWorker.ts` ve protokol oyun kimliğine göre modül seçer; 2–4 koltuk desteklenir. Web'de yeni oyunlar için tek ortak depo; King'in deposuna dokunulmaz.
@@ -69,6 +69,15 @@ El alma mantığı `packages/engine/src/play.ts`, kart bileşenleri ve `packages
 Üç oyuncuyla baştan sona deneme, istatistiklerin bütün oyunlara açılması, cila.
 
 **Her oyun şunlarla tamam sayılır:** `docs/kurallar/<oyun>.md` (yaygın kural + değişen masa ayarları + kaynak), motor ve simülasyon testleri, üç seviye yapay zekâ (Kolay, Orta, Zor; Zor'un Kolay'ı yendiği ölçülür), bilgisayara karşı ve çevrimiçi oynanış, kısa kurallar sayfası, kendi ayarları, internetsiz çalışma. Kural belirsizse en yaygını varsayılan olur, diğeri ayara konur ve özette kullanıcıya yazılır.
+
+## Yeni oyun ekleme listesi
+
+1. `packages/games/src/<oyun>/{view,game,ai}.ts`: `GameModule` (create, acting, apply, next, viewFor, parseMove, decide). Görüşte başkasının eli yok; `ai.ts` `game.ts`'i içeri alamaz (ESLint).
+2. `packages/games/src/index.ts` → `GAME_MODULES`; `packages/protocol/src/lobby.ts` → `GAME_KINDS` (sunucu testi ikisinin aynı olduğunu denetler).
+3. Testler: `packages/games/test/<oyun>.test.ts` (`playOut`, `expectNoLeak`), güç ölçümü `npm run -s measure -w @king/games -- <oyun> 400 hard easy`.
+4. Ekran: `apps/web/src/screens/tables/<oyun>/` tahta bileşeni + `screens/tables/registry.tsx`. Çerçeve, menü, özet, ayarlar, kurallar sayfası ve çevrimiçi masa ortaktır.
+5. Metinler `i18n/tr.ts`: `gameFields`, `gameRules`, `tables.notes`, `tables.events`. Katalogda `ready: true`.
+6. `apps/web/e2e/tables.spec.ts` → `GAMES` listesine satır: erişilebilirlik, internetsiz ve çevrimiçi testler kendiliğinden çalışır.
 
 ## Üç test oyuncusu
 

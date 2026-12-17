@@ -115,7 +115,7 @@ describe("sunucu", () => {
     const read = async () => (await fetch(url.replace("ws://", "http://").replace("/ws", "/status"))).json();
     expect(await read()).toEqual({ rooms: 0, playing: 0, connections: 0 });
     const ali = await client(url);
-    ali.send({ type: "create", v: PROTOCOL_VERSION, name: "Ali", rules: CLASSIC_RULES, botLevel: "easy", turnSeconds: 0 });
+    ali.send({ type: "create", game: "king", v: PROTOCOL_VERSION, name: "Ali", rules: CLASSIC_RULES, botLevel: "easy", turnSeconds: 0 });
     await ali.until(() => ali.last("welcome") !== undefined);
     expect(await read()).toEqual({ rooms: 1, playing: 0, connections: 1 });
     ali.send({ type: "start" });
@@ -132,7 +132,7 @@ describe("sunucu", () => {
   it("dört cihazla tam parti; bağlantısı kopan oyuncu dönünce oyun sürer (M7 kabul ölçütü)", async () => {
     const url = await start();
     const host = await client(url);
-    host.send({ type: "create", v: PROTOCOL_VERSION, name: "Kurucu", rules: CLASSIC_RULES, botLevel: "easy", turnSeconds: 0 });
+    host.send({ type: "create", game: "king", v: PROTOCOL_VERSION, name: "Kurucu", rules: CLASSIC_RULES, botLevel: "easy", turnSeconds: 0 });
     await host.until(() => host.last("welcome") !== undefined);
     const code = host.last("welcome")!.code;
     expect(code).toMatch(/^\d{6}$/);
@@ -225,7 +225,7 @@ describe("lobi (gerçek soket)", () => {
     const secret = (n: number) => n.toString(16).padStart(32, "0");
     // Ali: oyun bağlantısı (oda) + lobi bağlantısı. Banu: yalnız lobi, sonra oda.
     const aliRoom = await client(url);
-    aliRoom.send({ type: "create", v: PROTOCOL_VERSION, name: "Ali", rules: CLASSIC_RULES, botLevel: "easy", turnSeconds: 0 });
+    aliRoom.send({ type: "create", game: "king", v: PROTOCOL_VERSION, name: "Ali", rules: CLASSIC_RULES, botLevel: "easy", turnSeconds: 0 });
     await aliRoom.until(() => aliRoom.last("welcome") !== undefined);
     const { code, token } = aliRoom.last("welcome")!;
 
@@ -272,11 +272,11 @@ describe("bot iş parçacığı havuzu", () => {
       try {
         const { createGame, viewFor } = await import("@king/engine");
         const { state } = createGame(CLASSIC_RULES, { seed: 3 });
-        const answer = await pool.decide({ view: viewFor(state, state.selector), level: "expert", seed: 1 });
+        const answer = await pool.decide({ game: "king", view: viewFor(state, state.selector), level: "expert", seed: 1 });
         expect(answer.type).toBe("selectContract");
         // Sırası olmayan oyuncu için hata döner (oda Kolay karara düşer).
         const other = ((state.selector + 1) % 4) as 0 | 1 | 2 | 3;
-        await expect(pool.decide({ view: viewFor(state, other), level: "easy", seed: 1 })).rejects.toThrow();
+        await expect(pool.decide({ game: "king", view: viewFor(state, other), level: "easy", seed: 1 })).rejects.toThrow();
       } finally {
         await pool.close();
       }

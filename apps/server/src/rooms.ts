@@ -3,9 +3,11 @@
  * Oda durumu yalnız bellekte (SPEC §11: ilk sürüm, kalıcı veri yok).
  */
 import { PROTOCOL_VERSION, ROOM_CODE_LENGTH, type GameClientMessage as ClientMessage, type ErrorCode } from "@king/protocol";
-import type { Seat } from "@king/engine";
-import { Room, type Conn, type RoomTiming } from "./room.js";
-import type { BotDecider } from "./bots.js";
+import { parseRules } from "@king/games";
+import type { BaseRoom, BaseRoomOptions, Conn, RoomTiming } from "./baseRoom.js";
+import { moduleOf, type BotDecider } from "./bots.js";
+import { ModuleRoom } from "./moduleRoom.js";
+import { Room } from "./room.js";
 
 export interface ManagerOptions {
   readonly decide: BotDecider;
@@ -19,12 +21,12 @@ export interface ManagerOptions {
 }
 
 interface Binding {
-  readonly room: Room;
-  readonly seat: Seat;
+  readonly room: BaseRoom;
+  readonly seat: number;
 }
 
 export class RoomManager {
-  private readonly rooms = new Map<string, Room>();
+  private readonly rooms = new Map<string, BaseRoom>();
   private readonly bindings = new Map<Conn, Binding>();
   private readonly options: ManagerOptions;
 
@@ -41,7 +43,7 @@ export class RoomManager {
     return [...this.rooms.values()].filter((room) => room.isPlaying).length;
   }
 
-  room(code: string): Room | undefined {
+  room(code: string): BaseRoom | undefined {
     return this.rooms.get(code);
   }
 
@@ -90,11 +92,12 @@ export class RoomManager {
   }
 
   private enter(conn: Conn, message: Extract<ClientMessage, { type: "create" | "join" | "resume" }>): ErrorCode | null {
-    let room: Room | undefined;
-    let result: Seat | ErrorCode;
+    let room: BaseRoom | null | undefined;
+    let result: number | ErrorCode;
     if (message.type === "create") {
       if (this.rooms.size >= (this.options.maxRooms ?? 500)) return "serverFull";
       room = this.createRoom(message);
+      if (room === null) return "badMessage";
       result = room.join(conn, message.name);
     } else {
       room = this.rooms.get(message.code);
@@ -108,10 +111,10 @@ export class RoomManager {
     return null;
   }
 
-  private createRoom(message: Extract<ClientMessage, { type: "create" }>): Room {
-    const room = new Room({
+  /** Modül oyununda kurallar ya da kişi sayısı geçersizse null. */
+  private createRoom(message: Extract<ClientMessage, { type: "create" }>): BaseRoom | null {
+    const options: BaseRoomOptions = {
       code: this.uniqueCode(),
-      rules: message.rules,
       botLevel: message.botLevel,
       turnSeconds: message.turnSeconds,
       decide: this.options.decide,
@@ -125,7 +128,16 @@ export class RoomManager {
         this.rooms.delete(closed.code);
         for (const [conn, b] of this.bindings) if (b.room === closed) this.bindings.delete(conn);
       },
-    });
+    };
+    let room: BaseRoom;
+    if (message.game === "king") {
+      room = new Room({ ...options, rules: message.rules });
+    } else {
+      const module = moduleOf(message.game);
+      const rules = parseRules(module.fields, message.rules);
+      if (rules === null || !module.seats.includes(message.players)) return null;
+      room = new ModuleRoom({ ...options, game: message.game, rules, players: message.players });
+    }
     this.rooms.set(room.code, room);
     return room;
   }

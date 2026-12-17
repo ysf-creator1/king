@@ -41,6 +41,7 @@ const textPairs: [fg: ColorToken, bg: ColorToken][] = [
   ["textOnSection", "sectionTiles"],
   ["textOnSection", "sectionTavla"],
   ["tileBlue", "cream"],
+  ["tileYellow", "cream"],
   // M5: Hesaplayıcı "Sil" düğmesi.
   ["onAccent", "negative"],
 ];

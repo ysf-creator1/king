@@ -182,3 +182,10 @@ Tasarım görseli yok; ayar ekranlarının dili (Form bileşenleri, altın böl�
 - Yardımcı metin en az 13 px; yeni ekranlarda dokunma alanı en az 48 px.
 - **Davet kutusu** (`screens/online/Presence.tsx`): sağ üstte mektup simgesi, üstünde kırmızı sayı. Kutuda her davet bir kart: ad, "King · 9 dk kaldı", Hayır / Kabul et. Boşta iken yeni davet bir kez üstte krem kart olarak çıkar ("Sonra bak" ya da 20 sn sonra kutuya iner). Masada yalnız simge görünür, o da davet varken.
 - **Durum noktası:** yeşil "Müsait", kırmızı "Meşgul"; yazı hep yanında durur, renk tek başına anlam taşımaz.
+
+### Yeni oyunların masası (17.12.2026)
+
+- **Çerçeve** (`screens/tables/ModuleTable.tsx`): solda oyun adı ve el numarası, sağda davet (yalnız varsa) ve menü; ortada oyunun tahtası; altta oyuncunun satırı (plaka + "Sıra sende: …"), en altta tek ana düğme ve küçük yardımcılar. El özeti ve oyun sonu aynı panel.
+- **Taş** (`Tile.tsx`): renk + şekil birlikte (sarı daire, mavi baklava, siyah üçgen, kırmızı kalp). Okey sarı zeminli ve yıldızlı; sahte okey yıldız + okeyin sayısı. Yazı taşın genişliğine göre ölçeklenir.
+- **Istaka** (`Rack.tsx`): 2×10 yuva. Dokun-seç ya da sürükle; arada boşluk = ayrı grup. "Seri diz" / "Çift diz". Oyuncunun dizilişi korunur.
+- **Yazı boyutu** (Ayarlar): Normal, Büyük, Çok büyük. Ekranlar `--text-zoom`, masadaki yazılar `--table-text` ile büyür.

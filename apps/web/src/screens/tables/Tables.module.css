@@ -1,0 +1,243 @@
+/* Yeni oyunların ortak masası. Yazı ≥ 13 px, dokunma alanı ≥ 48 px (docs/OYUNHANE.md). */
+
+.topBar {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: calc(8px + env(safe-area-inset-top)) 12px 4px;
+}
+
+.chip {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.chipTitle {
+  margin: 0;
+  font: 700 calc(19px * var(--table-text)) / 1.2 var(--font-display);
+}
+
+.chipSub {
+  font-size: calc(14px * var(--table-text));
+  color: var(--color-text-muted);
+}
+
+.board {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Kısa not: tahtanın ortasında, dokunmayı engellemez. */
+.note {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  z-index: 20;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: 88%;
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: var(--radius-panel);
+  background: var(--color-cream);
+  color: var(--color-text-on-cream);
+  font-size: calc(16px * var(--table-text));
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+/* Oyuncu plakası */
+
+.plate {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 5px 12px 5px 5px;
+  border-radius: var(--radius-chip);
+  background: var(--color-plate-bg);
+}
+
+.plateTurn {
+  box-shadow: 0 0 0 3px var(--color-accent);
+}
+
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #3b6f5c;
+  font-weight: 700;
+}
+
+.plateText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.plateName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: calc(15px * var(--table-text));
+}
+
+.plateScore {
+  font-size: calc(15px * var(--table-text));
+  font-weight: 600;
+  color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.plateNote {
+  font-size: calc(13px * var(--table-text));
+  font-weight: 600;
+  color: var(--color-negative);
+}
+
+/* Oyuncunun satırı: plakası, ne yapacağı, varsa özel düğme */
+
+.status {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 3px 12px;
+}
+
+.status .plate {
+  flex: none;
+}
+
+.statusText {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: calc(16px * var(--table-text));
+  line-height: 1.25;
+  color: var(--color-text-muted);
+}
+
+.statusMine {
+  font-weight: 700;
+  color: var(--color-accent);
+}
+
+.special {
+  flex: none;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-button);
+  background: var(--color-felt-deep);
+  color: var(--color-accent);
+  font-weight: 800;
+  font-size: calc(17px * var(--table-text));
+  cursor: pointer;
+}
+
+.statusText + .special {
+  font-size: calc(15px * var(--table-text));
+  padding: 0 12px;
+}
+
+.plate + .special {
+  flex: 1;
+  border: 0;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+/* Alt düğmeler: bir ana düğme, gerisi küçük */
+
+.actions {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px 10px;
+}
+
+.small,
+.main {
+  min-height: 52px;
+  border: 0;
+  border-radius: var(--radius-button);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.small {
+  flex: none;
+  padding: 0 12px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: calc(15px * var(--table-text));
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  padding: 0 12px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: calc(19px * var(--table-text));
+}
+
+.main:disabled,
+.small:disabled {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+/* El özeti */
+
+.notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: calc(17px * var(--table-text));
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+/* Kurallar sayfası */
+
+.ruleSection {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--color-panel);
+}
+
+.ruleTitle {
+  margin: 0 0 6px;
+  font: 700 19px/1.3 var(--font-display);
+  color: var(--color-accent);
+}
+
+.ruleLines {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 16px;
+  line-height: 1.45;
+}

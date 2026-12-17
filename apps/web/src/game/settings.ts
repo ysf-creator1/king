@@ -3,6 +3,8 @@ import type { Suit } from "@king/engine";
 import { DECK_IDS, type DeckId } from "../theme/decks";
 
 export type GameSpeed = "normal" | "fast" | "instant";
+/** Yazı boyutu: Normal, Büyük (%115), Çok büyük (%130); bkz. global.css `data-text`. */
+export type TextSize = "normal" | "large" | "xlarge";
 /** Kart nasıl oynanır: dokun-seç (dokun, sonra tekrar dokun ya da sürükle), tek dokunuş, yalnız sürükle. */
 export type PlayStyle = "tap" | "oneTap" | "drag";
 /** El sıralaması: renk sırası. Siyah–kırmızı sırayla iki seçenek. */
@@ -10,12 +12,14 @@ export type SuitOrder = "SHCD" | "HSDC";
 export type RankOrder = "desc" | "asc";
 
 export const GAME_SPEEDS: readonly GameSpeed[] = ["normal", "fast", "instant"];
+export const TEXT_SIZES: readonly TextSize[] = ["normal", "large", "xlarge"];
 export const PLAY_STYLES: readonly PlayStyle[] = ["tap", "oneTap", "drag"];
 export const SUIT_ORDERS: readonly SuitOrder[] = ["SHCD", "HSDC"];
 export const RANK_ORDERS: readonly RankOrder[] = ["desc", "asc"];
 
 export interface Settings {
   readonly speed: GameSpeed;
+  readonly textSize: TextSize;
   readonly playStyle: PlayStyle;
   readonly deck: DeckId;
   /** Büyük köşe rakamları (TASARIM §4): bütün destelerde köşe rakamı ≈%30 büyür. */
@@ -32,6 +36,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   speed: "normal",
+  textSize: "normal",
   playStyle: "tap",
   deck: "classic",
   bigIndices: false,
@@ -60,6 +65,7 @@ export function normalizeSettings(raw: unknown): Settings {
   const legacyStyle: PlayStyle | undefined = p.oneTapPlay === true ? "oneTap" : undefined;
   return {
     speed: pick(GAME_SPEEDS, p.speed, d.speed),
+    textSize: pick(TEXT_SIZES, p.textSize, d.textSize),
     playStyle: pick(PLAY_STYLES, p.playStyle, legacyStyle ?? d.playStyle),
     deck: pick(DECK_IDS, p.deck, d.deck),
     bigIndices: bool(p.bigIndices, d.bigIndices),

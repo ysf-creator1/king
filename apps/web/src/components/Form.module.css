@@ -1,6 +1,7 @@
 /* Ayar ekranlarının ortak parçaları (Ayarlar, Kart desenleri, Masa kuralları). Dil: tasarım 07–09. */
 
 .screen {
+  zoom: var(--text-zoom);
   min-height: 100%;
   max-width: 480px;
   margin: 0 auto;
@@ -49,7 +50,7 @@
 
 .section {
   margin: 10px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;

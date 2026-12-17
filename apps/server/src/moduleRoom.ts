@@ -1,0 +1,170 @@
+/**
+ * King dışındaki oyunların odası: oyunu `@king/games` modülünden tanır. Durum yalnız burada durur,
+ * oyuncuya `viewFor` görüşü gider. Zamanlama King odasıyla aynıdır: bot kısa gecikmeyle oynar, süresi
+ * dolan oyuncunun yerine yapay zekâ tek hamle yapar, el sonunda "hazır" beklenir.
+ */
+import { IllegalMove } from "@king/games";
+import type { GameClientMessage as ClientMessage, ErrorCode, ModuleGameKind, ModuleRules, RoomInfo } from "@king/protocol";
+import { BaseRoom, type BaseRoomOptions } from "./baseRoom.js";
+import { decideModule, moduleOf, type ModuleBotRequest } from "./bots.js";
+
+export interface ModuleRoomOptions extends BaseRoomOptions {
+  readonly game: ModuleGameKind;
+  readonly rules: ModuleRules;
+  readonly players: number;
+}
+
+export class ModuleRoom extends BaseRoom {
+  readonly game: ModuleGameKind;
+  readonly rules: ModuleRules;
+  private readonly module;
+  private state: unknown = null;
+  private ready = new Set<number>();
+  private holdUntil = 0;
+  private deadlineAt: number | null = null;
+  private pending: readonly number[] = [];
+  private wait: "turn" | "ready" | null = null;
+
+  constructor(options: ModuleRoomOptions) {
+    super(options, options.players);
+    this.game = options.game;
+    this.rules = options.rules;
+    this.module = moduleOf(options.game);
+  }
+
+  protected get hasGame(): boolean {
+    return this.state !== null;
+  }
+
+  protected get paused(): boolean {
+    return this.pending.length === 0;
+  }
+
+  protected newGame(): void {
+    this.state = this.module.create(this.rules, this.seats.length, this.seed());
+    this.phase = "playing";
+    this.ready.clear();
+    this.holdUntil = 0;
+    this.sendRoom();
+    this.update();
+  }
+
+  protected gameMessage(seat: number, message: ClientMessage): ErrorCode | null {
+    switch (message.type) {
+      case "move": {
+        const move = this.module.parseMove(message.move);
+        if (move === null) return "badMessage";
+        if (this.phase !== "playing" || this.wait !== "turn" || !this.pending.includes(seat)) return "notAllowed";
+        return this.applyMove(seat, move) ? null : "notAllowed";
+      }
+      case "ready":
+        if (this.state === null || this.module.phase(this.state) !== "roundOver") return "notAllowed";
+        this.ready.add(seat);
+        this.update();
+        return null;
+      default:
+        return "notAllowed";
+    }
+  }
+
+  /** Hamleyi uygular; modül reddederse false. */
+  private applyMove(seat: number, move: unknown): boolean {
+    const before = this.state;
+    try {
+      this.state = this.module.apply(before, seat, move);
+    } catch (error) {
+      if (error instanceof IllegalMove) return false;
+      throw error;
+    }
+    if (this.module.holds?.(before, this.state)) this.holdUntil = this.now() + this.timing.trickHoldMs;
+    if (this.module.phase(this.state) === "over") {
+      this.phase = "over";
+      this.sendRoom();
+    }
+    this.update();
+    return true;
+  }
+
+  private nextRound(): void {
+    this.state = this.module.next(this.state);
+    this.ready.clear();
+    this.holdUntil = 0;
+    this.update();
+  }
+
+  protected schedule(): void {
+    this.clearStep();
+    this.deadlineAt = null;
+    this.pending = [];
+    this.wait = null;
+    if (this.closed || this.phase !== "playing" || this.state === null) return;
+    // Bağlı kimse yoksa oyun durur; biri dönünce sürer.
+    if (!this.seats.some((s) => s.kind === "human" && s.conn !== null)) return;
+    const now = this.now();
+
+    if (this.module.phase(this.state) === "roundOver") {
+      const waiting = this.activeHumans().filter((s) => !this.ready.has(s));
+      if (waiting.length === 0) {
+        this.later(0, () => this.nextRound());
+        return;
+      }
+      this.pending = waiting;
+      this.wait = "ready";
+      if (this.turnSeconds > 0) {
+        this.deadlineAt = now + this.timing.readyMs;
+        this.later(this.timing.readyMs, () => this.nextRound());
+      }
+      return;
+    }
+
+    const acting = this.module.acting(this.state);
+    const actor = acting[0];
+    if (actor === undefined) return;
+    this.pending = acting;
+    this.wait = "turn";
+    const hold = Math.max(0, this.holdUntil - now);
+    const bot = acting.find((s) => this.automated(s));
+    if (bot !== undefined) {
+      this.later(Math.max(hold, this.botDelay()), () => this.runBot(bot));
+    } else if (this.turnSeconds > 0) {
+      const ms = hold + this.turnSeconds * 1000;
+      this.deadlineAt = now + ms;
+      this.later(ms, () => this.runBot(actor));
+    }
+  }
+
+  private runBot(seat: number): void {
+    const step = this.step;
+    const request: ModuleBotRequest = { game: this.game, view: this.module.viewFor(this.state, seat), level: this.botLevel, seed: this.seed() };
+    const settle = (move: unknown) => {
+      if (step !== this.step || this.closed) return;
+      if (!this.applyMove(seat, move)) this.applyMove(seat, decideModule({ ...request, level: "easy" }));
+    };
+    this.decide(request).then(settle, () => settle(decideModule({ ...request, level: "easy" })));
+  }
+
+  info(): RoomInfo {
+    return {
+      game: this.game,
+      code: this.code,
+      phase: this.phase,
+      host: this.host,
+      seats: this.seatStatuses(),
+      rules: this.rules,
+      botLevel: this.botLevel,
+      turnSeconds: this.turnSeconds,
+    };
+  }
+
+  protected sendGameTo(seat: number): void {
+    const conn = this.connOf(seat);
+    if (conn === null || this.state === null) return;
+    conn.send({
+      type: "table",
+      view: this.module.viewFor(this.state, seat) as Readonly<Record<string, unknown>>,
+      timerMs: this.deadlineAt === null ? null : Math.max(0, this.deadlineAt - this.now()),
+      pending: this.pending,
+      wait: this.wait,
+    });
+  }
+}

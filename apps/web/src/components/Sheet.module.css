@@ -27,6 +27,7 @@
 }
 
 .sheet {
+  zoom: var(--text-zoom);
   position: relative;
   max-height: 88%;
   overflow-y: auto;

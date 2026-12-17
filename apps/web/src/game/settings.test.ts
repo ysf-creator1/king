@@ -47,6 +47,7 @@ describe("ayarlar", () => {
       vibration: false,
       reduceMotion: true,
       showOnline: false,
+      textSize: "large",
     } as const;
     saveSettings(all, st);
     expect(loadSettings(st)).toEqual(all);

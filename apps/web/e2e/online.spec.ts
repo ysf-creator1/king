@@ -141,6 +141,7 @@ test("çevrimiçi oyuncular: sayı görünür, davet gönderilir, kabul eden ayn
   await chip.click();
   await expect(ali.getByRole("heading", { name: "Çevrimiçi oyuncular" })).toBeVisible();
   await ali.getByRole("button", { name: `Banu-${tag} oyuncusunu davet et` }).click();
+  await ali.getByRole("dialog").getByRole("button", { name: "King" }).click();
 
   // Ali için oda kendiliğinden kuruldu; Banu'ya teklif geldi.
   await expect(ali.getByRole("heading", { name: /^Oda \d{3} \d{3}$/ })).toBeVisible();
@@ -170,6 +171,7 @@ test("meşgul oyuncuya davet: kart açılmaz, masadaki mektup simgesinden kabul 
   await ali.getByRole("button", { name: /çevrimiçi: oyuncu listesini aç/ }).click();
   await expect(ali.getByRole("listitem").filter({ hasText: `Banu-${tag}` })).toContainText("Meşgul");
   await ali.getByRole("button", { name: `Banu-${tag} oyuncusunu davet et` }).click();
+  await ali.getByRole("dialog").getByRole("button", { name: "King" }).click();
   await expect(ali.getByRole("heading", { name: /^Oda \d{3} \d{3}$/ })).toBeVisible();
 
   const mail = banu.getByRole("button", { name: "Davetler, 1 yeni" });

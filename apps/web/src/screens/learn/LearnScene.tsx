@@ -14,6 +14,8 @@ import { TrickArea } from "../table/TrickArea";
 import s from "./Learn.module.css";
 
 const t = strings.learn;
+/** Kartın nasıl oynandığı oynama ayarına bağlı. */
+const TURN_HINT = { tap: t.yourTurn, oneTap: t.yourTurnOneTap, drag: t.yourTurnDrag } as const;
 const OTHERS: readonly Seat[] = [1, 2, 3];
 
 /**
@@ -59,7 +61,7 @@ export function LearnScene({ scene, played, onPlay }: { scene: Scene; played: Ca
       )}
 
       <p className={s.hint} aria-live="polite">
-        {hint ?? (played === null ? t.yourTurn : " ")}
+        {hint ?? (played === null ? TURN_HINT[settings.playStyle] : " ")}
       </p>
 
       <FanHand

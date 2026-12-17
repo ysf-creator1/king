@@ -37,7 +37,7 @@ export const GAMES: readonly GameInfo[] = [
   { id: "pisYedili", section: "cards", ready: false, players: [2, 4] },
   { id: "papazKimde", section: "cards", ready: false, players: [2, 4] },
   { id: "ucBesSekiz", section: "cards", ready: false, players: [3, 3] },
-  { id: "okey", section: "tiles", ready: false, players: [4, 4] },
+  { id: "okey", section: "tiles", ready: true, players: [4, 4] },
   { id: "yuzBir", section: "tiles", ready: false, players: [4, 4] },
   { id: "tavla", section: "tavla", ready: false, players: [2, 2] },
   { id: "turnuvaTavla", section: "tavla", ready: false, players: [2, 2] },

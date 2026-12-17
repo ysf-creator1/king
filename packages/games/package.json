@@ -1,0 +1,18 @@
+{
+  "name": "@king/games",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "King dışındaki kahvehane oyunları: ortak oyun arayüzü, motorlar ve yapay zekâ. Saf TypeScript.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@king/engine": "0.0.0"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "measure": "rolldown scripts/measure.ts --platform node -o ../../node_modules/.cache/measure.mjs >/dev/null 2>&1 && node ../../node_modules/.cache/measure.mjs"
+  }
+}

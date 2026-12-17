@@ -1,0 +1,183 @@
+import { absolute, arrangeRack, finishingTiles, kindOf, leftTile, moveOnRack, type OkeyMove, type OkeyView } from "@king/games";
+import { useMemo, useState } from "react";
+import { format, strings } from "../../../i18n";
+import { Plate } from "../Plate";
+import { Rack } from "../Rack";
+import s from "../Tables.module.css";
+import { TileBack, TileFace } from "../Tile";
+import ti from "../Tiles.module.css";
+import { kindName, tileName } from "../tiles";
+import type { BoardProps } from "../types";
+import { useRack } from "../useRack";
+
+const t = strings.okey;
+const ROWS = 2;
+const COLS = 10;
+
+/** Bir oyuncunun atma köşesi: üstteki taş. */
+function Corner({ view, seat, name, className }: { view: OkeyView; seat: number; name: string; className: string | undefined }) {
+  const tile = view.discards[seat]!.at(-1);
+  return (
+    <div className={[ti.corner, className].join(" ")} role="group" aria-label={format(strings.tiles.discardOf, { name })}>
+      {tile === undefined ? <span className={ti.emptyTile} /> : <TileFace tile={tile} okey={view.okey} />}
+    </div>
+  );
+}
+
+/** Okey masası: ortada deste ve gösterge, köşelerde atılan taşlar, altta ıstaka. */
+export function OkeyBoard({ view, seats, canAct, act, say }: BoardProps<OkeyView, OkeyMove>) {
+  const [slots, setSlots] = useRack(`okey-${view.round}`, view.hand, () => arrangeRack(view.hand, view.okey, "melds", ROWS, COLS));
+  const [picked, setPicked] = useState<number | null>(null);
+  const selected = picked !== null && view.hand.includes(picked) ? picked : null;
+  const finishing = useMemo(() => (canAct ? finishingTiles(view) : []), [canAct, view]);
+
+  const drawing = canAct && view.step === "draw";
+  const discarding = canAct && view.step === "discard";
+  const left = leftTile(view);
+  const [right, top, leftSeat] = [absolute(view, 1), absolute(view, 2), absolute(view, 3)];
+
+  const discard = (tile: number) => {
+    if (!discarding) return say(drawing ? t.drawFirst : t.notYourTurn);
+    setPicked(null);
+    act({ type: "discard", tile });
+  };
+  const finish = (tile: number | null) => {
+    if (!discarding) return say(drawing ? t.drawFirst : t.notYourTurn);
+    // Aynı türden eşi de olur: seçilen taş bitirmiyorsa bitiren taş kullanılır.
+    const pick = tile === null ? finishing[0] : finishing.find((x) => kindOf(x) === kindOf(tile));
+    if (pick === undefined) return say(t.cannotFinish);
+    act({ type: "finish", tile: pick });
+  };
+  const arrange = (mode: "melds" | "pairs") => setSlots(arrangeRack(view.hand, view.okey, mode, ROWS, COLS));
+
+  let status: string;
+  if (drawing) status = t.draw;
+  else if (discarding) status = selected === null ? t.pickTile : t.discardHint;
+  else if (view.phase === "play" && view.turn !== null) status = format(strings.tables.playing, { name: seats.names[view.turn]! });
+  else status = "";
+
+  return (
+    <>
+      <div className={ti.table}>
+        <Corner view={view} seat={top} name={seats.names[top]!} className={ti.topLeft} />
+        <div className={ti.top}>
+          <Plate view={view} seats={seats} seat={top} score={view.scores[top]} />
+        </div>
+        <Corner view={view} seat={right} name={seats.names[right]!} className={ti.topRight} />
+
+        <div className={ti.left}>
+          <Plate view={view} seats={seats} seat={leftSeat} score={view.scores[leftSeat]} />
+        </div>
+        <div className={ti.center} data-drop="finish">
+          <button type="button" className={[ti.pile, drawing ? ti.callout : ""].join(" ")} disabled={!drawing} aria-label={format(t.pile, { n: view.pileCount })} onClick={() => act({ type: "draw", from: "pile" })}>
+            <TileBack />
+            <span className={ti.caption}>{format(t.pileCount, { n: view.pileCount })}</span>
+          </button>
+          <div className={ti.indicator}>
+            <TileFace tile={view.indicator} okey={view.okey} />
+            <span className={ti.caption}>{t.indicator}</span>
+          </div>
+          <div className={ti.indicator}>
+            <span role="img" aria-label={format(t.okeyIs, { tile: kindName(view.okey) })}>
+              <TileFace tile={view.okey} okey={view.okey} label={false} />
+            </span>
+            <span className={ti.caption}>{t.okey}</span>
+          </div>
+        </div>
+        <div className={ti.right}>
+          <Plate view={view} seats={seats} seat={right} score={view.scores[right]} />
+        </div>
+
+        <div className={[ti.corner, ti.bottomLeft].join(" ")}>
+          <button
+            type="button"
+            className={[ti.take, drawing && left !== null ? ti.callout : ""].join(" ")}
+            disabled={!drawing || left === null}
+            aria-label={left === null ? format(strings.tiles.discardOf, { name: seats.names[leftSeat]! }) : format(t.take, { tile: tileName(left, view.okey) })}
+            onClick={() => act({ type: "draw", from: "left" })}
+          >
+            {left === null ? <span className={ti.emptyTile} /> : <TileFace tile={left} okey={view.okey} label={false} />}
+            <span className={ti.caption}>{drawing && left !== null ? t.takeShort : " "}</span>
+          </button>
+        </div>
+        <div className={[ti.corner, ti.bottomRight].join(" ")} data-drop="discard">
+          <Corner view={view} seat={view.me} name={seats.names[view.me]!} className={undefined} />
+          <span className={ti.caption}>{discarding ? t.dropHere : " "}</span>
+        </div>
+      </div>
+
+      <div className={s.status}>
+        <Plate view={view} seats={seats} seat={view.me} score={view.scores[view.me]} />
+        {finishing.length > 0 ? (
+          <button type="button" className={s.special} onClick={() => finish(selected !== null && finishing.some((x) => kindOf(x) === kindOf(selected)) ? selected : null)}>
+            {t.finish}
+          </button>
+        ) : (
+          <>
+            <p className={[s.statusText, canAct ? s.statusMine : ""].join(" ")} role="status">
+              {status}
+            </p>
+            {canAct && view.canShow && (
+              <button type="button" className={s.special} aria-label={t.showLabel} onClick={() => act({ type: "show" })}>
+                {t.show}
+              </button>
+            )}
+          </>
+        )}
+      </div>
+
+      <Rack
+        slots={slots}
+        cols={COLS}
+        okey={view.okey}
+        selected={selected === null ? [] : [selected]}
+        fresh={view.drawn}
+        onSelect={(tile) => setPicked(tile === selected ? null : tile)}
+        onMove={(from, to) => {
+          setPicked(null);
+          setSlots(moveOnRack(slots, from, to, COLS));
+        }}
+        onDrop={(tile, target) => (target === "finish" ? finish(tile) : discard(tile))}
+      />
+
+      <div className={s.actions}>
+        <button type="button" className={s.small} onClick={() => arrange("melds")}>
+          {t.arrangeMelds}
+        </button>
+        <button type="button" className={s.small} onClick={() => arrange("pairs")}>
+          {t.arrangePairs}
+        </button>
+        {drawing ? (
+          <button type="button" className={s.main} onClick={() => act({ type: "draw", from: "pile" })}>
+            {t.drawButton}
+          </button>
+        ) : (
+          <button type="button" className={s.main} disabled={!discarding || selected === null} onClick={() => selected !== null && discard(selected)}>
+            {t.discard}
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
+/** El özetinde bitenin perleri (ya da çiftleri) ve attığı son taş. */
+export function OkeyRevealView({ view, names }: { view: OkeyView; names: readonly string[] }) {
+  if (view.reveal === null) return null;
+  const { seat, groups, discard } = view.reveal;
+  return (
+    <div className={ti.reveal} role="group" aria-label={format(t.handOf, { name: names[seat]! })}>
+      {groups.map((group, i) => (
+        <span key={i} className={ti.group}>
+          {group.map((tile) => (
+            <TileFace key={tile} tile={tile} okey={view.okey} />
+          ))}
+        </span>
+      ))}
+      <span className={[ti.group, ti.lastTile].join(" ")}>
+        <TileFace tile={discard} okey={view.okey} />
+      </span>
+    </div>
+  );
+}
+

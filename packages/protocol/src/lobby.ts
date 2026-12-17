@@ -1,17 +1,17 @@
 /**
  * Lobi: kimler çevrimiçi ve oyun teklifleri (docs/SPEC.md §11 "Lobi").
  *
- * Oyun türünden bağımsızdır: teklif `game` alanını taşır. Bugün yalnız "king" var; ileride başka
- * kahvehane oyunları (pişti, batak, okey, tavla...) aynı lobiyi kullanır.
+ * Oyun türünden bağımsızdır: teklif `game` alanını taşır; bütün oyunlar aynı lobiyi kullanır.
  *
  * Kimlik: cihaz kendine 128 bitlik gizli bir anahtar üretir ve saklar. Sunucu bundan herkese
  * görünen oyuncu kodunu türetir (örn. "48213"). Kod sunucu yeniden başlasa da aynı kalır ve
  * anahtarı bilmeyen başkası o kodla görünemez. Hesap, e-posta ya da konum yoktur.
  */
 
-/** Teklif edilebilen oyunlar. */
-export const GAME_KINDS = ["king"] as const;
+/** Çevrimiçi oynanabilen oyunlar. "king" dışındakiler `@king/games` modülleridir (kimlikler aynı). */
+export const GAME_KINDS = ["king", "okey"] as const;
 export type GameKind = (typeof GAME_KINDS)[number];
+export type ModuleGameKind = Exclude<GameKind, "king">;
 
 /** Oyuncu kodunun hane sayısı. */
 export const PLAYER_CODE_LENGTH = 5;

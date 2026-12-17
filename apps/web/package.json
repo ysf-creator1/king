@@ -16,6 +16,7 @@
   "dependencies": {
     "@king/ai": "0.0.0",
     "@king/engine": "0.0.0",
+    "@king/games": "0.0.0",
     "@king/protocol": "0.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -11,7 +11,7 @@ import { LOBBY_CLIENT_TYPES, MAX_CLIENT_MESSAGE_BYTES, parseClientMessage, type 
 import { WebSocket, WebSocketServer } from "ws";
 import type { BotDecider } from "./bots.js";
 import { Lobby } from "./lobby.js";
-import type { Conn, RoomTiming } from "./room.js";
+import type { Conn, RoomTiming } from "./baseRoom.js";
 import { RoomManager } from "./rooms.js";
 
 export interface ServerOptions {

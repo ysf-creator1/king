@@ -6,12 +6,13 @@
  *  - teklif gönderme: odada değilsen oda kendiliğinden kurulur, lobiye girilince teklif gider.
  *  - teklif kabulü: davet edilen odaya katılınır.
  */
-import { cleanName, type InviteInfo, type LobbyPlayer, type PlayerStatus } from "@king/protocol";
+import { cleanName, type GameKind, type InviteInfo, type LobbyPlayer, type PlayerStatus } from "@king/protocol";
 import { selectedProfile } from "../game/ruleProfiles";
 import type { GameStore, GameStoreState } from "../game/store";
 import { strings } from "../i18n";
 import { displayName, type LobbyStore } from "./lobby";
-import type { OnlineState, OnlineStore } from "./store";
+import type { TablesStore } from "../tables/store";
+import type { GameChoice, OnlineState, OnlineStore } from "./store";
 
 export interface LobbyEnvironment {
   /** navigator.onLine */
@@ -39,8 +40,10 @@ export function isPlaying(game: GameStoreState, online: OnlineState): boolean {
 
 function statusOf(game: GameStoreState, online: OnlineState): PlayerStatus {
   if (game.session !== null && game.session.state.phase !== "gameOver") return "playing";
+  // Yeni oyunların masası ("play"), üstünde Ayarlar açıkken de sürer.
+  if (game.screen === "play" || game.screenStack.includes("play")) return "playing";
   if (online.session === null) return "idle";
-  return online.game !== null && online.room?.phase === "playing" ? "playing" : "lobby";
+  return (online.game ?? online.table) !== null && online.room?.phase === "playing" ? "playing" : "lobby";
 }
 
 /** Odaya hangi adla oturulur: takma ad, yoksa lobideki "Oyuncu-kod". */
@@ -56,7 +59,7 @@ function flushQueue(online: OnlineStore, lobby: LobbyStore): void {
   const list = queued.get(lobby);
   const { session, room } = online.getState();
   if (!list || list.length === 0 || session === null || room?.phase !== "lobby") return;
-  for (const target of list.splice(0)) lobby.getState().invite(target, { code: session.code, token: session.token });
+  for (const target of list.splice(0)) lobby.getState().invite(target, { code: session.code, token: session.token, game: room.game });
 }
 
 export function attachLobby(game: GameStore, online: OnlineStore, lobby: LobbyStore, env: LobbyEnvironment = browserEnvironment): () => void {
@@ -73,10 +76,12 @@ export function attachLobby(game: GameStore, online: OnlineStore, lobby: LobbySt
   };
   sync();
   const offGame = game.subscribe((next, prev) => {
-    if (next.settings.showOnline !== prev.settings.showOnline || next.session !== prev.session) sync();
+    if (next.settings.showOnline !== prev.settings.showOnline || next.session !== prev.session || next.screen !== prev.screen) sync();
   });
   const offOnline = online.subscribe((next, prev) => {
-    if (next.name !== prev.name || next.session !== prev.session || next.game !== prev.game || next.room?.phase !== prev.room?.phase) sync();
+    if (next.name !== prev.name || next.session !== prev.session || next.game !== prev.game || next.table !== prev.table || next.room?.phase !== prev.room?.phase) sync();
+    // Odadan çıkıldı: o odanın davet sonuçları ("Kabul etti") listede kalmasın.
+    if (prev.session !== null && next.session === null && next.saved === null) lobby.getState().clearOutgoing();
     flushQueue(online, lobby);
   });
   const offNet = env.onNetworkChange(sync);
@@ -88,18 +93,24 @@ export function attachLobby(game: GameStore, online: OnlineStore, lobby: LobbySt
   };
 }
 
+/** Oyunun cihazdaki masa ayarlarıyla kurulacak oda. */
+export function gameChoice(kind: GameKind, game: GameStore, tables: TablesStore): GameChoice {
+  if (kind === "king") return { game: "king", rules: selectedProfile(game.getState().ruleProfiles, strings.rules.classicName).rules };
+  const { rules, players } = tables.getState().options[kind];
+  return { game: kind, rules, players };
+}
+
 /**
- * "Davet et": lobideysen teklif hemen gider; değilsen oda kurulur (seçili masa kuralları, Orta
- * yapay zekâ, 30 sn) ve lobiye girilince gider. Çevrimiçi bölüme geçilir.
+ * "Davet et": lobideysen teklif hemen gider; değilsen `choice` oyunu için oda kurulur (Orta yapay
+ * zekâ, 30 sn) ve lobiye girilince gider. Çevrimiçi bölüme geçilir.
  */
-export function inviteToTable(target: LobbyPlayer, game: GameStore, online: OnlineStore, lobby: LobbyStore): void {
+export function inviteToTable(target: LobbyPlayer, choice: GameChoice, game: GameStore, online: OnlineStore, lobby: LobbyStore): void {
   const list = queued.get(lobby) ?? [];
   queued.set(lobby, list);
   if (!list.some((p) => p.id === target.id)) list.push(target);
   const o = online.getState();
   if (o.session === null && o.status !== "connecting") {
-    const profile = selectedProfile(game.getState().ruleProfiles, strings.rules.classicName);
-    online.getState().create({ name: seatName(o, lobby), rules: profile.rules, botLevel: "medium", turnSeconds: 30 });
+    online.getState().create({ ...choice, name: seatName(o, lobby), botLevel: "medium", turnSeconds: 30 });
   }
   flushQueue(online, lobby);
   if (game.getState().screen !== "online") game.getState().goTo("online");

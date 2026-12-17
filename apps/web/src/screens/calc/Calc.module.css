@@ -54,7 +54,7 @@
   border: 0;
   background: transparent;
   text-align: left;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--color-text-muted);
   cursor: pointer;
   overflow: hidden;
@@ -165,7 +165,7 @@
 }
 
 .muted {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--color-text-on-cream-muted);
 }
 
@@ -402,7 +402,7 @@
 
 .tableHead {
   padding: 4px 0;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--color-text-muted);
 }
@@ -498,7 +498,7 @@
 
 .section {
   margin: 8px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;

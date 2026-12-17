@@ -17,6 +17,9 @@ import { attachLobby } from "./online/lobbyLink";
 import { appLobbyStore } from "./online/useLobby";
 import { InviteBanner } from "./screens/online/Presence";
 import { NewGame } from "./screens/NewGame";
+import { GameRules } from "./screens/tables/GameRules";
+import { GameSettings } from "./screens/tables/GameSettings";
+import { PlayScreen } from "./screens/tables/PlayScreen";
 import { Table } from "./screens/table/Table";
 import { Training } from "./screens/Training";
 import { Lesson } from "./screens/learn/Lesson";
@@ -37,6 +40,7 @@ export function App() {
   const deck = useGame((s) => s.settings.deck);
   const bigIndices = useGame((s) => s.settings.bigIndices);
   const reduceMotion = useGame((s) => s.settings.reduceMotion);
+  const textSize = useGame((s) => s.settings.textSize);
 
   useEffect(() => {
     if (!store.getState().loaded) store.getState().init();
@@ -83,6 +87,10 @@ export function App() {
     document.documentElement.toggleAttribute("data-reduce-motion", reduceMotion);
   }, [reduceMotion]);
 
+  useEffect(() => {
+    document.documentElement.dataset.text = textSize;
+  }, [textSize]);
+
   return (
     <>
       <CurrentScreen screen={screen} />
@@ -123,6 +131,12 @@ function CurrentScreen({ screen }: { screen: Screen }) {
       return <Puzzle />;
     case "stats":
       return <Stats />;
+    case "play":
+      return <PlayScreen />;
+    case "gameSettings":
+      return <GameSettings />;
+    case "gameRules":
+      return <GameRules />;
     case "online":
       return <Online />;
     default:

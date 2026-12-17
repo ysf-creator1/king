@@ -30,7 +30,8 @@ describe("ana ekran", () => {
     setup();
     expect(screen.getByRole("heading", { name: strings.app.name })).toBeInTheDocument();
     expect(button(strings.sections.cards)).toBeInTheDocument();
-    for (const section of ["tiles", "tavla"] as const) {
+    expect(button(strings.sections.tiles)).toBeInTheDocument();
+    for (const section of ["tavla"] as const) {
       expect(button(new RegExp(`${strings.sections[section]}.*${strings.app.comingSoon}`))).toBeInTheDocument();
     }
     expect(button(strings.app.settings)).toBeInTheDocument();

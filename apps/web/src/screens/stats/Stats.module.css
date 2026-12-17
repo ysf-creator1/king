@@ -26,12 +26,12 @@
 }
 
 .tileLabel {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 
 .tileHint {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.3;
   color: var(--color-text-muted);
 }
@@ -107,7 +107,7 @@
   padding: 2px 8px;
   border-radius: var(--radius-chip);
   background: var(--color-felt-deep);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--color-positive);
 }

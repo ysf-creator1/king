@@ -4,10 +4,10 @@
  * İş parçacığı çökerse bekleyen işler reddedilir (oda Kolay karara düşer) ve yenisi açılır.
  */
 import { Worker } from "node:worker_threads";
-import type { BotAnswer, BotDecider, BotRequest } from "./bots.js";
+import type { BotDecider, BotRequest } from "./bots.js";
 
 interface Job {
-  resolve(answer: BotAnswer): void;
+  resolve(answer: unknown): void;
   reject(error: Error): void;
 }
 
@@ -21,7 +21,7 @@ export interface WorkerPool {
   close(): Promise<void>;
 }
 
-export type WorkerReply = { readonly id: number; readonly answer: BotAnswer } | { readonly id: number; readonly error: string };
+export type WorkerReply = { readonly id: number; readonly answer: unknown } | { readonly id: number; readonly error: string };
 
 export function createWorkerPool(file: URL, size: number): WorkerPool {
   let nextId = 0;
@@ -53,15 +53,15 @@ export function createWorkerPool(file: URL, size: number): WorkerPool {
 
   for (let i = 0; i < Math.max(1, size); i++) slots.push(spawn());
 
-  const decide: BotDecider = (request: BotRequest) => {
+  const decide = ((request: BotRequest) => {
     // En az işi olan iş parçacığı.
     const slot = slots.reduce((a, b) => (b.jobs.size < a.jobs.size ? b : a));
     const id = ++nextId;
-    return new Promise<BotAnswer>((resolve, reject) => {
+    return new Promise<unknown>((resolve, reject) => {
       slot.jobs.set(id, { resolve, reject });
       slot.worker.postMessage({ id, request });
     });
-  };
+  }) as BotDecider;
 
   return {
     decide,

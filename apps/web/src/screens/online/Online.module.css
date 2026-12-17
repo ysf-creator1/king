@@ -120,7 +120,7 @@
 
 .privacy {
   margin: 8px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.45;
   color: var(--color-text-muted);
 }
@@ -169,13 +169,13 @@
   padding: 1px 8px;
   border-radius: var(--radius-chip);
   background: rgba(255, 255, 255, 0.1);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   vertical-align: 2px;
 }
 
 .seatNote {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--color-negative);
 }
 
@@ -202,7 +202,7 @@
 }
 
 .buttonHint {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
 }
 

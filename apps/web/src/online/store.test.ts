@@ -1,5 +1,5 @@
 import { CLASSIC_RULES, createGame, viewFor, type GameEvent, type PlayerView, type Seat } from "@king/engine";
-import type { ClientMessage, RoomInfo, ServerMessage } from "@king/protocol";
+import { PROTOCOL_VERSION, type ClientMessage, type RoomInfo, type ServerMessage } from "@king/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createOnlineStore, type SocketLike } from "./store";
 
@@ -64,6 +64,7 @@ function setup(storage = memoryStorage()) {
 }
 
 const room = (patch: Partial<RoomInfo> = {}): RoomInfo => ({
+  game: "king",
   code: "123456",
   phase: "playing",
   host: 0,
@@ -77,7 +78,7 @@ const room = (patch: Partial<RoomInfo> = {}): RoomInfo => ({
   botLevel: "easy",
   turnSeconds: 30,
   ...patch,
-});
+}) as RoomInfo;
 
 function gameMessage(view: PlayerView, events: GameEvent[] = [], pending: Seat[] = [], timerMs: number | null = null): ServerMessage {
   return { type: "game", view, events, pending, wait: "turn", timerMs };
@@ -104,7 +105,7 @@ describe("çevrimiçi depo", () => {
     store.getState().join("123456", "Ben");
     expect(store.getState().status).toBe("connecting");
     socket().accept();
-    expect(socket().sent).toEqual([{ type: "join", v: 1, code: "123456", name: "Ben" }]);
+    expect(socket().sent).toEqual([{ type: "join", v: PROTOCOL_VERSION, code: "123456", name: "Ben" }]);
     socket().receive({ type: "welcome", code: "123456", seat: 2, token: TOKEN });
     expect(store.getState().status).toBe("online");
     expect(store.getState().session).toEqual({ code: "123456", seat: 2, token: TOKEN });
@@ -173,7 +174,7 @@ describe("çevrimiçi depo", () => {
     vi.advanceTimersByTime(60);
     const third = socket();
     third.accept();
-    expect(third.sent).toEqual([{ type: "resume", v: 1, code: "123456", token: TOKEN }]);
+    expect(third.sent).toEqual([{ type: "resume", v: PROTOCOL_VERSION, code: "123456", token: TOKEN }]);
     third.receive({ type: "welcome", code: "123456", seat: 2, token: TOKEN });
     expect(store.getState().status).toBe("online");
   });
@@ -181,7 +182,7 @@ describe("çevrimiçi depo", () => {
   it("kayıtlı odaya uygulama yeniden açılınca dönülür", () => {
     const storage = memoryStorage();
     const first = setup(storage);
-    first.store.getState().create({ name: "Kurucu", rules: CLASSIC_RULES, botLevel: "hard", turnSeconds: 0 });
+    first.store.getState().create({ game: "king", name: "Kurucu", rules: CLASSIC_RULES, botLevel: "hard", turnSeconds: 0 });
     first.socket().accept();
     expect(first.socket().sent[0]).toMatchObject({ type: "create", botLevel: "hard", turnSeconds: 0, name: "Kurucu" });
     first.socket().receive({ type: "welcome", code: "654321", seat: 0, token: TOKEN });
@@ -191,7 +192,7 @@ describe("çevrimiçi depo", () => {
     expect(again.store.getState().name).toBe("Kurucu");
     again.store.getState().resume();
     again.socket().accept();
-    expect(again.socket().sent).toEqual([{ type: "resume", v: 1, code: "654321", token: TOKEN }]);
+    expect(again.socket().sent).toEqual([{ type: "resume", v: PROTOCOL_VERSION, code: "654321", token: TOKEN }]);
   });
 
   it("geçersiz jetonda kaydı siler; girişte gelen hatayı gösterir", () => {
