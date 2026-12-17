@@ -10,7 +10,7 @@ interface Game {
   readonly name: string;
   readonly section: string;
   /** Sıra oyuncudaysa bir hamle yapar. */
-  step(page: Page): Promise<void>;
+  step(page: Page): Promise<unknown>;
   /** Bir el uzun sürüyor (tavlada bütün pullar toplanır): testlere daha çok süre. */
   readonly slow?: boolean;
 }
@@ -95,7 +95,35 @@ const GAMES: readonly Game[] = [
       }
     },
   },
+  {
+    name: "Pişti",
+    section: "Kart oyunları",
+    step: playCard,
+  },
+  {
+    name: "Pis Yedili",
+    section: "Kart oyunları",
+    async step(page) {
+      if (await tap(page, /olsun$/)) return;
+      if (await tap(page, "Pas")) return;
+      if (await playCard(page)) return;
+      await tap(page, /kart çek$/i);
+    },
+  },
 ];
+
+/** Elden oynanabilen ilk kartı seçip ikinci dokunuşla oynar. Oynadıysa true. */
+async function playCard(page: Page): Promise<boolean> {
+  const card = page.getByRole("group", { name: "Elin" }).locator("button:not([aria-disabled])").first();
+  if (!(await page.getByText(/^Sıra sende/).isVisible()) || !(await card.isVisible())) return false;
+  try {
+    await card.click({ timeout: 1000 });
+    await card.click({ timeout: 1000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const table = (page: Page) => page.getByTestId("module-table");
 

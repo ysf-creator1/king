@@ -1,8 +1,10 @@
-import { partnerOf, type BatakView, type BaseView, type TavlaView, type ModuleId, type OkeyView, type YuzBirView } from "@king/games";
+import { partnerOf, type BatakView, type BaseView, type PistiView, type PisYediliView, type TavlaView, type ModuleId, type OkeyView, type YuzBirView } from "@king/games";
 import type { ComponentType } from "react";
 import { format, strings } from "../../i18n";
 import { BatakBoard } from "./batak/BatakBoard";
 import { TavlaBoard } from "./tavla/TavlaBoard";
+import { PistiBoard } from "./pisti/PistiBoard";
+import { PisYediliBoard } from "./pisyedili/PisYediliBoard";
 import { OkeyBoard, OkeyRevealView } from "./okey/OkeyBoard";
 import { YuzBirBoard } from "./yuzbir/YuzBirBoard";
 import type { BoardProps } from "./types";
@@ -50,6 +52,15 @@ export const GAME_UI: Readonly<Record<ModuleId, GameUi>> = {
     Board: TavlaBoard,
     subtitle: (view) => format(strings.tavla.matchOf, { n: view.rules.matchTo, game: view.round + 1 }),
     totalLabel: strings.tavla.matchScore,
+  }),
+  pisti: ui<PistiView>({
+    Board: PistiBoard,
+    subtitle: (view) => format(strings.pisti.subtitle, { n: view.round + 1, target: view.rules.target }),
+  }),
+  pisYedili: ui<PisYediliView>({
+    Board: PisYediliBoard,
+    subtitle: (view) => format(strings.pisti.subtitle, { n: view.round + 1, target: view.rules.target }),
+    lowWins: true,
   }),
   batak: ui<BatakView>({
     Board: BatakBoard,

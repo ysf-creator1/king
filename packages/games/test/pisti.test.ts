@@ -1,0 +1,96 @@
+import type { CardId } from "@king/engine";
+import { describe, expect, it } from "vitest";
+import { IllegalMove, defaultRules } from "../src/core";
+import { pistiGame, type PistiState } from "../src/pisti/game";
+import { PISTI_FIELDS, cardPoints, captures, type PistiRules } from "../src/pisti/view";
+import { expectNoLeak, playOut } from "./harness";
+
+const RULES = defaultRules<PistiRules>(PISTI_FIELDS);
+
+function at(set: Partial<PistiState>, players = 2): PistiState {
+  return { ...pistiGame.create(RULES, players, 3), turn: 0, hidden: 0, ...set };
+}
+const play = (s: PistiState, card: CardId) => pistiGame.apply(s, s.turn, { type: "play", card });
+
+function checkCards(state: PistiState): void {
+  const all = [...state.deck, ...state.pile, ...state.hands.flat(), ...state.taken.flat()];
+  expect(all).toHaveLength(52);
+  expect(new Set(all).size).toBe(52);
+}
+
+describe("pişti", () => {
+  it("dağıtım: yerde 4 (üçü kapalı, üstte vale olmaz), herkese 4", () => {
+    for (let seed = 1; seed < 30; seed++) {
+      const state = pistiGame.create(RULES, 2, seed);
+      checkCards(state);
+      expect(state.pile).toHaveLength(4);
+      expect(state.pile[3]!.slice(1)).not.toBe("11");
+      expect(pistiGame.viewFor(state, 0).pile.slice(0, 3)).toEqual([null, null, null]);
+      expect(state.hands.map((h) => h.length)).toEqual([4, 4]);
+    }
+  });
+
+  it("aynı sayı ya da vale alır; puanlar", () => {
+    expect(captures("H5", "S5")).toBe(true);
+    expect(captures("H11", "S5")).toBe(true);
+    expect(captures("H6", "S5")).toBe(false);
+    expect(captures("H5", null)).toBe(false);
+    expect((["C2", "D10", "S11", "H14", "H13"] as CardId[]).map(cardPoints)).toEqual([2, 3, 1, 1, 0]);
+  });
+
+  it("tek karta aynısı pişti (10), valeye vale 20; valeyle tek kartı almak pişti değil", () => {
+    const base = { hands: [["H5", "S11", "C3"], ["D9", "D3"]] as CardId[][], deck: ["S2"] as CardId[] };
+    const p = play(at({ ...base, pile: ["S5"] }), "H5");
+    expect(p.pistis[0]).toEqual([10]);
+    expect(p.taken[0]).toEqual(["S5", "H5"]);
+    expect(play(at({ ...base, pile: ["D11"] }), "S11").pistis[0]).toEqual([20]);
+    expect(play(at({ ...base, pile: ["D7"] }), "S11").pistis[0]).toEqual([]);
+    expect(play(at({ ...base, pile: ["D7", "S5"] }), "H5").pistis[0]).toEqual([]);
+    expect(() => play(at({ ...base, pile: ["S5"] }), "H9")).toThrow(IllegalMove);
+  });
+
+  it("eller bitince yeniden dağıtılır; deste bitince yerde kalan son alana gider ve el sayılır", () => {
+    const refill = play(play(at({ hands: [["H5"], ["D9"]], pile: ["S2"], deck: ["C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10"] }), "H5"), "D9");
+    expect(refill.hands.map((h) => h.length)).toEqual([4, 4]);
+    // Son kartlar: 0 alır, 1 atar → yerde kalan 0'a gider.
+    const end = play(play(at({ hands: [["H5"], ["D9"]], pile: ["S5"], deck: [], taken: [["C2", "D10"], ["S14"]], scores: [0, 0] }), "H5"), "D9");
+    expect(end.phase).toBe("roundOver");
+    expect(end.taken[0]).toEqual(["C2", "D10", "S5", "H5", "D9"]);
+    // Elin son kartıyla alınan tek kart pişti değil.
+    const last = play(at({ hands: [[], ["D9"]], turn: 1, pile: ["S9"], deck: [], taken: [[], []] }), "D9");
+    expect(last.pistis[1]).toEqual([]);
+  });
+
+  it("el puanı: kart puanları + çoğunluk 3 + piştiler; eşitlikte çoğunluk yok", () => {
+    const end = play(at({ hands: [["H13"], []], pile: [], deck: [], taken: [["C2", "D10", "S11", "H3"], ["S14"]], pistis: [[10], []], lastCapturer: 1, scores: [0, 0] }), "H13");
+    expect(end.result!.deltas).toEqual([2 + 3 + 1 + 3 + 10, 1]);
+    const tie = play(at({ hands: [["H13"], []], pile: [], deck: [], taken: [["C3"], ["S4", "H13"]], lastCapturer: 0 }), "H13");
+    expect(tie.result!.deltas).toEqual([0, 0]);
+  });
+
+  it("eşli: takımın kartları birlikte sayılır, iki eşe de yazılır", () => {
+    const end = play(at({ hands: [["H13"], [], [], []], pile: [], deck: [], taken: [["S11"], ["C3"], ["H14"], []], lastCapturer: 0 }, 4), "H13");
+    expect(end.result!.deltas).toEqual([2 + 3, 0, 2 + 3, 0]);
+  });
+
+  it("hedefe ulaşan olunca oyun biter; en çok puan kazanır", () => {
+    const end = play(at({ hands: [["H13"], []], pile: [], deck: [], taken: [["S11", "C4"], []], scores: [150, 20], lastCapturer: 0 }), "H13");
+    expect(end).toMatchObject({ phase: "over", winners: [0] });
+  });
+
+  it.each([2, 4])("%i kişi botlarla oyun biter, kart sayısı korunur", (players) => {
+    for (let seed = 1; seed <= 8; seed++) playOut(pistiGame, { rules: { target: 51 }, players, seed, levels: ["hard", "easy", "medium", "easy"], check: checkCards });
+  });
+
+  it("görüş başkasının elini, desteyi ve kapalı kartları sızdırmaz", () => {
+    const state = pistiGame.create(RULES, 2, 9);
+    expectNoLeak(pistiGame, state, (copy: PistiState, seat) => {
+      copy.rng ^= 777;
+      const other = 1 - seat;
+      const pool = [...copy.hands[other]!, ...copy.deck, ...copy.pile.slice(0, 3)].reverse();
+      copy.hands[other] = pool.splice(0, 4);
+      copy.pile = [...pool.splice(0, 3), copy.pile[3]!];
+      copy.deck = pool;
+    });
+  });
+});

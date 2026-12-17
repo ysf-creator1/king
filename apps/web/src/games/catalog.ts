@@ -33,8 +33,8 @@ export interface GameInfo {
 export const GAMES: readonly GameInfo[] = [
   { id: "batak", section: "cards", ready: true, players: [4, 4] },
   { id: "king", section: "cards", ready: true, players: [4, 4] },
-  { id: "pisti", section: "cards", ready: false, players: [2, 4] },
-  { id: "pisYedili", section: "cards", ready: false, players: [2, 4] },
+  { id: "pisti", section: "cards", ready: true, players: [2, 4] },
+  { id: "pisYedili", section: "cards", ready: true, players: [2, 4] },
   { id: "papazKimde", section: "cards", ready: false, players: [2, 4] },
   { id: "ucBesSekiz", section: "cards", ready: false, players: [3, 3] },
   { id: "okey", section: "tiles", ready: true, players: [4, 4] },

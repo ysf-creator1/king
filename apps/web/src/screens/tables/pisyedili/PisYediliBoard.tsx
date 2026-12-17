@@ -1,0 +1,97 @@
+import { SUITS, suitOf, type CardId, type Suit } from "@king/engine";
+import { pisYediliPlayable, type PisYediliMove, type PisYediliView } from "@king/games";
+import { useState } from "react";
+import { CardBack } from "../../../components/CardBack";
+import { PlayingCard } from "../../../components/PlayingCard";
+import { cardName, format, strings } from "../../../i18n";
+import { CardTable, TrumpBadge } from "../cards/CardTable";
+import { ChoiceBox, SuitChoices } from "../cards/Choices";
+import c from "../cards/Cards.module.css";
+import s from "../Tables.module.css";
+import type { BoardProps } from "../types";
+
+const t = strings.pisYedili;
+
+function SuitPicker({ hand, card, onPick, onCancel }: { hand: readonly CardId[]; card: CardId; onPick(suit: Suit): void; onCancel(): void }) {
+  const rest = hand.filter((x) => x !== card);
+  const count = (suit: Suit) => rest.filter((x) => suitOf(x) === suit).length;
+  const [suit, setSuit] = useState<Suit>(() => SUITS.reduce((a, b) => (count(b) > count(a) ? b : a)));
+  return (
+    <ChoiceBox title={t.chooseSuit}>
+      <SuitChoices label={t.chooseSuit} hand={rest} value={suit} onChange={setSuit} />
+      <div className={c.buttons}>
+        <button type="button" className={s.small} onClick={onCancel}>
+          {t.cancel}
+        </button>
+        <button type="button" className={s.main} onClick={() => onPick(suit)}>
+          {format(t.suitIs, { suit: strings.suits[suit] })}
+        </button>
+      </div>
+    </ChoiceBox>
+  );
+}
+
+/** Pis Yedili masası: ortada deste ve açık kart, altta el; vale atınca renk seçilir. */
+export function PisYediliBoard({ view, seats, canAct, act, settings, say }: BoardProps<PisYediliView, PisYediliMove>) {
+  const [jack, setJack] = useState<{ card: CardId; at: number } | null>(null);
+  const eventId = view.events.at(-1)?.id ?? 0;
+  const picking = jack !== null && jack.at === eventId && canAct ? jack.card : null;
+  const legal = canAct ? pisYediliPlayable(view) : [];
+  const changed = suitOf(view.top) !== view.suit;
+
+  const play = (card: CardId) => {
+    if (card.endsWith("11") && card.length === 3) setJack({ card, at: eventId });
+    else act({ type: "play", card });
+  };
+
+  const center = (
+    <>
+      <button type="button" className={c.deck} disabled={!canAct || view.drawn !== null} data-active={(canAct && legal.length === 0 && view.drawn === null) || undefined} aria-label={format(t.deckLabel, { n: view.deckCount })} onClick={() => act({ type: "draw" })}>
+        <CardBack />
+        <span>{format(t.deck, { n: view.deckCount })}</span>
+      </button>
+      <div className={c.stackCol}>
+        <div className={c.pile} role="img" aria-label={format(t.top, { card: cardName(view.top) })}>
+          <PlayingCard card={view.top} />
+        </div>
+        {view.pending > 0 ? <p className={c.alert}>{format(t.pending, { n: view.pending })}</p> : <span className={c.caption}>{changed ? format(t.suitNow, { suit: strings.suits[view.suit] }) : " "}</span>}
+      </div>
+    </>
+  );
+
+  let status = "";
+  if (canAct) status = view.pending > 0 ? (legal.length > 0 ? t.answerSeven : format(t.mustDraw, { n: view.pending })) : view.drawn !== null ? t.drawnPlayable : legal.length > 0 ? t.yourTurn : t.noCard;
+  else if (view.turn !== null) status = format(strings.tables.playing, { name: seats.names[view.turn]! });
+
+  const actions = canAct ? (
+    view.drawn !== null ? (
+      <button type="button" className={s.main} onClick={() => act({ type: "pass" })}>
+        {t.pass}
+      </button>
+    ) : (
+      <button type="button" className={legal.length > 0 ? s.small : s.main} onClick={() => act({ type: "draw" })}>
+        {view.pending > 0 ? format(t.drawN, { n: view.pending }) : t.draw}
+      </button>
+    )
+  ) : null;
+
+  return (
+    <CardTable
+      view={view}
+      seats={seats}
+      settings={settings}
+      hand={view.hand}
+      legal={picking ? [] : legal}
+      status={status}
+      mine={canAct}
+      plateLine={(seat) => format(t.cards, { n: view.handCounts[seat]! })}
+      center={center}
+      badge={changed ? <TrumpBadge trump={view.suit} label={t.suitLabel} /> : undefined}
+      panel={picking ? <SuitPicker hand={view.hand} card={picking} onPick={(suit) => act({ type: "play", card: picking, suit })} onCancel={() => setJack(null)} /> : undefined}
+      actions={actions}
+      illegal={() => (view.pending > 0 ? t.onlySeven : view.drawn !== null ? t.onlyDrawn : format(t.mustMatch, { suit: strings.suits[view.suit] }))}
+      onPlay={play}
+      say={say}
+    />
+  );
+}

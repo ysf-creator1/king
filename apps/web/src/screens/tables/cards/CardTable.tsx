@@ -43,7 +43,7 @@ export function illegalText(hand: readonly CardId[], trick: readonly Play[], tru
 }
 
 /** Koz rozeti: "Koz ♥". Renk simgesi ekran okuyucuya adıyla okunur. */
-export function TrumpBadge({ trump, children }: { trump: Suit | null; children?: ReactNode }) {
+export function TrumpBadge({ trump, label = t.trump, children }: { trump: Suit | null; label?: string; children?: ReactNode }) {
   if (trump === null) return null;
   return (
     <p className={c.trump}>
@@ -51,7 +51,7 @@ export function TrumpBadge({ trump, children }: { trump: Suit | null; children?:
         <SuitIcon suit={trump} size={20} />
       </span>
       <span>
-        {t.trump}: {strings.suits[trump]}
+        {label}: {strings.suits[trump]}
         {children}
       </span>
     </p>
@@ -63,9 +63,9 @@ export interface CardTableProps {
   readonly seats: SeatsInfo;
   readonly settings: Settings;
   readonly hand: readonly CardId[];
-  readonly trick: readonly Play[];
-  readonly history: readonly DoneTrick[];
-  readonly trump: Suit | null;
+  readonly trick?: readonly Play[];
+  readonly history?: readonly DoneTrick[];
+  readonly trump?: Suit | null;
   /** Şu an oynanabilen kartlar; sıra kart atmada değilse boş. */
   readonly legal: readonly CardId[];
   readonly status: string;
@@ -75,14 +75,22 @@ export interface CardTableProps {
   plateLine(seat: number): string | null;
   /** Ortadaki karar paneli (ihale, koz seçimi); varken yerdeki kartlar görünmez. */
   readonly panel?: ReactNode;
-  /** Sol üstteki rozet. */
+  /** Sol alttaki rozet. */
   readonly badge?: ReactNode;
+  /** Yerdeki kartlar yerine ortada gösterilecek (el almasız oyunlar: deste, yığın). */
+  readonly center?: ReactNode;
+  /** Durum satırının altında düğmeler (Kart çek, Pas). */
+  readonly actions?: ReactNode;
+  /** Oynanamaz karta dokununca söylenecek; verilmezse el kurallarından. */
+  readonly illegal?: (card: CardId) => string;
   onPlay(card: CardId): void;
   say(text: string): void;
 }
 
-/** El almalı kart oyunlarının masası: çevrede oyuncular, ortada yerdeki kartlar ya da karar paneli, altta yelpaze el. */
-export function CardTable({ view, seats, settings, hand, trick, history, trump, legal, status, mine, plateLine, panel, badge, onPlay, say }: CardTableProps) {
+const NONE: readonly never[] = [];
+
+/** Kart oyunlarının masası: çevrede oyuncular, ortada yerdeki kartlar ya da karar paneli, altta yelpaze el. */
+export function CardTable({ view, seats, settings, hand, trick = NONE, history = NONE, trump = null, legal, status, mine, plateLine, panel, badge, center, actions, illegal, onPlay, say }: CardTableProps) {
   const held = useHeldTrick(history, trick, timingFor(settings.speed).trickHold);
   const [peek, setPeek] = useState(false);
   const cards = useMemo(() => sortForHand(hand, suitOrderOf(settings.suitOrder), settings.rankOrder), [hand, settings.suitOrder, settings.rankOrder]);
@@ -112,10 +120,12 @@ export function CardTable({ view, seats, settings, hand, trick, history, trump, 
         ))}
         {panel ? (
           <div className={c.panel}>{panel}</div>
+        ) : center ? (
+          <div className={c.center}>{center}</div>
         ) : (
           <TrickArea plays={plays} names={names} collectTo={held !== null && !looking ? screenSeat(view, winnerOf(held.plays, trump)) : null} collectDelay={Math.max(0, timingFor(settings.speed).trickHold - 440)} />
         )}
-        {last !== null && !panel && (
+        {last !== null && !panel && !center && (
           <button type="button" className={c.peek} aria-pressed={looking} onClick={() => setPeek(!peek)}>
             {t.lastTrick}
           </button>
@@ -129,6 +139,7 @@ export function CardTable({ view, seats, settings, hand, trick, history, trump, 
           {status}
         </p>
       </div>
+      {actions && <div className={s.actions}>{actions}</div>}
       <div className={c.hand}>
         <FanHand
           cards={cards}
@@ -141,7 +152,7 @@ export function CardTable({ view, seats, settings, hand, trick, history, trump, 
           }}
           onIllegal={(card) => {
             if (settings.vibration) vibrate(30);
-            if (!held) say(illegalText(hand, trick, trump, card));
+            if (!held) say(illegal ? illegal(card) : illegalText(hand, trick, trump, card));
           }}
         />
       </div>

@@ -61,7 +61,8 @@ Varsayılan ihaleli tekli, en düşük 5, 10 el; ayarda eşli, koz maça, en dü
 ### 6. Tavla (normal) ✓ (18.12.2026)
 İki kişi. Zar, kırma, kapı, toplama, mars; 5 sayılık maç. Dokunarak oynanır (pul → yeşil hedef), tur bitmeden geri alınır, Tamam ile biter. Sürükleme yok: dar hanelerde dokunmak daha güvenli.
 
-### 7. Pişti ve Pis Yedili
+### 7. Pişti ve Pis Yedili ✓ (18.12.2026)
+Pişti 2 kişi (4 kişi eşli), 151'e kadar. Pis Yedili 2–4 kişi: 7 → 3 kart (karşılık verilir), vale renk seçer, 8 pas geçirir, 101'e kadar, az ceza kazanır. Ortak kart masası `center` (deste, yığın) ve `actions` (Kart çek, Pas) aldı.
 ### 8. Papaz Kimde ve 3-5-8
 ### 9. Turnuva tavlası (maç puanı, katlama küpü, Crawford) ve Kız tavlası
 

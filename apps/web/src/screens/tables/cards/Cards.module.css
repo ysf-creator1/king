@@ -202,3 +202,74 @@
   text-align: center;
   font: 700 calc(32px * var(--table-text)) / 1 var(--font-display);
 }
+
+/* Yığın oyunları: ortada deste ve açık kartlar */
+
+.center {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transform: translate(-50%, -50%);
+}
+
+.pile {
+  position: relative;
+  width: calc(var(--card-w) + 12px);
+  height: calc(var(--card-h) + 8px);
+}
+
+.pile > span {
+  position: absolute;
+  top: 0;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+.deck {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: calc(14px * var(--table-text));
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.deck:disabled {
+  cursor: default;
+}
+
+.deck[data-active] > span:first-child {
+  box-shadow:
+    0 0 0 3px var(--color-accent),
+    0 0 18px rgba(232, 180, 60, 0.6);
+}
+
+.caption {
+  font-size: calc(14px * var(--table-text));
+  font-weight: 700;
+  text-align: center;
+}
+
+.alert {
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: var(--radius-chip);
+  background: var(--color-negative);
+  color: #fff;
+  font-weight: 800;
+  font-size: calc(15px * var(--table-text));
+}
+
+.stackCol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}

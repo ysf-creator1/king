@@ -81,6 +81,10 @@ export const tr = {
       show: "{name} göstergeyi gösterdi",
       open: "{name} {n} ile açtı",
       openPairs: "{name} {n} çiftle açtı",
+      pisti: "{name}: PİŞTİ! +{n}",
+      jack: "{name} vale attı",
+      penaltyDraw: "{name} {n} kart çekti",
+      skip: "{name} 8 attı: sıradaki pas",
       noMove: "{name} {n} attı: oynayacak yer yok",
       penaltyOkey: "{name} okey attı: 101 ceza",
       penaltyFits: "{name} işleyen taş attı: 101 ceza",
@@ -98,6 +102,11 @@ export const tr = {
       yuzBir_pileEmpty: "Ortadaki taşlar bitti: herkes elindekini yazdı",
       yuzBir_fines: "{name}: {n} ceza",
       okey_indicator: "{name} göstergeyi gösterdi",
+      pisti_points: "{name} tarafı: {n} puan",
+      pisti_majority: "{name} tarafı en çok kartı aldı ({n}): +3",
+      pisti_pisti: "{name} tarafının piştileri: {n}",
+      pisYedili_finished: "{name} elini bitirdi",
+      pisYedili_double: "Vale ya da 7 ile bitti: cezalar iki katı",
       tavla_won: "{name} oyunu aldı: {n} sayı",
       tavla_mars: "{name} mars yaptı: {n} sayı",
       batak_made: "{name} {n} dedi ve tuttu",
@@ -123,6 +132,42 @@ export const tr = {
     suitCount: "{n} kart",
     less: "Bir az",
     more: "Bir fazla",
+  },
+  pisti: {
+    subtitle: "{n}. el · {target}'e kadar",
+    taken: "{n} kart aldı",
+    takenPisti: "{n} kart · {p} pişti",
+    deck: "Destede {n}",
+    pileTop: "Yerde {n} kart, üstte {card}",
+    pileEmpty: "Yer boş",
+    pileCount: "Yerde {n} kart",
+    captured: "{name}, {card} ile yerdekileri aldı",
+    pistiShout: "Pişti! +{n}",
+    yourTurn: "Sıra sende: bir kart at. Aynısı ya da vale yerdekileri alır",
+    yourTurnEmpty: "Sıra sende: yer boş, bir kart at",
+  },
+  pisYedili: {
+    cards: "{n} kart",
+    deck: "Deste {n}",
+    deckLabel: "Deste {n}: kart çekmek için dokun",
+    top: "Ortadaki kart: {card}",
+    pending: "+{n} kart",
+    suitNow: "Renk: {suit}",
+    suitLabel: "Renk",
+    yourTurn: "Sıra sende: aynı renk ya da aynı sayı at",
+    noCard: "Atacak kartın yok: desteden çek",
+    answerSeven: "7 geldi: 7 atarsan ceza sıradakine geçer",
+    mustDraw: "7 geldi: {n} kart çekmelisin",
+    drawnPlayable: "Çektiğin kart oynanabilir: at ya da pas de",
+    draw: "Kart çek",
+    drawN: "{n} kart çek",
+    pass: "Pas",
+    chooseSuit: "Rengi seç",
+    suitIs: "{suit} olsun",
+    cancel: "Vazgeç",
+    onlySeven: "Yalnız 7 atabilirsin ya da cezayı çekersin",
+    onlyDrawn: "Yalnız çektiğin kartı atabilirsin",
+    mustMatch: "Renk {suit} ya da aynı sayı olmalı",
   },
   tavla: {
     matchOf: "{n} sayılık maç · {game}. oyun",
@@ -235,6 +280,16 @@ export const tr = {
       rising: { name: "Katlamalı", hint: "Her açan, öncekinden en az 1 fazlasıyla açar" },
       partners: { name: "Eşli", hint: "Karşındaki eşin olur, puanlarınız toplanır" },
     },
+    pisti: {
+      target: { name: "Oyun kaç puan", hint: "El sonunda bu puanı geçen olunca oyun biter", option: "{n} puan" },
+    },
+    pisYedili: {
+      handSize: { name: "Elde kaç kart", option: "{n} kart" },
+      sevenDraw: { name: "7 cezası", hint: "7 atılınca sıradakinin çektiği kart", option: "{n} kart" },
+      stackSevens: { name: "7'ye 7 ile karşılık", hint: "Ceza birikir, sonraki çeker" },
+      eightSkips: { name: "8 pas geçirir", hint: "8 atılınca sıradaki oynamaz" },
+      target: { name: "Oyun kaç puan", hint: "Biri bu cezayı geçince oyun biter; en az cezalı kazanır", option: "{n} puan" },
+    },
     tavla: {
       matchTo: { name: "Maç kaç sayı", hint: "Bu sayıya ilk ulaşan maçı alır", option: "{n} sayı" },
       mars: { name: "Mars", hint: "Rakip hiç pul toplamadan bitirirsen 2 sayı" },
@@ -250,6 +305,42 @@ export const tr = {
   },
   /** Kurallar sayfası (docs/kurallar/ ile aynı). */
   gameRules: {
+    pisti: [
+      {
+        title: "Amaç",
+        lines: ["Yerdeki kartları toplayıp puan kazanmak. 151 puana ilk ulaşan kazanır.", "Dört kişide karşındaki eşindir."],
+      },
+      {
+        title: "Oynamak",
+        lines: ["Sırayla birer kart atarsın. Yerdeki üst kartla aynı sayıyı atarsan yerdekilerin hepsini alırsın.", "Vale her zaman yerdekilerin hepsini alır.", "Elindeki dört kart bitince yeniden dağıtılır. Deste bitince yerde kalan, son alana gider."],
+      },
+      {
+        title: "Pişti",
+        lines: ["Yerde tek kart varken aynısını atarsan pişti: 10 puan.", "Tek valeye vale atarsan 20 puan."],
+      },
+      {
+        title: "Puan",
+        lines: ["Her vale ve as 1, sinek ikili 2, karo onlu 3 puan.", "En çok kartı alan 3 puan alır."],
+      },
+    ],
+    pisYedili: [
+      {
+        title: "Amaç",
+        lines: ["Elindeki kartları ilk bitiren eli kazanır. Diğerlerine elinde kalan kartlar ceza yazar.", "Biri 101 cezayı geçince oyun biter; en az cezalı kazanır."],
+      },
+      {
+        title: "Oynamak",
+        lines: ["Ortadaki kartla aynı renk ya da aynı sayıda bir kart at.", "Atacak kartın yoksa desteden bir kart çek. Çektiğin uyuyorsa atabilirsin, yoksa sıra geçer."],
+      },
+      {
+        title: "Özel kartlar",
+        lines: ["7: sıradaki 3 kart çeker. Elinde 7 varsa atar, ceza büyüyerek sonrakine geçer.", "Vale: her kartın üstüne atılır, rengi sen seçersin.", "8: sıradaki oyuncu pas geçer."],
+      },
+      {
+        title: "Ceza",
+        lines: ["As 11, vale 25, papaz ve kız 10; diğerleri üstündeki sayı kadar.", "Eli vale ya da 7 ile bitirirsen cezalar iki katı olur."],
+      },
+    ],
     tavla: [
       {
         title: "Amaç",
