@@ -1,0 +1,99 @@
+# Oyunhane: King'den kahvehane oyunları uygulamasına
+
+## Neden
+
+King (Rıfkı) uygulaması bitti ve yayında. Kullanıcının asıl hayali, bütün kahvehane oyunlarının tek uygulamada olması ve insanların birbirini istediği oyuna çağırabilmesi. Ad şimdilik **Oyunhane**. İkon, kullanıcının gönderdiği resim (kuşbakışı okey ve tavla masaları, kartlar).
+
+**Kullanıcı kararları (17.12.2026)**
+- Sıra: en çok oynananlar önce: Okey, 101, Batak, Tavla. Ardından kalanlar. Hazır olmayan oyun menüde soluk, "Yakında".
+- Testleri geçen her aşama sormadan commit, push ve yayın (yalnız bu proje).
+- Perişan şimdilik yok, menüde de görünmez.
+- Üç farklı karakterde test oyuncusu uygulamayı dener, bulguları düzeltilir.
+
+**Oyun listesi**
+- Kart: King ✓, Batak, Pişti, Pis Yedili, Papaz Kimde, 3-5-8
+- Taş: Okey, 101
+- Tavla: Normal, Turnuva, Kız tavlası
+
+**Bugünkü durum:** Lobi ve davet oyundan bağımsız (`packages/protocol/src/lobby.ts`, `apps/server/src/lobby.ts`). Motor, yapay zekâ, oda (`apps/server/src/room.ts`), web deposu ve masa King'e özel.
+
+## Tasarım ilkeleri (her ekranda geçerli)
+
+- Ekran başına tek ana düğme. Ana ekranda üç büyük seçenek. Açıklama en çok bir satır; ayrıntı "Kurallar" ve "Ayarlar" içinde.
+- Her oyuna en çok 3 dokunuş: bölüm → oyun → Oyna.
+- Metin ≥ 16 px, yardımcı metin ≥ 13 px, dokunma alanı ≥ 48 px, kontrast ≥ 4.5:1. Telefonda büyütülmüş yazıyla da bozulmaz.
+- Sakin palet, ikondan türetilir: Kart = çuha yeşili, Taş = bordo, Tavla = ahşap. İkonun sarısı yalnız küçük vurgularda (geniş alanda göz yorar). Belirteçler `theme/tokens.ts`, kontrast `tokens.test.ts`.
+- Durum yalnız renkle anlatılmaz: meşgul = kırmızı nokta + "Meşgul" yazısı.
+- Bütün oyunlarda aynı iskelet: geri, menü, sıra göstergesi, puan ve el sonu hep aynı yerde.
+
+## Aşamalar
+
+### 0. Hazırlık ✓
+- İkonun özgün hali `design/source/oyunhane-ikon.png` (2048×2048).
+
+### 1. Yeni ad, ikon ve menü
+- Ad ve ikon: `pwa-assets.config.ts` (tam kaplayan resim, dolgu 0), `vite.config.ts` manifest, `index.html`, `i18n/tr.ts`, README. 29–64 px'te karışık görünürse yalnız küçük boylar için resmin sade bir kesiti kullanılır. "King" oyun adı olarak kalır.
+- **Değişmeyecekler:** manifest `id`, `/king/` adresi ve `king.*` kayıt anahtarları. Değişirse kurulu uygulama ve kayıtlı oyunlar kaybolur.
+- **Ana ekran:** solda ad; sağ üstte çevrimiçi sayısı, mektup simgesi ve ayarlar. Altında üç büyük resimli kart: Kart oyunları, Taş oyunları, Tavla. Yarım oyun varsa tek satır "Devam et".
+- **Bölüm ekranı:** büyük oyun kutuları, çok oynanan üstte.
+- **Oyun sayfası** (bütün oyunlarda ortak şablon): Oyna, Arkadaşlarla oyna, Kurallar, Masa ayarları. King'in Hesap tut, dersler ve bulmacaları kendi sayfasına taşınır.
+- Oyun kataloğu tek dosyada: `apps/web/src/games/catalog.ts` (id, bölüm, ad, hazır mı, kişi sayısı). Gezinme mevcut `openScreen/closeScreen` ile; telefonun geri tuşu da bir önceki ekrana döner.
+- Yeni sürüm, kullanıcı menüdeyken kendiliğinden yüklenir (bugün ancak ikinci açılışta görünüyor). Oyun sırasında asla yenilenmez.
+
+### 2. Çevrimiçi: meşgul durumu ve davet kutusu
+- Listede yeşil nokta "Müsait", kırmızı nokta "Meşgul". Bilgisayara karşı oynayan da meşgul sayılır.
+- Meşgul kişiye davet gidebilir. Sunucudaki engel (`apps/server/src/lobby.ts:107` ve `:165`) kalkar. Davet 45 saniye yerine 10 dakika bekler; oda kapanınca düşer.
+- Davetler mektup kutusunda toplanır (simgede sayı). Oyundayken masayı kapatan pencere çıkmaz, yalnız simge uyarır. Kabul edilince süren bilgisayar oyunu kaydedilir; çevrimiçi oyundan çıkılacaksa önce sorulur.
+- Davet ederken önce oyun seçilir, oda o oyunla açılır.
+
+### 3. Ortak altyapı + Okey
+- Yeni paket `packages/games`. Ortak arayüz `GameModule`: kişi sayısı, kurallar ve doğrulaması, `createGame`, `apply`, `viewFor`, izinli hamleler, sırası gelenler, ağdan gelen hamlenin ayrıştırılması, koltuk çevirme. King mevcut motoruyla bu arayüze bağlanır, motoru değişmez.
+- Gizli bilgi kuralı aynen sürer: yapay zekâ ve istemci yalnız oyuncunun görüşünü alır (ESLint sınırı + `boundary.test.ts` deseni).
+- `room.ts`, `botWorker.ts` ve protokol oyun kimliğine göre modül seçer; 2–4 koltuk desteklenir. Web'de yeni oyunlar için tek ortak depo; King'in deposuna dokunulmaz.
+- Okey: 4 kişi, gösterge/okey/sahte okey, seri ve küt, çift bitirme, okey atarak bitirme, 20'den düşme. Istaka: sürükle-bırak, "Seri diz" ve "Çift diz". Motorda el çözücü (en iyi diziliş) hem bitiş denetiminde hem yapay zekâda kullanılır.
+
+### 4. 101
+Istaka ve taşlar Okey'den gelir. 101 ile açma, çift açma, işleme, ceza puanları, katlamalı ve eşli seçenekleri.
+
+### 5. Batak
+El alma mantığı `packages/engine/src/play.ts`, kart bileşenleri ve `packages/ai` örnekleme yaklaşımı yeniden kullanılır. Varsayılan ihaleli tekli; ayarda eşli, koz maça, en düşük ihale.
+
+### 6. Tavla (normal)
+İki kişi. Zar, kırma, kapı, toplama, mars. Dokun ya da sürükle; oynanabilir yerler belli olur; tur bitmeden geri alınır.
+
+### 7. Pişti ve Pis Yedili
+### 8. Papaz Kimde ve 3-5-8
+### 9. Turnuva tavlası (maç puanı, katlama küpü, Crawford) ve Kız tavlası
+
+### 10. Son tur
+Üç oyuncuyla baştan sona deneme, istatistiklerin bütün oyunlara açılması, cila.
+
+**Her oyun şunlarla tamam sayılır:** `docs/kurallar/<oyun>.md` (yaygın kural + değişen masa ayarları + kaynak), motor ve simülasyon testleri, üç seviye yapay zekâ (Kolay, Orta, Zor; Zor'un Kolay'ı yendiği ölçülür), bilgisayara karşı ve çevrimiçi oynanış, kısa kurallar sayfası, kendi ayarları, internetsiz çalışma. Kural belirsizse en yaygını varsayılan olur, diğeri ayara konur ve özette kullanıcıya yazılır.
+
+## Üç test oyuncusu
+
+Her biri ayrı bir yardımcı ajan. Kodu görmez; derlenmiş uygulamayı Playwright ile telefon boyutunda kullanır, ekran görüntüsüyle rapor verir.
+
+| Oyuncu | Kim | Neyi sınar |
+|---|---|---|
+| Nuri, 67 | Emekli, kahve müdavimi, gözü zayıf, acele etmez | Büyük yazı (%130), okunurluk, yanlış dokunma, kaybolmama |
+| Elif, 24 | Oyunları bilmiyor, sabırsız, tek elle kullanır | İlk oyuna kaç dokunuşta girdiği, kuralları öğrenme, arkadaş daveti |
+| Kemal, 41 | Usta, kural takıntılı, kendi masa kuralları var | Kural ve puan doğruluğu, ayarlar, bağlantı kopması, meşgulken davet |
+
+- **Ne zaman:** 2, 3, 6 ve 10. aşamaların sonunda.
+- **Rapor:** görev tamamlandı mı, dokunuş sayısı, takıldığı yer, kanıt görüntüsü, önem (engelliyor / zorluyor / küçük).
+- **Sonra:** "Engelliyor" ve "zorluyor" bulguları düzeltilir, aynı görev yeniden denenir. Sonuçlar `docs/TESTLER.md`'ye yazılır.
+- Bu bir simülasyondur; gerçek kişilerin telefonda denemesinin yerini tutmaz.
+
+## Kullanıcıdan gereken
+
+**Sunucu:** Canlı sitede çevrimiçi sayısı ve davetler ancak oyun sunucusu yayına girince çalışır. Oracle IP adresi, SSH kullanıcı adı, anahtar dosyasının yolu ve bir alan adı gerekiyor (`deploy/README.md`). O zamana kadar bu bölüm yerelde test edilir, canlı sitede sayı gizli kalır. Diğer işler bunu beklemez.
+
+## Doğrulama (her aşamada)
+
+1. `npm run check` ve `npm run test:e2e`. King'in mevcut 779 birim ve 13 tarayıcı testi yeşil kalır.
+2. Yeni motorlarda rastgele binlerce oyun: taş/kart sayısı korunur, oyun hep biter, puan tutar, başkasının eli görüşe sızmaz.
+3. Yeni ekranlar `e2e/a11y.spec.ts` ve `e2e/offline.spec.ts`'e eklenir. Telefon boyutunda ekran görüntülerine bakılır.
+4. Çevrimiçi için iki tarayıcıyla `e2e/online.spec.ts`: davet, meşgul kişiye davet, kopup dönme.
+5. Push sonrası CI ve Pages beklenir, canlı sitede bir el oynatılır. Sorun çıkarsa `git revert`.
+6. Aşama sonunda devir notu güncellenir, kullanıcıya kısa özet yazılır ve sonraki aşamaya geçilir.
