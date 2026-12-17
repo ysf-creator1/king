@@ -4,6 +4,7 @@ import { createWorkerDecider } from "./botRunner";
 import { createWorkerCoach } from "./coach";
 import { createGameStore, type GameStore, type GameStoreState } from "./store";
 import { defaultSlot } from "./saveSlot";
+import { COACH_ENABLED } from "./training";
 
 const StoreContext = createContext<GameStore | null>(null);
 
@@ -14,7 +15,7 @@ export function appStore(): GameStore {
   fallback ??= createGameStore({
     slot: defaultSlot(),
     decide: createWorkerDecider() ?? undefined,
-    coach: createWorkerCoach() ?? undefined,
+    coach: COACH_ENABLED ? (createWorkerCoach() ?? undefined) : undefined,
   });
   return fallback;
 }

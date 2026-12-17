@@ -2,7 +2,7 @@
   "name": "king",
   "private": true,
   "version": "0.0.0",
-  "description": "King (Rıfkı) kart oyunu: bilgisayara karşı, eğitici mod ve hesap tutma. İnternetsiz çalışan PWA.",
+  "description": "King (Rıfkı) kart oyunu: bilgisayara karşı, kural dersleri ve hesap tutma. İnternetsiz çalışan PWA.",
   "license": "MIT",
   "type": "module",
   "workspaces": [

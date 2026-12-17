@@ -28,7 +28,7 @@ const next = () => screen.getByRole("button", { name: new RegExp(`^(${t.next}|${
 beforeEach(() => localStorage.clear());
 
 describe("Kural turu", () => {
-  it("ana menüdeki Kurallar ve eğitici moddaki kartlarla açılır", () => {
+  it("ana menüdeki Kurallar ve Yardımcılar ekranındaki kartlarla açılır", () => {
     const store = setup();
     fireEvent.click(screen.getByRole("button", { name: strings.menu.rules }));
     expect(store.getState().screen).toBe("lessons");

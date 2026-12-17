@@ -8,7 +8,7 @@ import s from "./Table.module.css";
 export interface HandSummaryProps {
   readonly view: PlayerView;
   readonly names: readonly string[];
-  /** Eğitici mod açıksa "El analizi" düğmesi. */
+  /** Koç açıksa "El analizi" düğmesi. */
   readonly onAnalysis?: () => void;
   onNext(): void;
   /** Oyun sonunda "Yeni oyun"; yoksa düğme görünmez (çevrimiçinde yalnız kurucu başlatır). */

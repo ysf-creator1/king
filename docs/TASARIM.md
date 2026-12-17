@@ -116,6 +116,13 @@ CSS değerleri `design/source/KartDesenleri.dc.html` içinde. Uygulamada SVG ya 
 - Geri bildirim: el alındığında kısa vurgulama; ceza alındığında plakada kısa kırmızı sayı (−30).
 - Dikey ekran öncelikli; yatay ekran sonraki aşama.
 
+### Yardımcılar (17.12.2026)
+
+- Koç gizlendi (SPEC §5); "Eğitici mod" ekranı ve bütün kısayolları "Yardımcılar" oldu (ana menü, Yeni oyun "4 tanesi açık", masa menüsü, Ayarlar). İstatistikteki etiket "Yardımcılı".
+- Ekran: "Oyun sırasında" başlığı altında 5 anahtar (soluklaştırma, kart takibi, renk bitti, ceza sayacı, geri al), bir satır not, "Öğren" altında Kural turu ve Bulmacalar kartları. Menüden açılınca altta "Oyna".
+- Masa: koç (ampul) düğmesinin yerinde boşluk, oyuncu plakası ortada kalır (çevrimiçi masadaki gibi).
+- Aşağıdaki M4 notlarında koç, seviye, öneri ve el analiziyle ilgili olanlar yalnız koç açılırsa geçerlidir.
+
 ### Eğitici mod (M4, 15.12.2026)
 
 - **Ayarlar** bütün oyunlar için tektir (`king.training`); ana menü "Eğitici mod", Yeni oyun "Eğitici destekler ›" ve masa menüsü aynı ekranı açar. Masadan açılınca oyun bekler, geri dönünce sürer.

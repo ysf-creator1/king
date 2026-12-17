@@ -93,6 +93,8 @@ Belgenin sessiz kaldığı yerlerde seçilen varsayılanlar (`packages/ai/src`):
 
 ## 3. Koç (eğitici mod)
 
+> **17.12.2026: koç arayüzde gizli** (`COACH_ENABLED = false`, gerekçe SPEC §5). Bu bölümdeki kod ve testler duruyor. `voidFacts`/`infer` kart takibi ve renk bitti göstergesinde kullanılmaya devam ediyor.
+
 Koç, insan oyuncunun `PlayerView`'unu kullanır (aynı bilgi sınırı). Zor ya da Ekstra zor değerlendirmesini çalıştırır ve şunları üretir:
 
 ```ts

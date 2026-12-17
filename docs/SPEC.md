@@ -11,7 +11,7 @@ Bağlantılı belgeler:
 Türk usulü King (Rıfkı) oyununu telefonda ve bilgisayarda **internetsiz** oynatan uygulama (PWA); ileride arkadaşlarla çevrimiçi oyun (M7). Üç ana bölüm:
 
 1. **Bilgisayara karşı oyna:** 3 yapay zekâ rakip; Kolay, Orta, Zor, Ekstra zor.
-2. **Eğitici mod:** Oynarken önerilen kart ve nedeni, 52 kart takibi, dersler. Destekler tek tek açılıp kapanır, seviyeleri var.
+2. **Yardımcılar** (eski adıyla Eğitici mod): 52 kart takibi, renk bitti göstergesi, kalan ceza sayacı, geri al, dersler. Tek tek açılıp kapanır. Koç önerileri 17.12.2026'da gizlendi (§5).
 3. **Hesap tut (Hesaplayıcı):** Arkadaşlarla gerçek kartla oynanan oyunun puanını tutar, sonucu paylaşılabilir görsel olarak verir.
 
 Dil: Türkçe (metinler tek bir sözlük dosyasında; ileride başka dil eklenebilsin).
@@ -61,14 +61,22 @@ docs/, design/       # belgeler ve tasarım
 
 ## 4. Bilgisayara karşı oyna
 
-- **Yeni oyun:** seçim düzeni (Seçmeli / Naturel), zorluk (hepsi için ya da rakip başına), masa kuralları profili, eğitici destekler açık/kapalı, rakip adları.
-- **Kontrat seçimi ekranı** (tasarlanacak): sıra sendeyse kalan hakların, seçilebilir kontratlar (kullanılmış olanlar kilitli, nedeni yazılı), koz seçiliyorsa renk seçimi. Eğitici modda koç burada da öneri verir ("Elin kozda güçlü: ♠ 6 kart, A K Q").
+- **Yeni oyun:** seçim düzeni (Seçmeli / Naturel), zorluk (hepsi için ya da rakip başına), masa kuralları profili, yardımcılar kısayolu, rakip adları.
+- **Kontrat seçimi ekranı** (tasarlanacak): sıra sendeyse kalan hakların, seçilebilir kontratlar (kullanılmış olanlar kilitli, nedeni yazılı), koz seçiliyorsa renk seçimi. Koç açıksa burada da öneri verir ("Elin kozda güçlü: ♠ 6 kart, A K Q"); şu an gizli (§5).
 - **Masa:** `docs/TASARIM.md` §3.
-- **El sonu özeti:** kim ne aldı, puanlar, ceza kartları kimde; "El analizi"ne geçiş (eğitici modda).
+- **El sonu özeti:** kim ne aldı, puanlar, ceza kartları kimde; "El analizi"ne geçiş (koç açıksa; şu an gizli, §5).
 - **Oyun sonu:** sıralama, istatistik, "Görsel olarak paylaş" (Paylaşım görseli ile aynı bileşen).
 - **İstatistik** (M6): biten oyunlar `king.stats`'a yazılır; ana menüdeki "İstatistik" ekranı özet, sıra dağılımı, rakip seviyesi ve kontrat başına ortalamaları gösterir (TASARIM "İstatistik ve erişilebilirlik"). Başarımlar sonraya bırakıldı.
 
-## 5. Eğitici mod
+## 5. Eğitici mod → Yardımcılar
+
+**Karar (17.12.2026, kullanıcı): koç gizli.** Öneriler iki kez elden geçirildi (AI.md "Koç: öneri kalitesi", "Koç: öneri = Ekstra zor'un hamlesi") ama güven vermedi: en güçlü bot da aynı durumda iki denemenin %79'unda aynı kartı seçer, öneri ise kesin doğru gibi görünüyordu ve varsayılan olarak her hamlede çıkıyordu.
+
+- **Gizlenen** (koçun hesabına dayanır): kart ve kontrat önerisi, Neden? paneli, hamle değerlendirmesi, el analizi, seviyeler, çalışma türü, öneri zamanlaması. Koç hiç hesaplanmaz, Worker'ı açılmaz.
+- **Kalan** (açık bilgiye dayanır): oynanamaz kartları soluklaştırma, 52 kart takibi, renk bitti göstergesi, kalan ceza sayacı, geri al; kural turu ve bulmacalar. Ekranın adı "Yardımcılar".
+- **Anahtar:** `apps/web/src/game/training.ts` → `COACH_ENABLED`. `true` yapılınca aşağıdaki tasarımın tamamı geri gelir. Koç kodu ve testleri duruyor (testler depoya `coachEnabled: true` verir). Kapalıyken eski kayıttaki koç destekleri `withoutCoach` ile yok sayılır ve ilk ayar değişikliğinde kapalı olarak yazılır. Açarken `e2e/offline.spec.ts`'teki "koç Worker'ı yok" denetimini tersine çevir.
+
+Aşağısı koç açıkken geçerli olan özgün tasarımdır.
 
 **Seviyeler** (desteklerin varsayılanlarını belirler; destekler tek tek değiştirilebilir):
 
@@ -131,7 +139,7 @@ docs/, design/       # belgeler ve tasarım
 - Oynama biçimi: sürükle / dokun-seç / tek dokunuşla oyna
 - Oyun hızı (rakip gecikmesi), ses, titreşim, "Hareketi azalt"
 - Masa kuralları profilleri
-- Eğitici mod varsayılanları
+- Yardımcılar
 
 **Uygulama notları (M6, 15.12.2026):** Ayarlar `king.settings` (eski `oneTapPlay` alanı `playStyle`'a taşınır). Masa kuralları profilleri `king.ruleProfiles`: "Klasik King" yerleşik ve değişmez; düzenlenmek istenince "Bizim masa" adıyla kopyası açılır ve seçilir. En fazla 12 profil. Puanlar tam sayı, cezalar ≤ 0, koz ≥ 0 (en çok 9990). Yeni oyun ve Hesaplayıcı kurulumu seçili profili kullanır; seçim düzeni (Seçmeli/Naturel) oyun başına ezilebilir. Naturel sırası şimdilik düzenlenmez (varsayılan sıra).
 
@@ -144,7 +152,7 @@ docs/, design/       # belgeler ve tasarım
 - Ekranlar `design/screens` ile görsel olarak uyumlu; dokunma alanları ≥ 44 pt; metin kontrastı ≥ 4.5:1.
 
 **Uygulama notları (M6, 15.12.2026):**
-- Çevrimdışı: `apps/web/e2e/offline.spec.ts` internet kesikken bütün bölümleri dener: Ekstra zor rakiplerle bir el (bot Worker'ı) ve koç önerisi (koç Worker'ı), hesaplayıcıda el kaydı ve yenileyince geri gelmesi, ders, bulmaca, deste seçimi, istatistik. Başarısız istek olmamalı: Worker dosyası yüklenemezse oyun sessizce ana iş parçacığına düşer, test bunu böyle yakalar.
+- Çevrimdışı: `apps/web/e2e/offline.spec.ts` internet kesikken bütün bölümleri dener: Ekstra zor rakiplerle bir el (bot Worker'ı; koç gizli olduğu için Worker'ının açılmadığı da denetlenir), hesaplayıcıda el kaydı ve yenileyince geri gelmesi, ders, bulmaca, deste seçimi, istatistik. Başarısız istek olmamalı: Worker dosyası yüklenemezse oyun sessizce ana iş parçacığına düşer, test bunu böyle yakalar.
 - Dokunma alanı, kontrast ve etiketler `apps/web/e2e/a11y.spec.ts` ile her ekranda denetlenir (axe-core + 44 px ölçümü); belirteç kontrastları ayrıca `tokens.test.ts`.
 - Ekstra zor süresi: masaüstünde (Apple Silicon) en ağır kararda (13 kartla açış, Kupa Almaz) bir örnek ≈ 2,2 ms, 200 örnek ≈ 450 ms; kontrat seçiminde 40 örnek ≈ 60 ms. Bütçe 800 ms dolunca karar o ana kadarki örneklerle verilir (en az 8, `levels.test.ts` denetler); aşım en çok bir örnektir. Bu yüzden masaüstünden 10 kat yavaş bir telefonda bile karar ≈ 0,82 sn'de çıkar; yavaş cihazda daha az örnekle oynar, beklemez. Hesap Worker'da olduğu için arayüz donmaz. Orta seviye Android'de elle deneme yine de yapılmalı.
 - Görsel uyum: 15.12'de ekranlar `design/screens` ile yan yana karşılaştırıldı (390×844 ve 375×667). Tek sorun masadaki ceza sayacının kuzey levhasıyla çakışmasıydı, düzeltildi (TASARIM "Eğitici mod (M4)", kalan ceza sayacı).

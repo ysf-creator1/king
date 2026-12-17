@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  COACH_ENABLED,
   DEFAULT_TRAINING,
   PRESETS,
+  SUPPORT_KEYS,
   TRAINING_LEVELS,
   activeSupportCount,
   liveSuggestions,
@@ -9,7 +11,9 @@ import {
   matchingLevel,
   saveTraining,
   trainingActive,
+  visibleSupports,
   withLevel,
+  withoutCoach,
 } from "./training";
 
 function memoryStorage(): Storage {
@@ -56,6 +60,17 @@ describe("eğitici mod ayarları", () => {
     };
     expect(trainingActive(off)).toBe(false);
     expect(liveSuggestions(off)).toBe(false);
+  });
+
+  it("koç gizli: öneri ve hamle değerlendirmesi ne listede ne açık; diğerleri olduğu gibi", () => {
+    expect(COACH_ENABLED).toBe(false);
+    expect(visibleSupports(true)).toEqual(SUPPORT_KEYS);
+    expect(visibleSupports(false)).toEqual(["dimIllegal", "tracker", "voids", "penaltyCounter", "undo"]);
+    const s = withoutCoach({ ...withLevel(DEFAULT_TRAINING, "developing"), study: "analysis", trackerMode: "livePlayed" });
+    expect(s.supports).toEqual({ ...PRESETS.developing.supports, suggestion: false, moveRating: false });
+    expect(s.study).toBe("guided");
+    expect(s.trackerMode).toBe("livePlayed");
+    expect(activeSupportCount(withoutCoach(DEFAULT_TRAINING))).toBe(4);
   });
 
   it("kaydedilir ve okunur; bozuk kayıtta varsayılan", () => {

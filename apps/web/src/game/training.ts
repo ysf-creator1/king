@@ -1,5 +1,12 @@
 /**
- * Eğitici mod ayarları (SPEC §5, tasarım 07). localStorage'da (`king.training`), bütün oyunlar için.
+ * Koç açık mı. Kapalı (17.12.2026, kullanıcı kararı): öneriler güven vermiyordu. Kapalıyken öneri,
+ * Neden? paneli, hamle değerlendirmesi ve el analizi görünmez, koç hiç hesaplanmaz; açık bilgiye
+ * dayanan yardımcılar kalır. Koçu geri açmak için yalnız bunu değiştir (SPEC §5).
+ */
+export const COACH_ENABLED: boolean = false;
+
+/**
+ * Yardımcılar (eski adıyla eğitici mod) ayarları (SPEC §5, tasarım 07). localStorage'da (`king.training`), bütün oyunlar için.
  * Seviye yalnız desteklerin varsayılanlarını belirler; destekler tek tek açılıp kapanır.
  */
 export type TrainingLevel = "beginner" | "developing" | "master";
@@ -41,6 +48,14 @@ export const SUPPORT_KEYS: readonly (keyof Supports)[] = [
   "moveRating",
   "undo",
 ];
+
+/** Koçun hesabına dayanan destekler; koç kapalıyken listede yok ve hep kapalı. */
+const COACH_SUPPORTS: readonly (keyof Supports)[] = ["suggestion", "moveRating"];
+
+/** Ekranda listelenecek destekler. */
+export function visibleSupports(coachEnabled: boolean): readonly (keyof Supports)[] {
+  return coachEnabled ? SUPPORT_KEYS : SUPPORT_KEYS.filter((k) => !COACH_SUPPORTS.includes(k));
+}
 
 export interface TrainingSettings {
   readonly supports: Supports;
@@ -109,11 +124,16 @@ export function withLevel(settings: TrainingSettings, level: TrainingLevel): Tra
   return { ...settings, ...PRESETS[level] };
 }
 
+/** Koça dayanan destekler kapalı, el analizi yok (eski kayıtta açık olsalar da). */
+export function withoutCoach(settings: TrainingSettings): TrainingSettings {
+  return { ...settings, study: "guided", supports: { ...settings.supports, suggestion: false, moveRating: false } };
+}
+
 export function activeSupportCount(settings: TrainingSettings): number {
   return SUPPORT_KEYS.filter((k) => settings.supports[k]).length;
 }
 
-/** Eğitici mod açık mı (en az bir destek). Kapalıyken masa koçsuz, el analizi yok. */
+/** En az bir destek açık mı. Hepsi kapalıyken koç açık olsa da hesaplanmaz, el analizi yok. */
 export function trainingActive(settings: TrainingSettings): boolean {
   return activeSupportCount(settings) > 0;
 }

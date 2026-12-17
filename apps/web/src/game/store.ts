@@ -59,7 +59,7 @@ import {
   type RuleProfiles,
 } from "./ruleProfiles";
 import { loadStats, resultOf, saveStats, withResult, EMPTY_STATS, type StatsData } from "./stats";
-import { loadTraining, saveTraining, trainingActive, type TrainingSettings } from "./training";
+import { COACH_ENABLED, loadTraining, saveTraining, trainingActive, withoutCoach, type TrainingSettings } from "./training";
 
 export type Screen = "menu" | "newGame" | "table" | "training" | "calc" | "settings" | "decks" | "rules" | "ruleEditor" | "lessons" | "lesson" | "puzzles" | "puzzle" | "stats" | "online";
 
@@ -115,9 +115,11 @@ export interface GameStoreState {
   /** Yeniden dağıtım önerisini insan geri çevirdi mi (bu dağıtım için anahtar). */
   readonly redealDeclined: string | null;
   readonly settings: Settings;
-  /** Eğitici mod ayarları (bütün oyunlar için). */
+  /** Yardımcıların ayarları (bütün oyunlar için). Koç kapalıysa koça dayananlar burada hep kapalıdır. */
   readonly training: TrainingSettings;
-  /** Üstüne açılan ekranlardan (eğitici mod, ayarlar, desteler) geri dönülecek ekranlar; sonuncusu en yakın. */
+  /** Koç (öneri, hamle değerlendirmesi, el analizi) kullanılabilir mi. */
+  readonly coachEnabled: boolean;
+  /** Üstüne açılan ekranlardan (yardımcılar, ayarlar, desteler) geri dönülecek ekranlar; sonuncusu en yakın. */
   readonly screenStack: readonly Screen[];
   /** İnsanın şu anki kararı için öneri (hazırsa). */
   readonly advice: CurrentAdvice | null;
@@ -151,7 +153,7 @@ export interface GameStoreState {
   abandonGame(): void;
   updateSettings(patch: Partial<Settings>): void;
   updateTraining(next: TrainingSettings): void;
-  /** Eğitici mod ekranını açar; kapanınca bulunduğu ekrana döner. */
+  /** Yardımcılar ekranını açar; kapanınca bulunduğu ekrana döner. */
   openTraining(): void;
   closeTraining(): void;
   /** Ekranı mevcut ekranın üstüne açar (geri düğmesi `closeScreen`). Masadaysa botlar bekler. */
@@ -190,6 +192,8 @@ export interface StoreDeps {
   readonly decide?: BotDecider;
   /** Varsayılan: `computeAdvice` (eşzamanlı). Tarayıcıda ayrı bir Web Worker (`coach.ts`). */
   readonly coach?: CoachFn;
+  /** Varsayılan: `COACH_ENABLED`. Koç testleri açık verir. */
+  readonly coachEnabled?: boolean;
   readonly training?: TrainingSettings;
   readonly ruleProfiles?: RuleProfiles;
   readonly learnProgress?: LearnProgress;
@@ -232,6 +236,9 @@ export function createGameStore(deps: StoreDeps): GameStore {
   const random = deps.random ?? Math.random;
   const decide = deps.decide ?? botDecision;
   const coach = deps.coach ?? computeAdvice;
+  const coachEnabled = deps.coachEnabled ?? COACH_ENABLED;
+  const allowed = (training: TrainingSettings) => (coachEnabled ? training : withoutCoach(training));
+  const coachActive = (training: TrainingSettings) => coachEnabled && trainingActive(training);
   const storage = deps.storage ?? globalThis.localStorage;
   /** Bu oyunun hesaplanmış önerileri (anahtar → öneri). */
   const adviceCache = new Map<string, Advice>();
@@ -372,10 +379,10 @@ export function createGameStore(deps: StoreDeps): GameStore {
       }
     };
 
-    /** İnsanın sırasıysa öneriyi hazırlar (eğitici mod açıkken). */
+    /** İnsanın sırasıysa öneriyi hazırlar (koç ve en az bir destek açıkken). */
     const refreshCoach = () => {
       const { session, training } = get();
-      if (session === null || !trainingActive(training)) {
+      if (session === null || !coachActive(training)) {
         if (get().advice !== null) set({ advice: null });
         return;
       }
@@ -424,7 +431,8 @@ export function createGameStore(deps: StoreDeps): GameStore {
       flash: null,
       redealDeclined: null,
       settings: deps.settings ? { ...DEFAULT_SETTINGS, ...deps.settings } : loadSettings(),
-      training: deps.training ?? loadTraining(storage),
+      training: allowed(deps.training ?? loadTraining(storage)),
+      coachEnabled,
       ruleProfiles: deps.ruleProfiles ?? loadProfiles(storage),
       editingProfileId: CLASSIC_PROFILE_ID,
       learnId: null,
@@ -481,7 +489,7 @@ export function createGameStore(deps: StoreDeps): GameStore {
         human({ type: "playCard", seat: HUMAN_SEAT, card });
         if (get().session === before) return;
         set({ undo: training.supports.undo && get().session!.state.phase === "play" ? before : null });
-        if (key === null || !trainingActive(training)) return;
+        if (key === null || !coachActive(training)) return;
         const move = rateMove(
           {
             key,
@@ -546,8 +554,9 @@ export function createGameStore(deps: StoreDeps): GameStore {
       },
 
       updateTraining(next) {
-        saveTraining(next, storage);
-        set({ training: next, ...(next.supports.undo ? {} : { undo: null }) });
+        const training = allowed(next);
+        saveTraining(training, storage);
+        set({ training, ...(training.supports.undo ? {} : { undo: null }) });
         refreshCoach();
       },
 

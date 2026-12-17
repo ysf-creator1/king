@@ -95,8 +95,10 @@ export interface TableActions {
   toMenu(): void;
 }
 
-/** Eğitici mod (yalnız bilgisayara karşı oyunda; çevrimiçi masada yok). */
+/** Yardımcılar ve koç (yalnız bilgisayara karşı oyunda; çevrimiçi masada yok). */
 export interface TableCoach {
+  /** Koç (öneri, hamle değerlendirmesi, el analizi) var mı; yoksa yalnız yardımcılar. */
+  readonly enabled: boolean;
   readonly training: TrainingSettings;
   readonly advice: CurrentAdvice | null;
   readonly coachLog: readonly CoachMove[];
@@ -161,6 +163,7 @@ export function Table() {
   const redealDeclined = useGame((st) => st.redealDeclined);
   const settings = useGame((st) => st.settings);
   const training = useGame((st) => st.training);
+  const coachEnabled = useGame((st) => st.coachEnabled);
   const advice = useGame((st) => st.advice);
   const coachLog = useGame((st) => st.coachLog);
   const moveFeedback = useGame((st) => st.moveFeedback);
@@ -189,7 +192,7 @@ export function Table() {
         newGame: () => actions.goTo("newGame"),
         toMenu: actions.leaveTable,
       }}
-      coach={{ training, advice, coachLog, moveFeedback, canUndo, undoMove: actions.undoMove, updateTraining: actions.updateTraining }}
+      coach={{ enabled: coachEnabled, training, advice, coachLog, moveFeedback, canUndo, undoMove: actions.undoMove, updateTraining: actions.updateTraining }}
       renderMenu={(close) => (
         <TableMenu
           onClose={close}
@@ -275,7 +278,8 @@ export function TableView({
 
   const showHint = (text: string) => setHint({ id: Date.now(), text });
   const supports = training.supports;
-  const active = trainingActive(training);
+  const coachOn = coach?.enabled === true;
+  const active = coachOn && trainingActive(training);
   const lastHand = view.history[view.history.length - 1];
   // "El analizi" çalışma türünde analiz el bitince kendiliğinden açılır.
   const showAnalysis =
@@ -424,7 +428,7 @@ export function TableView({
           {timerFor(HUMAN_SEAT)}
           <Flash flash={flash} seat={HUMAN_SEAT} />
         </div>
-        {coach ? (
+        {coachOn ? (
           <button type="button" className={[s.roundButton, live ? cs.coachOn : ""].join(" ")} aria-label={t.coach} aria-pressed={live} onClick={onCoach}>
             <BulbIcon size={22} />
           </button>

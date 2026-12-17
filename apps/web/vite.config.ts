@@ -27,7 +27,7 @@ export default defineConfig({
         id: base,
         name: "King · Rıfkı",
         short_name: "King",
-        description: "King (Rıfkı) kart oyunu. Bilgisayara karşı oyna, eğitici modla öğren, hesabı tut. İnternetsiz çalışır.",
+        description: "King (Rıfkı) kart oyunu. Bilgisayara karşı oyna, derslerle öğren, hesabı tut. İnternetsiz çalışır.",
         lang: "tr",
         dir: "ltr",
         start_url: base,

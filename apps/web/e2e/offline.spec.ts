@@ -43,7 +43,7 @@ test("ilk ziyaretten sonra internetsiz açılır ve dışarıya istek atmaz", as
  * SPEC §8: "Uçak modunda bütün çevrimdışı özellikler çalışır." İnternet kesikken her bölüm denenir.
  * Worker dosyası yüklenemezse oyun sessizce ana iş parçacığına düşerdi: bu yüzden başarısız istek de aranır.
  */
-test("internetsiz: oyun (bot ve koç Worker'ı), hesaplayıcı, dersler, bulmaca, ayarlar, istatistik", async ({ page, context }) => {
+test("internetsiz: oyun (bot Worker'ı), hesaplayıcı, dersler, bulmaca, ayarlar, istatistik", async ({ page, context }) => {
   test.setTimeout(120_000);
   await page.addInitScript(() => {
     // Yalnız ilk açılışta: yenileyince ayar ekranında yapılan değişiklik kalmalı.
@@ -68,25 +68,19 @@ test("internetsiz: oyun (bot ve koç Worker'ı), hesaplayıcı, dersler, bulmaca
   await expect(page.getByRole("heading", { name: "King" })).toBeVisible();
   await expect(page.getByText("İnternetsiz oynanır")).toBeVisible();
 
-  // Bilgisayara karşı oyna, eğitici mod varsayılan açık (Başlangıç: koç önerisi hemen).
+  // Bilgisayara karşı oyna. Koç gizli (COACH_ENABLED): düğmesi ve Worker'ı yok.
   await page.getByRole("button", { name: /Bilgisayara karşı oyna/ }).click();
   await page.getByRole("radio", { name: /Ekstra zor/ }).click();
   await page.getByRole("button", { name: "Oyunu başlat" }).click();
   await expect(page.getByRole("group", { name: "Elin" })).toBeVisible();
-  let coachSeen = false;
   let done = false;
-  // İlk kart sırasında koçun önerisi (Worker'dan) gelene kadar bekle.
-  const waitForCoach = async () => {
-    if (coachSeen) return;
-    await expect(page.getByTestId("coach-balloon")).toBeVisible({ timeout: 15_000 });
-    coachSeen = true;
-  };
-  for (let i = 0; i < 120 && !done; i++) done = await humanStep(page, waitForCoach);
+  await expect(page.getByRole("button", { name: /Kart takibi/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Koç önerisi" })).toHaveCount(0);
+  for (let i = 0; i < 120 && !done; i++) done = await humanStep(page);
   expect(done).toBe(true);
   await expect(page.getByRole("heading", { name: "El 1 bitti" })).toBeVisible();
-  expect(coachSeen).toBe(true);
   expect(workers.some((url) => url.includes("bot.worker"))).toBe(true);
-  expect(workers.some((url) => url.includes("coach.worker"))).toBe(true);
+  expect(workers.some((url) => url.includes("coach.worker"))).toBe(false);
   await page.goto("/");
   await expect(page.getByRole("button", { name: /Kaldığın yerden devam et/ })).toBeVisible();
 

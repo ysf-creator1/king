@@ -7,7 +7,7 @@ Oyna: https://ysf-creator1.github.io/king/
 ## Özellikler
 
 - **Bilgisayara karşı oyna:** 3 yapay zekâ rakip. Kolay, Orta, Zor ve Ekstra zor seviyeleri var. Yapay zekâ hiçbir seviyede başka oyuncunun elini görmez.
-- **Eğitici mod:** Koç sana kart önerir ve nedenini açıklar. 52 kart takibi, kural dersleri ve bulmacalar da var.
+- **Yardımcılar ve dersler:** 52 kart takibi, kimde hangi rengin bittiği, kalan ceza sayacı ve geri al; her biri açılıp kapanır. Oyunu öğrenmek için kural dersleri ve bulmacalar da var.
 - **Hesap tut:** Arkadaşlarınla gerçek kartla oynadığın oyunun puanını tutar. Sonucu paylaşılabilir bir görsel olarak verir.
 - **Masa kuralları:** Masadan masaya değişen kurallar ayarlanabilir. Koz yükseltme, kupa kırılma, ilk N el ceza gibi ayarlar profil olarak kaydedilir.
 - **Arkadaşlarla oyna:** Oda kur, 6 haneli kodu ya da davet bağlantısını paylaş. Boş koltuklara yapay zekâ oturur. Bağlantın koparsa yerine yapay zekâ oynar, dönünce koltuğun geri gelir. Hesap yok; sunucu her oyuncuya yalnız kendi elini gönderir. (İnternet gerekir; diğer bölümler internetsiz çalışır.)
@@ -55,7 +55,7 @@ Ayrıntılar `docs/SPEC.md` ve `docs/KURALLAR.md` belgelerinde.
 | M1 ✓ | Oyun motoru ve bütün masa ayarları |
 | M2 ✓ | Oyun masası ve Kolay yapay zekâ ile oynanabilir tam oyun |
 | M3 ✓ | Orta, Zor ve Ekstra zor yapay zekâ |
-| M4 ✓ | Eğitici mod |
+| M4 ✓ | Yardımcılar (koç önerileri yazıldı, şu an gizli) |
 | M5 ✓ | Hesap tut ve paylaşım görseli |
 | M6 ✓ | Kart desenleri, ayarlar, dersler, cilalama, yayın (GitHub Pages) |
 | M7 | Çevrimiçi oyun: kod hazır ve testli; sunucu yayını bekliyor |
