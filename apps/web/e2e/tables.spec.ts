@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { audit, report, type Problem } from "./audit";
-import { expectHome } from "./helpers";
+import { expectHome, reload } from "./helpers";
 
 /**
  * King dışındaki oyunlar: her biri için sayfa, kurallar, ayarlar ve masa (erişilebilirlik), internetsiz
@@ -133,7 +133,7 @@ for (const game of GAMES) {
         if (!navigator.serviceWorker.controller) await new Promise((r) => navigator.serviceWorker.addEventListener("controllerchange", r, { once: true }));
       });
       await context.setOffline(true);
-      await page.reload();
+      await reload(page);
       const failed: string[] = [];
       const workers: string[] = [];
       page.on("requestfailed", (req) => failed.push(req.url()));
@@ -144,7 +144,7 @@ for (const game of GAMES) {
         await game.step(page);
         await page.waitForTimeout(40);
       }
-      await page.reload();
+      await reload(page);
       await page.getByRole("button", { name: /Devam et/ }).click();
       await expect(table(page)).toBeVisible();
       await playRound([page], game);
@@ -175,7 +175,7 @@ for (const game of GAMES) {
       await expect(guest.locator("[data-seat]").filter({ hasText: "Ayla" })).toBeVisible();
 
       for (let i = 0; i < 6; i++) for (const page of [host, guest]) await game.step(page);
-      await guest.reload();
+      await reload(guest);
       await guest.getByRole("button", { name: /Çevrimiçi odaya dön/ }).click();
       await expect(table(guest)).toBeVisible();
       await playRound([host, guest], game);

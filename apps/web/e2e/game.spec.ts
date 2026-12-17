@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectHome, humanStep, openKing } from "./helpers";
+import { expectHome, humanStep, openKing, reload } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -23,7 +23,7 @@ test("bir el oynanır; sayfa yenilenince oyun kaldığı yerden sürer", async (
   await expect(page.getByText("El 2/20 · 1. tur")).toBeVisible();
 
   // Kayıt her hamlede eşzamanlı yazılır: hemen yenilense de son hamle kaybolmaz.
-  await page.reload();
+  await reload(page);
   const resume = page.getByRole("button", { name: /Devam et/ });
   await expect(resume).toBeVisible();
   await expect(resume).toContainText("El 2/20");
@@ -36,7 +36,7 @@ test("bir el oynanır; sayfa yenilenince oyun kaldığı yerden sürer", async (
   await page.getByRole("button", { name: "Oyunu bırak" }).click();
   await page.getByRole("button", { name: "Evet, bırak ve sil" }).click();
   await expectHome(page);
-  await page.reload();
+  await reload(page);
   await expectHome(page);
   await expect(page.getByRole("button", { name: /Devam et/ })).toHaveCount(0);
 });

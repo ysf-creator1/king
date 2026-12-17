@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { expectHome, openKing } from "./helpers";
+import { expectHome, openKing, reload } from "./helpers";
 
 /**
  * Çevrimiçi oyun (M7): iki tarayıcı aynı odada, boş koltuklarda yapay zekâ. Oyun sunucusu
@@ -94,7 +94,7 @@ test("iki cihaz aynı odada oynar; sayfasını yenileyen oyuncu koltuğuna döne
   await playHand([host, guest], {
     after: 6,
     run: async () => {
-      await guest.reload();
+      await reload(guest);
       await guest.getByRole("button", { name: /Çevrimiçi odaya dön/ }).click();
       await expect(guest.getByRole("group", { name: "Elin" })).toBeVisible();
     },

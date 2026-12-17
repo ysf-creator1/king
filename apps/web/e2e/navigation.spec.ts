@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectHome, openKing } from "./helpers";
+import { expectHome, openKing, reload } from "./helpers";
 
 /** Telefonun geri tuşu (tarayıcıda geri) ve yeni sürümün kendiliğinden yüklenmesi. */
 
@@ -40,7 +40,7 @@ test("üç dokunuşta oyun; geri tuşu paneli kapatır, önceki ekrana döner, a
   // Yenilenen sayfa ana ekranda açılır; ana ekranda geri tuşu uygulamadan çıkar.
   await openKing(page);
   await page.waitForTimeout(100);
-  await page.reload();
+  await reload(page);
   await expectHome(page);
   await page.waitForTimeout(300);
   await page.goBack();

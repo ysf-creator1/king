@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openKing } from "./helpers";
+import { openKing, reload } from "./helpers";
 
 test("Hesap tut: el girilir, yenilenince kalır, görsel paylaş menüsüne PNG olarak gider", async ({ page }) => {
   // Paylaş menüsü (Web Share API) taklidi: gönderilen dosyayı kaydeder.
@@ -34,7 +34,7 @@ test("Hesap tut: el girilir, yenilenince kalır, görsel paylaş menüsüne PNG 
   await expect(page.getByRole("button", { name: "El 1, Kız. Düzenlemek için dokun." })).toBeVisible();
 
   // Kayıt hemen yenilenen sayfada da durur.
-  await page.reload();
+  await reload(page);
   await openKing(page);
   await page.getByRole("button", { name: "Hesap tut" }).click();
   await page.getByRole("button", { name: "Cuma King gecesi hesabını aç" }).click();

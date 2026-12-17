@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectHome, humanStep, openKing } from "./helpers";
+import { expectHome, humanStep, openKing, reload } from "./helpers";
 
 /** Service worker kurulup sayfayı denetleyene kadar bekler (ilk ziyaret). */
 async function waitForServiceWorker(page: Page): Promise<void> {
@@ -25,7 +25,7 @@ test("ilk ziyaretten sonra internetsiz açılır ve dışarıya istek atmaz", as
   await waitForServiceWorker(page);
 
   await context.setOffline(true);
-  await page.reload();
+  await reload(page);
   await expectHome(page);
   await openKing(page);
   await expect(page.getByRole("button", { name: /^Oyna/ })).toBeVisible();
@@ -65,7 +65,7 @@ test("internetsiz: oyun (bot ve koç Worker'ı), hesaplayıcı, dersler, bulmaca
   await context.setOffline(true);
   // İnternet varken lobi bağlanmış olabilir; bundan sonrası sayılır.
   sockets.length = 0;
-  await page.reload();
+  await reload(page);
   await expectHome(page);
   await expect(page.getByRole("button", { name: /çevrimiçi/ })).toHaveCount(0);
 
@@ -105,7 +105,7 @@ test("internetsiz: oyun (bot ve koç Worker'ı), hesaplayıcı, dersler, bulmaca
   await page.getByRole("button", { name: "Ali: artır" }).click();
   await page.getByRole("button", { name: "Eli kaydet" }).click();
   await expect(page.getByRole("button", { name: "El 1, Rıfkı. Düzenlemek için dokun." })).toBeVisible();
-  await page.reload();
+  await reload(page);
   await openKing(page);
   await page.getByRole("button", { name: "Hesap tut" }).click();
   await page.getByRole("button", { name: "Uçakta King hesabını aç" }).click();
@@ -131,7 +131,7 @@ test("internetsiz: oyun (bot ve koç Worker'ı), hesaplayıcı, dersler, bulmaca
   // Ekran kapanınca tarayıcı geçmişi düzeltilir; bitmeden yenilemek yüklemeyi iptal eder (CI'da oldu).
   await expect(page.getByRole("button", { name: /Kart desenleri/ })).toBeVisible();
   await page.waitForTimeout(300);
-  await page.reload();
+  await reload(page);
   await page.getByRole("button", { name: "Ayarlar" }).click();
   await page.getByRole("button", { name: /Kart desenleri/ }).click();
   await expect(page.getByRole("radio", { name: /Çini/ })).toHaveAttribute("aria-checked", "true");

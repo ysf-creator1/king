@@ -39,3 +39,19 @@ export async function openKing(page: Page): Promise<void> {
 export async function expectHome(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { name: "Oyunhane" })).toBeVisible();
 }
+
+/**
+ * Sayfayı yeniler. Uygulama açılışta geçmişi düzeltirken (geri gidiş) gelen yenileme tarayıcıda
+ * iptal edilebilir (`net::ERR_ABORTED`); bu durumda kısa bekleyip yeniden dener.
+ */
+export async function reload(page: Page): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await page.reload();
+      return;
+    } catch (error) {
+      if (attempt >= 2 || !String(error).includes("ERR_ABORTED")) throw error;
+      await page.waitForTimeout(400);
+    }
+  }
+}
