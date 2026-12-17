@@ -81,6 +81,7 @@ export const tr = {
       show: "{name} göstergeyi gösterdi",
       open: "{name} {n} ile açtı",
       openPairs: "{name} {n} çiftle açtı",
+      noMove: "{name} {n} attı: oynayacak yer yok",
       penaltyOkey: "{name} okey attı: 101 ceza",
       penaltyFits: "{name} işleyen taş attı: 101 ceza",
     },
@@ -97,6 +98,8 @@ export const tr = {
       yuzBir_pileEmpty: "Ortadaki taşlar bitti: herkes elindekini yazdı",
       yuzBir_fines: "{name}: {n} ceza",
       okey_indicator: "{name} göstergeyi gösterdi",
+      tavla_won: "{name} oyunu aldı: {n} sayı",
+      tavla_mars: "{name} mars yaptı: {n} sayı",
       batak_made: "{name} {n} dedi ve tuttu",
       batak_failed: "{name} {n} dedi ve battı",
       batak_zero: "{name} hiç el alamadı: −{n}",
@@ -120,6 +123,30 @@ export const tr = {
     suitCount: "{n} kart",
     less: "Bir az",
     more: "Bir fazla",
+  },
+  tavla: {
+    matchOf: "{n} sayılık maç · {game}. oyun",
+    matchScore: "Maç",
+    score: "{n}/{of} sayı",
+    off: "{n} pul topladı",
+    board: "Tavla tahtası",
+    point: "{n}. hane",
+    mine: "{n} senin pulun",
+    theirs: "rakibin {n} pulu",
+    empty: "boş",
+    canGo: "buraya gidebilir",
+    canMove: "oynanabilir",
+    picked: "seçili",
+    bar: "Kırık pullar: senin {mine}, rakibin {theirs}",
+    tray: "Toplama yeri: sen {mine}, rakibin {theirs} pul topladı",
+    dice: "Zarlar: {dice}",
+    roll: "Sıra sende: zar at",
+    rollButton: "Zar at",
+    pick: "Oynayacağın pula dokun",
+    pickTarget: "Yeşil yerlerden birine dokun",
+    done: "Zarlar oynandı: Tamam'a dokun",
+    undo: "Geri al",
+    confirm: "Tamam",
   },
   batak: {
     auction: "Kaç el alırsın",
@@ -208,6 +235,10 @@ export const tr = {
       rising: { name: "Katlamalı", hint: "Her açan, öncekinden en az 1 fazlasıyla açar" },
       partners: { name: "Eşli", hint: "Karşındaki eşin olur, puanlarınız toplanır" },
     },
+    tavla: {
+      matchTo: { name: "Maç kaç sayı", hint: "Bu sayıya ilk ulaşan maçı alır", option: "{n} sayı" },
+      mars: { name: "Mars", hint: "Rakip hiç pul toplamadan bitirirsen 2 sayı" },
+    },
     batak: {
       mode: { name: "Oyun türü", hint: "Eşlide karşındaki eşindir. Koz maçada ihale yoktur, herkes söz verir", options: { auction: "İhaleli tekli", partners: "İhaleli eşli", spades: "Koz maça" } },
       minBid: { name: "En düşük ihale", hint: "Eşli oyunda genelde 8'den başlanır" },
@@ -219,6 +250,29 @@ export const tr = {
   },
   /** Kurallar sayfası (docs/kurallar/ ile aynı). */
   gameRules: {
+    tavla: [
+      {
+        title: "Amaç",
+        lines: ["15 pulunu kendi evine (sağ alttaki altı hane) getir, sonra hepsini topla.", "Pullarını önce toplayan oyunu alır."],
+      },
+      {
+        title: "Oynamak",
+        lines: [
+          "Zar at. Her zar bir pulu o kadar hane ilerletir. Çift gelirse dört kez oynarsın.",
+          "Pula dokun; gidebileceği yerler yeşil olur. Birine dokun.",
+          "Yanlış oynadıysan Geri al. Zarlar bitince Tamam'a dokun.",
+          "Zarların hepsini oynamak zorundasın. Yalnız biri oynanabiliyorsa büyüğü oynanır.",
+        ],
+      },
+      {
+        title: "Kapı ve kırma",
+        lines: ["İki ya da daha çok pulun olan hane kapıdır; rakip oraya giremez.", "Tek duran pula gelirsen onu kırarsın: ortaya çıkar.", "Kırık pulun varsa önce onu rakibin evinden içeri sokarsın."],
+      },
+      {
+        title: "Sayı",
+        lines: ["Oyunu alan 1 sayı alır. Rakip hiç pul toplamadıysa mars: 2 sayı.", "Maç 5 sayıya kadar sürer."],
+      },
+    ],
     batak: [
       {
         title: "Amaç",

@@ -26,13 +26,13 @@ const back = () => fireEvent.click(button(strings.app.back));
 beforeEach(() => localStorage.clear());
 
 describe("ana ekran", () => {
-  it("uygulama adı, üç bölüm ve ayarlar görünür; hazır oyunu olmayan bölümde 'Yakında' yazar", () => {
+  it("uygulama adı, üç bölüm ve ayarlar görünür; bölümlerin hepsinde oynanabilir oyun var", () => {
     setup();
     expect(screen.getByRole("heading", { name: strings.app.name })).toBeInTheDocument();
     expect(button(strings.sections.cards)).toBeInTheDocument();
     expect(button(strings.sections.tiles)).toBeInTheDocument();
     for (const section of ["tavla"] as const) {
-      expect(button(new RegExp(`${strings.sections[section]}.*${strings.app.comingSoon}`))).toBeInTheDocument();
+      expect(button(strings.sections[section])).not.toHaveAccessibleName(new RegExp(strings.app.comingSoon));
     }
     expect(button(strings.app.settings)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: new RegExp(strings.menu.continueTitle) })).toBeNull();

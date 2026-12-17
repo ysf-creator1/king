@@ -58,8 +58,8 @@ Istaka ve taşlar Okey'den gelir. 101 ile açma, çift açma, işleme, ceza puan
 ### 5. Batak ✓ (18.12.2026)
 Varsayılan ihaleli tekli, en düşük 5, 10 el; ayarda eşli, koz maça, en düşük ihale, büyütme, koz kırma, sıfır el cezası. El almalı oyunların ortak parçaları: `packages/games/src/cards/` (yasal kart, görünen boş renkler, hızlı benzetim: Zor seviye görülmeyen kartları dağıtıp eli sonuna kadar oynatır) ve `apps/web/src/screens/tables/cards/` (masa, yelpaze el, son el, ihale ve renk seçici). 3-5-8 de bunları kullanacak.
 
-### 6. Tavla (normal)
-İki kişi. Zar, kırma, kapı, toplama, mars. Dokun ya da sürükle; oynanabilir yerler belli olur; tur bitmeden geri alınır.
+### 6. Tavla (normal) ✓ (18.12.2026)
+İki kişi. Zar, kırma, kapı, toplama, mars; 5 sayılık maç. Dokunarak oynanır (pul → yeşil hedef), tur bitmeden geri alınır, Tamam ile biter. Sürükleme yok: dar hanelerde dokunmak daha güvenli.
 
 ### 7. Pişti ve Pis Yedili
 ### 8. Papaz Kimde ve 3-5-8

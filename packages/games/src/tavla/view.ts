@@ -1,0 +1,173 @@
+/**
+ * Tavla: görüş, hamleler ve konum hesabı. Bütün bilgi açıktır (yalnız zarın gelecekteki değeri gizli).
+ *
+ * Konum oyuncuya göre tutulur: `me[i]` benim `i` numaralı hanemdeki pul sayısı (1–24; 1–6 evim),
+ * `me[25]` kırık (barda) pullarım, `me[0]` topladıklarım. Rakibin `j` hanesi benim `25 - j` hanemdir.
+ */
+import { isIndex, isRecord, type BaseView, type RuleField } from "../core.js";
+
+export interface TavlaRules {
+  /** Maç bu kadar sayıya kadar oynanır. */
+  readonly matchTo: number;
+  /** Rakip hiç pul toplamadan biten oyun mars: 2 sayı. */
+  readonly mars: boolean;
+}
+
+export const TAVLA_FIELDS: readonly RuleField<TavlaRules>[] = [
+  { key: "matchTo", kind: "choice", options: [1, 3, 5, 7], fallback: 5 },
+  { key: "mars", kind: "toggle", fallback: true },
+];
+
+export const BAR = 25;
+export const OFF = 0;
+export const CHECKERS = 15;
+
+/** Bir pul hareketi: `from` hanesinden (ya da kırıktan, 25) `die` kadar. Hep oynayana göre. */
+export interface Step {
+  readonly from: number;
+  readonly die: number;
+}
+
+export type TavlaMove = { readonly type: "roll" } | { readonly type: "play"; readonly steps: readonly Step[] };
+
+export interface Side {
+  readonly me: readonly number[];
+  readonly op: readonly number[];
+}
+
+export interface TavlaView extends BaseView<TavlaRules> {
+  readonly step: "roll" | "move";
+  /** Atılan zarlar (çiftte iki aynı sayı); atılmadıysa boş. */
+  readonly dice: readonly number[];
+  /** Her oyuncu için kendi gözünden konum: `sides[koltuk]`. */
+  readonly sides: readonly Side[];
+  /** Oyunun ilk zarı: kim başladı (ikisi birer zar attı). */
+  readonly opening: readonly number[] | null;
+}
+
+/** Başlangıç dizilişi: 24'te 2, 13'te 5, 8'de 3, 6'da 5. */
+export function startSide(): number[] {
+  const side = Array.from({ length: 26 }, () => 0);
+  side[24] = 2;
+  side[13] = 5;
+  side[8] = 3;
+  side[6] = 5;
+  return side;
+}
+
+/** Zarların oynanacak değerleri: çift gelirse dört kez. */
+export const diceValues = (dice: readonly number[]): number[] => (dice.length === 2 && dice[0] === dice[1] ? [dice[0]!, dice[0]!, dice[0]!, dice[0]!] : [...dice]);
+
+const allHome = (me: readonly number[]) => {
+  for (let i = 7; i <= BAR; i++) if (me[i]! > 0) return false;
+  return true;
+};
+
+/** Tek adım yapılabilir mi; yapılabiliyorsa yeni konum. */
+export function applyStep(side: Side, { from, die }: Step): Side | null {
+  const { me, op } = side;
+  if (me[from]! <= 0) return null;
+  if (me[BAR]! > 0 && from !== BAR) return null;
+  const to = from - die;
+  const next = { me: [...me], op: [...op] };
+  next.me[from]!--;
+  if (to <= 0) {
+    if (!allHome(me)) return null;
+    if (to < 0) for (let i = from + 1; i <= 6; i++) if (me[i]! > 0) return null;
+    next.me[OFF]!++;
+    return next;
+  }
+  const opposite = 25 - to;
+  if (op[opposite]! >= 2) return null;
+  if (op[opposite] === 1) {
+    next.op[opposite] = 0;
+    next.op[BAR]!++;
+  }
+  next.me[to]!++;
+  return next;
+}
+
+export const sideKey = (side: Side): string => `${side.me.join(",")}|${side.op.join(",")}`;
+
+export interface Turn {
+  readonly steps: readonly Step[];
+  readonly result: Side;
+}
+
+/**
+ * Bu zarlarla oynanabilecek bütün sıralar. Kural: zarların olabildiğince çoğu oynanır; tek zar
+ * oynanabiliyorsa ve ikisi de ayrı ayrı oynanabiliyorsa büyüğü oynanır.
+ */
+export function allTurns(side: Side, dice: readonly number[]): Turn[] {
+  const values = diceValues(dice);
+  const out: Turn[] = [];
+  let best = 0;
+  const walk = (at: Side, left: number[], steps: Step[]) => {
+    let moved = false;
+    const tried = new Set<number>();
+    for (let k = 0; k < left.length; k++) {
+      const die = left[k]!;
+      if (tried.has(die)) continue;
+      tried.add(die);
+      const rest = left.filter((_, i) => i !== k);
+      for (let from = BAR; from >= 1; from--) {
+        const next = applyStep(at, { from, die });
+        if (next === null) continue;
+        moved = true;
+        walk(next, rest, [...steps, { from, die }]);
+      }
+    }
+    if (!moved && steps.length > 0) {
+      if (steps.length > best) {
+        best = steps.length;
+        out.length = 0;
+      }
+      if (steps.length === best) out.push({ steps, result: at });
+    }
+  };
+  walk(side, values, []);
+  if (best === 1 && values.length === 2 && values[0] !== values[1]) {
+    const high = Math.max(...values);
+    if (out.some((t) => t.steps[0]!.die === high)) return out.filter((t) => t.steps[0]!.die === high);
+  }
+  return out;
+}
+
+/** Sonucu aynı olan sıralardan biri (yapay zekâ için). */
+export function distinctTurns(side: Side, dice: readonly number[]): Turn[] {
+  const seen = new Map<string, Turn>();
+  for (const turn of allTurns(side, dice)) seen.set(sideKey(turn.result), seen.get(sideKey(turn.result)) ?? turn);
+  return [...seen.values()];
+}
+
+/** Şimdiye dek yapılan adımlardan sonra yapılabilecek adımlar. */
+export function nextSteps(turns: readonly Turn[], done: readonly Step[]): Step[] {
+  const out: Step[] = [];
+  for (const turn of turns) {
+    if (turn.steps.length <= done.length) continue;
+    if (done.some((s, i) => s.from !== turn.steps[i]!.from || s.die !== turn.steps[i]!.die)) continue;
+    const step = turn.steps[done.length]!;
+    if (!out.some((s) => s.from === step.from && s.die === step.die)) out.push(step);
+  }
+  return out;
+}
+
+/** Kalan yol: toplamak için gereken zar toplamı. */
+export const pips = (me: readonly number[]): number => me.reduce((sum, n, i) => sum + (i === OFF ? 0 : n * i), 0);
+
+/** Kazanınca alınan sayı: rakip hiç pul toplamadıysa mars. */
+export function gamePoints(loser: readonly number[], rules: TavlaRules): number {
+  return rules.mars && loser[OFF] === 0 ? 2 : 1;
+}
+
+export function parseTavlaMove(raw: unknown): TavlaMove | null {
+  if (!isRecord(raw)) return null;
+  if (raw.type === "roll") return { type: "roll" };
+  if (raw.type !== "play" || !Array.isArray(raw.steps) || raw.steps.length > 4) return null;
+  const steps: Step[] = [];
+  for (const s of raw.steps as unknown[]) {
+    if (!isRecord(s) || !isIndex(s.from, 26) || s.from === 0 || !isIndex(s.die, 7) || s.die === 0) return null;
+    steps.push({ from: s.from, die: s.die });
+  }
+  return { type: "play", steps };
+}

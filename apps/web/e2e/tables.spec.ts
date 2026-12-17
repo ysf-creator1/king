@@ -11,6 +11,8 @@ interface Game {
   readonly section: string;
   /** Sıra oyuncudaysa bir hamle yapar. */
   step(page: Page): Promise<void>;
+  /** Bir el uzun sürüyor (tavlada bütün pullar toplanır): testlere daha çok süre. */
+  readonly slow?: boolean;
 }
 
 /** Görünür ve etkinse dokunur; tam o anda değiştiyse sonraki turda yeniden denenir. */
@@ -74,6 +76,25 @@ const GAMES: readonly Game[] = [
       }
     },
   },
+  {
+    name: "Tavla",
+    section: "Tavla",
+    slow: true,
+    async step(page) {
+      if (await tap(page, "Zar at")) return;
+      if (await tap(page, "Tamam")) return;
+      const board = page.getByRole("group", { name: "Tavla tahtası" });
+      for (const what of ["oynanabilir", "buraya gidebilir"]) {
+        const point = board.getByRole("button", { name: new RegExp(what) }).first();
+        if (!(await point.isVisible())) return;
+        try {
+          await point.click({ timeout: 1000 });
+        } catch {
+          return;
+        }
+      }
+    },
+  },
 ];
 
 const table = (page: Page) => page.getByTestId("module-table");
@@ -86,7 +107,7 @@ async function openGame(page: Page, game: Game): Promise<void> {
 
 /** Özet görünene kadar oynar (el ya da oyun sonu). */
 async function playRound(pages: readonly Page[], game: Game): Promise<void> {
-  for (let i = 0; i < 900; i++) {
+  for (let i = 0; i < 2000; i++) {
     const done = await Promise.all(pages.map((p) => p.getByRole("dialog").isVisible()));
     if (done.every(Boolean)) return;
     for (const page of pages) await game.step(page);
@@ -100,7 +121,7 @@ test.use({ reducedMotion: "reduce" });
 for (const game of GAMES) {
   test.describe(game.name, () => {
     test("ekranlar erişilebilir", async ({ page }) => {
-      test.setTimeout(90_000);
+      test.setTimeout(game.slow ? 240_000 : 90_000);
       const problems: Problem[] = [];
       await page.addInitScript(() => localStorage.setItem("king.settings", JSON.stringify({ speed: "instant" })));
       await page.goto("/");
@@ -125,7 +146,7 @@ for (const game of GAMES) {
     });
 
     test("internetsiz bir el oynanır, yenileyince kaldığı yerden sürer", async ({ page, context }) => {
-      test.setTimeout(90_000);
+      test.setTimeout(game.slow ? 240_000 : 90_000);
       await page.addInitScript(() => localStorage.setItem("king.settings", JSON.stringify({ speed: "instant" })));
       await page.goto("/");
       await page.evaluate(async () => {
@@ -156,7 +177,7 @@ for (const game of GAMES) {
     });
 
     test("iki cihaz aynı masada bir el oynar", async ({ browser }) => {
-      test.setTimeout(120_000);
+      test.setTimeout(game.slow ? 300_000 : 120_000);
       const [host, guest] = [await player(browser, "Ayla"), await player(browser, "Barış")];
       await host.goto("/");
       await openGame(host, game);
