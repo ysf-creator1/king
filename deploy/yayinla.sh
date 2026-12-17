@@ -23,7 +23,7 @@ esac
 rm -rf apps/server/dist
 npm run build -w @king/server
 # Önceki sürüm /opt/oyunhane.onceki'de kalır (geri dönüş: deploy/README.md).
-COPYFILE_DISABLE=1 tar -cf - -C apps/server/dist . | ssh "$SUNUCU" 'set -e
+COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C apps/server/dist . | ssh "$SUNUCU" 'set -e
   sudo rm -rf /opt/oyunhane.yeni && sudo mkdir -p /opt/oyunhane.yeni
   sudo tar -xf - -C /opt/oyunhane.yeni --no-same-owner
   sudo chown -R root:root /opt/oyunhane.yeni && sudo chmod -R u=rwX,go=rX /opt/oyunhane.yeni
