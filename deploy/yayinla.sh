@@ -23,9 +23,14 @@ esac
 rm -rf apps/server/dist
 npm run build -w @king/server
 # Önceki sürüm /opt/oyunhane.onceki'de kalır (geri dönüş: deploy/README.md).
-ssh "$SUNUCU" 'sudo rm -rf /opt/oyunhane.onceki && sudo cp -a /opt/oyunhane /opt/oyunhane.onceki'
-rsync -rlt --delete --rsync-path='sudo rsync' --chmod=D755,F644 apps/server/dist/ "$SUNUCU:/opt/oyunhane/"
-ssh "$SUNUCU" 'sudo systemctl restart oyunhane'
+COPYFILE_DISABLE=1 tar -cf - -C apps/server/dist . | ssh "$SUNUCU" 'set -e
+  sudo rm -rf /opt/oyunhane.yeni && sudo mkdir -p /opt/oyunhane.yeni
+  sudo tar -xf - -C /opt/oyunhane.yeni --no-same-owner
+  sudo chown -R root:root /opt/oyunhane.yeni && sudo chmod -R u=rwX,go=rX /opt/oyunhane.yeni
+  test -f /opt/oyunhane.yeni/main.js
+  sudo rm -rf /opt/oyunhane.onceki && sudo mv /opt/oyunhane /opt/oyunhane.onceki
+  sudo mv /opt/oyunhane.yeni /opt/oyunhane
+  sudo systemctl restart oyunhane'
 
 for _ in 1 2 3 4 5 6 7 8 9 10; do
   if curl -fsS "$ADRES/health"; then
