@@ -1,7 +1,10 @@
 import { expect, type Page } from "@playwright/test";
 
-/** İnsanın sırası gelince bir karar verir. El sonu özeti görünürse true. */
-export async function humanStep(page: Page): Promise<boolean> {
+/**
+ * İnsanın sırası gelince bir karar verir. El sonu özeti görünürse true.
+ * `beforeCard`: kart oynanmadan hemen önce çağrılır (örneğin koç önerisini beklemek için).
+ */
+export async function humanStep(page: Page, beforeCard?: () => Promise<void>): Promise<boolean> {
   const next = page.getByRole("button", { name: "Sonraki el" });
   const keep = page.getByRole("button", { name: "Böyle oyna" });
   const select = page.getByRole("heading", { name: "Kontratını seç" });
@@ -16,6 +19,7 @@ export async function humanStep(page: Page): Promise<boolean> {
       if (await option.isVisible()) await option.click({ timeout: 1000 });
       await page.getByRole("button", { name: /oyna$/ }).click({ timeout: 1000 });
     } else {
+      await beforeCard?.();
       await playable.first().click({ timeout: 1000 });
     }
   } catch {

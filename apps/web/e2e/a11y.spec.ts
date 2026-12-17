@@ -64,7 +64,7 @@ async function audit(page: Page, screen: string, problems: Problem[]): Promise<v
   for (const t of await smallTargets(page)) problems.push({ screen, kind: "target-size-44", detail: t });
 }
 
-// Animasyonlar kapalı: geç beliren öğeler (bot hamlesinden sonra, örn. ipucu ya da koç balonu) "pop" ile
+// Animasyonlar kapalı: koç balonu gibi geç beliren öğeler (bot hamlesinden sonra) "pop" ile
 // yarı saydam girer ve axe ara rengi ölçüp kontrastı düşük bulurdu (CI'da 3.55, rastgele).
 // Renkler aynıdır; yalnız ara kareler yok olur.
 test.use({ reducedMotion: "reduce" });
@@ -79,7 +79,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("menü, ayarlar, kurallar, yardımcılar, dersler ve istatistik", async ({ page }) => {
+test("menü, ayarlar, kurallar, eğitici mod, dersler ve istatistik", async ({ page }) => {
   const problems: Problem[] = [];
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "King" })).toBeVisible();
@@ -96,8 +96,8 @@ test("menü, ayarlar, kurallar, yardımcılar, dersler ve istatistik", async ({ 
   await audit(page, "kural düzenleyici", problems);
   await page.goto("/");
 
-  await page.getByRole("button", { name: /Yardımcılar/ }).click();
-  await audit(page, "yardımcılar", problems);
+  await page.getByRole("button", { name: /Eğitici mod/ }).click();
+  await audit(page, "eğitici mod", problems);
   await page.goto("/");
 
   await page.getByRole("button", { name: "Kurallar" }).click();

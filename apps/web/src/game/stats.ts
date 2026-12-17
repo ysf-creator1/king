@@ -26,7 +26,7 @@ export interface GameResult {
   /** Sağdaki, karşıdaki, soldaki rakibin seviyesi. */
   readonly levels: readonly Difficulty[];
   readonly selectionMode: SelectionMode;
-  /** Yardımcı açık mıydı (bitiş anındaki ayar). */
+  /** Oyun boyunca eğitici destekler açık mıydı (bitiş anındaki ayar). */
   readonly coached: boolean;
   readonly score: number;
   /** 1–4. Eşit puanlılar aynı sırayı paylaşır; King yapan tek başına birinci. */

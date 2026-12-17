@@ -22,13 +22,12 @@ function memoryStorage(): Storage {
   };
 }
 
-function makeStore(training: TrainingSettings, coach: CoachFn = quickCoach, slot: SaveSlot = memorySlot(), storage = memoryStorage(), coachEnabled = true): GameStore {
+function makeStore(training: TrainingSettings, coach: CoachFn = quickCoach, slot: SaveSlot = memorySlot(), storage = memoryStorage()): GameStore {
   let t = 1000;
   return createGameStore({
     slot,
     storage,
     training,
-    coachEnabled,
     coach,
     now: () => ++t,
     random: () => 0.5,
@@ -72,23 +71,6 @@ describe("eğitici mod: depo", () => {
     store.getState().startGame({ selectionMode: "naturel", levels: ["easy", "easy", "easy"] });
     await untilHumanPlays(store);
     playFirstLegal(store);
-    expect(coach).not.toHaveBeenCalled();
-    expect(store.getState().advice).toBeNull();
-    expect(store.getState().coachLog).toEqual([]);
-  });
-
-  it("koç gizliyken (yardımcılar açık) hiç çalışmaz, hamle kaydı tutulmaz; kayıttaki koç destekleri yok sayılır", async () => {
-    const coach = vi.fn<CoachFn>(() => null);
-    const store = makeStore(trainingWith({ moveRating: true, undo: true }, { study: "analysis" }), coach, memorySlot(), memoryStorage(), false);
-    const { training } = store.getState();
-    expect(training.supports).toMatchObject({ suggestion: false, moveRating: false, tracker: true, undo: true });
-    expect(training.study).toBe("guided");
-    store.getState().startGame({ selectionMode: "secmeli", levels: ["easy", "easy", "easy"] });
-    await untilHumanPlays(store);
-    playFirstLegal(store);
-    expect(store.getState().undo).not.toBeNull();
-    store.getState().updateTraining({ ...training, supports: { ...training.supports, suggestion: true } });
-    expect(store.getState().training.supports.suggestion).toBe(false);
     expect(coach).not.toHaveBeenCalled();
     expect(store.getState().advice).toBeNull();
     expect(store.getState().coachLog).toEqual([]);

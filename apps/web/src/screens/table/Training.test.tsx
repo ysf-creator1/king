@@ -1,7 +1,6 @@
 /**
  * M4 kabul ölçütü: "Bütün destekler açılıp kapanıyor" (SPEC §9). Her destek için açık ve kapalı
- * durumda masada görünen etki denetlenir. Koç yayında gizli (`COACH_ENABLED`); koça dayanan testler
- * onu açıp dener ki kod geri açılabilir kalsın. Diğerleri yayındaki ayarla çalışır.
+ * durumda masada görünen etki denetlenir.
  */
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -14,14 +13,11 @@ import { GameStoreProvider } from "../../game/useGame";
 import { strings } from "../../i18n";
 import { TRAINING_OFF, quickCoach, trainingWith } from "../../test/coach";
 
-const COACH = { coachEnabled: true };
-
-function setup(training: TrainingSettings, { start = true, coachEnabled }: { start?: boolean; coachEnabled?: boolean } = {}): GameStore {
+function setup(training: TrainingSettings, start = true): GameStore {
   const store = createGameStore({
     slot: memorySlot(),
     seed: () => 777,
     coach: quickCoach,
-    coachEnabled,
     training,
     storage: undefined,
     settings: { speed: "instant" },
@@ -76,7 +72,7 @@ const only = (key: keyof Supports, on: boolean, rest: Partial<TrainingSettings> 
 
 describe("eğitici destekler masada açılıp kapanır", () => {
   it("1. Önerilen kart (Hemen): balon, yükselen kart, Neden? paneli, kendim seçeyim", async () => {
-    setup(only("suggestion", true), COACH);
+    setup(only("suggestion", true));
     await myTurn();
     const balloon = await screen.findByTestId("coach-balloon");
     expect(balloon).toHaveTextContent(strings.coach.suggestion);
@@ -93,7 +89,7 @@ describe("eğitici destekler masada açılıp kapanır", () => {
   });
 
   it("1. Neden? panelinden önerilen kart oynanır", async () => {
-    const store = setup(only("suggestion", true), COACH);
+    const store = setup(only("suggestion", true));
     await myTurn();
     fireEvent.click(within(await screen.findByTestId("coach-balloon")).getByRole("button", { name: strings.coach.why }));
     const best = (store.getState().advice!.advice as { best: string }).best;
@@ -107,7 +103,7 @@ describe("eğitici destekler masada açılıp kapanır", () => {
   });
 
   it("1. Sorunca: öneri koç düğmesine basınca gelir", async () => {
-    setup(only("suggestion", true, { timing: "onRequest" }), COACH);
+    setup(only("suggestion", true, { timing: "onRequest" }));
     await myTurn();
     expect(screen.queryByTestId("coach-balloon")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: strings.table.coach }));
@@ -115,7 +111,7 @@ describe("eğitici destekler masada açılıp kapanır", () => {
   });
 
   it("1. Kapalı: balon yok, koç düğmesi nedenini söyler", async () => {
-    setup(only("suggestion", false, {}), COACH);
+    setup(only("suggestion", false, {}));
     await myTurn();
     expect(screen.queryByTestId("coach-balloon")).toBeNull();
     const coach = screen.getByRole("button", { name: strings.table.coach });
@@ -169,7 +165,7 @@ describe("eğitici destekler masada açılıp kapanır", () => {
   });
 
   it.each([true, false])("6. Hamle değerlendirmesi (%s)", async (on) => {
-    setup(only("moveRating", on), COACH);
+    setup(only("moveRating", on));
     await myTurn();
     playOne();
     if (on) expect(await screen.findByTestId("move-feedback")).toBeInTheDocument();
@@ -191,7 +187,7 @@ describe("eğitici destekler masada açılıp kapanır", () => {
   });
 
   it("El analizi: eğitici mod açıkken el sonunda; 'El analizi' çalışma türünde kendiliğinden açılır", async () => {
-    setup(trainingWith({}, { study: "analysis" }), COACH);
+    setup(trainingWith({}, { study: "analysis" }));
     await playHand();
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByRole("heading", { name: strings.analysis.title })).toBeInTheDocument();
@@ -201,51 +197,17 @@ describe("eğitici destekler masada açılıp kapanır", () => {
     expect(screen.getByRole("heading", { name: strings.analysis.title })).toBeInTheDocument();
   });
 
-  it("bütün destekler kapalıyken el sonunda analiz düğmesi yok", async () => {
-    setup(TRAINING_OFF, COACH);
+  it("Eğitici mod kapalıyken el sonunda analiz düğmesi yok", async () => {
+    setup(TRAINING_OFF);
     await playHand();
     expect(screen.getByRole("button", { name: strings.summary.nextHand })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: strings.analysis.open })).toBeNull();
   });
-
-  it("koç gizli: eski kayıtta açık olsa da balon, koç düğmesi, hamle notu ve el analizi yok; kart takibi ve sayaç var", async () => {
-    const store = setup(trainingWith({ moveRating: true }, { study: "analysis" }));
-    await myTurn();
-    expect(screen.getByTestId("penalty-counter")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Kart takibi/ })).toBeInTheDocument();
-    await playHand(() => {
-      expect(screen.queryByRole("button", { name: strings.table.coach })).toBeNull();
-      expect(screen.queryByTestId("coach-balloon")).toBeNull();
-      expect(screen.queryByTestId("move-feedback")).toBeNull();
-      expect(handButtons().filter((b) => b.dataset.suggested === "true")).toHaveLength(0);
-    });
-    expect(screen.getByRole("button", { name: strings.summary.nextHand })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: strings.analysis.open })).toBeNull();
-    expect(store.getState().advice).toBeNull();
-  });
 });
 
-describe("Yardımcılar ekranı", () => {
-  it("ana menüden açılır: yalnız açma/kapama listesi ve dersler; yeni oyun kısayolu sayıyı gösterir", () => {
-    const store = setup(trainingWith(), { start: false });
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(strings.menu.tutor) }));
-    expect(screen.getByRole("heading", { name: "Yardımcılar" })).toBeInTheDocument();
-    expect(screen.queryAllByRole("radio")).toHaveLength(0);
-    expect(screen.getAllByRole("switch").map((b) => b.getAttribute("aria-labelledby"))).toEqual(
-      ["dimIllegal", "tracker", "voids", "penaltyCounter", "undo"].map((k) => `support-${k}`),
-    );
-    expect(document.body.textContent).not.toMatch(/koç|öneri/i);
-    expect(screen.getByRole("button", { name: new RegExp(strings.training.studies.rulesTour) })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: new RegExp(strings.training.studies.puzzles) })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("switch", { name: strings.training.supportNames.undo }));
-    expect(store.getState().training.supports.undo).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: strings.training.play }));
-    expect(screen.getByRole("button", { name: /Yardımcılar/ })).toHaveTextContent("5 tanesi açık");
-  });
-
-  it("koç açıkken seviye, destek ve zamanlama değişir; yeni oyun kısayolu sayıyı gösterir", () => {
-    const store = setup(trainingWith(), { start: false, coachEnabled: true });
+describe("Eğitici mod ekranı", () => {
+  it("ana menüden açılır; seviye, destek ve zamanlama değişir; yeni oyun kısayolu sayıyı gösterir", () => {
+    const store = setup(trainingWith(), false);
     fireEvent.click(screen.getByRole("button", { name: new RegExp(strings.menu.tutor) }));
     expect(screen.getByRole("heading", { name: strings.training.title })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: strings.training.levels.beginner })).toHaveAttribute("aria-checked", "true");
@@ -262,11 +224,11 @@ describe("Yardımcılar ekranı", () => {
 
     fireEvent.click(screen.getByRole("button", { name: strings.training.play }));
     expect(screen.getByRole("heading", { name: strings.newGame.title })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Yardımcılar/ })).toHaveTextContent("1 tanesi açık");
-    fireEvent.click(screen.getByRole("button", { name: /Yardımcılar/ }));
+    expect(screen.getByRole("button", { name: /Eğitici destekler/ })).toHaveTextContent("Açık · 1 destek");
+    fireEvent.click(screen.getByRole("button", { name: /Eğitici destekler/ }));
     fireEvent.click(screen.getByRole("switch", { name: strings.training.supportNames.tracker }));
     fireEvent.click(screen.getByRole("button", { name: strings.app.back }));
-    expect(screen.getByRole("button", { name: /Yardımcılar/ })).toHaveTextContent(strings.newGame.tutorSupportsOff);
+    expect(screen.getByRole("button", { name: /Eğitici destekler/ })).toHaveTextContent(strings.newGame.tutorSupportsOff);
   });
 
   it("masadan açılıp kapanınca oyun kaldığı yerden sürer", async () => {
