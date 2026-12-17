@@ -1,0 +1,204 @@
+/* Kart oyunlarının ortak masası (Batak, 3-5-8). */
+
+.middle {
+  position: relative;
+  flex: 1;
+  min-height: 190px;
+}
+
+.seat {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+}
+
+.top {
+  left: 50%;
+  top: 4px;
+  transform: translateX(-50%);
+  max-width: 62%;
+}
+
+.left,
+.right {
+  top: 34%;
+  width: 92px;
+  transform: translateY(-50%);
+}
+
+.left {
+  left: 6px;
+}
+
+.right {
+  right: 6px;
+}
+
+/* Yandaki plakalar dik: simge üstte, yazı altta. */
+.left > div,
+.right > div {
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 6px 4px;
+  border-radius: 16px;
+  text-align: center;
+}
+
+.left > div > span,
+.right > div > span {
+  max-width: 100%;
+}
+
+.line {
+  font-size: calc(14px * var(--table-text));
+  color: var(--color-text-cream, inherit);
+  white-space: nowrap;
+}
+
+.line:empty {
+  display: none;
+}
+
+.trump {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 12px 4px 4px;
+  border-radius: var(--radius-chip);
+  background: var(--color-plate-bg);
+  font-size: calc(15px * var(--table-text));
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.trumpSuit {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--color-cream);
+  color: var(--color-text-on-cream);
+}
+
+.trumpSuit[data-red] {
+  color: var(--color-suit-red);
+}
+
+.peek {
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  z-index: 2;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: rgba(0, 0, 0, 0.28);
+  font-size: calc(15px * var(--table-text));
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.peek[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+.hand {
+  flex: none;
+  padding-bottom: calc(4px + env(safe-area-inset-bottom));
+}
+
+/* Karar paneli */
+
+.panel {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  z-index: 3;
+  width: min(340px, calc(100% - 16px));
+  transform: translateX(-50%);
+}
+
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--radius-panel);
+  background: var(--color-panel);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.choice {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: calc(18px * var(--table-text));
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.choice[aria-checked="true"] {
+  background: var(--color-cream);
+  color: var(--color-text-on-cream);
+  box-shadow: 0 0 0 3px var(--color-accent);
+}
+
+.suitChoice {
+  flex: 1;
+  background: var(--color-cream);
+  color: var(--color-text-on-cream);
+  font-size: calc(14px * var(--table-text));
+}
+
+.suitChoice[data-red] {
+  color: var(--color-suit-red);
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.stepper .choice {
+  width: 56px;
+  font-size: calc(26px * var(--table-text));
+}
+
+.stepper .choice:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.stepValue {
+  min-width: 56px;
+  text-align: center;
+  font: 700 calc(32px * var(--table-text)) / 1 var(--font-display);
+}

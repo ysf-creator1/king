@@ -57,6 +57,23 @@ const GAMES: readonly Game[] = [
       await tap(page, "Yine de at");
     },
   },
+  {
+    name: "Batak",
+    section: "Kart oyunları",
+    async step(page) {
+      if (await tap(page, /^\d+ de$/)) return;
+      if (await tap(page, /olsun$/)) return;
+      const card = page.getByRole("group", { name: "Elin" }).locator("button:not([aria-disabled])").first();
+      if (!(await page.getByText(/^Sıra sende/).isVisible()) || !(await card.isVisible())) return;
+      try {
+        // Seçip ikinci dokunuşla oynar (varsayılan oynama biçimi).
+        await card.click({ timeout: 1000 });
+        await card.click({ timeout: 1000 });
+      } catch {
+        return;
+      }
+    },
+  },
 ];
 
 const table = (page: Page) => page.getByTestId("module-table");

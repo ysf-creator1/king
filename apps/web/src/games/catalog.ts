@@ -31,7 +31,7 @@ export interface GameInfo {
 
 /** Bölüm içindeki sıra: en çok oynanan üstte. */
 export const GAMES: readonly GameInfo[] = [
-  { id: "batak", section: "cards", ready: false, players: [4, 4] },
+  { id: "batak", section: "cards", ready: true, players: [4, 4] },
   { id: "king", section: "cards", ready: true, players: [4, 4] },
   { id: "pisti", section: "cards", ready: false, players: [2, 4] },
   { id: "pisYedili", section: "cards", ready: false, players: [2, 4] },

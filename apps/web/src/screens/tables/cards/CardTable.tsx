@@ -1,0 +1,150 @@
+import { suitOf, type CardId, type Suit } from "@king/engine";
+import { absolute, relative, winnerOf, type BaseView, type DoneTrick, type Play } from "@king/games";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { FanHand } from "../../../components/FanHand";
+import { RED_SUITS, SuitIcon } from "../../../components/SuitIcon";
+import { sortForHand } from "../../../game/fan";
+import { vibrate } from "../../../game/feedback";
+import { suitOrderOf, timingFor, type Settings } from "../../../game/settings";
+import { strings } from "../../../i18n";
+import { TrickArea } from "../../table/TrickArea";
+import { Plate, placeOf } from "../Plate";
+import s from "../Tables.module.css";
+import type { SeatsInfo } from "../types";
+import c from "./Cards.module.css";
+
+const t = strings.cards;
+
+/** Ekrandaki yer: 0 alt (ben), 1 sağ, 2 üst, 3 sol. */
+export function screenSeat(view: Pick<BaseView, "me" | "players">, seat: number): 0 | 1 | 2 | 3 {
+  if (relative(view, seat) === 0) return 0;
+  return ({ right: 1, top: 2, left: 3 } as const)[placeOf(view, seat)];
+}
+
+/** Tamamlanan el yerde kısa süre kalır (kim aldı görülsün); yeni kart gelince hemen gider. */
+export function useHeldTrick(history: readonly DoneTrick[], trick: readonly Play[], hold: number): DoneTrick | null {
+  const count = history.length;
+  const [released, setReleased] = useState(count);
+  useEffect(() => {
+    if (count === 0) return;
+    const id = setTimeout(() => setReleased(count), hold);
+    return () => clearTimeout(id);
+  }, [count, hold]);
+  return count > 0 && released !== count && trick.length === 0 ? history[count - 1]! : null;
+}
+
+/** Kart neden oynanamıyor (renk, koz, büyütme). */
+export function illegalText(hand: readonly CardId[], trick: readonly Play[], trump: Suit | null, card: CardId): string {
+  const i = strings.illegal;
+  const led = trick[0] && suitOf(trick[0].card);
+  if (led === undefined) return i.noTrumpLead;
+  if (hand.some((x) => suitOf(x) === led)) return suitOf(card) === led ? i.mustOvertake : i.followSuit;
+  return suitOf(card) === trump ? i.mustOvertakeTrump : i.mustRuff;
+}
+
+/** Koz rozeti: "Koz ♥". Renk simgesi ekran okuyucuya adıyla okunur. */
+export function TrumpBadge({ trump, children }: { trump: Suit | null; children?: ReactNode }) {
+  if (trump === null) return null;
+  return (
+    <p className={c.trump}>
+      <span className={c.trumpSuit} data-red={RED_SUITS.has(trump) || undefined}>
+        <SuitIcon suit={trump} size={20} />
+      </span>
+      <span>
+        {t.trump}: {strings.suits[trump]}
+        {children}
+      </span>
+    </p>
+  );
+}
+
+export interface CardTableProps {
+  readonly view: BaseView;
+  readonly seats: SeatsInfo;
+  readonly settings: Settings;
+  readonly hand: readonly CardId[];
+  readonly trick: readonly Play[];
+  readonly history: readonly DoneTrick[];
+  readonly trump: Suit | null;
+  /** Şu an oynanabilen kartlar; sıra kart atmada değilse boş. */
+  readonly legal: readonly CardId[];
+  readonly status: string;
+  /** Durum yazısı vurgulu mu (karar oyuncuda). */
+  readonly mine: boolean;
+  /** Plakadaki ikinci satır ("3 el", "Geçti"). */
+  plateLine(seat: number): string | null;
+  /** Ortadaki karar paneli (ihale, koz seçimi); varken yerdeki kartlar görünmez. */
+  readonly panel?: ReactNode;
+  /** Sol üstteki rozet. */
+  readonly badge?: ReactNode;
+  onPlay(card: CardId): void;
+  say(text: string): void;
+}
+
+/** El almalı kart oyunlarının masası: çevrede oyuncular, ortada yerdeki kartlar ya da karar paneli, altta yelpaze el. */
+export function CardTable({ view, seats, settings, hand, trick, history, trump, legal, status, mine, plateLine, panel, badge, onPlay, say }: CardTableProps) {
+  const held = useHeldTrick(history, trick, timingFor(settings.speed).trickHold);
+  const [peek, setPeek] = useState(false);
+  const cards = useMemo(() => sortForHand(hand, suitOrderOf(settings.suitOrder), settings.rankOrder), [hand, settings.suitOrder, settings.rankOrder]);
+  const last = history.at(-1) ?? null;
+  const looking = peek && last !== null;
+  const shown = looking ? last : held;
+  const plays = (shown?.plays ?? trick).map((p) => ({ seat: screenSeat(view, p.seat), card: p.card }));
+  const names = [0, 1, 2, 3].map((at) => seats.names[seats.names.findIndex((_, seat) => seat < view.players && screenSeat(view, seat) === at)] ?? "");
+  const opponents = Array.from({ length: view.players - 1 }, (_, i) => absolute(view, i + 1));
+
+  useEffect(() => {
+    if (!peek) return;
+    const id = setTimeout(() => setPeek(false), 2500);
+    return () => clearTimeout(id);
+  }, [peek]);
+
+  return (
+    <>
+      <div className={c.middle}>
+        {badge}
+        {opponents.map((seat) => (
+          <div key={seat} className={[c.seat, c[placeOf(view, seat)]].join(" ")}>
+            <Plate view={view} seats={seats} seat={seat} score={view.scores[seat]}>
+              <span className={c.line}>{plateLine(seat)}</span>
+            </Plate>
+          </div>
+        ))}
+        {panel ? (
+          <div className={c.panel}>{panel}</div>
+        ) : (
+          <TrickArea plays={plays} names={names} collectTo={held !== null && !looking ? screenSeat(view, winnerOf(held.plays, trump)) : null} collectDelay={Math.max(0, timingFor(settings.speed).trickHold - 440)} />
+        )}
+        {last !== null && !panel && (
+          <button type="button" className={c.peek} aria-pressed={looking} onClick={() => setPeek(!peek)}>
+            {t.lastTrick}
+          </button>
+        )}
+      </div>
+      <div className={s.status}>
+        <Plate view={view} seats={seats} seat={view.me} score={view.scores[view.me]}>
+          <span className={c.line}>{plateLine(view.me)}</span>
+        </Plate>
+        <p className={[s.statusText, mine ? s.statusMine : ""].join(" ")} role="status">
+          {status}
+        </p>
+      </div>
+      <div className={c.hand}>
+        <FanHand
+          cards={cards}
+          legal={held ? [] : legal}
+          active={legal.length > 0 && !held}
+          playStyle={settings.playStyle}
+          onPlay={(card) => {
+            setPeek(false);
+            onPlay(card);
+          }}
+          onIllegal={(card) => {
+            if (settings.vibration) vibrate(30);
+            if (!held) say(illegalText(hand, trick, trump, card));
+          }}
+        />
+      </div>
+    </>
+  );
+}

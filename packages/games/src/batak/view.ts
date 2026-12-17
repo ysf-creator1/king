@@ -1,0 +1,92 @@
+/** Batak: görüş, hamleler ve görüşten çıkarılabilen her şey. */
+import type { CardId, Suit } from "@king/engine";
+import { isRecord, type BaseView, type RuleField } from "../core.js";
+import { isCardId, isSuit, legalCards, type DoneTrick, type Play, type TrickRules } from "../cards/tricks.js";
+
+export interface BatakRules {
+  /** `auction`: ihaleli tekli; `partners`: ihaleli, karşılıklı eşli; `spades`: koz hep maça, herkes söyler. */
+  readonly mode: "auction" | "partners" | "spades";
+  /** İhale buradan başlar; herkes geçerse ilk konuşana bir eksiği kalır. */
+  readonly minBid: number;
+  readonly rounds: number;
+  readonly mustBeat: boolean;
+  readonly trumpBreak: boolean;
+  /** Hiç el alamayan ihale kadar eksi yazar. */
+  readonly zeroPenalty: boolean;
+}
+
+export const BATAK_FIELDS: readonly RuleField<BatakRules>[] = [
+  { key: "mode", kind: "choice", options: ["auction", "partners", "spades"], fallback: "auction" },
+  { key: "minBid", kind: "choice", options: [4, 5, 6, 7, 8], fallback: 5 },
+  { key: "rounds", kind: "choice", options: [5, 10, 13], fallback: 10 },
+  { key: "mustBeat", kind: "toggle", fallback: true },
+  { key: "trumpBreak", kind: "toggle", fallback: true },
+  { key: "zeroPenalty", kind: "toggle", fallback: true },
+];
+
+export const PASS = 0;
+export const MAX_BID = 13;
+
+export type BatakMove =
+  /** `PASS` (0): ihaleden çekil. */
+  | { readonly type: "bid"; readonly bid: number }
+  | { readonly type: "trump"; readonly suit: Suit }
+  | { readonly type: "play"; readonly card: CardId };
+
+export interface BatakView extends BaseView<BatakRules> {
+  readonly step: "bid" | "trump" | "play";
+  readonly dealer: number;
+  readonly hand: readonly CardId[];
+  readonly handCounts: readonly number[];
+  /** Herkesin son sözü: sayı, `PASS` ya da henüz konuşmadı (null). */
+  readonly bids: readonly (number | null)[];
+  /** İhaleyi alan ve sayısı (koz maçada null: herkes kendi sözünü tutar). */
+  readonly declarer: number | null;
+  readonly contract: number | null;
+  readonly trump: Suit | null;
+  /** Koz bir ele atıldı mı. */
+  readonly broken: boolean;
+  readonly trick: readonly Play[];
+  /** Bu elde tamamlanan eller; hepsi açık oynandı. */
+  readonly history: readonly DoneTrick[];
+  /** Kim kaç el aldı. */
+  readonly tricks: readonly number[];
+}
+
+export const isTeamGame = (rules: BatakRules): boolean => rules.mode === "partners";
+/** Aynı takım aynı sayı. */
+export const teamsOf = (rules: BatakRules): number[] => [0, 1, 2, 3].map((s) => (isTeamGame(rules) ? s % 2 : s));
+
+export const trickRules = (rules: BatakRules): TrickRules => ({ mustBeat: rules.mustBeat, mustRuff: true, trumpBreak: rules.trumpBreak });
+
+/** Sıradaki oyuncunun söyleyebileceği en küçük sayı; söyleyemiyorsa null. */
+export function lowestBid(view: Pick<BatakView, "bids" | "rules">): number | null {
+  if (view.rules.mode === "spades") return 1;
+  const next = Math.max(view.rules.minBid, 1 + Math.max(0, ...view.bids.map((b) => b ?? 0)));
+  return next > MAX_BID ? null : next;
+}
+
+export function playableCards(view: BatakView): CardId[] {
+  if (view.phase !== "play" || view.step !== "play" || view.turn !== view.me) return [];
+  return legalCards(view.hand, { trick: view.trick, trump: view.trump, broken: view.broken, rules: trickRules(view.rules) });
+}
+
+/** Takımın (eşsizse oyuncunun) aldığı el. */
+export function sideTricks(view: Pick<BatakView, "rules" | "tricks">, seat: number): number {
+  const teams = teamsOf(view.rules);
+  return view.tricks.reduce((sum, n, s) => sum + (teams[s] === teams[seat] ? n : 0), 0);
+}
+
+export function parseBatakMove(raw: unknown): BatakMove | null {
+  if (!isRecord(raw)) return null;
+  switch (raw.type) {
+    case "bid":
+      return typeof raw.bid === "number" && Number.isInteger(raw.bid) && raw.bid >= PASS && raw.bid <= MAX_BID ? { type: "bid", bid: raw.bid } : null;
+    case "trump":
+      return isSuit(raw.suit) ? { type: "trump", suit: raw.suit } : null;
+    case "play":
+      return isCardId(raw.card) ? { type: "play", card: raw.card } : null;
+    default:
+      return null;
+  }
+}

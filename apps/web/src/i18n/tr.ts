@@ -97,6 +97,11 @@ export const tr = {
       yuzBir_pileEmpty: "Ortadaki taşlar bitti: herkes elindekini yazdı",
       yuzBir_fines: "{name}: {n} ceza",
       okey_indicator: "{name} göstergeyi gösterdi",
+      batak_made: "{name} {n} dedi ve tuttu",
+      batak_failed: "{name} {n} dedi ve battı",
+      batak_zero: "{name} hiç el alamadı: −{n}",
+      batak_kept: "{name} {n} dedi, tuttu",
+      batak_missed: "{name} {n} dedi, tutamadı",
     },
   },
   tiles: {
@@ -107,6 +112,32 @@ export const tr = {
     rack: "Istakan",
     fresh: "{tile}, yeni çektin",
     discardOf: "{name}: attığı taş",
+  },
+  /** El almalı kart oyunlarının ortak yazıları. */
+  cards: {
+    trump: "Koz",
+    lastTrick: "Son el",
+    suitCount: "{n} kart",
+    less: "Bir az",
+    more: "Bir fazla",
+  },
+  batak: {
+    auction: "Kaç el alırsın",
+    promise: "Kaç el alacaksın",
+    pass: "Geç",
+    say: "{n} de",
+    passed: "Geçti",
+    said: "{n} dedi",
+    tricks: "{n} el",
+    tricksOf: "{n}/{of} el",
+    yourBid: "İhale sende: sayı söyle ya da geç",
+    yourPromise: "Kaç el alacağını söyle",
+    yourTrump: "İhale senin: kozu seç",
+    lead: "Sıra sende: eli sen aç",
+    bidding: "{name} ihaleyi düşünüyor",
+    choosing: "{name} koz seçiyor",
+    chooseTrump: "Koz seç",
+    trumpIs: "Koz {suit} olsun",
   },
   okey: {
     left: "Kalan",
@@ -159,7 +190,7 @@ export const tr = {
     warnFits: "Bu taş yerdeki pere işliyor; atmanın cezası 101. Yine de atmak için bir daha dokun.",
     discardAnyway: "Yine de at",
     left: "Solun",
-    leftEmpty: "Solundaki taş atmadı",
+    leftEmpty: "Solun: henüz taş atmadı",
     mine: "Attığın",
     teamScore: "{n} (takım {team})",
   },
@@ -177,9 +208,44 @@ export const tr = {
       rising: { name: "Katlamalı", hint: "Her açan, öncekinden en az 1 fazlasıyla açar" },
       partners: { name: "Eşli", hint: "Karşındaki eşin olur, puanlarınız toplanır" },
     },
+    batak: {
+      mode: { name: "Oyun türü", hint: "Eşlide karşındaki eşindir. Koz maçada ihale yoktur, herkes söz verir", options: { auction: "İhaleli tekli", partners: "İhaleli eşli", spades: "Koz maça" } },
+      minBid: { name: "En düşük ihale", hint: "Eşli oyunda genelde 8'den başlanır" },
+      rounds: { name: "Kaç el", hint: "Sonunda en çok puanı olan kazanır", option: "{n} el" },
+      mustBeat: { name: "Büyütme zorunlu", hint: "Yerdeki kartı geçebilen geçmek zorunda" },
+      trumpBreak: { name: "Koz kırılmadan kozla açılmaz", hint: "Elinde yalnız koz kalan açabilir" },
+      zeroPenalty: { name: "Hiç el alamayana eksi", hint: "İhale kadar eksi yazar" },
+    },
   },
   /** Kurallar sayfası (docs/kurallar/ ile aynı). */
   gameRules: {
+    batak: [
+      {
+        title: "Amaç",
+        lines: ["Kaç el alacağını söylersin ve sözünü tutmaya çalışırsın.", "Bir el: dört kişi sırayla birer kart atar, en büyük kart eli alır."],
+      },
+      {
+        title: "İhale",
+        lines: ["Söz 5'ten başlar, her söz öncekinden büyük olur. İstemeyen geçer ve bir daha konuşamaz.", "En çok diyen ihaleyi alır, kozu seçer ve ilk eli açar.", "Herkes geçerse ihale ilk konuşana 4 ile kalır."],
+      },
+      {
+        title: "Kart atmak",
+        lines: [
+          "Açılan renkten atarsın. Yerdeki kartı geçebiliyorsan geçmek zorundasın.",
+          "O renk sende yoksa koz atarsın. Koz her kartı geçer.",
+          "Bir ele koz atılmadan kozla açılmaz.",
+          "Atamayacağın kartlar soluk görünür.",
+        ],
+      },
+      {
+        title: "Puan",
+        lines: ["İhaleyi alan sözünü tutarsa söylediği kadar artı, tutamazsa o kadar eksi yazar.", "Diğerleri aldığı el kadar artı yazar. Hiç el alamayan ihale kadar eksi yazar.", "10 el sonunda en çok puanı olan kazanır."],
+      },
+      {
+        title: "Masa ayarları",
+        lines: ["Eşli: karşındaki eşindir, elleriniz ve puanınız ortaktır.", "Koz maça: ihale yoktur, koz hep maçadır. Herkes kaç el alacağını söyler."],
+      },
+    ],
     okey: [
       {
         title: "Amaç",
