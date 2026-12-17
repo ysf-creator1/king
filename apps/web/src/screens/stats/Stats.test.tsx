@@ -6,6 +6,7 @@ import type { GameResult, StatsData } from "../../game/stats";
 import { createGameStore, type GameStore } from "../../game/store";
 import { GameStoreProvider } from "../../game/useGame";
 import { format, strings } from "../../i18n";
+import { openKingPage } from "../../test/menu";
 
 const t = strings.stats;
 
@@ -26,20 +27,15 @@ function setup(stats?: StatsData): GameStore {
 beforeEach(() => localStorage.clear());
 
 describe("İstatistik", () => {
-  it("ana menüden açılır; oyun yoksa boş durum ve Oyna düğmesi", () => {
+  it("King sayfasından açılır; oyun yoksa boş durum ve Oyna düğmesi", () => {
     const store = setup();
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(strings.menu.stats) }));
+    openKingPage();
+    fireEvent.click(screen.getByRole("button", { name: strings.gameMenu.stats }));
     expect(store.getState().screen).toBe("stats");
     expect(screen.getByRole("heading", { name: t.title })).toBeInTheDocument();
     expect(screen.getByText(t.empty)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: t.play }));
     expect(store.getState().screen).toBe("newGame");
-  });
-
-  it("Başarımlar şimdilik kapalı ve 'yakında' yazar", () => {
-    setup();
-    const button = screen.getByRole("button", { name: new RegExp(`${strings.menu.achievements}.*${strings.app.comingSoon}`) });
-    expect(button).toBeDisabled();
   });
 
   it("özet, sıralar, seviyeler, kontratlar ve son oyunlar görünür", () => {

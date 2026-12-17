@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expectHome, openKing } from "./helpers";
 
 /**
  * Çevrimiçi oyun (M7): iki tarayıcı aynı odada, boş koltuklarda yapay zekâ. Oyun sunucusu
@@ -65,7 +66,8 @@ test("iki cihaz aynı odada oynar; sayfasını yenileyen oyuncu koltuğuna döne
 
   // Kurucu odayı kurar.
   await host.goto("/");
-  await host.getByRole("button", { name: /Arkadaşlarla oyna/ }).click();
+  await openKing(host);
+  await host.getByRole("button", { name: "Arkadaşlarla oyna" }).click();
   await host.getByLabel("Takma adın").fill("Ayla");
   await host.getByRole("radio", { name: "Kolay" }).click();
   await host.getByRole("button", { name: "Oda kur" }).click();
@@ -108,7 +110,7 @@ test("iki cihaz aynı odada oynar; sayfasını yenileyen oyuncu koltuğuna döne
   await guest.getByRole("button", { name: "Menü" }).click();
   await guest.getByRole("button", { name: "Odadan çık" }).click();
   await guest.getByRole("button", { name: "Evet, çık" }).click();
-  await expect(guest.getByRole("heading", { name: "King" })).toBeVisible();
+  await expectHome(guest);
   await expect(guest.getByRole("button", { name: /Çevrimiçi odaya dön/ })).toHaveCount(0);
   await expect(host.locator("[data-seat]").filter({ hasText: "Barış" })).toContainText("Yapay zekâ oynuyor");
 });
@@ -116,7 +118,8 @@ test("iki cihaz aynı odada oynar; sayfasını yenileyen oyuncu koltuğuna döne
 test("yanlış oda koduna anlaşılır hata", async ({ browser }) => {
   const page = await player(browser);
   await page.goto("/");
-  await page.getByRole("button", { name: /Arkadaşlarla oyna/ }).click();
+  await openKing(page);
+  await page.getByRole("button", { name: "Arkadaşlarla oyna" }).click();
   await page.getByLabel("Takma adın").fill("Cem");
   await page.locator("input[inputmode=numeric]").fill("000000");
   await page.getByRole("button", { name: "Katıl" }).click();

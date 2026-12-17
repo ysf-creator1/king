@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "../App";
+import { DEFAULT_LEVELS, loadLevels } from "../game/lastLevels";
 import { memorySlot } from "../game/saveSlot";
 import { createGameStore, type GameStore } from "../game/store";
 import { GameStoreProvider } from "../game/useGame";
@@ -24,6 +25,8 @@ const levelGroup = () => screen.getByRole("radiogroup", { name: t.difficulty });
 const opponentGroup = (i: number) =>
   screen.getByRole("radiogroup", { name: format(t.opponentLevel, { name: strings.players.opponents[i]!, place: strings.players.places[i]! }) });
 
+beforeEach(() => localStorage.clear());
+
 describe("Yeni oyun: rakip seviyeleri", () => {
   it("bütün seviyeler seçilebilir (kilit yok)", () => {
     setup();
@@ -39,6 +42,16 @@ describe("Yeni oyun: rakip seviyeleri", () => {
     fireEvent.click(within(levelGroup()).getByRole("radio", { name: new RegExp(strings.difficulty.hard) }));
     fireEvent.click(screen.getByRole("button", { name: t.start }));
     expect(store.getState().session!.seats.map((s) => s.difficulty)).toEqual([null, "hard", "hard", "hard"]);
+  });
+
+  it("seçilen seviye sonraki açılışta hatırlanır; bozuk kayıt varsayılana döner", () => {
+    const store = setup();
+    fireEvent.click(within(levelGroup()).getByRole("radio", { name: new RegExp(strings.difficulty.hard) }));
+    fireEvent.click(screen.getByRole("button", { name: t.start }));
+    expect(store.getState().levels).toEqual(["hard", "hard", "hard"]);
+    expect(loadLevels()).toEqual(["hard", "hard", "hard"]);
+    localStorage.setItem("king.levels", '["hard","çok zor","easy"]');
+    expect(loadLevels()).toEqual(DEFAULT_LEVELS);
   });
 
   it("rakipler ayrı ayrı ayarlanabilir", () => {

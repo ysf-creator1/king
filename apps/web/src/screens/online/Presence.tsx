@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { OfflineIcon } from "../../components/icons";
 import { playSound, vibrate } from "../../game/feedback";
 import { useGame, useGameStore } from "../../game/useGame";
 import { format, strings } from "../../i18n";
@@ -13,27 +12,20 @@ import s from "./Players.module.css";
 
 const t = strings.lobby;
 
-/**
- * Ana menünün sol üstü: lobiye bağlıyken "● 12 çevrimiçi" (dokununca liste), değilken
- * "İnternetsiz oynanır" rozeti.
- */
-export function PresenceChip({ offlineClassName }: { offlineClassName: string | undefined }) {
+/** Ana ekranın sağ üstü: lobiye bağlıyken "● 12 çevrimiçi" (dokununca liste). Bağlı değilken görünmez. */
+export function PresenceChip() {
   const status = useLobby((st) => st.status);
   const count = useLobby((st) => st.count);
   const [open, setOpen] = useState(false);
-  if (status !== "on" || count === null) {
-    return (
-      <span className={offlineClassName}>
-        <OfflineIcon size={14} />
-        {strings.app.offlineBadge}
-      </span>
-    );
-  }
+  if (status !== "on" || count === null) return null;
   return (
     <>
       <button type="button" className={s.chip} aria-label={format(t.countLabel, { n: count })} onClick={() => setOpen(true)}>
-        <span className={s.dot} aria-hidden="true" />
-        {format(t.count, { n: count })}
+        <span className={s.chipCount}>
+          <span className={s.dot} aria-hidden="true" />
+          {count}
+        </span>{" "}
+        <span className={s.chipLabel}>{t.countUnit}</span>
       </button>
       {open && <PlayersSheet onClose={() => setOpen(false)} />}
     </>

@@ -72,7 +72,7 @@ export function CalcList() {
     <main className={s.screen}>
       <header className={s.header}>
         <div className={s.headLeft}>
-          <button type="button" className={s.back} aria-label={strings.app.back} onClick={() => game.getState().goTo("menu")}>
+          <button type="button" className={s.back} aria-label={strings.app.back} onClick={() => game.getState().closeScreen()}>
             <BackIcon size={22} />
           </button>
           <h1 className={s.title}>{t.title}</h1>

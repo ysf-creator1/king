@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { humanStep } from "./helpers";
+import { expectHome, humanStep, openKing } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -9,8 +9,9 @@ test.beforeEach(async ({ page }) => {
 
 test("bir el oynanır; sayfa yenilenince oyun kaldığı yerden sürer", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /Bilgisayara karşı oyna/ }).click();
-  await expect(page.getByRole("heading", { name: "Yeni oyun" })).toBeVisible();
+  await openKing(page);
+  await page.getByRole("button", { name: "Masa ayarları" }).click();
+  await expect(page.getByRole("heading", { name: "Masa ayarları" })).toBeVisible();
   await page.getByRole("button", { name: "Oyunu başlat" }).click();
   await expect(page.getByRole("group", { name: "Elin" })).toBeVisible();
 
@@ -23,7 +24,7 @@ test("bir el oynanır; sayfa yenilenince oyun kaldığı yerden sürer", async (
 
   // Kayıt her hamlede eşzamanlı yazılır: hemen yenilense de son hamle kaybolmaz.
   await page.reload();
-  const resume = page.getByRole("button", { name: /Kaldığın yerden devam et/ });
+  const resume = page.getByRole("button", { name: /Devam et/ });
   await expect(resume).toBeVisible();
   await expect(resume).toContainText("El 2/20");
   await resume.click();
@@ -34,10 +35,10 @@ test("bir el oynanır; sayfa yenilenince oyun kaldığı yerden sürer", async (
   await page.getByRole("button", { name: "Menü" }).click();
   await page.getByRole("button", { name: "Oyunu bırak" }).click();
   await page.getByRole("button", { name: "Evet, oyunu bırak" }).click();
-  await expect(page.getByRole("heading", { name: "King" })).toBeVisible();
+  await expectHome(page);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "King" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Kaldığın yerden devam et/ })).toHaveCount(0);
+  await expectHome(page);
+  await expect(page.getByRole("button", { name: /Devam et/ })).toHaveCount(0);
 });
 
 test("rakipler ayrı seviyelerde; Ekstra zor botlar Web Worker'da düşünür ve bir el oynanır", async ({ page }) => {
@@ -45,7 +46,8 @@ test("rakipler ayrı seviyelerde; Ekstra zor botlar Web Worker'da düşünür ve
   const workers: string[] = [];
   page.on("worker", (w) => workers.push(w.url()));
   await page.goto("/");
-  await page.getByRole("button", { name: /Bilgisayara karşı oyna/ }).click();
+  await openKing(page);
+  await page.getByRole("button", { name: "Masa ayarları" }).click();
   await page.getByRole("radio", { name: /Ekstra zor/ }).click();
   await page.getByRole("button", { name: "Rakipleri ayrı ayrı ayarla" }).click();
   await page.getByRole("radiogroup", { name: "Mert (karşıda) seviyesi" }).getByRole("radio", { name: "Orta" }).click();

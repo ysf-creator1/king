@@ -31,14 +31,14 @@ King (Rıfkı) uygulaması bitti ve yayında. Kullanıcının asıl hayali, büt
 ### 0. Hazırlık ✓
 - İkonun özgün hali `design/source/oyunhane-ikon.png` (2048×2048).
 
-### 1. Yeni ad, ikon ve menü
-- Ad ve ikon: `pwa-assets.config.ts` (tam kaplayan resim, dolgu 0), `vite.config.ts` manifest, `index.html`, `i18n/tr.ts`, README. 29–64 px'te karışık görünürse yalnız küçük boylar için resmin sade bir kesiti kullanılır. "King" oyun adı olarak kalır.
+### 1. Yeni ad, ikon ve menü ✓ (17.12.2026)
+- Ad ve ikon: `scripts/make-art.mjs` (`npm run icons -w @king/web`) ikonları ve menü resimlerini üretir; `vite.config.ts` manifest, `index.html`, `i18n/tr.ts`, README. Sekme ikonu küçük boyda karışık göründüğü için resmin kartlı kesitidir. "King" oyun adı olarak kalır.
 - **Değişmeyecekler:** manifest `id`, `/king/` adresi ve `king.*` kayıt anahtarları. Değişirse kurulu uygulama ve kayıtlı oyunlar kaybolur.
-- **Ana ekran:** solda ad; sağ üstte çevrimiçi sayısı, mektup simgesi ve ayarlar. Altında üç büyük resimli kart: Kart oyunları, Taş oyunları, Tavla. Yarım oyun varsa tek satır "Devam et".
+- **Ana ekran:** solda ad; sağ üstte çevrimiçi sayısı, mektup simgesi (Aşama 2'de, davet kutusuyla birlikte) ve ayarlar. Altında üç büyük resimli kart: Kart oyunları, Taş oyunları, Tavla. Yarım oyun varsa tek satır "Devam et".
 - **Bölüm ekranı:** büyük oyun kutuları, çok oynanan üstte.
 - **Oyun sayfası** (bütün oyunlarda ortak şablon): Oyna, Arkadaşlarla oyna, Kurallar, Masa ayarları. King'in Hesap tut, dersler ve bulmacaları kendi sayfasına taşınır.
 - Oyun kataloğu tek dosyada: `apps/web/src/games/catalog.ts` (id, bölüm, ad, hazır mı, kişi sayısı). Gezinme mevcut `openScreen/closeScreen` ile; telefonun geri tuşu da bir önceki ekrana döner.
-- Yeni sürüm, kullanıcı menüdeyken kendiliğinden yüklenir (bugün ancak ikinci açılışta görünüyor). Oyun sırasında asla yenilenmez.
+- Yeni sürüm, kullanıcı menüdeyken kendiliğinden yüklenir (eskiden ancak ikinci açılışta görünüyordu). Oyun sırasında asla yenilenmez.
 
 ### 2. Çevrimiçi: meşgul durumu ve davet kutusu
 - Listede yeşil nokta "Müsait", kırmızı nokta "Meşgul". Bilgisayara karşı oynayan da meşgul sayılır.

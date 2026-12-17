@@ -5,6 +5,7 @@ import { PlayIcon } from "../../components/icons";
 import { selectedProfile } from "../../game/ruleProfiles";
 import { useGame, useGameStore } from "../../game/useGame";
 import { format, strings } from "../../i18n";
+import { leaveOnlineScreen } from "../../nav/appNav";
 import { useOnline, useOnlineStore } from "../../online/useOnline";
 import s from "./Online.module.css";
 
@@ -30,10 +31,7 @@ export function OnlineHome() {
   const [nameMissing, setNameMissing] = useState(false);
   const busy = status === "connecting";
 
-  const back = () => {
-    online.getState().clearProblem();
-    game.getState().goTo("menu");
-  };
+  const back = () => leaveOnlineScreen(game, online);
 
   if (problem === "noServer") {
     return (

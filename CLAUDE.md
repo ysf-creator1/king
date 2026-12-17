@@ -1,7 +1,8 @@
-# CLAUDE.md — King (Rıfkı) oyunu (PWA)
+# CLAUDE.md — Oyunhane (kahvehane oyunları, PWA; ilk oyun King)
 
 ## Önce oku
 
+0. `docs/OYUNHANE.md`: uygulamanın güncel planı (aşamalar 0–10), tasarım ilkeleri
 1. `docs/SPEC.md`: ürün, mimari, aşamalar (M0–M7), çevrimiçi plan, yayınlama
 2. `docs/KURALLAR.md`: oyun kuralları ve masa ayarları (motorun doğru kaynağı)
 3. `docs/AI.md`: yapay zekâ ve Koç; **gizli bilgi yasağı**
@@ -15,7 +16,7 @@
 
 ## Çalışma kuralları
 
-- Aşama aşama ilerle (M0 → M7). Her aşamanın sonunda `npm run check` ve `npm run test:e2e` çalıştır, kısa bir özet yaz, sonra devam et.
+- Aşama aşama ilerle (King: M0 → M7 bitti; Oyunhane: aşama 0 → 10). Her aşamanın sonunda `npm run check` ve `npm run test:e2e` çalıştır, kısa bir özet yaz, sonra devam et.
 - Kod, tip ve dosya adları İngilizce; arayüz metinleri Türkçe ve tek bir sözlük dosyasında (`apps/web/src/i18n/tr.ts`).
 - Oyun motoru (`packages/engine`) saf TypeScript: React, DOM ya da platform kodu import etmez (tsconfig'te DOM yok, ESLint zorlar).
 - Yapay zekâ (`packages/ai`) yalnız `@king/engine/view` import eder; `GameState`'e erişemez. ESLint kuralıyla zorlanır ve `packages/ai/test/boundary.test.ts` kuralı denetler; bunu gevşetme. `@king/engine/view` içinden başka oyuncunun eline erişen hiçbir şey dışa aktarma.
@@ -50,6 +51,9 @@ BASE_PATH=/king/ npm run build   # GitHub Pages gibi alt yolda yayın için
 
 ## Bilinen tuzaklar
 
+- Manifest `id`, `/king/` adresi ve `king.*` localStorage anahtarları DEĞİŞMEZ: kurulu uygulama ve kayıtlı oyunlar kaybolur.
+- Gezinme: ekran `openScreen/closeScreen/goTo` ile değişir; geri tuşu `nav/history.ts` ile tarayıcı geçmişine bağlıdır, `history`'ye elle dokunma. Panel için `Sheet`, ekranın iç adımı için `useBackLayer` kullan. Ekran değişirken `location.reload()` çağırma: geçmiş düzeltmesi yenilemeyi iptal eder.
+- Service worker'ı uygulama kaydeder (`pwa/update.ts`, `injectRegister: false`).
 - TypeScript 6.0 kullanılıyor; typescript-eslint henüz 7'yi desteklemiyor (`<6.1`). Yükseltmeden önce kontrol et.
 - `vite.config.ts` → `workbox.globPatterns` içine `webmanifest` ekleme: eklenti manifesti kendisi ekler; iki kez girilince sw.js kurulumda çöker ve önbellek boş kalır.
 - `inlineWorkboxRuntime: true` kalsın: sw.js tek dosya olur ve kurulum hatası sessizce yutulmaz.

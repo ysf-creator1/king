@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openKing } from "./helpers";
 
 test("Hesap tut: el girilir, yenilenince kalır, görsel paylaş menüsüne PNG olarak gider", async ({ page }) => {
   // Paylaş menüsü (Web Share API) taklidi: gönderilen dosyayı kaydeder.
@@ -13,7 +14,8 @@ test("Hesap tut: el girilir, yenilenince kalır, görsel paylaş menüsüne PNG 
     });
   });
   await page.goto("/");
-  await page.getByRole("button", { name: /Hesap tut/ }).click();
+  await openKing(page);
+  await page.getByRole("button", { name: "Hesap tut" }).click();
   await page.getByRole("button", { name: "Yeni hesap" }).click();
   for (const [i, name] of ["Ali", "Burak", "Ceren", "Deniz"].entries()) {
     await page.getByRole("textbox", { name: `${i + 1}. oyuncu` }).fill(name);
@@ -33,7 +35,8 @@ test("Hesap tut: el girilir, yenilenince kalır, görsel paylaş menüsüne PNG 
 
   // Kayıt hemen yenilenen sayfada da durur.
   await page.reload();
-  await page.getByRole("button", { name: /Hesap tut/ }).click();
+  await openKing(page);
+  await page.getByRole("button", { name: "Hesap tut" }).click();
   await page.getByRole("button", { name: "Cuma King gecesi hesabını aç" }).click();
   await expect(page.getByRole("button", { name: /^Burak −200/ })).toBeVisible();
 
@@ -55,7 +58,8 @@ test("paylaş menüsü yoksa görsel indirilir", async ({ page }) => {
     Object.defineProperty(navigator, "canShare", { value: undefined });
   });
   await page.goto("/");
-  await page.getByRole("button", { name: /Hesap tut/ }).click();
+  await openKing(page);
+  await page.getByRole("button", { name: "Hesap tut" }).click();
   await page.getByRole("button", { name: "Yeni hesap" }).click();
   await page.getByRole("button", { name: "Hesaba başla" }).click();
   await page.getByRole("button", { name: "Sonucu paylaş" }).click();

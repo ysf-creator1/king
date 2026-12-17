@@ -1,6 +1,7 @@
 import { useEffect, useId, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { strings } from "../i18n";
+import { useBackLayer } from "../nav/layers";
 import s from "./Sheet.module.css";
 
 export interface SheetProps {
@@ -22,6 +23,7 @@ export interface SheetProps {
 /** Alttan açılan panel (TASARIM §5: "gerektiğinde açılma"). */
 export function Sheet({ title, leading, subtitle, children, onClose, tone = "dark", fixed = false }: SheetProps) {
   const titleId = useId();
+  useBackLayer(onClose);
   useEffect(() => {
     if (!onClose) return;
     const onKey = (e: KeyboardEvent) => {

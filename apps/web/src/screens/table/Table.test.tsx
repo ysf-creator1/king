@@ -5,6 +5,7 @@ import { createGameStore, type GameStore } from "../../game/store";
 import { memorySlot } from "../../game/saveSlot";
 import { GameStoreProvider } from "../../game/useGame";
 import { strings } from "../../i18n";
+import { openKingPage } from "../../test/menu";
 
 function setup(): GameStore {
   const store = createGameStore({ coach: () => null, slot: memorySlot(), seed: () => 777, settings: { speed: "instant" } });
@@ -55,7 +56,8 @@ async function humanStep(store: GameStore): Promise<boolean> {
 describe("oyun masası", () => {
   it("menüden yeni oyuna girer ve bir el sonuna kadar oynanır", async () => {
     const store = setup();
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(strings.menu.vsComputer) }));
+    openKingPage();
+    fireEvent.click(screen.getByRole("button", { name: strings.gameMenu.tableSettings }));
     expect(screen.getByRole("heading", { name: strings.newGame.title })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: strings.newGame.start }));
     expect(screen.getByRole("group", { name: strings.table.yourHand })).toBeInTheDocument();

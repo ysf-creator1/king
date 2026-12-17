@@ -8,7 +8,7 @@ Ekran görüntüleri: `design/screens/`. Kaynak dosyalar (renk, boyut, metin de�
 
 | # | Görsel | Ekran | Notlar |
 |---|---|---|---|
-| 01 | `01-ana-menu.png` | Ana menü | Devam et kartı, 3 mod, Kurallar / İstatistik / Başarımlar |
+| 01 | `01-ana-menu.png` | Ana menü (eski: Oyunhane'den önce; güncel hâli en altta) | Devam et kartı, 3 mod, Kurallar / İstatistik / Başarımlar |
 | 02 | `02-yeni-oyun-zorluk.png` | Yeni oyun | Seçim düzeni, zorluk (4 seviye), masa kuralları ve eğitici destekler kısayolu |
 | 03 | `03-masa-sade.png` | Oyun masası, sade | Varsayılan görünüm. Ek bilgi yok. |
 | 04 | `04-masa-koc-onerisi.png` | Koç açık | Önerilen kart yükselir + parlar; tek satırlık balon "Öneri: ♠10 · Neden?" |
@@ -163,10 +163,20 @@ Tasarım görseli yok; ayar ekranlarının dili (Form bileşenleri, altın böl�
 
 - **İstatistik** (tasarımda yoktu; ayar ekranlarının diliyle): 6 kutu (oyun, birincilik ve yüzdesi, ortalama sıra, ortalama puan, en iyi/en kötü puan, en uzun seri ya da King sayısı), bitirme sırası çubukları (1. altın), rakip seviyesine göre birincilik (masadaki en güçlü rakip), kontratlara göre el başına ortalama puan ve "Sen seçtin" satırı, son 10 oyun (sıra rozeti; "Eğitici", "King" etiketleri), "İstatistiği sıfırla" (onay paneli). Oyun yoksa boş durum ve "Oyna".
 - Yalnız bilgisayara karşı **biten** oyunlar sayılır (bırakılan oyun sayılmaz). Eşit puanla birincilik kazanılmış sayılır; King yapan puanı düşük olsa da birinci. Eğitici destekler oyun bittiği anda açıksa oyun "Eğitici" işaretlenir. Kayıt `king.stats` (localStorage, en çok 300 oyun), kod `game/stats.ts`.
-- **Başarımlar:** kullanıcı kararı (15.12.2026) sonraya bırakıldı; ana menüde düğme kesik kenarlı, pasif ve "Yakında" yazar.
+- **Başarımlar:** kullanıcı kararı (15.12.2026) sonraya bırakıldı; Oyunhane menüsüyle birlikte pasif düğme de kaldırıldı.
 - **Erişilebilirlik denetimi:** `e2e/a11y.spec.ts` her ekranı axe-core (WCAG 2.1 A/AA) ile tarar ve dokunma alanlarını ölçer (≥ 44 × 44 px; etkin alan: öğe, içinde durduğu `<label>` ya da mutlak konumlu `::before/::after`). Yelpazedeki kartlar (`data-fan`) üst üste bindiği için ölçülmez. Düzeltilenler: Hesaplayıcı'da −/+ 44 px, "Seçen" ve oturum adı düğmelerine dolgu + eksi kenar boşluğu (yerleşim değişmeden 44 px), oyuncu kartlarının erişilebilir adı görünen metinle aynı (WCAG 2.5.3), "Başarımlar" düğmesinin adı görünen metin.
 
 ### Kart yüzü ve hız (15.12.2026, kullanıcı geri bildirimi)
 - Kart 78×112 → **70×100** (`--card-w/--card-h` global.css, `CARD_W/CARD_H` fan.ts; yelpaze adımı 46, ön sıra 23/80). Sayı + renk **iki köşede** (alttaki 180° döndürülmüş, sayısı CSS `::before` ile çizilir: erişilebilir adda "Q" bir kez geçer), ortada 30 px renk simgesi.
 - Normal hız: bot hamlesi 850–1150 ms (≈ 1 sn), el yerde 1300 ms; sunucuda da aynı (`DEFAULT_TIMING`). Atılan kart 420 ms'lik yumuşak hareketle oyuncudan masaya gelir.
 - Lobi ekranları: ana menüde çevrimiçi sayısı (bağlı değilken "İnternetsiz oynanır" rozeti), "Çevrimiçi oyuncular" paneli (ad düzenleme, durum noktası, Teklif et / Geri al), gelen teklif her ekranın üstünde krem kart (Hayır / Kabul et, ses + titreşim), lobide "Çevrimiçi oyuncuları çağır".
+
+### Oyunhane menüsü (17.12.2026)
+
+İlkeler `docs/OYUNHANE.md`'de. Eski ana menü (01) yerine üç katman: ana ekran → bölüm → oyun sayfası.
+- **Ana ekran** (`screens/MainMenu.tsx`): solda ad; sağda çevrimiçi sayısı (bağlı değilken görünmez) ve ayarlar. Altın "Devam et" satırı yalnız yarım oyun ya da açık oda varsa. Üç büyük bölüm kartı: solda ad, sağda ikondan kesit (sol kenarı bölüm renginde erir). Renkler: `sectionCards` çuha yeşili, `sectionTiles` bordo, `sectionTavla` ahşap. Hazır oyunu olmayan bölümde "Yakında".
+- **Bölüm** (`screens/games/SectionScreen.tsx`): oynanabilen oyunlar geniş ve renkli; hazırlananlar altta "Yakında" başlığıyla iki sütun, kesik kenarlı, yalnız resmi soluk (yazı okunur), dokunulmaz. Oyun simgeleri `components/GameEmblem.tsx` (kart, okey taşı, tavla tahtası). Liste `games/catalog.ts`.
+- **Oyun sayfası** (`screens/games/GamePage.tsx`, bütün oyunlarda aynı şablon): tek ana düğme. Yarım oyun yoksa "Oyna" son seviyeyle hemen başlar (`king.levels`), varsa "Devam et" ve altında "Yeni oyun" (önce uyarı). Sonra "Arkadaşlarla oyna" ve simgeli küçük düğmeler: Kurallar, Masa ayarları, King'de ayrıca Eğitici mod, Hesap tut, Bulmacalar, İstatistik.
+- **Geri tuşu** (`nav/`): açık panel → önceki ekran → ana ekranda uygulamadan çıkış. Uygulama içi derinlik tarayıcı geçmişinde aynı sayıda kayıttır. Yeni bir panel `Sheet` ile yapılırsa kendiliğinden katılır; ekranın iç adımı için `useBackLayer`.
+- **Yeni sürüm** (`pwa/update.ts`): ana ekranda boş dururken kendiliğinden yüklenir, oyun sırasında asla.
+- Yardımcı metin en az 13 px; yeni ekranlarda dokunma alanı en az 48 px.

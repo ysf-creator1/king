@@ -11,6 +11,7 @@ import { format, strings } from "../../i18n";
 import { createCalcRepository, MIRROR_KEY } from "../../scorekeeper/repository";
 import { createCalcStore, currentSession, type CalcStore } from "../../scorekeeper/store";
 import { CalcStoreProvider } from "../../scorekeeper/useCalc";
+import { openKingPage } from "../../test/menu";
 
 const t = strings.calc;
 
@@ -48,7 +49,8 @@ async function setup(calc = makeStore(), ruleProfiles?: RuleProfiles) {
       </CalcStoreProvider>
     </GameStoreProvider>,
   );
-  fireEvent.click(screen.getByRole("button", { name: new RegExp(strings.menu.scorekeeper) }));
+  openKingPage();
+  fireEvent.click(screen.getByRole("button", { name: strings.gameMenu.scorekeeper }));
   await screen.findByRole("button", { name: new RegExp(t.newSession) });
   return calc;
 }

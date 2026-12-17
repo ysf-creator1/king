@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { humanStep } from "./helpers";
+import { expectHome, humanStep, openKing } from "./helpers";
 
 /** Service worker kurulup sayfayı denetleyene kadar bekler (ilk ziyaret). */
 async function waitForServiceWorker(page: Page): Promise<void> {
@@ -21,13 +21,14 @@ test("ilk ziyaretten sonra internetsiz açılır ve dışarıya istek atmaz", as
   });
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "King" })).toBeVisible();
+  await expectHome(page);
   await waitForServiceWorker(page);
 
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "King" })).toBeVisible();
-  await expect(page.getByText("Bilgisayara karşı oyna")).toBeVisible();
+  await expectHome(page);
+  await openKing(page);
+  await expect(page.getByRole("button", { name: /^Oyna/ })).toBeVisible();
 
   // Gömülü font gerçekten yüklendi mi?
   const fontLoaded = await page.evaluate(async () => {
@@ -65,11 +66,12 @@ test("internetsiz: oyun (bot ve koç Worker'ı), hesaplayıcı, dersler, bulmaca
   // İnternet varken lobi bağlanmış olabilir; bundan sonrası sayılır.
   sockets.length = 0;
   await page.reload();
-  await expect(page.getByRole("heading", { name: "King" })).toBeVisible();
-  await expect(page.getByText("İnternetsiz oynanır")).toBeVisible();
+  await expectHome(page);
+  await expect(page.getByRole("button", { name: /çevrimiçi/ })).toHaveCount(0);
 
   // Bilgisayara karşı oyna, eğitici mod varsayılan açık (Başlangıç: koç önerisi hemen).
-  await page.getByRole("button", { name: /Bilgisayara karşı oyna/ }).click();
+  await openKing(page);
+  await page.getByRole("button", { name: "Masa ayarları" }).click();
   await page.getByRole("radio", { name: /Ekstra zor/ }).click();
   await page.getByRole("button", { name: "Oyunu başlat" }).click();
   await expect(page.getByRole("group", { name: "Elin" })).toBeVisible();
@@ -88,10 +90,11 @@ test("internetsiz: oyun (bot ve koç Worker'ı), hesaplayıcı, dersler, bulmaca
   expect(workers.some((url) => url.includes("bot.worker"))).toBe(true);
   expect(workers.some((url) => url.includes("coach.worker"))).toBe(true);
   await page.goto("/");
-  await expect(page.getByRole("button", { name: /Kaldığın yerden devam et/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Devam et/ })).toBeVisible();
 
   // Hesaplayıcı: el kaydedilir, yenileyince geri gelir (IndexedDB).
-  await page.getByRole("button", { name: /Hesap tut/ }).click();
+  await openKing(page);
+  await page.getByRole("button", { name: "Hesap tut" }).click();
   await page.getByRole("button", { name: "Yeni hesap" }).click();
   for (const [i, name] of ["Ali", "Burak", "Ceren", "Deniz"].entries()) {
     await page.getByRole("textbox", { name: `${i + 1}. oyuncu` }).fill(name);
@@ -103,12 +106,14 @@ test("internetsiz: oyun (bot ve koç Worker'ı), hesaplayıcı, dersler, bulmaca
   await page.getByRole("button", { name: "Eli kaydet" }).click();
   await expect(page.getByRole("button", { name: "El 1, Rıfkı. Düzenlemek için dokun." })).toBeVisible();
   await page.reload();
-  await page.getByRole("button", { name: /Hesap tut/ }).click();
+  await openKing(page);
+  await page.getByRole("button", { name: "Hesap tut" }).click();
   await page.getByRole("button", { name: "Uçakta King hesabını aç" }).click();
   await expect(page.getByRole("button", { name: "El 1, Rıfkı. Düzenlemek için dokun." })).toBeVisible();
   await page.goto("/");
 
   // Kural turu: ders ve bulmaca.
+  await openKing(page);
   await page.getByRole("button", { name: "Kurallar" }).click();
   await page.getByRole("button", { name: /Kupa Almaz/ }).first().click();
   await expect(page.getByRole("heading", { name: /Kupa Almaz/ })).toBeVisible();
@@ -130,7 +135,8 @@ test("internetsiz: oyun (bot ve koç Worker'ı), hesaplayıcı, dersler, bulmaca
   await page.goto("/");
 
   // İstatistik ekranı açılır.
-  await page.getByRole("button", { name: /İstatistik/ }).click();
+  await openKing(page);
+  await page.getByRole("button", { name: "İstatistik" }).click();
   await expect(page.getByRole("heading", { name: "İstatistik" })).toBeVisible();
 
   expect(failed).toEqual([]);

@@ -5,6 +5,7 @@ import { ScreenHeader, formStyles as f } from "../../components/Form";
 import { ShareIcon } from "../../components/icons";
 import { useGameStore } from "../../game/useGame";
 import { format, strings } from "../../i18n";
+import { leaveOnlineScreen } from "../../nav/appNav";
 import { inviteLink } from "../../online/config";
 import { useOnlineStore } from "../../online/useOnline";
 import { formatCode } from "./OnlineHome";
@@ -69,10 +70,7 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
       <ScreenHeader
         title={format(t.lobbyTitle, { code: formatCode(room.code) })}
         subtitle={t.lobbySubtitle}
-        onBack={() => {
-          online.getState().suspend();
-          game.getState().goTo("menu");
-        }}
+        onBack={() => leaveOnlineScreen(game, online)}
       />
 
       <div className={s.codeCard}>

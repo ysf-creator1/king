@@ -5,33 +5,59 @@
  */
 export const tr = {
   app: {
-    name: "King",
-    tagline: "Rıfkı · 4 oyuncu · 20 el",
-    offlineBadge: "İnternetsiz oynanır",
+    name: "Oyunhane",
+    tagline: "Kahvehane oyunları",
     settings: "Ayarlar",
     comingSoon: "Yakında",
     back: "Geri",
     close: "Kapat",
   },
   menu: {
-    continueTitle: "Kaldığın yerden devam et",
-    continueHint: "El {hand}/{total} · {contract} · Sen {score}",
-    vsComputer: "Bilgisayara karşı oyna",
-    vsComputerHint: "Kolay · Orta · Zor · Ekstra zor rakipler",
-    tutor: "Eğitici mod",
-    tutorHint: "Önerilen kart ve nedeni, 52 kart takibi, dersler",
-    scorekeeper: "Hesap tut",
-    scorekeeperHint: "Masada oynadığınız oyunun puanını tut, görsel olarak paylaş",
-    online: "Arkadaşlarla oyna",
-    onlineHint: "Oda kur, kodu paylaş · internet gerekir",
+    continueTitle: "Devam et",
+    /** Ana ekranda hangi oyun olduğu da yazar. */
+    continueHint: "{game} · El {hand}/{total} · Sen {score}",
     onlineContinue: "Çevrimiçi odaya dön",
+  },
+  /** Ana ekrandaki üç bölüm. */
+  sections: {
+    cards: "Kart oyunları",
+    tiles: "Taş oyunları",
+    tavla: "Tavla",
+  },
+  /** Oyunların adı ve tek satırlık tanımı (sıra ve durum: games/catalog.ts). */
+  games: {
+    batak: { name: "Batak", tagline: "İhaleli koz oyunu" },
+    king: { name: "King", tagline: "Rıfkı · 4 kişi · 20 el" },
+    pisti: { name: "Pişti", tagline: "Yerdekini topla" },
+    pisYedili: { name: "Pis Yedili", tagline: "Elindekini ilk bitir" },
+    papazKimde: { name: "Papaz Kimde", tagline: "Papaz elinde kalmasın" },
+    ucBesSekiz: { name: "3-5-8", tagline: "Üç kişilik koz oyunu" },
+    okey: { name: "Okey", tagline: "Seri, küt ve çift" },
+    yuzBir: { name: "101", tagline: "101 ile aç, taş işle" },
+    tavla: { name: "Tavla", tagline: "Tek oyun" },
+    turnuvaTavla: { name: "Turnuva tavlası", tagline: "Maç puanı ve katlama küpü" },
+    kizTavlasi: { name: "Kız tavlası", tagline: "Zarla diz, zarla topla" },
+  },
+  gameMenu: {
+    players: "{n} kişi",
+    playerRange: "{min}-{max} kişi",
+    play: "Oyna",
+    /** Oyna düğmesinin altı: rakip seviyesi. */
+    playHint: "Bilgisayara karşı · {level}",
+    mixedLevel: "Karışık",
+    /** Devam et düğmesinin altı. */
+    resumeHint: "El {hand}/{total} · Sen {score}",
+    newGame: "Yeni oyun",
+    online: "Arkadaşlarla oyna",
     rules: "Kurallar",
+    tableSettings: "Masa ayarları",
+    tutor: "Eğitici mod",
+    scorekeeper: "Hesap tut",
+    puzzles: "Bulmacalar",
     stats: "İstatistik",
-    achievements: "Başarımlar",
-    choosing: "kontrat seçiliyor",
   },
   newGame: {
-    title: "Yeni oyun",
+    title: "Masa ayarları",
     selectionMode: "Seçim düzeni",
     secmeli: "Seçmeli · 3 ceza + 2 koz",
     naturel: "Naturel · sabit sıra",
@@ -602,7 +628,7 @@ export const tr = {
     tableRulesHint: "Kural profilleri ve puanlar",
     training: "Eğitici mod",
     trainingHint: "Destekler ve öneri zamanlaması",
-    about: "King · Rıfkı · açık kaynak (MIT)",
+    about: "Oyunhane · açık kaynak (MIT)",
   },
   rules: {
     title: "Masa kuralları",
@@ -824,7 +850,8 @@ export const tr = {
   lobby: {
     /** Takma adı olmayan oyuncu: "Oyuncu-48213". */
     anonymous: "Oyuncu",
-    count: "{n} çevrimiçi",
+    /** Ana ekranda sayının altında. */
+    countUnit: "çevrimiçi",
     countLabel: "{n} çevrimiçi: oyuncu listesini aç",
     title: "Çevrimiçi oyuncular",
     subtitle: "{n} kişi çevrimiçi",

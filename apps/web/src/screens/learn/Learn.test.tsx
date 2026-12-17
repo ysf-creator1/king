@@ -8,6 +8,7 @@ import { GameStoreProvider } from "../../game/useGame";
 import { cardName, format, strings } from "../../i18n";
 import { LESSONS, PUZZLES, puzzleById } from "../../learn/content";
 import { sceneLegal } from "../../learn/model";
+import { openKingPage } from "../../test/menu";
 
 const t = strings.learn;
 
@@ -28,9 +29,10 @@ const next = () => screen.getByRole("button", { name: new RegExp(`^(${t.next}|${
 beforeEach(() => localStorage.clear());
 
 describe("Kural turu", () => {
-  it("ana menüdeki Kurallar ve eğitici moddaki kartlarla açılır", () => {
+  it("King sayfasındaki Kurallar ve eğitici moddaki kartlarla açılır", () => {
     const store = setup();
-    fireEvent.click(screen.getByRole("button", { name: strings.menu.rules }));
+    openKingPage();
+    fireEvent.click(screen.getByRole("button", { name: strings.gameMenu.rules }));
     expect(store.getState().screen).toBe("lessons");
     fireEvent.click(screen.getByRole("button", { name: strings.app.back }));
     act(() => store.getState().openTraining());

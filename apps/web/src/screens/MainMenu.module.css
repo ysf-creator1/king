@@ -1,175 +1,57 @@
+/* Ana ekran (docs/OYUNHANE.md "Tasarım ilkeleri"): üç büyük resimli bölüm, gerisi üst satırda. */
 .screen {
   min-height: 100%;
   max-width: 480px;
   margin: 0 auto;
-  padding: calc(20px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
 }
 
 .topBar {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
-}
-
-.offlineBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-text-muted);
-  background: rgba(255, 255, 255, 0.06);
-  padding: 6px 10px;
-  border-radius: var(--radius-chip);
-}
-
-.iconButton {
-  width: var(--touch-target);
-  height: var(--touch-target);
-  border-radius: var(--radius-button);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: transparent;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-
-.hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding-top: 6px;
-}
-
-.miniCards {
-  display: flex;
   gap: 8px;
 }
 
-.miniCard {
-  width: 44px;
-  height: 62px;
-  border-radius: 7px;
-  background: var(--color-cream);
-  color: var(--color-suit-black);
-  font: 700 24px/62px var(--font-display);
-  text-align: center;
+.brand {
+  flex: 1;
+  min-width: 0;
 }
-
-.miniCard:nth-child(1) { transform: rotate(-12deg) translateY(6px); }
-.miniCard:nth-child(2) { transform: rotate(-4deg); color: var(--color-suit-red); }
-.miniCard:nth-child(3) {
-  transform: rotate(4deg);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  font-size: 20px;
-  font-weight: 800;
-}
-.miniCard:nth-child(4) { transform: rotate(12deg) translateY(6px); }
 
 .title {
-  margin: 10px 0 0;
-  font: 800 56px/1 var(--font-display);
-  letter-spacing: -1px;
+  margin: 0;
+  font: 800 clamp(26px, 8.4vw, 34px) / 1.1 var(--font-display);
+  letter-spacing: -0.5px;
 }
 
 .tagline {
-  margin: 0;
+  margin: 2px 0 0;
   font-size: 14px;
   color: var(--color-text-muted);
 }
 
-.modes {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.mode {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  width: 100%;
-  text-align: left;
-  background: var(--color-panel);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
-  padding: 14px;
-  cursor: pointer;
-}
-
-.modeIcon {
+.iconButton {
+  flex: none;
   width: 48px;
   height: 48px;
-  border-radius: 12px;
-  background: rgba(232, 180, 60, 0.16);
-  color: var(--color-accent);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+  background: transparent;
   display: grid;
   place-items: center;
-  flex: none;
-}
-
-.modeText {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1;
-}
-
-.modeTitle {
-  font-weight: 700;
-  font-size: 16px;
-}
-
-.modeHint {
-  font-size: 13px;
-  color: var(--color-text-muted);
-}
-
-.footer {
-  margin-top: auto;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.footerButton {
-  min-height: 64px;
-  border-radius: var(--radius-panel);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: transparent;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  font-size: 13px;
-  font-weight: 600;
   cursor: pointer;
 }
 
-.footerButton:disabled {
-  cursor: default;
-  border-style: dashed;
-  color: var(--color-text-muted);
-}
-
-.soon {
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.continue {
+.resume {
   display: flex;
   gap: 14px;
   align-items: center;
   width: 100%;
   min-height: 64px;
-  padding: 12px 18px;
+  padding: 10px 18px;
   border: 0;
   border-radius: 16px;
   background: var(--color-accent);
@@ -178,7 +60,88 @@
   cursor: pointer;
 }
 
-.continueHint {
-  font-size: 13px;
-  color: var(--color-on-accent);
+.resumeText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.resumeTitle {
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.resumeHint {
+  font-size: 14px;
+}
+
+.sections {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.section {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 136px;
+  max-height: 230px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 20px;
+  text-align: left;
+  color: var(--color-text);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+}
+
+.section[data-section="cards"] {
+  background: var(--color-section-cards);
+}
+
+.section[data-section="tiles"] {
+  background: var(--color-section-tiles);
+}
+
+.section[data-section="tavla"] {
+  background: var(--color-section-tavla);
+}
+
+/* Resim sağda; sol kenarı bölüm renginde erir, yazının altına hiç girmez. */
+.sectionArt {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 56%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 34%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 34%);
+}
+
+.sectionText {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  width: 46%;
+  height: 100%;
+  min-height: 136px;
+  padding: 16px 0 16px 20px;
+}
+
+.sectionTitle {
+  font: 700 26px/1.12 var(--font-display);
+}
+
+.soon {
+  padding: 3px 10px;
+  border-radius: var(--radius-chip);
+  background: rgba(0, 0, 0, 0.28);
+  font-size: 14px;
+  font-weight: 600;
 }

@@ -17,6 +17,7 @@ import {
   type TrickPlay,
 } from "@king/engine";
 import { createStore, type StoreApi } from "zustand/vanilla";
+import type { GameId, SectionId } from "../games/catalog";
 import { strings } from "../i18n";
 import {
   HUMAN_SEAT,
@@ -31,6 +32,7 @@ import {
   type StepResult,
 } from "./session";
 import type { SaveSlot } from "./saveSlot";
+import { loadLevels, saveLevels } from "./lastLevels";
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, timingFor, type Settings } from "./settings";
 import {
   adviceKey,
@@ -61,7 +63,7 @@ import {
 import { loadStats, resultOf, saveStats, withResult, EMPTY_STATS, type StatsData } from "./stats";
 import { loadTraining, saveTraining, trainingActive, type TrainingSettings } from "./training";
 
-export type Screen = "menu" | "newGame" | "table" | "training" | "calc" | "settings" | "decks" | "rules" | "ruleEditor" | "lessons" | "lesson" | "puzzles" | "puzzle" | "stats" | "online";
+export type Screen = "menu" | "section" | "game" | "newGame" | "table" | "training" | "calc" | "settings" | "decks" | "rules" | "ruleEditor" | "lessons" | "lesson" | "puzzles" | "puzzle" | "stats" | "online";
 
 /** İnsanın şu anki kararı için koç önerisi. */
 export interface CurrentAdvice {
@@ -104,6 +106,11 @@ export type BotDecider = (session: GameSession) => BotDecision | null | Promise<
 
 export interface GameStoreState {
   readonly screen: Screen;
+  /** Açık bölüm (Kart, Taş, Tavla) ve oyun sayfası. */
+  readonly sectionId: SectionId;
+  readonly gameId: GameId;
+  /** Son oynanan rakip seviyeleri. */
+  readonly levels: OpponentLevels;
   /** Kayıt okundu mu (ana menüdeki "devam et" kartı bundan sonra görünür). */
   readonly loaded: boolean;
   /** Kaydedilmiş, bitmemiş oyun. */
@@ -137,7 +144,10 @@ export interface GameStoreState {
 
   /** Kaydı okur (ana menüdeki "devam et" kartı için). */
   init(): void;
+  /** Ekrana yığını sıfırlayarak geçer. "Yeni oyun"dan geri dönünce King'in sayfası açılır. */
   goTo(screen: Screen): void;
+  openSection(id: SectionId): void;
+  openGame(id: GameId): void;
   startGame(options: NewGameOptions): void;
   continueGame(): void;
   playCard(card: CardId): void;
@@ -417,6 +427,9 @@ export function createGameStore(deps: StoreDeps): GameStore {
 
     return {
       screen: "menu",
+      sectionId: "cards",
+      gameId: "king",
+      levels: loadLevels(storage),
       loaded: false,
       saved: null,
       session: null,
@@ -443,8 +456,19 @@ export function createGameStore(deps: StoreDeps): GameStore {
       },
 
       goTo(screen) {
-        set({ screen, screenStack: [] });
+        if (screen === "newGame") set({ screen, screenStack: ["menu", "game"], gameId: "king" });
+        else set({ screen, screenStack: [] });
         schedule();
+      },
+
+      openSection(id) {
+        set({ sectionId: id });
+        get().openScreen("section");
+      },
+
+      openGame(id) {
+        set({ gameId: id });
+        get().openScreen("game");
       },
 
       startGame({ selectionMode, levels }) {
@@ -456,7 +480,8 @@ export function createGameStore(deps: StoreDeps): GameStore {
           humanName: deps.humanName ?? "Sen",
           now: now(),
         });
-        set({ session, screen: "table", screenStack: [], heldTrick: null, flash: null, redealDeclined: null });
+        saveLevels(levels, storage);
+        set({ session, levels, screen: "table", screenStack: [], heldTrick: null, flash: null, redealDeclined: null });
         resetCoach([]);
         saveCoachLog({ sessionId: session.id, moves: [] }, storage);
         persist(session);

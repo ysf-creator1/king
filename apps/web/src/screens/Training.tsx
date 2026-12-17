@@ -114,7 +114,7 @@ export function Training() {
       </div>
       <p className={s.hint}>{t.note}</p>
 
-      {returnTo === "menu" && (
+      {returnTo === "game" && (
         <div className={s.footer}>
           <button type="button" className={s.start} onClick={() => store.getState().goTo("newGame")}>
             {t.play}

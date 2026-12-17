@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useBackLayer } from "../../nav/layers";
 import { useCalc, useCalcStore } from "../../scorekeeper/useCalc";
 import { CalcList } from "./CalcList";
 import { CalcSessionScreen } from "./CalcSession";
@@ -13,6 +14,9 @@ export function Calc() {
   useEffect(() => {
     if (!store.getState().loaded) void store.getState().load();
   }, [store]);
+
+  // Geri tuşu önce listeye döner, sonra bölümden çıkar.
+  useBackLayer(loaded && view !== "list" ? () => store.getState().openList() : undefined);
 
   if (!loaded) return null;
   switch (view) {

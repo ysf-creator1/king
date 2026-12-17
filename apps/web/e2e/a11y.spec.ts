@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { expectHome, openKing } from "./helpers";
 
 /**
  * Erişilebilirlik denetimi (SPEC §8): her ekranda
@@ -82,8 +83,16 @@ test.beforeEach(async ({ page }) => {
 test("menü, ayarlar, kurallar, eğitici mod, dersler ve istatistik", async ({ page }) => {
   const problems: Problem[] = [];
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "King" })).toBeVisible();
-  await audit(page, "ana menü", problems);
+  await expectHome(page);
+  await audit(page, "ana ekran", problems);
+  for (const section of ["Kart oyunları", "Taş oyunları", "Tavla"]) {
+    await page.getByRole("button", { name: section }).click();
+    await audit(page, `bölüm: ${section}`, problems);
+    await page.getByRole("button", { name: "Geri" }).click();
+  }
+  await openKing(page);
+  await audit(page, "King sayfası", problems);
+  await page.goto("/");
 
   await page.getByRole("button", { name: "Ayarlar" }).click();
   await audit(page, "ayarlar", problems);
@@ -96,10 +105,12 @@ test("menü, ayarlar, kurallar, eğitici mod, dersler ve istatistik", async ({ p
   await audit(page, "kural düzenleyici", problems);
   await page.goto("/");
 
-  await page.getByRole("button", { name: /Eğitici mod/ }).click();
+  await openKing(page);
+  await page.getByRole("button", { name: "Eğitici mod" }).click();
   await audit(page, "eğitici mod", problems);
   await page.goto("/");
 
+  await openKing(page);
   await page.getByRole("button", { name: "Kurallar" }).click();
   await audit(page, "kural turu", problems);
   await page.getByRole("button", { name: /Kupa Almaz/ }).first().click();
@@ -111,7 +122,8 @@ test("menü, ayarlar, kurallar, eğitici mod, dersler ve istatistik", async ({ p
   await audit(page, "bulmaca", problems);
   await page.goto("/");
 
-  await page.getByRole("button", { name: /İstatistik/ }).click();
+  await openKing(page);
+  await page.getByRole("button", { name: "İstatistik" }).click();
   await audit(page, "istatistik (boş)", problems);
 
   // Kayıtlı sonuçlarla istatistik ekranı.
@@ -134,7 +146,8 @@ test("menü, ayarlar, kurallar, eğitici mod, dersler ve istatistik", async ({ p
     localStorage.setItem("king.stats", JSON.stringify({ version: 1, games: [game("a", 1, 400), game("b", 3, -250)] }));
   });
   await page.goto("/");
-  await page.getByRole("button", { name: /İstatistik/ }).click();
+  await openKing(page);
+  await page.getByRole("button", { name: "İstatistik" }).click();
   await audit(page, "istatistik", problems);
   await page.getByRole("button", { name: "İstatistiği sıfırla" }).click();
   await audit(page, "istatistik sıfırla onayı", problems);
@@ -145,20 +158,26 @@ test("menü, ayarlar, kurallar, eğitici mod, dersler ve istatistik", async ({ p
 test("yeni oyun ve masa", async ({ page }) => {
   const problems: Problem[] = [];
   await page.goto("/");
-  await page.getByRole("button", { name: /Bilgisayara karşı oyna/ }).click();
+  await openKing(page);
+  await page.getByRole("button", { name: "Masa ayarları" }).click();
   await audit(page, "yeni oyun", problems);
   await page.getByRole("button", { name: "Oyunu başlat" }).click();
   await expect(page.getByRole("group", { name: "Elin" })).toBeVisible();
   await audit(page, "masa", problems);
   await page.getByRole("button", { name: "Menü" }).click();
   await audit(page, "masa menüsü", problems);
+  await page.getByRole("button", { name: /Ana menüye dön/ }).click();
+  await audit(page, "ana ekran (yarım oyun)", problems);
+  await openKing(page);
+  await audit(page, "King sayfası (yarım oyun)", problems);
   expect(problems, report(problems)).toEqual([]);
 });
 
 test("hesaplayıcı", async ({ page }) => {
   const problems: Problem[] = [];
   await page.goto("/");
-  await page.getByRole("button", { name: /Hesap tut/ }).click();
+  await openKing(page);
+  await page.getByRole("button", { name: "Hesap tut" }).click();
   await audit(page, "hesap listesi", problems);
   await page.getByRole("button", { name: "Yeni hesap" }).click();
   await audit(page, "hesap kurulumu", problems);
@@ -177,7 +196,8 @@ test("arkadaşlarla oyna: giriş, lobi, çevrimiçi masa", async ({ page }) => {
   // Lobiye bağlanınca ana menüde çevrimiçi sayısı görünür.
   await expect(page.getByRole("button", { name: /çevrimiçi: oyuncu listesini aç/ })).toBeVisible();
   await audit(page, "ana menü (çevrimiçi)", problems);
-  await page.getByRole("button", { name: /Arkadaşlarla oyna/ }).click();
+  await openKing(page);
+  await page.getByRole("button", { name: "Arkadaşlarla oyna" }).click();
   await audit(page, "çevrimiçi giriş", problems);
   await page.getByRole("button", { name: "Oda kur" }).click();
   await audit(page, "çevrimiçi giriş (ad eksik)", problems);

@@ -1,10 +1,18 @@
-# King · Rıfkı
+# Oyunhane
 
-Türk usulü King (Rıfkı) kart oyunu. Tarayıcıda çalışır, telefona ya da bilgisayara uygulama gibi kurulur ve **internetsiz** oynanır.
+Kahvehane oyunları tek uygulamada: kart, okey ve tavla. Tarayıcıda çalışır, telefona ya da bilgisayara uygulama gibi kurulur ve **internetsiz** oynanır.
+
+| Bölüm | Oyunlar |
+|---|---|
+| Kart oyunları | **King (Rıfkı) ✓**, Batak, Pişti, Pis Yedili, Papaz Kimde, 3-5-8 |
+| Taş oyunları | Okey, 101 |
+| Tavla | Tavla, Turnuva tavlası, Kız tavlası |
+
+✓ oynanabilir; diğerleri hazırlanıyor (plan: `docs/OYUNHANE.md`).
 
 Oyna: https://ysf-creator1.github.io/king/
 
-## Özellikler
+## King
 
 - **Bilgisayara karşı oyna:** 3 yapay zekâ rakip. Kolay, Orta, Zor ve Ekstra zor seviyeleri var. Yapay zekâ hiçbir seviyede başka oyuncunun elini görmez.
 - **Eğitici mod:** Koç sana kart önerir ve nedenini açıklar. 52 kart takibi, kural dersleri ve bulmacalar da var.
@@ -18,7 +26,7 @@ Oyna: https://ysf-creator1.github.io/king/
 2. Uygulama olarak kur:
    - **iPhone:** Safari'de Paylaş ve ardından **Ana Ekrana Ekle**.
    - **Android:** Chrome menüsünden **Uygulamayı yükle**.
-3. Kurduktan sonra internet olmadan da açılır. Yeni sürüm çıkınca, bir sonraki internetli açılışta kendiliğinden güncellenir.
+3. Kurduktan sonra internet olmadan da açılır. Yeni sürüm, internet varken ve ana ekrandayken kendiliğinden yüklenir.
 
 ## Geliştirme
 
@@ -31,6 +39,7 @@ npm run dev -w @king/server   # çevrimiçi oyun sunucusu, port 8787 (geliştirm
 npm run check                 # lint + tip denetimi + birim testleri
 npm run test:e2e              # derleme + çevrimdışı ve çevrimiçi uçtan uca testler (ilk sefer: cd apps/web && npx playwright install chromium)
 npm run build                 # apps/web/dist
+npm run icons -w @king/web    # ikonları ve menü resimlerini kaynak resimden yeniden üretir
 ```
 
 ### Yapı
@@ -60,8 +69,10 @@ Ayrıntılar `docs/SPEC.md` ve `docs/KURALLAR.md` belgelerinde.
 | M6 ✓ | Kart desenleri, ayarlar, dersler, cilalama, yayın (GitHub Pages) |
 | M7 | Çevrimiçi oyun: kod hazır ve testli; sunucu yayını bekliyor |
 
+Bundan sonrası Oyunhane planında: `docs/OYUNHANE.md`.
+
 ## Lisans
 
-Kod [MIT](LICENSE) lisanslıdır. Fraunces ve Inter yazı tipleri SIL Open Font License 1.1 ile dağıtılır (`apps/web/src/assets/fonts/OFL-*.txt`). Kart çizimleri ve simge bu projeye özgüdür.
+Kod [MIT](LICENSE) lisanslıdır. Fraunces ve Inter yazı tipleri SIL Open Font License 1.1 ile dağıtılır (`apps/web/src/assets/fonts/OFL-*.txt`). Kart çizimleri, uygulama ikonu ve menü resimleri bu projeye özgüdür.
 
 Kurallar için yararlanılan kaynaklar `docs/KURALLAR.md` belgesinin sonunda listelidir.

@@ -57,7 +57,7 @@ docs/, design/       # belgeler ve tasarım
   - `viewFor(state, player): PlayerView`
   - `scoreHand(...)`
 - Her hamle olay olarak kaydedilir (`GameEvent[]`): geri alma, el analizi, kayıttan devam ve hata ayıklama için.
-- Kaydet / devam et: oyun her hamlede yerel olarak kaydedilir; Ana menüdeki "Kaldığın yerden devam et" bunu açar.
+- Kaydet / devam et: oyun her hamlede yerel olarak kaydedilir; ana ekrandaki ve King sayfasındaki "Devam et" bunu açar.
 
 ## 4. Bilgisayara karşı oyna
 
@@ -66,7 +66,7 @@ docs/, design/       # belgeler ve tasarım
 - **Masa:** `docs/TASARIM.md` §3.
 - **El sonu özeti:** kim ne aldı, puanlar, ceza kartları kimde; "El analizi"ne geçiş (eğitici modda).
 - **Oyun sonu:** sıralama, istatistik, "Görsel olarak paylaş" (Paylaşım görseli ile aynı bileşen).
-- **İstatistik** (M6): biten oyunlar `king.stats`'a yazılır; ana menüdeki "İstatistik" ekranı özet, sıra dağılımı, rakip seviyesi ve kontrat başına ortalamaları gösterir (TASARIM "İstatistik ve erişilebilirlik"). Başarımlar sonraya bırakıldı.
+- **İstatistik** (M6): biten oyunlar `king.stats`'a yazılır; King sayfasındaki "İstatistik" ekranı özet, sıra dağılımı, rakip seviyesi ve kontrat başına ortalamaları gösterir (TASARIM "İstatistik ve erişilebilirlik"). Başarımlar sonraya bırakıldı.
 
 ## 5. Eğitici mod
 
@@ -171,7 +171,7 @@ docs/, design/       # belgeler ve tasarım
 - **Çevrimiçi oyun:** Olacak; önce çevrimdışı sürüm (M0–M6) tamamlanır, sonra M7. Motor baştan buna uygun yazılır. *Karar.*
 - Naturel düzende kontrat sırası: varsayılan KURALLAR §3. *Varsayılan.*
 - King yapma: varsayılan kapalı. *Varsayılan.*
-- Uygulama adı: "King" (tam ad "King · Rıfkı"). Simge özgün çizim: `apps/web/public/icon.svg`. *Varsayılan.*
+- Uygulama adı: **Oyunhane** (King, içindeki oyunlardan biri). Simge kullanıcının resmi: `design/source/oyunhane-ikon.png`; ikonlar ve menü resimleri `npm run icons -w @king/web` ile üretilir (`scripts/make-art.mjs`). *Karar, 17.12.2026 (docs/OYUNHANE.md).*
 - Oracle için alan adı: **açık** (HTTPS için gerekli; kendi alan adı ya da ücretsiz alt alan adı). Kullanıcının Oracle Cloud sunucusu var; alan adı belli değil. *Karar, 15.12.2026:* M6 yayını şimdilik yalnız GitHub Pages (https://ysf-creator1.github.io/king/); Oracle yayını alan adı netleşince (en geç M7, sunucu orada gerekecek).
 
 ## 11. Çevrimiçi oyun (M7)

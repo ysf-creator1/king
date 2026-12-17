@@ -4,7 +4,13 @@ import { attachFeedback } from "./game/feedbackCues";
 import { useGame, useGameStore } from "./game/useGame";
 import { Calc } from "./screens/calc/Calc";
 import { MainMenu } from "./screens/MainMenu";
+import { GamePage } from "./screens/games/GamePage";
+import { SectionScreen } from "./screens/games/SectionScreen";
 import { Online } from "./screens/online/Online";
+import { appNav } from "./nav/appNav";
+import { attachHistory } from "./nav/history";
+import { layerCount, subscribeLayers } from "./nav/layers";
+import { attachUpdates, browserServiceWorker } from "./pwa/update";
 import { takeInviteCode } from "./online/config";
 import { appOnlineStore } from "./online/useOnline";
 import { attachLobby } from "./online/lobbyLink";
@@ -42,6 +48,24 @@ export function App() {
     }
   }, [store]);
 
+  // Telefonun geri tuşu bir önceki ekrana döner.
+  useEffect(() => attachHistory(appNav(store, appOnlineStore())), [store]);
+
+  // Yeni sürüm yalnız ana ekranda boştayken yüklenir.
+  useEffect(() => {
+    const worker = browserServiceWorker();
+    if (worker === null) return;
+    const lobby = appLobbyStore();
+    return attachUpdates({
+      ...worker,
+      isIdle: () => store.getState().screen === "menu" && layerCount() === 0 && lobby.getState().incoming.length === 0,
+      subscribe: (listener) => {
+        const off = [store.subscribe(listener), subscribeLayers(listener), lobby.subscribe(listener)];
+        return () => off.forEach((f) => f());
+      },
+    });
+  }, [store]);
+
   useEffect(() => attachFeedback(store, appOnlineStore()), [store]);
 
   // Lobi: çevrimiçi sayısı ve oyun teklifleri (internet varken ve "Çevrimiçi görün" açıkken).
@@ -69,6 +93,10 @@ export function App() {
 
 function CurrentScreen({ screen }: { screen: Screen }) {
   switch (screen) {
+    case "section":
+      return <SectionScreen />;
+    case "game":
+      return <GamePage />;
     case "newGame":
       return <NewGame />;
     case "table":

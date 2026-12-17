@@ -21,7 +21,7 @@ function Dots({ level }: { level: number }) {
   );
 }
 
-/** Yeni oyun (design/screens/02-yeni-oyun-zorluk.png). */
+/** Masa ayarları ve yeni oyun (design/screens/02-yeni-oyun-zorluk.png). */
 export function NewGame() {
   const store = useGameStore();
   const hasSave = useGame((st) => st.saved !== null);
@@ -32,7 +32,7 @@ export function NewGame() {
   );
   // Seçim düzeni profilden gelir; bu oyun için burada değiştirilebilir.
   const [mode, setMode] = useState<SelectionMode>(profile.rules.selectionMode);
-  const [levels, setLevels] = useState<OpponentLevels>(["easy", "easy", "easy"]);
+  const [levels, setLevels] = useState<OpponentLevels>(store.getState().levels);
   const [perOpponent, setPerOpponent] = useState(false);
   const mixed = levels.some((l) => l !== levels[0]);
   const setOpponent = (index: number, level: Difficulty) =>
@@ -41,7 +41,7 @@ export function NewGame() {
   return (
     <main className={s.screen}>
       <header className={s.header}>
-        <button type="button" className={s.back} aria-label={strings.app.back} onClick={() => store.getState().goTo("menu")}>
+        <button type="button" className={s.back} aria-label={strings.app.back} onClick={() => store.getState().closeScreen()}>
           <BackIcon size={22} />
         </button>
         <h1 className={s.title}>{t.title}</h1>

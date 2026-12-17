@@ -12,6 +12,7 @@ import type { Supports, TrainingSettings } from "../../game/training";
 import { GameStoreProvider } from "../../game/useGame";
 import { strings } from "../../i18n";
 import { TRAINING_OFF, quickCoach, trainingWith } from "../../test/coach";
+import { openKingPage } from "../../test/menu";
 
 function setup(training: TrainingSettings, start = true): GameStore {
   const store = createGameStore({
@@ -206,9 +207,10 @@ describe("eğitici destekler masada açılıp kapanır", () => {
 });
 
 describe("Eğitici mod ekranı", () => {
-  it("ana menüden açılır; seviye, destek ve zamanlama değişir; yeni oyun kısayolu sayıyı gösterir", () => {
+  it("King sayfasından açılır; seviye, destek ve zamanlama değişir; yeni oyun kısayolu sayıyı gösterir", () => {
     const store = setup(trainingWith(), false);
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(strings.menu.tutor) }));
+    openKingPage();
+    fireEvent.click(screen.getByRole("button", { name: strings.gameMenu.tutor }));
     expect(screen.getByRole("heading", { name: strings.training.title })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: strings.training.levels.beginner })).toHaveAttribute("aria-checked", "true");
 

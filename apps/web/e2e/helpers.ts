@@ -27,3 +27,15 @@ export async function humanStep(page: Page, beforeCard?: () => Promise<void>): P
   }
   return false;
 }
+
+/** Ana ekrandan King'in sayfasına: Kart oyunları → King. */
+export async function openKing(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Kart oyunları" }).click();
+  await page.getByRole("button", { name: /^King/ }).click();
+  await expect(page.getByRole("heading", { name: "King" })).toBeVisible();
+}
+
+/** Ana ekran göründü mü. */
+export async function expectHome(page: Page): Promise<void> {
+  await expect(page.getByRole("heading", { name: "Oyunhane" })).toBeVisible();
+}

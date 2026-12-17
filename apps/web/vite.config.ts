@@ -21,13 +21,14 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      injectRegister: "auto",
-      pwaAssets: { config: true, overrideManifestIcons: true },
+      // Kaydı uygulama yapar (src/pwa/update.ts): yeni sürüm yalnız menüdeyken yüklenir.
+      injectRegister: false,
       manifest: {
+        // id değişirse kurulu uygulama başka bir uygulama sayılır ve kayıtlar kaybolur: DEĞİŞTİRME.
         id: base,
-        name: "King · Rıfkı",
-        short_name: "King",
-        description: "King (Rıfkı) kart oyunu. Bilgisayara karşı oyna, eğitici modla öğren, hesabı tut. İnternetsiz çalışır.",
+        name: "Oyunhane",
+        short_name: "Oyunhane",
+        description: "Kahvehane oyunları tek uygulamada: kart, okey ve tavla. Bilgisayara karşı ya da arkadaşlarınla oyna. İnternetsiz de çalışır.",
         lang: "tr",
         dir: "ltr",
         start_url: base,
@@ -37,11 +38,17 @@ export default defineConfig({
         background_color: "#0E3B2E",
         theme_color: "#0E3B2E",
         categories: ["games"],
+        // scripts/make-art.mjs üretir (npm run icons).
+        icons: [
+          { src: "icons/oyunhane-192.png", sizes: "192x192", type: "image/png" },
+          { src: "icons/oyunhane-512.png", sizes: "512x512", type: "image/png" },
+          { src: "icons/oyunhane-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+        ],
       },
       workbox: {
         // Çevrimdışı: uygulamanın bütün dosyaları ilk açılışta önbelleğe alınır.
         // manifest.webmanifest'i buraya ekleme: eklenti kendisi ekler, iki kez girilirse sw.js çöker.
-        globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2}"],
+        globPatterns: ["**/*.{js,css,html,svg,png,webp,woff2}"],
         navigateFallback: "index.html",
         cleanupOutdatedCaches: true,
         // Workbox çalışma zamanı sw.js içine gömülür: tek dosya, ve kurulum hatası sessizce yutulmaz.
