@@ -81,3 +81,23 @@ export function sortForHand(
     return bySuit !== 0 ? bySuit : sign * (rankOf(b) - rankOf(a));
   });
 }
+
+/** Yatay ekranda elin kavisi daha düz: yükseklik dar. */
+const ROW_ARC = 0.35;
+
+/**
+ * Yatay ekran: bütün el tek sırada, verilen genişliğe sığacak kadar üst üste (ölçeklenmeden).
+ * Kenardaki kartlar kenardan en az 6 px içeride kalır.
+ */
+export function fanRowLayout(n: number, width: number): FanLayout {
+  const step = n <= 1 ? 0 : Math.min(FAN_STEP, (width - 12 - CARD_W) / (n - 1));
+  const span = n === 0 ? 0 : (n - 1) * step + CARD_W;
+  const squeeze = step / FAN_STEP;
+  const left = (width - span) / 2;
+  const slots: FanSlot[] = Array.from({ length: n }, (_, i) => {
+    const k = i - (n - 1) / 2;
+    return { x: left + i * step, y: TOP_PAD + k * k * ARC_PER_CARD * ROW_ARC * squeeze * squeeze, rotate: k * ROT_PER_CARD * 0.6 * squeeze, row: 0 };
+  });
+  const maxK = (n - 1) / 2;
+  return { slots, width, height: TOP_PAD + CARD_H + maxK * maxK * ARC_PER_CARD * ROW_ARC * squeeze * squeeze + 2 };
+}

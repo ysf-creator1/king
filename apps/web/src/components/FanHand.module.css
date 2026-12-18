@@ -29,8 +29,10 @@
   outline-offset: 3px;
 }
 
+/* Oynanamaz kart: biraz aşağı iner ve solar (koyu gri perde kırmızıyı bordoya çeviriyordu). */
 .dim > span {
-  filter: brightness(0.6) saturate(0.6);
+  filter: brightness(0.78) saturate(0.7);
+  transform: translateY(6px);
 }
 
 .raised > span {

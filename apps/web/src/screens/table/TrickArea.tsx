@@ -20,6 +20,9 @@ export const SEAT_VECTOR: Record<Seat, { x: number; y: number }> = {
   3: { x: -220, y: 0 },
 };
 
+/** El toplanma hareketinin temel süresi (ms; CSS'te `collect`, hız katıyla çarpılır). */
+export const COLLECT = 300;
+
 export interface TrickAreaProps {
   readonly plays: readonly TrickPlay[];
   readonly names: readonly string[];
@@ -50,6 +53,10 @@ export function TrickArea({ plays, names, collectTo, collectDelay, children }: T
         return (
           <span key={p.card} role="listitem" className={[s.played, to ? s.collect : ""].join(" ")} style={style}>
             <PlayingCard card={p.card} />
+            {/* Kimin attığı: kartın köşesinde baş harf (ekran okuyucu aşağıdaki cümleyi okur). */}
+            <span className={s.playedBy} aria-hidden="true">
+              {names[p.seat]!.charAt(0)}
+            </span>
             <span className={s.srOnly}>{format(strings.table.playedBy, { name: names[p.seat]!, card: cardName(p.card) })}</span>
           </span>
         );

@@ -41,14 +41,20 @@ const textPairs: [fg: ColorToken, bg: ColorToken][] = [
   ["textOnSection", "sectionTiles"],
   ["textOnSection", "sectionTavla"],
   ["tileBlue", "cream"],
-  ["tileYellow", "cream"],
   // M5: Hesaplayıcı "Sil" düğmesi.
   ["onAccent", "negative"],
 ];
 
+/** Büyük ve kalın yazı (≥ 18 px kalın): ölçüt 3:1 (WCAG 1.4.3). Okey taşının rakamı. */
+const largeTextPairs: [fg: ColorToken, bg: ColorToken][] = [["tileYellow", "cream"]];
+
 describe("tasarım belirteçleri", () => {
   it.each(textPairs)("%s / %s kontrastı ≥ 4.5", (fg, bg) => {
     expect(contrastRatio(color[fg], color[bg])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(largeTextPairs)("büyük yazı %s / %s kontrastı ≥ 3", (fg, bg) => {
+    expect(contrastRatio(color[fg], color[bg])).toBeGreaterThanOrEqual(3);
   });
 
   const sharePairs = Object.entries(shareThemes).flatMap(([name, t]) =>

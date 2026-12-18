@@ -92,7 +92,7 @@ export function ModuleTable({ game, view, seats, canAct, settings, act, onNext, 
 
   const Board = ui.Board;
   return (
-    <main className={ts.screen} data-testid="module-table" data-game={game}>
+    <main className={[ts.screen, s.moduleScreen].join(" ")} data-testid="module-table" data-game={game}>
       <header className={s.topBar}>
         <div className={s.chip}>
           <h1 className={s.chipTitle}>{strings.games[game].name}</h1>

@@ -38,8 +38,8 @@ export const color = {
   textOnSection: "#E6E2D3",
   /** Menüdeki okey taşı simgesi. */
   tileBlue: "#1B5FB5",
-  /** Okey taşında sarı: krem üstünde okunacak kadar koyu. */
-  tileYellow: "#946000",
+  /** Okey taşında sarı: gerçek taştaki altın sarısı. Taş rakamı iri ve kalın (≥ 18 px), büyük yazı ölçütü 3:1. */
+  tileYellow: "#B07800",
 } as const;
 
 export const font = {

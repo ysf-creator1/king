@@ -8,9 +8,10 @@
   min-height: 0;
   margin: 4px 10px;
   padding: 8px;
-  border: 6px solid #4a2a12;
+  border: 6px solid #5a3418;
   border-radius: 10px;
-  background: #c9a26b;
+  background: #ead9b5;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
 }
 
 .home {
@@ -19,14 +20,46 @@
   gap: 6px;
 }
 
+/* Hane: gerçek tavla tahtasındaki gibi üçgen (tavlanın Kahvehane renkleri). Üstteki ev (rakip) aşağı bakar. */
 .point {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
   padding: 4px 2px 6px;
   border-radius: 8px;
-  background: rgba(74, 42, 18, 0.18);
+}
+
+.point::before {
+  content: "";
+  position: absolute;
+  inset: 0 6%;
+  z-index: 0;
+  background: #b0823f;
+  clip-path: polygon(0 100%, 100% 100%, 50% 4%);
+}
+
+.point:nth-child(even)::before {
+  background: #5a2e1a;
+}
+
+.home:first-child .point::before {
+  clip-path: polygon(0 0, 100% 0, 50% 96%);
+}
+
+.home:first-child .number {
+  order: 2;
+}
+
+.home:first-child .stack {
+  flex-direction: column;
+}
+
+.number,
+.stack {
+  position: relative;
+  z-index: 1;
 }
 
 .point[data-lit] {
@@ -54,9 +87,18 @@
   border-radius: 50%;
 }
 
-/* Açık pulun ortasında altın nokta: kapalıdan yalnız şekille değil işaretle de ayrılsın (gözü zayıf olan için). */
+/* Açık pulun ortasında altın nokta: kapalıdan yalnız şekille değil işaretle de ayrılsın (gözü zayıf olan için).
+   Pul açılınca dönerek yüzünü gösterir. */
 .open {
   position: relative;
+  animation: flipOpen calc(300ms * var(--motion, 2)) ease-out;
+}
+
+@keyframes flipOpen {
+  from {
+    transform: scaleY(0.3) rotate(-90deg);
+    opacity: 0.4;
+  }
 }
 
 .open::after {
@@ -96,4 +138,19 @@
   color: #2b1a0e;
   font-size: calc(15px * var(--table-text));
   font-weight: 700;
+}
+
+/* Yatay ekran: tahta sol sütunun bütün yüksekliğini kaplar. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .board {
+    grid-row: 1 / -1;
+    grid-column: 1;
+    margin: 8px 6px;
+    gap: 4px;
+    padding: 6px;
+  }
+
+  .stack {
+    min-height: 70px;
+  }
 }

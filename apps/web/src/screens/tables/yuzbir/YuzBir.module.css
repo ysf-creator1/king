@@ -1,5 +1,10 @@
 /* 101 masası: ortada açılan perler (kayar), altında deste. */
 
+/* Oyuncular, perler ve deste: dikeyde ekranın akışında, yatayda sol üstteki oyun alanında. */
+.play {
+  display: contents;
+}
+
 .players {
   flex: none;
   display: grid;
@@ -100,5 +105,31 @@
 
   .deck {
     --tile: 40px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .play {
+    grid-area: play;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .players {
+    padding: 4px 8px 0;
+  }
+
+  .players > * {
+    padding: 3px 8px;
+  }
+
+  .table {
+    margin: 4px 8px;
+  }
+
+  .deck {
+    padding: 0 8px;
+    --tile: 26px;
   }
 }

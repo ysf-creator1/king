@@ -37,6 +37,7 @@ export function Settings() {
           onClick={() => openScreen("decks")}
         />
         <SwitchRow id="big-indices" name={t.bigIndices} hint={t.bigIndicesHint} checked={settings.bigIndices} onChange={(v) => update({ bigIndices: v })} />
+        <SwitchRow id="tile-shapes" name={t.tileShapes} hint={t.tileShapesHint} checked={settings.tileShapes} onChange={(v) => update({ tileShapes: v })} />
       </ul>
 
       <h2 className={f.section}>{t.hand}</h2>
@@ -67,6 +68,7 @@ export function Settings() {
         <Segmented id="speed" label={t.speed} options={GAME_SPEEDS} value={settings.speed} labelOf={(o) => t.speeds[o]} onChange={(v) => update({ speed: v })} hint={t.speedHint} />
         <SwitchRow id="sound" name={t.sound} hint={t.soundHint} checked={settings.sound} onChange={(v) => update({ sound: v })} />
         <SwitchRow id="vibration" name={t.vibration} hint={t.vibrationHint} checked={settings.vibration} onChange={(v) => update({ vibration: v })} />
+        <SwitchRow id="tavla-confirm" name={t.tavlaConfirm} hint={t.tavlaConfirmHint} checked={settings.tavlaConfirm} onChange={(v) => update({ tavlaConfirm: v })} />
         <SwitchRow id="reduce-motion" name={t.reduceMotion} hint={t.reduceMotionHint} checked={settings.reduceMotion} onChange={(v) => update({ reduceMotion: v })} />
       </ul>
 

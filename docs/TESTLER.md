@@ -87,3 +87,24 @@ Kural ya da puan hatası bulmadı.
 | Elif | Papaz Kimde'de karar az, papaz uzun dolaşıyor | küçük | Değişmedi: oyunun doğası |
 | Nuri | Kız tavlasında kapalı/açık pul farkı yalnız şekilde | küçük | Değişmedi: kapalı pul sayısı yazılı |
 | Nuri, Elif | Üst köşedeki simge düğmeler (Davetler, Ayarlar, Menü) | küçük | Değişmedi |
+
+## 4. tur: Tasarım ve hareket (18.12.2026; bütün oyunlar, dikey ve yatay)
+
+Testçiler: Selin (arayüz), Burak (kullanım), Can (iyi oynayan genç), Ece (orta seviye genç), Hasan amca (56, kahvehane oyuncusu). Önerilerden bir tasarım tuvali yapıldı; kullanıcı klasik kart yüzünü, gerçek okey taşını ve kahvehane tavla temasını seçti. Seçilmeyen başlıklarda önerilen seçenek uygulandı.
+
+| Kim | Bulgu | Karar |
+| --- | --- | --- |
+| Selin, Hasan | Kart yüzleri gerçek kâğıda benzemiyor | Klasik yüz: sayılarda gerçek simge dizilimi, papaz/kız/vale için özgün iki başlı figür |
+| Hasan, Ece | Renk şekilleri (okey) alışılmamış | Gerçek taş: sayı + renk noktası; şekiller Ayarlar → Görünüm'de seçenek. Sahte okey yeşil halka |
+| Hasan, Can | Tavla tahtası oyun gibi değil | Kahvehane teması: ceviz çerçeve, ince üçgenler, fildişi/abanoz pul, hane numaraları, küp barda |
+| Can, Burak | Tavlada aynı pulu iki zarla iki ayrı hamle | Toplam hedef (ör. "6+5") tek dokunuşla; pul ara haneye uğrayıp kayar |
+| Burak | Son zardan sonra "Tamam" fazladan dokunuş | Sıra 2 sn sonra kendiliğinden geçer, "Geri al" o arada açık; "Tamam ile onayla" Ayarlar'da |
+| Burak, Ece | Kartı iki dokunuşla oynamak | Varsayılan "Tek dokunuş"; eski "Dokun-seç" kullanıcıları da taşındı |
+| Hepsi | Telefon yan dönünce masa sığmıyor | Bütün oyunlarda yatay düzen: oyun alanı solda, oyuncu ve düğmeler sağda; okey/101 ıstakası yatayda 2×15 |
+| Can | 101'de "Seri diz" seriyi bölüyor | Geç gelen grup bütün olarak boş yere konur; ıstaka genişliği değişince taşlar yeniden yerleşir |
+| Ece, Hasan | Hareket hızlı, ne olduğu kaçıyor | Normal hız eskisinin iki katı süre (Hızlı = eski Normal); kart/taş yere iner, çekilen taş ıstakaya düşer ve parlar, zar yuvarlanır, pul kayar |
+| Selin | Rakip sırasında soluk düğmeler | Rakip oynarken "At", "Tamam", "Zar at" görünmez (yeri korunur) |
+| Hasan | Ortadaki kartı kimin attığı belli değil | King ve kart oyunlarında ortadaki kartta oyuncunun baş harfi |
+| Hasan | Batak'ta "Geç" | "Pas" |
+| Ece | 101'de "93 / 101" ne demek | "Açmaya: 93 / 101" |
+| Burak | Bildirim balonları, ortak oyuncu kutusu, atılan taş geçmişi | Ertelendi |

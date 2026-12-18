@@ -295,3 +295,37 @@
   min-width: 100%;
   font-weight: 600;
 }
+
+/* Yatay ekran: masa solda üstte, el altta tek sıra (Tables.module.css → .moduleScreen). */
+@media (orientation: landscape) and (max-height: 560px) {
+  .middle {
+    grid-area: play;
+    min-height: 0;
+  }
+
+  .hand {
+    grid-area: hand;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .left,
+  .right {
+    top: 42%;
+  }
+
+  .center {
+    top: 52%;
+  }
+}
+
+/* Yere atılan kart iner. */
+.pile > span:last-child {
+  animation: cardLand calc(240ms * var(--motion, 2)) ease-out;
+}
+
+@keyframes cardLand {
+  from {
+    opacity: 0;
+    transform: translateY(-18px) scale(1.1);
+  }
+}

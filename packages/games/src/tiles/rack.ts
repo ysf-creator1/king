@@ -19,29 +19,87 @@ export function arrangeRack(hand: readonly number[], okey: number, mode: "melds"
   return placeGroups(groups, rest, rows, cols);
 }
 
-/** Grupları aralarında birer boşlukla dizer; sığmazsa boşlukları azaltır, en sonunda art arda koyar. */
-function placeGroups(groups: readonly number[][], rest: readonly number[], rows: number, cols: number): (number | null)[] {
-  const slots: (number | null)[] = Array.from({ length: rows * cols }, () => null);
-  const free = Array.from({ length: rows }, (_, r) => ({ r, next: 0 }));
-  const late: number[] = [];
-  // Uzun gruplar önce: satırlara daha iyi oturur.
-  for (const group of [...groups].sort((a, b) => b.length - a.length)) {
-    const row = free.find((f) => f.next + group.length <= cols);
-    if (!row) {
-      late.push(...group);
-      continue;
+/**
+ * Bir satırda `length` taşlık boş yer: önce iki yanı da boş (ya da satır ucu) olan, yoksa herhangi bir yer.
+ * Başı döner; yoksa -1. Seri iki satıra bölünmez.
+ */
+function freeRun(slots: readonly (number | null)[], cols: number, length: number): number {
+  const empty = (i: number) => slots[i] === null;
+  for (const spaced of [true, false]) {
+    for (let row = 0; row * cols < slots.length; row++) {
+      for (let c = 0; c + length <= cols; c++) {
+        const i = row * cols + c;
+        if (!Array.from({ length }, (_, k) => i + k).every(empty)) continue;
+        if (spaced && !((c === 0 || empty(i - 1)) && (c + length === cols || empty(i + length)))) continue;
+        return i;
+      }
     }
-    group.forEach((t, i) => (slots[row.r * cols + row.next + i] = t));
-    row.next += group.length + 1;
+  }
+  return -1;
+}
+
+/** Sığmayan grupları bölmeden boş yerlere koyar; hiç yer yoksa taşları tek tek kalan yuvalara dağıtır. */
+function placeLate(slots: (number | null)[], cols: number, late: readonly number[][], rest: readonly number[]): void {
+  const loose = [...rest];
+  for (const group of late) {
+    const at = freeRun(slots, cols, group.length);
+    if (at === -1) loose.unshift(...group);
+    else group.forEach((t, i) => (slots[at + i] = t));
   }
   // Kalanlar sondan dizilir: perlerin yanına yapışmasın, altta sağda dursun.
-  const loose = [...late, ...rest];
   const open = slots.flatMap((s, i) => (s === null ? [i] : []));
   const spaced = open.filter((i) => i % cols === 0 || slots[i - 1] === null);
   const target = spaced.length >= loose.length ? spaced : open;
   const at = target.slice(target.length - loose.length);
   loose.forEach((t, i) => (slots[at[i]!] = t));
+}
+
+/** Grupları aralarında birer boşlukla dizer; sığmayan grup bölünmeden boş bir yere, en sonunda tek tek konur. */
+function placeGroups(groups: readonly number[][], rest: readonly number[], rows: number, cols: number): (number | null)[] {
+  const slots: (number | null)[] = Array.from({ length: rows * cols }, () => null);
+  const free = Array.from({ length: rows }, (_, r) => ({ r, next: 0 }));
+  const late: number[][] = [];
+  // Uzun gruplar önce: satırlara daha iyi oturur.
+  for (const group of [...groups].sort((a, b) => b.length - a.length)) {
+    const row = free.find((f) => f.next + group.length <= cols);
+    if (!row) {
+      late.push(group);
+      continue;
+    }
+    group.forEach((t, i) => (slots[row.r * cols + row.next + i] = t));
+    row.next += group.length + 1;
+  }
+  placeLate(slots, cols, late, rest);
   return slots;
+}
+
+/**
+ * Istaka biçimi değişince (telefon döndü: 3×10 ↔ 2×15) oyuncunun dizdiği gruplar sırasıyla ve bölünmeden
+ * yeni ıstakaya taşınır.
+ */
+export function reflowRack(slots: Slots, fromCols: number, rows: number, cols: number): (number | null)[] {
+  const next: (number | null)[] = Array.from({ length: rows * cols }, () => null);
+  const late: number[][] = [];
+  let row = 0;
+  let col = 0;
+  for (const group of rackGroups(slots, fromCols)) {
+    if (group.length > cols) {
+      late.push(group);
+      continue;
+    }
+    if (col + group.length > cols) {
+      row++;
+      col = 0;
+    }
+    if (row >= rows) {
+      late.push(group);
+      continue;
+    }
+    group.forEach((t, i) => (next[row * cols + col + i] = t));
+    col += group.length + 1;
+  }
+  placeLate(next, cols, late, []);
+  return next;
 }
 
 /** El değişince düzeni korur: giden taş kalkar, yeni taş son boş yuvaya gelir. */

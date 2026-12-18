@@ -32,6 +32,7 @@ import { RuleProfiles } from "./screens/rules/RuleProfiles";
 import { DeckPicker } from "./screens/settings/DeckPicker";
 import { Settings } from "./screens/settings/Settings";
 import { Stats } from "./screens/stats/Stats";
+import { motionScale } from "./game/motion";
 import { applyDeck } from "./theme/decks";
 import type { Screen } from "./game/store";
 
@@ -41,6 +42,7 @@ export function App() {
   const deck = useGame((s) => s.settings.deck);
   const bigIndices = useGame((s) => s.settings.bigIndices);
   const reduceMotion = useGame((s) => s.settings.reduceMotion);
+  const tileShapes = useGame((s) => s.settings.tileShapes);
   const textSize = useGame((s) => s.settings.textSize);
 
   useEffect(() => {
@@ -89,6 +91,16 @@ export function App() {
   useEffect(() => {
     document.documentElement.toggleAttribute("data-reduce-motion", reduceMotion);
   }, [reduceMotion]);
+
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-tile-shapes", tileShapes);
+  }, [tileShapes]);
+
+  // Hareket hızı: CSS'teki süreler `--motion` katıyla çarpılır (game/motion.ts).
+  const speed = useGame((s) => s.settings.speed);
+  useEffect(() => {
+    document.documentElement.style.setProperty("--motion", String(motionScale({ speed, reduceMotion })));
+  }, [speed, reduceMotion]);
 
   useEffect(() => {
     document.documentElement.dataset.text = textSize;

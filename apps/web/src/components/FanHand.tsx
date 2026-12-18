@@ -1,7 +1,8 @@
 import type { CardId } from "@king/engine";
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { cardName, strings } from "../i18n";
-import { FAN_REF_WIDTH, RAISE, fanLayout } from "../game/fan";
+import { FAN_REF_WIDTH, RAISE, fanLayout, fanRowLayout } from "../game/fan";
+import { useLandscape } from "../game/useLandscape";
 import type { PlayStyle } from "../game/settings";
 import { PlayingCard } from "./PlayingCard";
 import s from "./FanHand.module.css";
@@ -67,8 +68,10 @@ export function FanHand({ cards, legal, active, playStyle, dimIllegal = true, su
   const [drag, setDrag] = useState<Drag | null>(null);
   const suppressClick = useRef(false);
 
-  const scale = Math.min(1, width / FAN_REF_WIDTH);
-  const layout = fanLayout(cards.length);
+  // Yatayda el tek sıra, ölçeklenmeden bütün genişliğe yayılır; dikeyde 390 px'lik yerleşim ölçeklenir.
+  const landscape = useLandscape();
+  const scale = landscape ? 1 : Math.min(1, width / FAN_REF_WIDTH);
+  const layout = landscape ? fanRowLayout(cards.length, width) : fanLayout(cards.length);
   const legalSet = new Set(legal);
   const chosen = selected !== null && legalSet.has(selected) ? selected : null;
   useEffect(() => onChoose?.(chosen), [chosen, onChoose]);
@@ -120,7 +123,7 @@ export function FanHand({ cards, legal, active, playStyle, dimIllegal = true, su
 
   return (
     <div ref={ref} className={s.wrap} style={{ height: layout.height * scale }} role="group" aria-label={strings.table.yourHand} data-fan>
-      <div className={s.inner} style={{ width: FAN_REF_WIDTH, height: layout.height, transform: `translateX(-50%) scale(${scale})` }}>
+      <div className={s.inner} style={{ width: landscape ? width : FAN_REF_WIDTH, height: layout.height, transform: `translateX(-50%) scale(${scale})` }}>
         {cards.map((card, i) => {
           const slot = layout.slots[i]!;
           const playable = active && legalSet.has(card);

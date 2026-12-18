@@ -142,48 +142,79 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Gerçek taştaki nokta; "Taşlarda şekil göster" açıkken yerine renge özgü şekil. */
+.dot {
+  display: block;
+  width: 15cqw;
+  height: 15cqw;
+  margin-top: 4cqw;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 .pip {
-  width: 34cqw;
-  height: 34cqw;
+  display: none;
+  width: 30cqw;
+  height: 30cqw;
   fill: currentColor;
 }
 
-.tile[data-color="yellow"] {
+:root[data-tile-shapes] .dot {
+  display: none;
+}
+
+:root[data-tile-shapes] .pip {
+  display: block;
+}
+
+.tile[data-color="yellow"],
+.fakeValue[data-color="yellow"] {
   color: var(--color-tile-yellow);
 }
 
-.tile[data-color="blue"] {
+.tile[data-color="blue"],
+.fakeValue[data-color="blue"] {
   color: var(--color-tile-blue);
 }
 
-.tile[data-color="red"] {
+.tile[data-color="red"],
+.fakeValue[data-color="red"] {
   color: var(--color-suit-red);
 }
 
+/* Okey: altın çerçeve ve köşede küçük yıldız (rakamın üstüne binmez). */
 .isOkey {
-  background: linear-gradient(#fff3c4, #fde49a);
+  box-shadow:
+    0 0 0 2px var(--color-accent),
+    0 2px 0 #cdbf9c,
+    0 3px 8px rgba(232, 180, 60, 0.55);
 }
 
 .okeyMark {
   position: absolute;
-  top: 1px;
-  right: 2px;
-  width: 30cqw;
-  fill: var(--color-text-on-cream);
+  top: 4cqw;
+  right: 4cqw;
+  width: 24cqw;
+  fill: #b07800;
 }
 
-/* Sahte okey: büyük yıldız, altında okeyin değeri. */
-.isFake .star {
-  width: 52cqw;
-  fill: var(--color-text-on-cream);
+/* Sahte okey: yeşil halka işareti, tuttuğu değer sağ altta küçük. */
+.isFake {
+  color: #1f6b4a;
 }
 
-.isFake .number {
-  font-size: 40cqw;
+.fakeMark {
+  width: 62cqw;
+  height: 62cqw;
 }
 
-.isFake .pip {
-  display: none;
+.fakeValue {
+  position: absolute;
+  right: 6cqw;
+  bottom: 4cqw;
+  font-weight: 800;
+  font-size: 30cqw;
+  color: var(--color-suit-black);
 }
 
 .back {
@@ -291,5 +322,54 @@
 @media (min-height: 780px) {
   .table {
     --tile: 44px;
+  }
+}
+
+/* Yatay ekran: masa solda üstte, altta tam genişlikte iki satırlı (2×15) ıstaka. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .table {
+    grid-area: play;
+    --tile: 30px;
+    padding: 2px 8px;
+  }
+
+  .rack {
+    grid-area: hand;
+    gap: 4px 3px;
+    padding: 5px 8px 6px;
+    border-radius: 10px 10px 0 0;
+  }
+}
+
+/* --- Atılan taş yere iner, çekilen taş ıstakaya düşer --- */
+
+.corner > .tile,
+.take > .tile,
+.indicator > .tile {
+  animation: tileLand calc(220ms * var(--motion, 2)) ease-out;
+}
+
+.fresh .tile {
+  animation: tileDrop calc(260ms * var(--motion, 2)) ease-out, freshGlow calc(1500ms * var(--motion, 2)) ease-out;
+}
+
+@keyframes tileLand {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(1.12);
+  }
+}
+
+@keyframes tileDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-28px);
+  }
+}
+
+@keyframes freshGlow {
+  0%,
+  30% {
+    box-shadow: 0 0 0 3px var(--color-accent), 0 0 14px var(--color-accent);
   }
 }

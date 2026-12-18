@@ -7,7 +7,8 @@ import { sortForHand } from "../../../game/fan";
 import { vibrate } from "../../../game/feedback";
 import { suitOrderOf, timingFor, type Settings } from "../../../game/settings";
 import { format, strings } from "../../../i18n";
-import { TrickArea } from "../../table/TrickArea";
+import { motionScale } from "../../../game/motion";
+import { COLLECT, TrickArea } from "../../table/TrickArea";
 import { Plate, placeOf } from "../Plate";
 import s from "../Tables.module.css";
 import type { SeatsInfo } from "../types";
@@ -129,7 +130,7 @@ export function CardTable({ view, seats, settings, hand, trick = NONE, history =
         ) : center ? (
           <div className={c.center}>{center}</div>
         ) : (
-          <TrickArea plays={plays} names={names} collectTo={held !== null && !looking ? screenSeat(view, winnerOf(held.plays, trump)) : null} collectDelay={Math.max(0, timingFor(settings.speed).trickHold - 440)} />
+          <TrickArea plays={plays} names={names} collectTo={held !== null && !looking ? screenSeat(view, winnerOf(held.plays, trump)) : null} collectDelay={Math.max(0, timingFor(settings.speed).trickHold - COLLECT * motionScale(settings))} />
         )}
         {last !== null && !panel && !center && (
           <button type="button" className={c.peek} aria-pressed={looking} onClick={() => setPeek(!peek)}>

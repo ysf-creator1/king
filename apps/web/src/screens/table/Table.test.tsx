@@ -8,7 +8,7 @@ import { strings } from "../../i18n";
 import { openKingPage } from "../../test/menu";
 
 function setup(): GameStore {
-  const store = createGameStore({ coach: () => null, slot: memorySlot(), seed: () => 777, settings: { speed: "instant" } });
+  const store = createGameStore({ coach: () => null, slot: memorySlot(), seed: () => 777, settings: { speed: "instant", playStyle: "tap" } });
   render(
     <GameStoreProvider store={store}>
       <App />

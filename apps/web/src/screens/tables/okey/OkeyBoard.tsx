@@ -8,25 +8,27 @@ import { TileBack, TileFace } from "../Tile";
 import ti from "../Tiles.module.css";
 import { kindName, tileName } from "../tiles";
 import type { BoardProps } from "../types";
+import { useLandscape } from "../../../game/useLandscape";
 import { useRack } from "../useRack";
 
 const t = strings.okey;
-const ROWS = 2;
-const COLS = 10;
 
 /** Bir oyuncunun atma köşesi: üstteki taş. */
 function Corner({ view, seat, name, className }: { view: OkeyView; seat: number; name: string; className: string | undefined }) {
   const tile = view.discards[seat]!.at(-1);
   return (
     <div className={[ti.corner, className].join(" ")} role="group" aria-label={format(strings.tiles.discardOf, { name })}>
-      {tile === undefined ? <span className={ti.emptyTile} /> : <TileFace tile={tile} okey={view.okey} />}
+      {tile === undefined ? <span className={ti.emptyTile} /> : <TileFace key={tile} tile={tile} okey={view.okey} />}
     </div>
   );
 }
 
 /** Okey masası: ortada deste ve gösterge, köşelerde atılan taşlar, altta ıstaka. */
 export function OkeyBoard({ view, seats, canAct, act, say }: BoardProps<OkeyView, OkeyMove>) {
-  const [slots, setSlots] = useRack(`okey-${view.round}`, view.hand, () => arrangeRack(view.hand, view.okey, "melds", ROWS, COLS));
+  // Dikeyde 2×10, yatayda gerçek ıstaka gibi 2×15.
+  const landscape = useLandscape();
+  const [ROWS, COLS] = landscape ? [2, 15] : [2, 10];
+  const [slots, setSlots] = useRack(`okey-${view.round}`, view.hand, () => arrangeRack(view.hand, view.okey, "melds", ROWS, COLS), ROWS, COLS);
   const [picked, setPicked] = useState<number | null>(null);
   const selected = picked !== null && view.hand.includes(picked) ? picked : null;
   const finishing = useMemo(() => (canAct ? finishingTiles(view) : []), [canAct, view]);
@@ -96,7 +98,7 @@ export function OkeyBoard({ view, seats, canAct, act, say }: BoardProps<OkeyView
             aria-label={left === null ? format(strings.tiles.discardOf, { name: seats.names[leftSeat]! }) : format(t.take, { tile: tileName(left, view.okey) })}
             onClick={() => act({ type: "draw", from: "left" })}
           >
-            {left === null ? <span className={ti.emptyTile} /> : <TileFace tile={left} okey={view.okey} label={false} />}{" "}
+            {left === null ? <span className={ti.emptyTile} /> : <TileFace key={left} tile={left} okey={view.okey} label={false} />}{" "}
             <span className={ti.caption}>{drawing && left !== null ? t.takeShort : " "}</span>
           </button>
         </div>
@@ -152,7 +154,7 @@ export function OkeyBoard({ view, seats, canAct, act, say }: BoardProps<OkeyView
             {t.drawButton}
           </button>
         ) : (
-          <button type="button" className={s.main} disabled={!discarding || selected === null} onClick={() => selected !== null && discard(selected)}>
+          <button type="button" className={[s.main, discarding ? "" : s.idle].join(" ")} disabled={!discarding || selected === null} onClick={() => selected !== null && discard(selected)}>
             {t.discard}
           </button>
         )}

@@ -32,12 +32,16 @@ export interface Settings {
   readonly reduceMotion: boolean;
   /** Çevrimiçi görün: uygulama açıkken lobiye bağlanır, çevrimiçi listede görünür ve teklif alır. */
   readonly showOnline: boolean;
+  /** Okey taşlarında renge göre şekil (renkleri ayırt etmekte zorlananlar için); kapalıyken gerçek taş gibi nokta. */
+  readonly tileShapes: boolean;
+  /** Tavlada son zardan sonra sıra "Tamam" ile mi geçsin (kapalıyken kendiliğinden geçer, kısa süre "Geri al" kalır). */
+  readonly tavlaConfirm: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   speed: "normal",
   textSize: "normal",
-  playStyle: "tap",
+  playStyle: "oneTap",
   deck: "classic",
   bigIndices: false,
   suitOrder: "SHCD",
@@ -46,6 +50,8 @@ export const DEFAULT_SETTINGS: Settings = {
   vibration: true,
   reduceMotion: false,
   showOnline: true,
+  tileShapes: false,
+  tavlaConfirm: false,
 };
 
 const KEY = "king.settings";
@@ -58,15 +64,20 @@ function bool(value: unknown, fallback: boolean): boolean {
   return typeof value === "boolean" ? value : fallback;
 }
 
-/** Bilinmeyen ya da bozuk alanlar varsayılana döner. M2–M5'teki `oneTapPlay` alanı `playStyle`'a çevrilir. */
+/**
+ * Bilinmeyen ya da bozuk alanlar varsayılana döner. M2–M5'teki `oneTapPlay` alanı `playStyle`'a çevrilir.
+ * Tasarım turu 4'ten (18.12.2026) önce kaydedilmiş ayarlarda eski varsayılan "Dokun-seç" yeni varsayılana
+ * ("Tek dokunuş") geçer; o turla gelen `tileShapes` alanı yoksa ayar o turdan öncedir.
+ */
 export function normalizeSettings(raw: unknown): Settings {
   const p = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
   const d = DEFAULT_SETTINGS;
-  const legacyStyle: PlayStyle | undefined = p.oneTapPlay === true ? "oneTap" : undefined;
+  const beforeRound4 = !("tileShapes" in p);
+  const storedStyle = PLAY_STYLES.includes(p.playStyle as PlayStyle) && !(beforeRound4 && p.playStyle === "tap") ? (p.playStyle as PlayStyle) : undefined;
   return {
     speed: pick(GAME_SPEEDS, p.speed, d.speed),
     textSize: pick(TEXT_SIZES, p.textSize, d.textSize),
-    playStyle: pick(PLAY_STYLES, p.playStyle, legacyStyle ?? d.playStyle),
+    playStyle: storedStyle ?? (p.oneTapPlay === true ? "oneTap" : d.playStyle),
     deck: pick(DECK_IDS, p.deck, d.deck),
     bigIndices: bool(p.bigIndices, d.bigIndices),
     suitOrder: pick(SUIT_ORDERS, p.suitOrder, d.suitOrder),
@@ -75,6 +86,8 @@ export function normalizeSettings(raw: unknown): Settings {
     vibration: bool(p.vibration, d.vibration),
     reduceMotion: bool(p.reduceMotion, d.reduceMotion),
     showOnline: bool(p.showOnline, d.showOnline),
+    tileShapes: bool(p.tileShapes, d.tileShapes),
+    tavlaConfirm: bool(p.tavlaConfirm, d.tavlaConfirm),
   };
 }
 
@@ -104,7 +117,7 @@ export function suitOrderOf(order: SuitOrder): readonly Suit[] {
 export interface Timing {
   readonly botMin: number;
   readonly botMax: number;
-  /** Tamamlanan elin yerde kalma süresi, toplanmadan önce. */
+  /** Tamamlanan elin yerde kalma süresi (toplanıp kazanana kayması dahil). */
   readonly trickHold: number;
 }
 
@@ -116,6 +129,7 @@ export function timingFor(speed: GameSpeed): Timing {
       return { botMin: 350, botMax: 550, trickHold: 600 };
     default:
       // Kullanıcı geri bildirimi (15.12): kartlar arası ≈ 1 sn, atılan kart gözle izlenebilsin.
-      return { botMin: 850, botMax: 1150, trickHold: 1300 };
+      // Tur 4 (18.12): el toplanması da görünsün: 1,1 sn bekler, 0,6 sn'de kazanana kayar.
+      return { botMin: 850, botMax: 1150, trickHold: 1700 };
   }
 }

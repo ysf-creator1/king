@@ -14,6 +14,7 @@ import { redealOffered, type CurrentAdvice, type HeldTrick, type MoveFeedback, t
 import type { CoachMove } from "../../game/coach";
 import type { Settings } from "../../game/settings";
 import { vibrate } from "../../game/feedback";
+import { motionScale } from "../../game/motion";
 import { suitOrderOf, timingFor } from "../../game/settings";
 import { useGame, useGameStore } from "../../game/useGame";
 import { contractName, format, formatScore, strings } from "../../i18n";
@@ -21,7 +22,7 @@ import { ContractPanel } from "./ContractPanel";
 import { GameShare } from "./GameShare";
 import { HandSummary } from "./HandSummary";
 import { TableMenu } from "./TableMenu";
-import { TrickArea } from "./TrickArea";
+import { COLLECT, TrickArea } from "./TrickArea";
 import { AnalysisSheet, CoachBalloon, MoveFeedbackToast, TrackerSheet, VoidBadge, WhySheet } from "./CoachViews";
 import cs from "./Coach.module.css";
 import { MailButton } from "../online/Presence";
@@ -327,7 +328,7 @@ export function TableView({
   }
 
   return (
-    <main className={s.screen}>
+    <main className={[s.screen, s.kingScreen].join(" ")}>
       <div className={s.topBar}>
         <button type="button" className={s.chip} onClick={() => setShowRule((v) => !v)} aria-expanded={showRule}>
           <ContractIcon contract={view.contract} trump={view.trump} />
@@ -367,7 +368,7 @@ export function TableView({
             timer={timerFor(seat)}
           />
         ))}
-        <TrickArea plays={plays} names={names} collectTo={heldTrick?.winner ?? null} collectDelay={Math.max(0, timing.trickHold - 440)}>
+        <TrickArea plays={plays} names={names} collectTo={heldTrick?.winner ?? null} collectDelay={Math.max(0, timing.trickHold - COLLECT * motionScale(settings))}>
           {announcement && <p className={s.announce}>{announcement}</p>}
         </TrickArea>
         {selecting && (

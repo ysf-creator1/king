@@ -193,6 +193,34 @@ export function nextSteps(turns: readonly Turn[], done: readonly Step[]): Step[]
   return out;
 }
 
+/** Aynı pulun birden çok zarla tek seferde gidebileceği yer: `to` hane ya da toplama (`OFF`). */
+export interface SumRoute {
+  readonly to: number;
+  readonly steps: readonly Step[];
+}
+
+/**
+ * Seçili pulun iki (çiftte üç, dört) zarı art arda kullanarak varabileceği yerler: ara haneler de yasal
+ * olmalı (kapalı haneye uğrayan yol sayılmaz). Tek zarla varılabilen yerler ve aynı yere varan ikinci yol
+ * listelenmez. Pul toplandıktan sonra yol biter.
+ */
+export function sumRoutes(turns: readonly Turn[], done: readonly Step[], from: number): SumRoute[] {
+  const single = new Set(nextSteps(turns, done).filter((o) => o.from === from).map((o) => (o.from - o.die <= 0 ? OFF : o.from - o.die)));
+  const out: SumRoute[] = [];
+  const walk = (at: number, path: readonly Step[]) => {
+    for (const step of nextSteps(turns, [...done, ...path])) {
+      if (step.from !== at) continue;
+      const land = step.from - step.die;
+      const next = [...path, step];
+      const to = land <= 0 ? OFF : land;
+      if (next.length >= 2 && !single.has(to) && !out.some((r) => r.to === to)) out.push({ to, steps: next });
+      if (land > 0) walk(land, next);
+    }
+  };
+  walk(from, []);
+  return out;
+}
+
 /** Kalan yol: toplamak için gereken zar toplamı. */
 export const pips = (me: readonly number[]): number => me.reduce((sum, n, i) => sum + (i === OFF ? 0 : n * i), 0);
 

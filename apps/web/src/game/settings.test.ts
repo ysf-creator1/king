@@ -28,9 +28,22 @@ describe("ayarlar", () => {
     expect(DEFAULT_SETTINGS.deck).toBe("classic");
   });
 
+  it("tur 4'ten önceki kayıtta eski varsayılan Dokun-seç, Tek dokunuşa geçer; sonrakinde seçim korunur", () => {
+    expect(normalizeSettings({ playStyle: "tap" }).playStyle).toBe("oneTap");
+    expect(normalizeSettings({ playStyle: "drag" }).playStyle).toBe("drag");
+    expect(normalizeSettings({ playStyle: "tap", tileShapes: false }).playStyle).toBe("tap");
+    expect(normalizeSettings({}).playStyle).toBe("oneTap");
+  });
+
+  it("taş şekli ve tavla onayı: açık ve kapalı korunur, bozuk değer varsayılana döner", () => {
+    expect(normalizeSettings({ tileShapes: true, tavlaConfirm: true })).toMatchObject({ tileShapes: true, tavlaConfirm: true });
+    expect(normalizeSettings({ tileShapes: false, tavlaConfirm: false })).toMatchObject({ tileShapes: false, tavlaConfirm: false });
+    expect(normalizeSettings({ tileShapes: "x" })).toMatchObject({ tileShapes: false, tavlaConfirm: false });
+  });
+
   it("M2–M5 kaydındaki oneTapPlay, playStyle'a çevrilir", () => {
     expect(normalizeSettings({ speed: "instant", oneTapPlay: true })).toMatchObject({ speed: "instant", playStyle: "oneTap" });
-    expect(normalizeSettings({ oneTapPlay: false }).playStyle).toBe("tap");
+    expect(normalizeSettings({ oneTapPlay: false }).playStyle).toBe("oneTap");
     expect(normalizeSettings({ oneTapPlay: true, playStyle: "drag" }).playStyle).toBe("drag");
   });
 
@@ -48,6 +61,8 @@ describe("ayarlar", () => {
       reduceMotion: true,
       showOnline: false,
       textSize: "large",
+      tileShapes: true,
+      tavlaConfirm: true,
     } as const;
     saveSettings(all, st);
     expect(loadSettings(st)).toEqual(all);

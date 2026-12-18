@@ -25,16 +25,15 @@ import { TileBack, TileFace } from "../Tile";
 import ti from "../Tiles.module.css";
 import { kindName, tileName } from "../tiles";
 import type { BoardProps } from "../types";
+import { useLandscape } from "../../../game/useLandscape";
 import { useRack } from "../useRack";
 import y from "./YuzBir.module.css";
 
 const t = strings.yuzBir;
-const ROWS = 3;
-const COLS = 10;
 
 /** Istakada yan yana duran taşlardan yere konabilecek olanlar ve sayaç. */
-export function layable(view: YuzBirView, slots: readonly (number | null)[]) {
-  const groups = rackGroups(slots, COLS);
+export function layable(view: YuzBirView, slots: readonly (number | null)[], cols: number) {
+  const groups = rackGroups(slots, cols);
   const melds = groups.filter((g) => g.length >= 3 && readGroups([g], view.okey) !== null);
   const pairs = groups.flatMap((g) => {
     // Çift diz yan yana dizebilir: iki taşlık grup ya da aralıksız çiftler.
@@ -80,12 +79,15 @@ function Melds({ view, names, target, onAdd }: { view: YuzBirView; names: readon
 
 /** 101 masası: üstte oyuncular, ortada açılan perler, altında deste, en altta üç sıralı ıstaka. */
 export function YuzBirBoard({ view, seats, canAct, act, say }: BoardProps<YuzBirView, YuzBirMove>) {
-  const [slots, setSlots] = useRack(`yuzBir-${view.round}`, view.hand, () => arrangeRack(view.hand, view.okey, "melds", ROWS, COLS, "points", false));
+  // Dikeyde 3×10, yatayda gerçek ıstaka gibi 2×15.
+  const landscape = useLandscape();
+  const [ROWS, COLS] = landscape ? [2, 15] : [3, 10];
+  const [slots, setSlots] = useRack(`yuzBir-${view.round}`, view.hand, () => arrangeRack(view.hand, view.okey, "melds", ROWS, COLS, "points", false), ROWS, COLS);
   const [picked, setPicked] = useState<number | null>(null);
   /** Ceza uyarısı gösterilen taş: ikinci "At" cezayı kabul eder. */
   const [warned, setWarned] = useState<number | null>(null);
   const selected = picked !== null && view.hand.includes(picked) ? picked : null;
-  const ready = useMemo(() => layable(view, slots), [view, slots]);
+  const ready = useMemo(() => layable(view, slots, COLS), [view, slots, COLS]);
 
   const drawing = canAct && view.step === "draw";
   const playing = canAct && view.step === "play";
@@ -147,6 +149,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say }: BoardProps<YuzBir
 
   return (
     <>
+      <div className={y.play}>
       <div className={y.players}>
         {opponents.map((seat) => (
           <Plate key={seat} view={view} seats={seats} seat={seat} score={view.scores[seat]}>
@@ -170,7 +173,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say }: BoardProps<YuzBir
           aria-label={left === null ? t.leftEmpty : drawing ? format(strings.okey.take, { tile: tileName(left, view.okey) }) : `${tileName(left, view.okey)} ${t.left}`}
           onClick={() => act({ type: "draw", from: "left" })}
         >
-          {left === null ? <span className={ti.emptyTile} /> : <TileFace tile={left} okey={view.okey} label={false} />}{" "}
+          {left === null ? <span className={ti.emptyTile} /> : <TileFace key={left} tile={left} okey={view.okey} label={false} />}{" "}
           <span className={ti.caption}>{drawing && left !== null ? strings.okey.takeShort : t.left}</span>
         </button>
         <button type="button" className={[ti.pile, drawing ? ti.callout : ""].join(" ")} disabled={!drawing} aria-label={format(strings.okey.pile, { n: view.pileCount })} onClick={() => act({ type: "draw", from: "pile" })}>
@@ -184,9 +187,10 @@ export function YuzBirBoard({ view, seats, canAct, act, say }: BoardProps<YuzBir
           <span className={ti.caption}>{strings.okey.okey}</span>
         </div>
         <div className={[ti.indicator, y.mine].join(" ")} data-drop="discard">
-          {view.discards[view.me]!.length === 0 ? <span className={ti.emptyTile} /> : <TileFace tile={view.discards[view.me]!.at(-1)!} okey={view.okey} />}
+          {view.discards[view.me]!.length === 0 ? <span className={ti.emptyTile} /> : <TileFace key={view.discards[view.me]!.at(-1)!} tile={view.discards[view.me]!.at(-1)!} okey={view.okey} />}
           <span className={ti.caption}>{playing ? strings.okey.dropHere : t.mine}</span>
         </div>
+      </div>
       </div>
 
       <div className={s.status}>
@@ -246,7 +250,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say }: BoardProps<YuzBir
             {strings.okey.drawButton}
           </button>
         ) : (
-          <button type="button" className={s.main} disabled={!playing || selected === null} onClick={() => selected !== null && discard(selected)}>
+          <button type="button" className={[s.main, playing ? "" : s.idle].join(" ")} disabled={!playing || selected === null} onClick={() => selected !== null && discard(selected)}>
             {warned !== null && warned === selected ? t.discardAnyway : strings.okey.discard}
           </button>
         )}

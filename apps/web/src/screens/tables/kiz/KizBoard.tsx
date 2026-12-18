@@ -60,7 +60,7 @@ export function KizBoard({ view, seats, canAct, act }: BoardProps<KizView, KizMo
         <Home home={theirs} owner="op" name={format(t.homeOf, { name: seats.names[opponent]! })} lit={lit(opponent)} />
         <div className={k.middle}>
           {roll && (
-            <div className={k.dice} role="img" aria-label={rollText}>
+            <div key={view.events.at(-1)?.id ?? 0} className={k.dice} role="img" aria-label={rollText}>
               {roll.dice.map((d, i) => (
                 <Die key={i} value={d} used={false} />
               ))}
@@ -79,7 +79,7 @@ export function KizBoard({ view, seats, canAct, act }: BoardProps<KizView, KizMo
         </p>
       </div>
       <div className={s.actions}>
-        <button type="button" className={s.main} disabled={!canAct} onClick={() => act({ type: "roll" })}>
+        <button type="button" className={[s.main, canAct ? "" : s.idle].join(" ")} disabled={!canAct} onClick={() => act({ type: "roll" })}>
           {strings.tavla.rollButton}
         </button>
       </div>

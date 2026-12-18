@@ -73,7 +73,7 @@ export function PisYediliBoard({ view, seats, canAct, act, settings, say }: Boar
       </button>
       <div className={c.stackCol}>
         <div className={c.pile} role="img" aria-label={format(t.top, { card: cardName(view.top) })}>
-          <PlayingCard card={view.top} />
+          <PlayingCard key={view.top} card={view.top} />
         </div>
         {view.pending > 0 ? <p className={c.alert}>{format(t.pending, { n: view.pending })}</p> : <span className={c.caption}>{changed ? format(t.suitNow, { suit: strings.suits[view.suit] }) : " "}</span>}
       </div>

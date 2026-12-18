@@ -274,7 +274,24 @@
   left: calc(var(--card-w) / -2);
   top: calc(var(--card-h) / -2);
   transform: translate(var(--x), var(--y)) rotate(var(--r));
-  animation: enter 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* Süreler ayarlardaki hıza göre (--motion: Normal 2, Hızlı 1; game/motion.ts). */
+  animation: enter calc(260ms * var(--motion, 2)) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.playedBy {
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-felt-deep);
+  box-shadow: 0 0 0 1.5px var(--color-accent);
+  color: var(--color-accent);
+  font: 700 11px/1 var(--font-body);
+  transform: translateX(-50%) rotate(calc(-1 * var(--r)));
 }
 
 .played > span:first-child {
@@ -283,14 +300,19 @@
 
 .collect {
   animation:
-    enter 420ms cubic-bezier(0.2, 0.7, 0.2, 1),
-    collect 420ms ease-in forwards;
+    enter calc(260ms * var(--motion, 2)) cubic-bezier(0.2, 0.8, 0.2, 1),
+    collect calc(300ms * var(--motion, 2)) ease-in forwards;
 }
 
+/* Kart atanın tarafından kayarak gelir, inerken hafif büyüyüp oturur. */
 @keyframes enter {
   from {
     transform: translate(var(--from-x), var(--from-y)) rotate(0deg) scale(0.85);
     opacity: 0.5;
+  }
+  85% {
+    transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1.04);
+    opacity: 1;
   }
 }
 
@@ -668,4 +690,86 @@
 .topButtons {
   display: flex;
   gap: 8px;
+}
+
+/* --- Yatay ekran (game/useLandscape.ts ile aynı koşul): masa solda, el altta tek sıra;
+   sağ sütunda sözleşme, sayaç ve kendi plakan, koç düğmeleri. --- */
+@media (orientation: landscape) and (max-height: 560px) {
+  .kingScreen {
+    max-width: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(200px, 28vw, 270px);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "play head"
+      "play counter"
+      "play controls"
+      "hand controls";
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
+  .kingScreen > .topBar {
+    grid-area: head;
+    position: static;
+    padding: calc(6px + env(safe-area-inset-top)) 8px 4px;
+    gap: 6px;
+  }
+
+  .kingScreen > .topBar .chip {
+    min-width: 0;
+  }
+
+  .kingScreen > .rulePop {
+    top: calc(56px + env(safe-area-inset-top));
+    left: auto;
+    right: 8px;
+  }
+
+  .kingScreen > .middle {
+    grid-area: play;
+  }
+
+  .kingScreen > [data-fan] {
+    grid-area: hand;
+  }
+
+  .kingScreen > .controls {
+    grid-area: controls;
+    flex-wrap: wrap;
+    align-content: flex-end;
+    justify-content: center;
+    gap: 8px;
+    padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+  }
+
+  .kingScreen .plateTop {
+    top: 6px;
+  }
+
+  .kingScreen .plateLeft,
+  .kingScreen .plateRight {
+    top: 30%;
+  }
+
+  .kingScreen .trick {
+    top: 58%;
+    transform: scale(0.75);
+  }
+
+  /* Seçim paneli elin üst kısmını da örter (kartların köşeleri görünür kalır). */
+  .kingScreen .selectPanel {
+    top: 6px;
+    bottom: -84px;
+    padding: 10px 12px 0;
+    gap: 8px;
+  }
+
+  .kingScreen .contractGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .kingScreen .redeal {
+    bottom: 6px;
+  }
 }

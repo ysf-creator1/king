@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { IllegalMove, defaultRules } from "../src/core";
 import { tavlaGame, type TavlaState } from "../src/tavla/game";
-import { BAR, OFF, TAVLA_FIELDS, allTurns, applyStep, distinctTurns, nextSteps, pips, startSide, type Side, type TavlaRules } from "../src/tavla/view";
+import { BAR, OFF, TAVLA_FIELDS, allTurns, applyStep, distinctTurns, nextSteps, pips, startSide, sumRoutes, type Side, type TavlaRules } from "../src/tavla/view";
 import { playOut } from "./harness";
 
 const RULES = defaultRules<TavlaRules>(TAVLA_FIELDS);
@@ -73,6 +73,29 @@ describe("tavla hamleleri", () => {
     const turns = allTurns(side({ 24: 1 }, { 7: 2 }), [6, 5]);
     expect(nextSteps(turns, [])).toEqual([{ from: 24, die: 5 }]);
     expect(nextSteps(turns, [{ from: 24, die: 5 }])).toEqual([{ from: 19, die: 6 }]);
+  });
+
+  it("toplam hedef: aynı pul iki zarla, ara hane açıksa; kapalı haneye uğrayan yol sayılmaz", () => {
+    // Rakibin 6'sı = benim 19'um kapalı: 24'teki pul 5 ile oynayamaz, 6+5 ancak 18 üzerinden 13'e.
+    const turns = allTurns(side({ 24: 1, 13: 2 }, { 6: 2 }), [6, 5]);
+    expect(sumRoutes(turns, [], 24)).toEqual([{ to: 13, steps: [{ from: 24, die: 6 }, { from: 18, die: 5 }] }]);
+    // Ara haneler (18 ve 19) kapalıysa toplam hedef yok.
+    expect(sumRoutes(allTurns(side({ 24: 1, 13: 2 }, { 6: 2, 7: 2 }), [6, 5]), [], 24)).toEqual([]);
+  });
+
+  it("toplam hedef çiftte: 2×, 3×, 4× ayrı hedefler; bir adım oynandıktan sonra kalanlar", () => {
+    const turns = allTurns(side({ 13: 1, 6: 2 }), [3, 3]);
+    expect(sumRoutes(turns, [], 13).map((r) => [r.to, r.steps.length])).toEqual([
+      [7, 2],
+      [4, 3],
+      [1, 4],
+    ]);
+    expect(sumRoutes(turns, [{ from: 13, die: 3 }], 10).map((r) => r.to)).toEqual([4, 1]);
+  });
+
+  it("toplam hedef toplamada biter: pul toplanınca yol devam etmez", () => {
+    const turns = allTurns(side({ 6: 1, 1: 14, [OFF]: 0 }), [4, 2]);
+    expect(sumRoutes(turns, [], 6)).toEqual([{ to: OFF, steps: [{ from: 6, die: 4 }, { from: 2, die: 2 }] }]);
   });
 });
 

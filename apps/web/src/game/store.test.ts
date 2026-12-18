@@ -63,8 +63,8 @@ describe("oyun deposu", () => {
     expect(held).not.toBeNull();
     expect(held!.plays).toHaveLength(4);
     const before = store.getState().session;
-    // Normal hızda el 1300 ms yerde kalır.
-    await vi.advanceTimersByTimeAsync(1100);
+    // Normal hızda el 1700 ms yerde kalır.
+    await vi.advanceTimersByTimeAsync(1500);
     expect(store.getState().session).toBe(before);
     await vi.advanceTimersByTimeAsync(300);
     expect(store.getState().heldTrick).toBeNull();

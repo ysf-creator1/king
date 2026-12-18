@@ -118,6 +118,7 @@ export function deckVariables(id: DeckId, bigIndices: boolean): Record<string, s
   const d = DECKS[id];
   return {
     "--deck-face": d.face,
+    "--deck-face-solid": d.faceSolid,
     "--deck-face-inset": d.faceInset === "" ? "0 0 0 0 transparent" : d.faceInset,
     "--deck-red": d.red,
     "--deck-black": d.black,

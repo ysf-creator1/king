@@ -2,7 +2,7 @@ import { COLORS, FAKE, colorOfKind, kindOf, numberOfKind } from "@king/games";
 import s from "./Tiles.module.css";
 import { tileName } from "./tiles";
 
-/** Her rengin ayrı şekli var: renk seçemeyen de ayırt eder. */
+/** Her rengin ayrı şekli var: renk seçemeyen de ayırt eder (Ayarlar → "Taşlarda şekil göster"). */
 const PIPS = [
   <circle key="y" cx="8" cy="8" r="6" />,
   <path key="b" d="M8 1 15 8 8 15 1 8Z" />,
@@ -27,7 +27,21 @@ function Star({ className }: { className: string | undefined }) {
   );
 }
 
-/** Okey taşının yüzü. `okey`: elin okeyi (işaretlemek ve sahte okeyin değerini yazmak için). */
+/** Sahte okeyin kendine özgü işareti: rakamsız yeşil halka (gerçek taştaki gibi ayrı bir desen). */
+function FakeMark() {
+  return (
+    <svg className={s.fakeMark} viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+      <circle cx="20" cy="20" r="15" fill="none" stroke="currentColor" strokeWidth="4" />
+      <circle cx="20" cy="20" r="7" fill="currentColor" />
+    </svg>
+  );
+}
+
+/**
+ * Okey taşının yüzü (gerçek taş gibi): renkli kalın rakam, altında aynı renkte nokta. Okey altın çerçeveli,
+ * köşesinde yıldız; sahte okey rakamsız kendi işaretiyle, tuttuğu değer köşede küçük.
+ * `okey`: elin okeyi (işaretlemek ve sahte okeyin değerini yazmak için).
+ */
 export function TileFace({ tile, okey, label = true, as }: { tile: number; okey: number; label?: boolean; /** Yerdeki perde okeyin tuttuğu taş: sayısı okeyin üstüne yazılır. */ as?: number }) {
   const kind = kindOf(tile);
   const fake = kind === FAKE;
@@ -39,9 +53,20 @@ export function TileFace({ tile, okey, label = true, as }: { tile: number; okey:
       data-color={COLORS[color]}
       {...(label ? { role: "img", "aria-label": tileName(tile, okey) } : { "aria-hidden": true })}
     >
-      {fake && <Star className={s.star} />}
-      <span className={s.number}>{numberOfKind(shown)}</span>
-      <Pip color={color} />
+      {fake ? (
+        <>
+          <FakeMark />
+          <span className={s.fakeValue} data-color={COLORS[color]}>
+            {numberOfKind(shown)}
+          </span>
+        </>
+      ) : (
+        <>
+          <span className={s.number}>{numberOfKind(shown)}</span>
+          <span className={s.dot} aria-hidden="true" />
+          <Pip color={color} />
+        </>
+      )}
       {kind === okey && <Star className={s.okeyMark} />}
     </span>
   );

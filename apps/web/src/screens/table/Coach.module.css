@@ -504,3 +504,12 @@
   opacity: 0.8;
   margin-top: 2px;
 }
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .counter {
+    grid-area: counter;
+    position: static;
+    max-width: none;
+    margin: 0 8px;
+  }
+}
