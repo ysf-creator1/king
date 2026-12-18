@@ -28,6 +28,8 @@ describe("turnuva tavlası", () => {
     expect(() => turnuvaGame.apply(offered, 0, { type: "roll" })).toThrow(IllegalMove);
     const taken = turnuvaGame.apply(offered, 1, { type: "take" });
     expect(taken.cube).toMatchObject({ value: 2, owner: 1, offer: null });
+    // Olayın adı okey/101'in yerden taş alma olayıyla ("take") karışmamalı.
+    expect(taken.events.at(-1)).toMatchObject({ type: "accept", seat: 1, value: 2 });
     expect(turnuvaGame.acting(taken)).toEqual([0]);
     // Küp artık 1'de: 0 yeniden katlayamaz.
     expect(() => turnuvaGame.apply(taken, 0, { type: "double" })).toThrow(IllegalMove);

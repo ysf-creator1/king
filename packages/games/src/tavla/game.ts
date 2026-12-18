@@ -113,7 +113,7 @@ function apply<R extends AnyRules>(input: TavlaState<R>, seat: number, move: Tav
     const cube = state.cube!;
     if (move.type === "take") {
       state.cube = { ...cube, value: cube.value * 2, owner: seat, offer: null };
-      emit(state, "take", seat, cube.value * 2);
+      emit(state, "accept", seat, cube.value * 2);
     } else {
       emit(state, "drop", seat, cube.value);
       finishGame(state, offer, cube.value, { code: "dropped", seat, n: cube.value });
