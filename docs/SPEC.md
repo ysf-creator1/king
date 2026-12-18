@@ -173,7 +173,7 @@ docs/, design/       # belgeler ve tasarım
 - Naturel düzende kontrat sırası: varsayılan KURALLAR §3. *Varsayılan.*
 - King yapma: varsayılan kapalı. *Varsayılan.*
 - Uygulama adı: **Oyunhane** (King, içindeki oyunlardan biri). Simge kullanıcının resmi: `design/source/oyunhane-ikon.png`; ikonlar ve menü resimleri `npm run icons -w @king/web` ile üretilir (`scripts/make-art.mjs`). *Karar, 17.12.2026 (docs/OYUNHANE.md).*
-- Oracle için alan adı: **açık** (HTTPS için gerekli; kendi alan adı ya da ücretsiz alt alan adı). Kullanıcının Oracle Cloud sunucusu var; alan adı belli değil. *Karar, 15.12.2026:* M6 yayını şimdilik yalnız GitHub Pages (https://ysf-creator1.github.io/king/); Oracle yayını alan adı netleşince (en geç M7, sunucu orada gerekecek).
+- Oracle alan adı: **kapandı.** Oyun sunucusu https://oyunhane.gulyabanikoyu.duckdns.org (wss …/ws); uygulama GitHub Pages’te.
 
 ## 11. Çevrimiçi oyun (M7)
 

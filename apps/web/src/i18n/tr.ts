@@ -73,6 +73,7 @@ export const tr = {
     startNew: "Yeniden başla",
     toGamePage: "Oyun sayfası",
     leaveTable: "Masadan kalk",
+    leaveTableHint: "Oyunun sayfasına döner. Oyun kayıtlı; kaldığın yerden sürer.",
     settingsMenuHint: "Yazı boyutu, hız, ses",
     settingsNote: "Yeni başlayan oyunda geçerli olur.",
     level: "Bilgisayarın seviyesi",

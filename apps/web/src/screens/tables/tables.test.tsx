@@ -174,6 +174,17 @@ describe("yeni oyunların ekranları", () => {
     expect(view.step).toBe("play");
   });
 
+  it("masa menüsünden ana menüye dönülür; oyun kayıtlı kalır", () => {
+    const { store, tables } = setup();
+    act(() => store.getState().openGame("pisti"));
+    fireEvent.click(button(new RegExp(`^${t.play}`)));
+    fireEvent.click(button(strings.table.menu));
+    fireEvent.click(button(new RegExp(`^${strings.tableMenu.toMenu}`)));
+    expect(store.getState()).toMatchObject({ screen: "menu", screenStack: [] });
+    expect(tables.getState().saved.pisti).toBeDefined();
+    expect(button(new RegExp(strings.menu.continueTitle))).toBeInTheDocument();
+  });
+
   it("ana ekranda Devam et en son oynanan oyunu açar; Yeni oyun önce sorar; bırakınca kayıt silinir", () => {
     const { store, tables } = setup((x) => {
       x.getState().start("okey");

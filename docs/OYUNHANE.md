@@ -2,7 +2,7 @@
 
 ## Neden
 
-King (Rıfkı) uygulaması bitti ve yayında. Kullanıcının asıl hayali, bütün kahvehane oyunlarının tek uygulamada olması ve insanların birbirini istediği oyuna çağırabilmesi. Ad şimdilik **Oyunhane**. İkon, kullanıcının gönderdiği resim (kuşbakışı okey ve tavla masaları, kartlar).
+King (Rıfkı) uygulaması bitti ve yayında. Kullanıcının asıl hayali, bütün kahvehane oyunlarının tek uygulamada olması ve insanların birbirini istediği oyuna çağırabilmesi. Ad **Oyunhane** (kesin, 18.12.2026). İkon, kullanıcının gönderdiği resim (kuşbakışı okey ve tavla masaları, kartlar).
 
 **Kullanıcı kararları (17.12.2026)**
 - Sıra: en çok oynananlar önce: Okey, 101, Batak, Tavla. Ardından kalanlar. Hazır olmayan oyun menüde soluk, "Yakında".

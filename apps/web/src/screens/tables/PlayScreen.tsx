@@ -67,6 +67,10 @@ export function PlayScreen() {
             close();
             exit();
           }}
+          onHome={() => {
+            close();
+            store.getState().goTo("menu");
+          }}
           onAbandon={() => {
             close();
             abandon();
@@ -78,7 +82,7 @@ export function PlayScreen() {
   );
 }
 
-function PlayMenu({ onClose, onRules, onSettings, onLeave, onAbandon }: { onClose(): void; onRules(): void; onSettings(): void; onLeave(): void; onAbandon(): void }) {
+function PlayMenu({ onClose, onRules, onSettings, onLeave, onHome, onAbandon }: { onClose(): void; onRules(): void; onSettings(): void; onLeave(): void; onHome(): void; onAbandon(): void }) {
   const [confirm, setConfirm] = useState(false);
   return (
     <Sheet title={confirm ? m.abandonConfirm : m.title} onClose={onClose}>
@@ -102,6 +106,10 @@ function PlayMenu({ onClose, onRules, onSettings, onLeave, onAbandon }: { onClos
           </button>
           <button type="button" className={ts.menuItem} onClick={onLeave}>
             <span className={ts.optionName}>{t.leaveTable}</span>
+            <span className={ts.optionHint}>{t.leaveTableHint}</span>
+          </button>
+          <button type="button" className={ts.menuItem} onClick={onHome}>
+            <span className={ts.optionName}>{m.toMenu}</span>
             <span className={ts.optionHint}>{m.toMenuHint}</span>
           </button>
           <button type="button" className={ts.menuItem} onClick={() => setConfirm(true)}>
