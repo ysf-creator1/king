@@ -79,6 +79,9 @@ describe("pis yedili", () => {
     expect((["S14", "S11", "S13", "S9"] as CardId[]).map(penalty)).toEqual([11, 25, 10, 9]);
     const end = go(at({ hands: [["H3"], ["S14", "S9"], ["C11"]] }), { type: "play", card: "H3" });
     expect(end).toMatchObject({ phase: "roundOver", result: { winner: 0, deltas: [0, 20, 25] } });
+    // El bitince eller açılır (ceza sayılabilsin); oyun sürerken kapalı.
+    expect(pisYediliGame.viewFor(end, 0).revealed).toEqual([[], ["S14", "S9"], ["C11"]]);
+    expect(pisYediliGame.viewFor(at({ hands: [["H3"], ["S14"], ["C11"]] }), 0).revealed).toBeNull();
     const doubled = go(at({ hands: [["D11"], ["S14", "S9"], ["C11"]] }), { type: "play", card: "D11", suit: "S" });
     expect(doubled.result!.deltas).toEqual([0, 40, 50]);
     const over = go(at({ hands: [["H3"], ["S14", "S9"], ["C11"]], scores: [0, 90, 10] }), { type: "play", card: "H3" });

@@ -28,8 +28,9 @@ export function PistiBoard({ view, seats, canAct, act, settings, say }: BoardPro
   const capture = useCapture(view, timingFor(settings.speed).trickHold);
   const top = view.pile.at(-1) ?? null;
   const plateLine = (seat: number) => {
-    const pistis = view.pistis[seat]!.length;
-    return pistis > 0 ? format(t.takenPisti, { n: view.takenCounts[seat]!, p: pistis }) : format(t.taken, { n: view.takenCounts[seat]! });
+    // Piştiler el sonunu beklemeden görünsün: puan tablosu el bitince yazılır.
+    const pistiPoints = view.pistis[seat]!.reduce((a, b) => a + b, 0);
+    return pistiPoints > 0 ? format(t.takenPisti, { n: view.takenCounts[seat]!, pts: pistiPoints }) : format(t.taken, { n: view.takenCounts[seat]! });
   };
   const shown: (CardId | null)[] = capture ? [capture.on, capture.card] : view.pile.slice(-3);
   const center = (

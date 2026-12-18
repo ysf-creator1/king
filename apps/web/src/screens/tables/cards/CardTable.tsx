@@ -69,6 +69,8 @@ export interface CardTableProps {
   /** Şu an oynanabilen kartlar; sıra kart atmada değilse boş. */
   readonly legal: readonly CardId[];
   readonly status: string;
+  /** Kart seçiliyken durum satırı ("Gömmek için karta bir daha dokun"); verilmezse oynamak için. */
+  readonly tapAgain?: string;
   /** Durum yazısı vurgulu mu (karar oyuncuda). */
   readonly mine: boolean;
   /** Plakadaki ikinci satır ("3 el", "Geçti"). */
@@ -90,7 +92,7 @@ export interface CardTableProps {
 const NONE: readonly never[] = [];
 
 /** Kart oyunlarının masası: çevrede oyuncular, ortada yerdeki kartlar ya da karar paneli, altta yelpaze el. */
-export function CardTable({ view, seats, settings, hand, trick = NONE, history = NONE, trump = null, legal, status, mine, plateLine, panel, badge, center, actions, illegal, onPlay, say }: CardTableProps) {
+export function CardTable({ view, seats, settings, hand, trick = NONE, history = NONE, trump = null, legal, status, tapAgain, mine, plateLine, panel, badge, center, actions, illegal, onPlay, say }: CardTableProps) {
   const held = useHeldTrick(history, trick, timingFor(settings.speed).trickHold);
   const [peek, setPeek] = useState(false);
   const [chosen, setChosen] = useState(false);
@@ -138,7 +140,7 @@ export function CardTable({ view, seats, settings, hand, trick = NONE, history =
           <span className={c.line}>{plateLine(view.me)}</span>
         </Plate>
         <p className={[s.statusText, mine ? s.statusMine : ""].join(" ")} role="status">
-          {chosen && legal.length > 0 ? (settings.playStyle === "drag" ? strings.table.dragHint : strings.table.tapAgainHint) : status}
+          {chosen && legal.length > 0 ? (settings.playStyle === "drag" ? strings.table.dragHint : (tapAgain ?? strings.table.tapAgainHint)) : status}
         </p>
       </div>
       {actions && <div className={s.actions}>{actions}</div>}

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Sheet } from "../../components/Sheet";
 import { useGame, useGameStore } from "../../game/useGame";
 import { strings } from "../../i18n";
-import { HUMAN, isModuleId } from "../../tables/store";
+import { HUMAN, isModuleId, moduleOf } from "../../tables/store";
 import { useTables, useTablesStore } from "../../tables/useTables";
 import ts from "../table/Table.module.css";
 import { ModuleTable } from "./ModuleTable";
@@ -44,7 +44,8 @@ export function PlayScreen() {
       game={table.game}
       view={view}
       seats={{ names, note: () => null, timer: null }}
-      canAct={view.phase === "play" && view.turn === HUMAN}
+      // Karar bekleyenler `acting`ten: sıra rakipteyken de karar bizden beklenebilir (tavlada katlamaya cevap).
+      canAct={view.phase === "play" && moduleOf(table.game).acting(table.state).includes(HUMAN)}
       settings={settings}
       act={act}
       onNext={nextRound}

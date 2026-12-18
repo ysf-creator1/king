@@ -51,3 +51,39 @@ Kemal bütün Batak ellerini (üç ayar düzeni: ihaleli tekli, eşli, koz maça
 | Kemal | Eşli seçilince en düşük ihale 8'e geçmiyor; koz maçada "En düşük ihale" görünüyor | küçük | Eşli 8'e çeker, koz maçada satır gizli |
 | Kemal | Çevrimiçi ayarlarda "Bilgisayarın seviyesi" de görünüyor | küçük | Oda kurarken masa ayarlarında yalnız kurallar |
 | Kemal | 101'de masadaki perlerde okeyin yerine geçtiği taş okunmuyor | küçük | Ekran okuyucu "okey, … yerine" der |
+
+## 3. tur: Aşama 10 (18.12.2026; Pişti, Pis Yedili, Papaz Kimde, 3-5-8, Turnuva ve Kız tavlası, çevrimiçi Pişti ve 3-5-8)
+
+Bir engelleyen bulgu çıktı ve düzeltildi: Turnuva tavlasında bilgisayar (Orta, Zor) katlayınca bilgisayara karşı masada "Kabul et / Pes et" düğmeleri çıkmıyordu, oyun "Mert oynuyor"da kalıyordu. Masa sırayı `turn`dan okuyordu; artık kararı bekleyenleri (`acting`) okur. Çevrimiçi masa zaten doğruydu.
+Kemal şunları elle doğruladı:
+- 3-5-8: iki dağıtım ve bir çevrimiçi dağıtım (hedefler, gömme, renge uyma, kart alışverişi, puanlar).
+- Turnuva tavlası: küp ×2, Crawford oyununda küp yok, sonra küp geri geliyor.
+- Pişti puanları, Pis Yedili cezası.
+- Batak eşli → 8, koz maçada satır gizli.
+
+Kural ya da puan hatası bulmadı.
+
+| Oyuncu | Bulgu | Önem | Ne yapıldı |
+|---|---|---|---|
+| Kemal | Turnuva tavlası Zor'da "Mert oynuyor"da donuyor | engelliyor | Düzeltildi (yukarıda); birim testi eklendi |
+| Kemal | Pis Yedili el sonunda rakiplerin kalan kartları görünmüyor | zorluyor | El bitince eller açılır, her oyuncunun cezası yazılır |
+| Kemal | Kolay hiç katlamıyor, kabul/pes akışı görülmüyor | zorluyor | Değişmedi: Kolay bilerek katlamaz; Orta ve Zor katlar |
+| Kemal, Elif | 3-5-8 gömerken "Oynamak için karta bir daha dokun" | zorluyor | "Gömmek için…", alışverişte "Vermek için…" |
+| Elif | 3-5-8 kart alışverişi tek yoğun cümle | zorluyor | Cümle açıldı: "O renkte ondan büyüğün olmadığı için kart ona geri döndü" |
+| Elif | Gömmenin ne olduğu anlatılmıyor | zorluyor | "{ad} dipteki 4 kartı aldı, 4 kart gömüyor" |
+| Elif | Pis Yedili: bilgisayar vale atınca seçtiği renk yazmıyor | zorluyor | "Zeynep vale attı: Karo olsun" |
+| Elif, Kemal | 3-5-8 ve tavlada "el" hem alınan el hem tur | zorluyor | Özet başlığı ve düğme: tavlada "oyun", 3-5-8'de "dağıtım" |
+| Nuri, Elif | Pişti'de puan el sonuna kadar 0 | zorluyor | Plakada "15 kart · pişti +10"; toplam el sonunda yazılır |
+| Nuri | "Mert tarafının piştileri: 10" | zorluyor | "Mert tarafı piştilerden 10 puan aldı" |
+| Nuri | Pişti istatistiği bir elden sonra boş | zorluyor | Boş istatistik, oyunun hedefe ulaşınca bittiğini söylüyor |
+| Nuri | "Ayşe, Mert kart çekiyor" | zorluyor | "Ayşe, Mert elinden kart çekiyor" |
+| Nuri | "Kayıp" sütunu ile "Az puan iyidir" farklı söz | küçük | "Az olan iyidir: oyunun sonunda en azı olan kazanır" |
+| Kemal | 3-5-8 kurallarında "solundaki" | küçük | "Dağıtandan sonraki (sağındaki); oyun saatin tersine döner" |
+| Kemal | Üçlü marsın ayar olduğu yazmıyor | küçük | Kurallara eklendi |
+| Kemal | Pişti kuralı "ulaşan", ayar "geçen" | küçük | İkisi de "ulaşan" (motor ≥ hedef) |
+| Kemal | Koz maçada "Hiç el alamayana eksi" görünüyor | küçük | Koz maçada gizli |
+| Nuri | "Masadan kalk" oyun sayfasına götürüyor | zorluyor | Değişmedi (2. turdaki karar) |
+| Elif | 20 kartlık elde kart başına ~34 px | zorluyor | Değişmedi: kartın görünen şeridine dokununca seçiliyor |
+| Elif | Papaz Kimde'de karar az, papaz uzun dolaşıyor | küçük | Değişmedi: oyunun doğası |
+| Nuri | Kız tavlasında kapalı/açık pul farkı yalnız şekilde | küçük | Değişmedi: kapalı pul sayısı yazılı |
+| Nuri, Elif | Üst köşedeki simge düğmeler (Davetler, Ayarlar, Menü) | küçük | Değişmedi |

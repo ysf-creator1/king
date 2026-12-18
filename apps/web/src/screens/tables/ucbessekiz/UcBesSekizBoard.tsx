@@ -131,6 +131,7 @@ export function UcBesSekizBoard({
       trump={view.trump}
       legal={canAct ? ucBesSekizPlayable(view) : []}
       status={status}
+      {...(view.step === "discard" ? { tapAgain: t.tapAgainDiscard } : view.step === "give" ? { tapAgain: t.tapAgainGive } : {})}
       mine={canAct}
       plateLine={plateLine}
       panel={

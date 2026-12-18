@@ -70,7 +70,7 @@ Papaz Kimde 2–4 kişi: destede tek papaz (maça), çiftler kendiliğinden iner
 ### 9. Turnuva tavlası (maç puanı, katlama küpü, Crawford) ve Kız tavlası ✓ (18.12.2026)
 Turnuva tavlası Tavla motorunu küp, Crawford ve üçlü marsla kullanır (`makeTavla`); yapay zekânın katlama kararı ölçümle ayarlı kazanma tahmininden. Kız tavlası Ludii'deki Anadolu kuralıyla: pullar evde kapalı başlar, zarla açılır ve toplanır; seçim yok.
 
-### 10. Son tur
+### 10. Son tur ✓ (18.12.2026)
 Üç oyuncuyla baştan sona deneme, istatistiklerin bütün oyunlara açılması, cila.
 
 **Her oyun şunlarla tamam sayılır:** `docs/kurallar/<oyun>.md` (yaygın kural + değişen masa ayarları + kaynak), motor ve simülasyon testleri, üç seviye yapay zekâ (Kolay, Orta, Zor; Zor'un Kolay'ı yendiği ölçülür), bilgisayara karşı ve çevrimiçi oynanış, kısa kurallar sayfası, kendi ayarları, internetsiz çalışma. Kural belirsizse en yaygını varsayılan olur, diğeri ayara konur ve özette kullanıcıya yazılır.

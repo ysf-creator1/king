@@ -87,7 +87,7 @@ export function ModuleTable({ game, view, seats, canAct, settings, act, onNext, 
     setAnnounced(lastId);
     const texts = t.events as Record<string, string | undefined>;
     const event = view.events.findLast((e) => e.id > announced && texts[e.type] !== undefined);
-    if (event) setNote({ id: -event.id, text: format(textFor(texts, [event.type], event.seat === view.me)!, { name: seats.names[event.seat] ?? "", n: event.value ?? "" }) });
+    if (event) setNote({ id: -event.id, text: format(textFor(texts, [event.type], event.seat === view.me)!, { name: seats.names[event.seat] ?? "", n: event.value ?? "", suit: suitText(event.value) }) });
   }
 
   const Board = ui.Board;
@@ -122,6 +122,12 @@ export function ModuleTable({ game, view, seats, canAct, settings, act, onNext, 
 }
 
 /** Metni bulur: olay ya da not oyuncunun kendisininse önce "…Me" biçimi ("6-6 attın"). */
+/** Olay değeri bir renkse adı ("D" → "Karo"); değilse boş. */
+function suitText(value: string | number | undefined): string {
+  const suits = strings.suits as Record<string, string>;
+  return typeof value === "string" ? (suits[value] ?? "") : "";
+}
+
 function textFor(texts: Record<string, string | undefined>, keys: readonly string[], mine: boolean): string | undefined {
   for (const key of mine ? keys.map((k) => `${k}Me`) : []) if (texts[key] !== undefined) return texts[key];
   for (const key of keys) if (texts[key] !== undefined) return texts[key];
@@ -148,7 +154,8 @@ function RoundSummary({
   const result = view.result!;
   const over = view.phase === "over";
   const winners = view.winners ?? [];
-  let title: string = format(t.roundTitle, { n: view.round + 1 });
+  const word = ui.roundWord ?? "hand";
+  let title: string = format(t.roundTitles[word], { n: view.round + 1 });
   if (over) {
     if (winners.includes(view.me)) title = strings.gameOver.youWon;
     else title = format(winners.length === 1 ? strings.gameOver.winner : t.winners, { name: names[winners[0] ?? 0]!, names: winners.map((w) => names[w]).join(", ") });
@@ -204,7 +211,7 @@ function RoundSummary({
         </p>
       ) : (
         <button type="button" className={ts.primary} onClick={onNext} autoFocus>
-          {strings.summary.nextHand}
+          {t.nextRound[word]}
         </button>
       )}
     </Sheet>

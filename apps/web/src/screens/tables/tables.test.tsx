@@ -126,6 +126,17 @@ describe("yeni oyunların ekranları", () => {
     expect(screen.getByText(fieldText("batak", "mode").name)).toBeInTheDocument();
   });
 
+  it("turnuva tavlasında bilgisayar katlayınca Kabul et ve Pes et çıkar; kabul edince sıra ona döner", () => {
+    const base = GAME_MODULES.turnuvaTavla.create({ matchTo: 3, crawford: true, backgammon: true }, 2, 1);
+    const state = { ...base, phase: "play" as const, turn: 1, step: "roll" as const, dice: [], opening: null, cube: { value: 1, owner: null, offer: 1, crawford: false } };
+    localStorage.setItem("king.games.turnuvaTavla.table", JSON.stringify({ game: "turnuvaTavla", state, players: 2, level: "hard", savedAt: 1 }));
+    const { store, tables } = setup();
+    act(() => store.getState().resumeTable("turnuvaTavla"));
+    expect(button(format(strings.tavla.drop, { n: 1 }))).toBeEnabled();
+    fireEvent.click(button(format(strings.tavla.take, { n: 2 })));
+    expect(tables.getState().view).toMatchObject({ turn: 1, cube: { value: 2, owner: 0, offer: null } });
+  });
+
   it("ana ekranda Devam et en son oynanan oyunu açar; Yeni oyun önce sorar; bırakınca kayıt silinir", () => {
     const { store, tables } = setup((x) => {
       x.getState().start("okey");

@@ -1,5 +1,5 @@
 import { SUITS, suitOf, type CardId, type Suit } from "@king/engine";
-import { pisYediliPlayable, type PisYediliMove, type PisYediliView } from "@king/games";
+import { penalty, pisYediliPlayable, type PisYediliMove, type PisYediliView } from "@king/games";
 import { useState } from "react";
 import { CardBack } from "../../../components/CardBack";
 import { PlayingCard } from "../../../components/PlayingCard";
@@ -11,6 +11,27 @@ import s from "../Tables.module.css";
 import type { BoardProps } from "../types";
 
 const t = strings.pisYedili;
+
+/** El sonunda elde kalan kartlar ve cezaları: kahvede olduğu gibi eller açılır. */
+export function PisYediliReveal({ view, names }: { view: PisYediliView; names: readonly string[] }) {
+  if (view.revealed === null) return null;
+  return (
+    <ul className={c.revealList}>
+      {view.revealed.map((hand, seat) =>
+        hand.length === 0 ? null : (
+          <li key={seat} className={c.revealRow} aria-label={format(t.leftOf, { name: names[seat]!, cards: hand.map(cardName).join(", "), n: hand.reduce((a, x) => a + penalty(x), 0) })}>
+            <span className={c.revealName} aria-hidden="true">
+              {format(t.leftShort, { name: names[seat]!, n: hand.reduce((a, x) => a + penalty(x), 0) })}
+            </span>
+            {hand.map((card) => (
+              <PlayingCard key={card} card={card} small />
+            ))}
+          </li>
+        ),
+      )}
+    </ul>
+  );
+}
 
 function SuitPicker({ hand, card, onPick, onCancel }: { hand: readonly CardId[]; card: CardId; onPick(suit: Suit): void; onCancel(): void }) {
   const rest = hand.filter((x) => x !== card);

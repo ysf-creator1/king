@@ -171,6 +171,7 @@ function viewFor(state: PisYediliState, seat: number): PisYediliView {
     drawn: state.turn === seat ? state.drawn : null,
     lacking: state.lacking,
     discards: state.discards,
+    revealed: state.phase === "play" ? null : state.hands,
   };
 }
 

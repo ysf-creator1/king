@@ -64,7 +64,8 @@ export const tr = {
     /** El almalı oyunlarda "el" alınan el demek; dağıtımlar böyle sayılır. */
     dealOf: "Dağıtım {n}/{total}",
     playing: "{name} oynuyor",
-    roundTitle: "{n}. el bitti",
+    roundTitles: { hand: "{n}. el bitti", game: "{n}. oyun bitti", deal: "{n}. dağıtım bitti" },
+    nextRound: { hand: "Sonraki el", game: "Sonraki oyun", deal: "Sonraki dağıtım" },
     winners: "{names} berabere kazandı",
     /** Oyun sayfasında Devam et düğmesinin altı. */
     resumeHint: "{n}. el · Sen {score}",
@@ -79,14 +80,14 @@ export const tr = {
     ruleOn: "açık",
     ruleOff: "kapalı",
     rulesSection: "Kurallar",
-    lowWins: "Az puan iyidir: oyunun sonunda en az puanı olan kazanır.",
+    lowWins: "Az olan iyidir: oyunun sonunda en azı olan kazanır.",
     /** Masada kısa süre yazılan olaylar. */
     events: {
       show: "{name} göstergeyi gösterdi",
       open: "{name} {n} ile açtı",
       openPairs: "{name} {n} çiftle açtı",
       pisti: "{name}: PİŞTİ! +{n}",
-      jack: "{name} vale attı",
+      jack: "{name} vale attı: {suit} olsun",
       penaltyDraw: "{name} {n} kart çekti",
       out: "{name} kartlarını bitirdi",
       /** Olayı yapan sensen ("Sen 6-6 attı" yerine). */
@@ -94,7 +95,7 @@ export const tr = {
       openMe: "{n} ile açtın",
       openPairsMe: "{n} çiftle açtın",
       pistiMe: "PİŞTİ! +{n}",
-      jackMe: "Vale attın",
+      jackMe: "Vale attın: {suit} olsun",
       penaltyDrawMe: "{n} kart çektin",
       skipMe: "8 attın: sıradaki pas",
       noMoveMe: "{n} attın: oynayacak yer yok, sıra geçti",
@@ -132,7 +133,7 @@ export const tr = {
       okey_indicator: "{name} göstergeyi gösterdi",
       pisti_points: "{name} tarafı: {n} puan",
       pisti_majority: "{name} tarafı en çok kartı aldı ({n}): +3",
-      pisti_pisti: "{name} tarafının piştileri: {n}",
+      pisti_pisti: "{name} tarafı piştilerden {n} puan aldı",
       pisYedili_finished: "{name} elini bitirdi",
       pisYedili_double: "Vale ya da 7 ile bitti: cezalar iki katı",
       papazKimde_loser: "Papaz {name} elinde kaldı",
@@ -150,7 +151,7 @@ export const tr = {
       yuzBir_finesMe: "Cezan: {n}",
       pisti_pointsMe: "Senin tarafın: {n} puan",
       pisti_majorityMe: "En çok kartı senin tarafın aldı ({n}): +3",
-      pisti_pistiMe: "Senin tarafının piştileri: {n}",
+      pisti_pistiMe: "Senin tarafın piştilerden {n} puan aldı",
       pisYedili_finishedMe: "Elini bitirdin",
       tavla_wonMe: "Oyunu aldın: {n} sayı",
       tavla_marsMe: "Mars yaptın: {n} sayı",
@@ -204,7 +205,7 @@ export const tr = {
   pisti: {
     subtitle: "{n}. el · {target}'e kadar",
     taken: "{n} kart aldı",
-    takenPisti: "{n} kart · {p} pişti",
+    takenPisti: "{n} kart · pişti +{pts}",
     deck: "Destede {n}",
     pileTop: "Yerde {n} kart, üstte {card}",
     pileEmpty: "Yer boş",
@@ -232,20 +233,22 @@ export const tr = {
     giving: "{name}, {to} kart veriyor",
     toYou: "sana",
     gave: "{card} verdin, {got} aldın",
-    gaveBack: "{card} verdin; daha büyüğü yoktu, geri geldi",
+    gaveBack: "{card} verdin. O renkte ondan büyüğü olmadığı için kart sana geri döndü",
     got: "{name} sana {card} verdi, {got} aldı",
-    gotBack: "{name} {card} verdi; daha büyüğün yoktu, geri gitti",
+    gotBack: "{name} sana {card} verdi. O renkte ondan büyüğün olmadığı için kart ona geri döndü",
     yourTrump: "Kozu seç; sonra dipteki 4 kartı alıp 4 kart gömersin",
     yourDiscard: "Gömeceğin kartlara dokun: {n} kart daha",
-    discarding: "{name} kart gömüyor",
+    discarding: "{name} dipteki 4 kartı aldı, 4 kart gömüyor",
+    tapAgainDiscard: "Gömmek için karta bir daha dokun",
+    tapAgainGive: "Vermek için karta bir daha dokun",
   },
   papaz: {
     cards: "{n} kart",
     out: "Çıktı",
     losses: "Kayıp",
     yourTurn: "Sıra sende: {name} elinden bir kart çek",
-    drawing: "{name}, {from} kart çekiyor",
-    fromYou: "senden",
+    drawing: "{name}, {from} elinden kart çekiyor",
+    fromYou: "senin",
     handOf: "{name} elindeki {n} kapalı kart",
     pick: "{n}. kartı çek",
     pickHint: "Ortadaki kapalı kartlardan birine dokun",
@@ -254,6 +257,8 @@ export const tr = {
     lost: "{name} senden {card} çekti",
   },
   pisYedili: {
+    leftOf: "{name} elinde kalan: {cards}; ceza {n}",
+    leftShort: "{name}: ceza {n}",
     cards: "{n} kart",
     deck: "Deste {n}",
     deckLabel: "Deste {n}: kart çekmek için dokun",
@@ -405,14 +410,14 @@ export const tr = {
       partners: { name: "Eşli", hint: "Karşındaki eşin olur, puanlarınız toplanır" },
     },
     pisti: {
-      target: { name: "Oyun kaç puan", hint: "El sonunda bu puanı geçen olunca oyun biter", option: "{n} puan" },
+      target: { name: "Oyun kaç puan", hint: "El sonunda biri bu puana ulaşınca oyun biter", option: "{n} puan" },
     },
     pisYedili: {
       handSize: { name: "Elde kaç kart", option: "{n} kart" },
       sevenDraw: { name: "7 cezası", hint: "7 atılınca sıradakinin çektiği kart", option: "{n} kart" },
       stackSevens: { name: "7'ye 7 ile karşılık", hint: "Ceza birikir, sonraki çeker" },
       eightSkips: { name: "8 pas geçirir", hint: "8 atılınca sıradaki oynamaz" },
-      target: { name: "Oyun kaç puan", hint: "Biri bu cezayı geçince oyun biter; en az cezalı kazanır", option: "{n} puan" },
+      target: { name: "Oyun kaç puan", hint: "Biri bu cezaya ulaşınca oyun biter; en az cezalı kazanır", option: "{n} puan" },
     },
     ucBesSekiz: {
       rounds: { name: "Kaç dağıtım", hint: "Herkes eşit sayıda dağıtsın diye 3'ün katı", option: "{n} dağıtım" },
@@ -466,7 +471,7 @@ export const tr = {
     ucBesSekiz: [
       {
         title: "Amaç",
-        lines: ["Üç kişi oynanır. Her dağıtımda dağıtan 8, solundaki 5, öbürü 3 el almaya çalışır.", "Hedefinden fazla aldığın her el +1, eksik kaldığın her el −1 puan. Son dağıtımdan sonra en çok puanı olan kazanır."],
+        lines: ["Üç kişi oynanır. Her dağıtımda dağıtan 8, ondan sonraki (sağındaki) 5, öbürü 3 el almaya çalışır.", "Hedefinden fazla aldığın her el +1, eksik kaldığın her el −1 puan. Son dağıtımdan sonra en çok puanı olan kazanır."],
       },
       {
         title: "Dağıtım ve koz",
@@ -474,7 +479,7 @@ export const tr = {
       },
       {
         title: "Oynamak",
-        lines: ["İlk eli dağıtanın solundaki açar. Eli alan sonrakini açar.", "Yerdeki renge uymak zorunludur. Rengin yoksa istediğin kartı atarsın; kozlamak ya da büyütmek zorunlu değildir."],
+        lines: ["İlk eli dağıtandan sonraki (sağındaki) açar. Eli alan sonrakini açar. Oyun saatin tersine döner.", "Yerdeki renge uymak zorunludur. Rengin yoksa istediğin kartı atarsın; kozlamak ya da büyütmek zorunlu değildir."],
       },
       {
         title: "Kart değişimi",
@@ -569,7 +574,7 @@ export const tr = {
       },
       {
         title: "Sayı",
-        lines: ["Oyunu alan küpün değeri kadar sayı alır.", "Mars (rakip hiç pul toplamadan bitirmek) iki katı; rakibin pulu kırıktayken ya da senin evindeyken üçlü mars üç katı."],
+        lines: ["Oyunu alan küpün değeri kadar sayı alır.", "Mars (rakip hiç pul toplamadan bitirmek) iki katı; rakibin pulu kırıktayken ya da senin evindeyken üçlü mars üç katı (masa ayarlarından kapatılabilir)."],
       },
       {
         title: "Crawford",
@@ -1342,7 +1347,7 @@ export const tr = {
   stats: {
     title: "İstatistik",
     subtitle: "Bilgisayara karşı biten oyunlar",
-    empty: "Henüz biten oyun yok. Bir oyunu sonuna kadar oynayınca sonuçların burada görünür.",
+    empty: "Henüz biten oyun yok. Oyun, masa ayarlarındaki hedefe (sayı ya da el) ulaşınca biter; sonuç o zaman burada görünür.",
     /** King dışındaki oyunlar. */
     moduleSummary: "{played} maç, {won} kazandın (%{rate})",
     moduleStreak: "En uzun kazanma serisi: {best} · şu an: {now}",

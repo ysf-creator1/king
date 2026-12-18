@@ -23,7 +23,7 @@ export const BATAK_FIELDS: readonly RuleField<BatakRules>[] = [
   { key: "rounds", kind: "choice", options: [5, 10, 13], fallback: 10 },
   { key: "mustBeat", kind: "toggle", fallback: true },
   { key: "trumpBreak", kind: "toggle", fallback: true },
-  { key: "zeroPenalty", kind: "toggle", fallback: true },
+  { key: "zeroPenalty", kind: "toggle", fallback: true, shown: (rules) => rules.mode !== "spades" },
 ];
 
 export const PASS = 0;

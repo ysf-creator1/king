@@ -49,6 +49,8 @@ export interface PisYediliView extends BaseView<PisYediliRules> {
   readonly lacking: readonly (readonly Suit[])[];
   /** Bu elde atılan kartlar (sayım için). */
   readonly discards: readonly CardId[];
+  /** El bitince herkesin elde kalan kartları açılır (ceza sayımı); oyun sürerken null. */
+  readonly revealed: readonly (readonly CardId[])[] | null;
 }
 
 export function canPlay(card: CardId, view: Pick<PisYediliView, "top" | "suit" | "pending" | "rules">): boolean {

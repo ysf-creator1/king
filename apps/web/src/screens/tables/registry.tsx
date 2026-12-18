@@ -7,7 +7,7 @@ import { KizBoard } from "./kiz/KizBoard";
 import { PistiBoard } from "./pisti/PistiBoard";
 import { PapazBoard } from "./papaz/PapazBoard";
 import { UcBesSekizBoard } from "./ucbessekiz/UcBesSekizBoard";
-import { PisYediliBoard } from "./pisyedili/PisYediliBoard";
+import { PisYediliBoard, PisYediliReveal } from "./pisyedili/PisYediliBoard";
 import { OkeyBoard, OkeyRevealView } from "./okey/OkeyBoard";
 import { YuzBirBoard } from "./yuzbir/YuzBirBoard";
 import type { BoardProps } from "./types";
@@ -24,6 +24,8 @@ export interface GameUi {
   scoreText?(view: BaseView, seat: number): string;
   /** Az puan iyi mi (101). */
   readonly lowWins?: boolean;
+  /** Bir turun adı (özet başlığı ve "Sonraki" düğmesi); varsayılan "el". */
+  readonly roundWord?: "game" | "deal";
 }
 
 /** Tahtalar kendi görüş türüyle yazılır; kayıt ortak türle tutulur (görüş o oyunun modülünden gelir). */
@@ -34,6 +36,7 @@ const ui = <V extends BaseView>(entry: {
   totalLabel?: string;
   scoreText?(view: V, seat: number): string;
   lowWins?: boolean;
+  roundWord?: "game" | "deal";
 }): GameUi => entry as unknown as GameUi;
 
 const t = strings.tables;
@@ -52,16 +55,19 @@ export const GAME_UI: Readonly<Record<ModuleId, GameUi>> = {
     lowWins: true,
   }),
   kizTavlasi: ui<KizView>({
+    roundWord: "game",
     Board: KizBoard,
     subtitle: (view) => format(strings.tavla.matchOf, { n: view.rules.matchTo, game: view.round + 1 }),
     totalLabel: strings.tavla.matchScore,
   }),
   turnuvaTavla: ui<TurnuvaView>({
+    roundWord: "game",
     Board: TavlaBoard as never,
     subtitle: (view) => format(strings.tavla.matchOf, { n: view.rules.matchTo, game: view.round + 1 }) + (view.cube?.crawford ? " · Crawford" : ""),
     totalLabel: strings.tavla.matchScore,
   }),
   tavla: ui<TavlaView>({
+    roundWord: "game",
     Board: TavlaBoard,
     subtitle: (view) => format(strings.tavla.matchOf, { n: view.rules.matchTo, game: view.round + 1 }),
     totalLabel: strings.tavla.matchScore,
@@ -72,6 +78,7 @@ export const GAME_UI: Readonly<Record<ModuleId, GameUi>> = {
   }),
   pisYedili: ui<PisYediliView>({
     Board: PisYediliBoard,
+    Reveal: PisYediliReveal,
     subtitle: (view) => format(strings.pisti.subtitle, { n: view.round + 1, target: view.rules.target }),
     lowWins: true,
   }),
@@ -82,6 +89,7 @@ export const GAME_UI: Readonly<Record<ModuleId, GameUi>> = {
     lowWins: true,
   }),
   ucBesSekiz: ui<UcBesSekizView>({
+    roundWord: "deal",
     Board: UcBesSekizBoard,
     subtitle: (view) => format(t.dealOf, { n: view.round + 1, total: view.rules.rounds }),
   }),
