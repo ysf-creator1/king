@@ -694,7 +694,7 @@
 
 /* --- Yatay ekran (game/useLandscape.ts ile aynı koşul): masa solda, el altta tek sıra;
    sağ sütunda sözleşme, sayaç ve kendi plakan, koç düğmeleri. --- */
-@media (orientation: landscape) and (max-height: 560px) {
+@media (orientation: landscape) and (max-height: 560px), (min-width: 960px) and (min-aspect-ratio: 5/4) {
   .kingScreen {
     max-width: none;
     display: grid;
@@ -771,5 +771,18 @@
 
   .kingScreen .redeal {
     bottom: 6px;
+  }
+}
+
+/* Bilgisayar ekranında masa çok yayılmasın; kontrat paneli içeriği kadar uzar, eli örtmez. */
+@media (min-width: 960px) and (min-height: 561px) and (min-aspect-ratio: 5/4) {
+  .kingScreen {
+    max-width: 1280px;
+  }
+
+  .kingScreen .selectPanel {
+    bottom: auto;
+    max-height: calc(100% - 200px);
+    padding-bottom: 10px;
   }
 }

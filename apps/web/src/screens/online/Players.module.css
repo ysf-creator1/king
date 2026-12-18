@@ -276,3 +276,18 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+/* Bağlı değilken: soluk düğme, gri nokta */
+.chipMuted {
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+button.chipMuted {
+  cursor: pointer;
+}
+
+.chip .dotOff {
+  background: var(--color-text-muted);
+  box-shadow: none;
+}

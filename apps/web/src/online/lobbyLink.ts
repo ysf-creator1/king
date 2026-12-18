@@ -19,6 +19,8 @@ export interface LobbyEnvironment {
   readonly isOnline: () => boolean;
   /** "online" / "offline" olaylarına abone olur; dönen işlev aboneliği bırakır. */
   readonly onNetworkChange: (listener: () => void) => () => void;
+  /** Sekme ya da pencere öne gelince haber verir (bilgisayarda birden çok sekme). */
+  readonly onFocus?: (listener: () => void) => () => void;
 }
 
 export const browserEnvironment: LobbyEnvironment = {
@@ -29,6 +31,17 @@ export const browserEnvironment: LobbyEnvironment = {
     return () => {
       window.removeEventListener("online", listener);
       window.removeEventListener("offline", listener);
+    };
+  },
+  onFocus(listener) {
+    const visible = () => {
+      if (document.visibilityState === "visible") listener();
+    };
+    window.addEventListener("focus", listener);
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      window.removeEventListener("focus", listener);
+      document.removeEventListener("visibilitychange", visible);
     };
   },
 };
@@ -70,7 +83,7 @@ export function attachLobby(game: GameStore, online: OnlineStore, lobby: LobbySt
     if (settings.showOnline && env.isOnline()) {
       // Bağlıysa yalnız ad/durum güncellenir.
       lobby.getState().start(profile);
-    } else if (lobby.getState().status !== "off") {
+    } else if (lobby.getState().status !== "off" || lobby.getState().problem !== null) {
       lobby.getState().stop();
     }
   };
@@ -85,10 +98,17 @@ export function attachLobby(game: GameStore, online: OnlineStore, lobby: LobbySt
     flushQueue(online, lobby);
   });
   const offNet = env.onNetworkChange(sync);
+  // Aynı cihaz başka sekmede bağlanınca bu sekme düşer ("replaced"); sekme öne gelince bağlantıyı geri alır.
+  const offFocus =
+    env.onFocus?.(() => {
+      const settings = game.getState().settings;
+      if (settings.showOnline && env.isOnline() && lobby.getState().problem === "replaced") lobby.getState().resume();
+    }) ?? (() => {});
   return () => {
     offGame();
     offOnline();
     offNet();
+    offFocus();
     lobby.getState().stop();
   };
 }

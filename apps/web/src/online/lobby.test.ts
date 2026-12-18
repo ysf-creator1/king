@@ -187,6 +187,24 @@ describe("lobi deposu", () => {
     vi.advanceTimersByTime(1000);
     expect(FakeSocket.all).toHaveLength(2);
   });
+
+  it("'replaced' sonrası resume bağlantıyı bu sekmeye geri alır; başka durumda bir şey yapmaz", () => {
+    const { lobby, socket } = lobbySetup();
+    lobby.getState().resume();
+    expect(FakeSocket.all).toHaveLength(0);
+    lobby.getState().start({ name: "Ali", status: "idle" });
+    welcome(socket());
+    lobby.getState().resume();
+    expect(FakeSocket.all).toHaveLength(1);
+    socket().receive({ type: "closed", reason: "replaced" });
+    lobby.getState().resume();
+    expect(FakeSocket.all).toHaveLength(2);
+    expect(lobby.getState().status).toBe("connecting");
+    socket().accept();
+    expect(socket().of("hello")[0]).toMatchObject({ name: "Ali", status: "idle" });
+    welcome(socket());
+    expect(lobby.getState()).toMatchObject({ status: "on", problem: null });
+  });
 });
 
 describe("lobi bağlantısı (uygulama)", () => {
@@ -196,6 +214,7 @@ describe("lobi bağlantısı (uygulama)", () => {
     const onlineStore = createOnlineStore({ url: "ws://test/ws", createSocket: (url) => new FakeSocket(url), storage });
     const { lobby } = lobbySetup(storage);
     let listener: () => void = () => {};
+    let focusListener: () => void = () => {};
     const net = { online };
     const env: LobbyEnvironment = {
       isOnline: () => net.online,
@@ -203,10 +222,32 @@ describe("lobi bağlantısı (uygulama)", () => {
         listener = l;
         return () => {};
       },
+      onFocus(l) {
+        focusListener = l;
+        return () => {};
+      },
     };
     const detach = attachLobby(game, onlineStore, lobby, env);
-    return { game, online: onlineStore, lobby, net, fire: () => listener(), detach };
+    return { game, online: onlineStore, lobby, net, fire: () => listener(), focus: () => focusListener(), detach };
   }
+
+  it("bağlantı başka sekmeye geçince sekme öne gelince geri alınır; 'Çevrimiçi görün' kapalıyken alınmaz", () => {
+    const a = app();
+    welcome(FakeSocket.all[0]!);
+    a.focus();
+    expect(FakeSocket.all).toHaveLength(1);
+    FakeSocket.all[0]!.receive({ type: "closed", reason: "replaced" });
+    expect(a.lobby.getState()).toMatchObject({ status: "off", problem: "replaced" });
+    a.focus();
+    expect(FakeSocket.all).toHaveLength(2);
+    welcome(FakeSocket.all[1]!);
+    FakeSocket.all[1]!.receive({ type: "closed", reason: "replaced" });
+    a.game.getState().updateSettings({ showOnline: false });
+    expect(a.lobby.getState()).toMatchObject({ status: "off", problem: null });
+    a.focus();
+    expect(FakeSocket.all).toHaveLength(2);
+    a.detach();
+  });
 
   it("internet yokken bağlanmaz; gelince bağlanır; 'Çevrimiçi görün' kapanınca kapanır", () => {
     const a = app(false);

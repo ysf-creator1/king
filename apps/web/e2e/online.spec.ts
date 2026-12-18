@@ -191,3 +191,22 @@ test("meşgul oyuncuya davet: kart açılmaz, masadaki mektup simgesinden kabul 
   await ali.context().close();
   await banu.context().close();
 });
+
+test("bilgisayarda iki sekme: bağlantı son açılana geçer, eski sekme dokununca ya da öne gelince geri alır", async ({ browser }) => {
+  const first = await player(browser);
+  await first.goto("/");
+  await expect(first.getByRole("button", { name: /çevrimiçi: oyuncu listesini aç/ })).toBeVisible();
+  // Aynı tarayıcıda ikinci sekme: aynı cihaz anahtarı, sunucu eskisini düşürür.
+  const second = await first.context().newPage();
+  await second.goto("/");
+  await expect(second.getByRole("button", { name: /çevrimiçi: oyuncu listesini aç/ })).toBeVisible();
+  const elsewhere = first.getByRole("button", { name: /başka bir sekmede/ });
+  await expect(elsewhere).toBeVisible();
+  await elsewhere.click();
+  await expect(first.getByRole("button", { name: /çevrimiçi: oyuncu listesini aç/ })).toBeVisible();
+  await expect(second.getByRole("button", { name: /başka bir sekmede/ })).toBeVisible();
+  // Sekme öne gelince kendiliğinden geri alır.
+  await second.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(second.getByRole("button", { name: /çevrimiçi: oyuncu listesini aç/ })).toBeVisible();
+  await first.context().close();
+});

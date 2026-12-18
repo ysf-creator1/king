@@ -1475,6 +1475,13 @@ export const tr = {
     /** Ana ekranda sayının altında. */
     countUnit: "çevrimiçi",
     countLabel: "{n} çevrimiçi: oyuncu listesini aç",
+    /** Ana ekran düğmesi, bağlı değilken (alt satır). */
+    chipConnecting: "bağlanıyor",
+    chipConnectingLabel: "Çevrimiçi sunucuya bağlanılıyor",
+    chipElsewhere: "başka sekmede",
+    chipElsewhereLabel: "Çevrimiçi bağlantın başka bir sekmede ya da pencerede: buraya almak için dokun",
+    chipVersion: "güncelleniyor",
+    chipVersionLabel: "Uygulamanın yeni sürümü yükleniyor; çevrimiçi bölüm sonra açılır",
     title: "Çevrimiçi oyuncular",
     subtitle: "{n} kişi çevrimiçi",
     you: "Sen",

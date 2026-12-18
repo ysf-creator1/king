@@ -326,7 +326,7 @@
 }
 
 /* Yatay ekran: masa solda üstte, altta tam genişlikte iki satırlı (2×15) ıstaka. */
-@media (orientation: landscape) and (max-height: 560px) {
+@media (orientation: landscape) and (max-height: 560px), (min-width: 960px) and (min-aspect-ratio: 5/4) {
   .table {
     grid-area: play;
     --tile: 30px;
@@ -371,5 +371,12 @@
   0%,
   30% {
     box-shadow: 0 0 0 3px var(--color-accent), 0 0 14px var(--color-accent);
+  }
+}
+
+/* Bilgisayar ekranında masadaki taşlar telefon kadar küçük kalmasın. */
+@media (min-width: 960px) and (min-height: 561px) and (min-aspect-ratio: 5/4) {
+  .table {
+    --tile: 42px;
   }
 }

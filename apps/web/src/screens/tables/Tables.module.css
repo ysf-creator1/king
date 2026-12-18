@@ -245,7 +245,7 @@
 /* --- Yatay ekran (telefon yan dönük; game/useLandscape.ts ile aynı koşul) ---
    Solda oyun alanı (üstte masa, altta el ya da ıstaka), sağda dar sütun: başlık, karşı oyuncu,
    durum ve düğmeler. Oyunların kendi parçaları `play`, `hand`, `opp` alanlarına yerleşir. */
-@media (orientation: landscape) and (max-height: 560px) {
+@media (orientation: landscape) and (max-height: 560px), (min-width: 960px) and (min-aspect-ratio: 5/4) {
   .moduleScreen {
     max-width: none;
     display: grid;
@@ -323,4 +323,11 @@
 /* Rakip oynarken işe yaramayan düğme görünmez; yeri korunur, masa kaymaz. */
 .idle {
   visibility: hidden;
+}
+
+/* Bilgisayar ekranında masa çok yayılmasın. */
+@media (min-width: 960px) and (min-height: 561px) and (min-aspect-ratio: 5/4) {
+  .moduleScreen {
+    max-width: 1280px;
+  }
 }

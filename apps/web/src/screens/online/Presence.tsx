@@ -17,11 +17,20 @@ const t = strings.lobby;
 /** Davet kartı bu süre sonra kendiliğinden davet kutusuna iner. */
 const CARD_MS = 20_000;
 
-/** Ana ekranın sağ üstü: lobiye bağlıyken "● 12 çevrimiçi" (dokununca liste). Bağlı değilken görünmez. */
+/**
+ * Ana ekranın sağ üstü: lobiye bağlıyken "● 12 çevrimiçi" (dokununca liste). Bağlanırken, bağlantı
+ * başka sekmeye geçmişken ya da sürüm eskiyken soluk durum düğmesi; "Çevrimiçi görün" kapalıyken
+ * ya da internetsizken görünmez.
+ */
 export function PresenceChip() {
   const status = useLobby((st) => st.status);
   const count = useLobby((st) => st.count);
+  const problem = useLobby((st) => st.problem);
+  const lobby = useLobbyStore();
   const [open, setOpen] = useState(false);
+  if (status === "connecting") return <ChipState label={t.chipConnectingLabel} text={t.chipConnecting} />;
+  if (status === "off" && problem === "replaced") return <ChipState label={t.chipElsewhereLabel} text={t.chipElsewhere} onClick={() => lobby.getState().resume()} />;
+  if (status === "off" && problem === "version") return <ChipState label={t.chipVersionLabel} text={t.chipVersion} />;
   if (status !== "on" || count === null) return null;
   return (
     <>
@@ -34,6 +43,26 @@ export function PresenceChip() {
       </button>
       {open && <PlayersSheet onClose={() => setOpen(false)} />}
     </>
+  );
+}
+
+function ChipState({ label, text, onClick }: { label: string; text: string; onClick?: () => void }) {
+  const body = (
+    <>
+      <span className={s.chipCount}>
+        <span className={[s.dot, s.dotOff].join(" ")} aria-hidden="true" />
+      </span>{" "}
+      <span className={s.chipLabel}>{text}</span>
+    </>
+  );
+  return onClick ? (
+    <button type="button" className={[s.chip, s.chipMuted].join(" ")} aria-label={label} onClick={onClick}>
+      {body}
+    </button>
+  ) : (
+    <span className={[s.chip, s.chipMuted].join(" ")} role="status" aria-label={label}>
+      {body}
+    </span>
   );
 }
 

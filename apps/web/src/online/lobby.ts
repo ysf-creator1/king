@@ -62,6 +62,8 @@ export interface LobbyState {
 
   start(profile: LobbyProfile): void;
   stop(): void;
+  /** Başka sekmeye geçen bağlantıyı bu sekmeye geri alır (son profille). */
+  resume(): void;
   setProfile(profile: LobbyProfile): void;
   watch(on: boolean): void;
   /** Gönderenin oturduğu odaya çağrı (oda kodu + koltuk jetonu). */
@@ -297,11 +299,19 @@ export function createLobbyStore(deps: LobbyDeps): LobbyStore {
         connect();
       },
 
+      resume() {
+        if (running || get().problem !== "replaced" || deps.url === null) return;
+        running = true;
+        attempts = 0;
+        connect();
+      },
+
       stop() {
         running = false;
         dropSocket();
         resetSession();
-        set({ status: "off" });
+        // Kapatan kullanıcı ya da internet: eski sorun ("başka sekmede") ana ekranda kalmasın.
+        set({ status: "off", problem: null });
       },
 
       setProfile(next) {
