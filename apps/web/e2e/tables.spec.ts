@@ -18,8 +18,9 @@ interface Game {
 /** Görünür ve etkinse dokunur; tam o anda değiştiyse sonraki turda yeniden denenir. */
 async function tap(page: Page, name: string | RegExp): Promise<boolean> {
   const button = page.getByRole("button", { name, exact: typeof name === "string" }).first();
-  if (!(await button.isVisible()) || !(await button.isEnabled())) return false;
   try {
+    // Düğme iki denetim arasında kaybolabilir: isEnabled süresiz beklemesin.
+    if (!(await button.isVisible()) || !(await button.isEnabled({ timeout: 500 }))) return false;
     await button.click({ timeout: 1000 });
     return true;
   } catch {
@@ -140,6 +141,14 @@ const GAMES: readonly Game[] = [
     slow: true,
     async step(page) {
       if (await tap(page, /olsun$/)) return;
+      // Gömme: kartlar tek dokunuşla seçilir, dört olunca "Göm" etkinleşir.
+      if (await tap(page, /^Göm/)) return;
+      if (await page.getByRole("button", { name: /^Göm/ }).isVisible()) {
+        const card = page.getByRole("group", { name: "Elin" }).locator('button:not([aria-disabled]):not([aria-label*="seçili"])').first();
+        const point = await visiblePoint(card).catch(() => null);
+        if (point) await page.mouse.click(point.x, point.y);
+        return;
+      }
       await playCard(page);
     },
   },

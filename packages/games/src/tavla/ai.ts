@@ -169,9 +169,10 @@ export function decideTurnuva(view: TurnuvaView, level: Level, random: () => num
     const limit = losesMatch ? 0 : level === "hard" ? 0.24 : 0.28;
     return { type: mine >= limit ? "take" : "drop" };
   }
-  if (level !== "easy" && canDouble(view as TavlaView<{ readonly matchTo: number }>)) {
+  if (canDouble(view as TavlaView<{ readonly matchTo: number }>)) {
     const p = winChance(view.sides[view.me]!);
-    const low = level === "hard" ? 0.68 : 0.72;
+    // Kolay da katlar ama erken (az öndeyken; kötü katlama): yeni oyuncu kabul/pes adımını görsün.
+    const low = level === "hard" ? 0.68 : level === "medium" ? 0.72 : 0.6;
     const high = level === "hard" ? 0.93 : 1;
     if (p > low && p < high) return { type: "double" };
   }

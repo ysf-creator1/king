@@ -1,3 +1,4 @@
+import { createRandom } from "@king/engine";
 import { GAME_MODULES, MODULE_IDS, kindFrom, type OkeyState, type YuzBirState, type YuzBirView } from "@king/games";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -135,6 +136,42 @@ describe("yeni oyunların ekranları", () => {
     expect(button(format(strings.tavla.drop, { n: 1 }))).toBeEnabled();
     fireEvent.click(button(format(strings.tavla.take, { n: 2 })));
     expect(tables.getState().view).toMatchObject({ turn: 1, cube: { value: 2, owner: 0, offer: null } });
+  });
+
+  it("3-5-8 gömme: dört kart tek dokunuşla seçilir, bırakılabilir, Göm hepsini gömer", () => {
+    const game = GAME_MODULES.ucBesSekiz;
+    let state = null as ReturnType<typeof game.create> | null;
+    for (let seed = 1; seed < 50 && state === null; seed++) {
+      let st = game.create({ rounds: 3, exchange: true }, 3, seed);
+      const random = createRandom(seed);
+      for (let i = 0; i < 20 && game.phase(st) === "play"; i++) {
+        const v = game.viewFor(st, 0);
+        if (v.step === "discard" && v.turn === 0) {
+          state = st;
+          break;
+        }
+        const seat = game.acting(st)[0]!;
+        st = game.apply(st, seat, game.decide(game.viewFor(st, seat), "easy", random));
+      }
+    }
+    localStorage.setItem("king.games.ucBesSekiz.table", JSON.stringify({ game: "ucBesSekiz", state, players: 3, level: "easy", savedAt: 1 }));
+    const { store, tables } = setup();
+    act(() => store.getState().resumeTable("ucBesSekiz"));
+    const hand = () => within(screen.getByRole("group", { name: strings.table.yourHand })).getAllByRole("button");
+    const bury = () => screen.getByRole("button", { name: /^Göm/ });
+    expect(hand()).toHaveLength(20);
+    for (const i of [0, 1, 2, 3, 4]) fireEvent.click(hand()[i]!);
+    // Beşinci seçilmez; birini bırakıp başkası seçilebilir.
+    expect(bury()).toHaveAccessibleName(format(strings.ucBesSekiz.bury, { n: 4, of: 4 }));
+    fireEvent.click(hand()[0]!);
+    expect(bury()).toBeDisabled();
+    fireEvent.click(hand()[5]!);
+    const chosen = [1, 2, 3, 5].map((i) => hand()[i]!.getAttribute("data-card"));
+    fireEvent.click(bury());
+    const view = tables.getState().view as unknown as { hand: string[]; step: string };
+    expect(view.hand).toHaveLength(16);
+    expect(view.hand.some((card) => chosen.includes(card))).toBe(false);
+    expect(view.step).toBe("play");
   });
 
   it("ana ekranda Devam et en son oynanan oyunu açar; Yeni oyun önce sorar; bırakınca kayıt silinir", () => {

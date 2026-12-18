@@ -19,6 +19,8 @@ export interface FanHandProps {
   readonly dimIllegal?: boolean;
   /** Koçun önerdiği kart: yükselir ve altın parlar (tasarım 04). */
   readonly suggested?: CardId | null;
+  /** Çoklu seçim (3-5-8'de gömülecek kartlar): verilince her dokunuş `onPlay` çağırır, bunlar kalkık durur. */
+  readonly marked?: readonly CardId[];
   onPlay(card: CardId): void;
   onIllegal(card: CardId): void;
   /** Seçili kart değişince (oynanabilir seçili kart ya da null). Durum yazısı ipucu göstersin diye. */
@@ -59,7 +61,7 @@ function useWidth() {
  * İki sıralı yelpaze el (TASARIM §3): dokun-seç ve tekrar dokun, ya da yukarı sürükle.
  * "Yalnız sürükle" biçiminde dokunuş kartı yalnız seçer; klavye ve ekran okuyucu yine dokun-seç ile oynar.
  */
-export function FanHand({ cards, legal, active, playStyle, dimIllegal = true, suggested = null, onPlay, onIllegal, onChoose }: FanHandProps) {
+export function FanHand({ cards, legal, active, playStyle, dimIllegal = true, suggested = null, marked, onPlay, onIllegal, onChoose }: FanHandProps) {
   const [ref, width] = useWidth();
   const [selected, setSelected] = useState<CardId | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -77,7 +79,7 @@ export function FanHand({ cards, legal, active, playStyle, dimIllegal = true, su
       onIllegal(card);
       return;
     }
-    const playsOnTap = playStyle === "oneTap" || (chosen === card && (playStyle === "tap" || keyboard));
+    const playsOnTap = marked !== undefined || playStyle === "oneTap" || (chosen === card && (playStyle === "tap" || keyboard));
     if (playsOnTap) {
       setSelected(null);
       onPlay(card);
@@ -124,13 +126,14 @@ export function FanHand({ cards, legal, active, playStyle, dimIllegal = true, su
           const playable = active && legalSet.has(card);
           const dim = active && !playable && dimIllegal;
           const isDragged = drag?.card === card && drag.moved;
-          const raised = chosen === card || (chosen === null && active && suggested === card);
+          const isMarked = marked?.includes(card) ?? false;
+          const raised = isMarked || chosen === card || (chosen === null && active && suggested === card);
           const dx = isDragged ? drag.dx / scale : 0;
           const dy = isDragged ? drag.dy / scale : raised ? -RAISE : 0;
           const label = [
             cardName(card),
             active && !playable ? strings.table.unplayable : null,
-            chosen === card ? strings.table.selectedCard : null,
+            isMarked ? strings.table.markedCard : chosen === card ? strings.table.selectedCard : null,
             suggested === card && active ? strings.table.suggestedCard : null,
           ]
             .filter(Boolean)

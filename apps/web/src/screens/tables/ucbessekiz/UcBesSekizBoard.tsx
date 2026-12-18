@@ -1,4 +1,4 @@
-import { SUITS, suitOf, type Suit } from "@king/engine";
+import { SUITS, suitOf, type CardId, type Suit } from "@king/engine";
 import {
   ucBesSekizPlayable,
   UC_BES_SEKIZ_HAND,
@@ -94,10 +94,7 @@ export function UcBesSekizBoard({
         n: view.exchanges.filter((e) => e.from === view.me).length,
       });
     else if (view.step === "trump") status = t.yourTrump;
-    else if (view.step === "discard")
-      status = format(t.yourDiscard, {
-        n: view.hand.length - UC_BES_SEKIZ_HAND,
-      });
+    else if (view.step === "discard") status = t.yourDiscard;
     else
       status =
         view.trick.length === 0 ? strings.batak.lead : strings.table.yourTurn;
@@ -115,9 +112,20 @@ export function UcBesSekizBoard({
   const news = swapText(view, names);
   if (news) status = status ? `${news}. ${status}` : news;
 
-  const play = (card: (typeof view.hand)[number]) => {
+  // Gömme: kartlar tek dokunuşla seçilip bırakılır, "Göm" hepsini birden gömer (geri alınabilsin).
+  const burying = canAct && view.step === "discard";
+  const need = view.hand.length - UC_BES_SEKIZ_HAND;
+  const [marked, setMarked] = useState<readonly CardId[]>([]);
+  const chosen = burying ? marked.filter((card) => view.hand.includes(card)) : [];
+  const bury = () => {
+    setMarked([]);
+    for (const card of chosen) act({ type: "discard", card });
+  };
+
+  const play = (card: CardId) => {
     if (view.step === "give") act({ type: "give", card });
-    else if (view.step === "discard") act({ type: "discard", card });
+    else if (burying)
+      setMarked(chosen.includes(card) ? chosen.filter((x) => x !== card) : chosen.length < need ? [...chosen, card] : chosen);
     else act({ type: "play", card });
   };
   return (
@@ -131,7 +139,15 @@ export function UcBesSekizBoard({
       trump={view.trump}
       legal={canAct ? ucBesSekizPlayable(view) : []}
       status={status}
-      {...(view.step === "discard" ? { tapAgain: t.tapAgainDiscard } : view.step === "give" ? { tapAgain: t.tapAgainGive } : {})}
+      {...(view.step === "give" ? { tapAgain: t.tapAgainGive } : {})}
+      {...(burying ? { marked: chosen } : {})}
+      actions={
+        burying ? (
+          <button type="button" className={s.main} disabled={chosen.length !== need} onClick={bury}>
+            {format(t.bury, { n: chosen.length, of: need })}
+          </button>
+        ) : undefined
+      }
       mine={canAct}
       plateLine={plateLine}
       panel={

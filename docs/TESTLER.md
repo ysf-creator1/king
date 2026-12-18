@@ -67,7 +67,7 @@ Kural ya da puan hatası bulmadı.
 |---|---|---|---|
 | Kemal | Turnuva tavlası Zor'da "Mert oynuyor"da donuyor | engelliyor | Düzeltildi (yukarıda); birim testi eklendi |
 | Kemal | Pis Yedili el sonunda rakiplerin kalan kartları görünmüyor | zorluyor | El bitince eller açılır, her oyuncunun cezası yazılır |
-| Kemal | Kolay hiç katlamıyor, kabul/pes akışı görülmüyor | zorluyor | Değişmedi: Kolay bilerek katlamaz; Orta ve Zor katlar |
+| Kemal | Kolay hiç katlamıyor, kabul/pes akışı görülmüyor | zorluyor | Sonradan: Kolay erken (kötü) katlar; Zor yine Kolay'ı 161–39 yener |
 | Kemal, Elif | 3-5-8 gömerken "Oynamak için karta bir daha dokun" | zorluyor | "Gömmek için…", alışverişte "Vermek için…" |
 | Elif | 3-5-8 kart alışverişi tek yoğun cümle | zorluyor | Cümle açıldı: "O renkte ondan büyüğün olmadığı için kart ona geri döndü" |
 | Elif | Gömmenin ne olduğu anlatılmıyor | zorluyor | "{ad} dipteki 4 kartı aldı, 4 kart gömüyor" |
@@ -83,7 +83,7 @@ Kural ya da puan hatası bulmadı.
 | Kemal | Pişti kuralı "ulaşan", ayar "geçen" | küçük | İkisi de "ulaşan" (motor ≥ hedef) |
 | Kemal | Koz maçada "Hiç el alamayana eksi" görünüyor | küçük | Koz maçada gizli |
 | Nuri | "Masadan kalk" oyun sayfasına götürüyor | zorluyor | Değişmedi (2. turdaki karar) |
-| Elif | 20 kartlık elde kart başına ~34 px | zorluyor | Değişmedi: kartın görünen şeridine dokununca seçiliyor |
+| Elif | 20 kartlık elde kart başına ~34 px; gömmede çift dokunuş, geri alma yok | zorluyor | Sonradan: gömmede kartlar tek dokunuşla seçilip bırakılır, "Göm (n/4)" düğmesi |
 | Elif | Papaz Kimde'de karar az, papaz uzun dolaşıyor | küçük | Değişmedi: oyunun doğası |
 | Nuri | Kız tavlasında kapalı/açık pul farkı yalnız şekilde | küçük | Değişmedi: kapalı pul sayısı yazılı |
 | Nuri, Elif | Üst köşedeki simge düğmeler (Davetler, Ayarlar, Menü) | küçük | Değişmedi |

@@ -83,6 +83,8 @@ export interface CardTableProps {
   readonly center?: ReactNode;
   /** Durum satırının altında düğmeler (Kart çek, Pas). */
   readonly actions?: ReactNode;
+  /** Çoklu seçimde seçili kartlar (bkz. FanHand `marked`). */
+  readonly marked?: readonly CardId[];
   /** Oynanamaz karta dokununca söylenecek; verilmezse el kurallarından. */
   readonly illegal?: (card: CardId) => string;
   onPlay(card: CardId): void;
@@ -92,7 +94,7 @@ export interface CardTableProps {
 const NONE: readonly never[] = [];
 
 /** Kart oyunlarının masası: çevrede oyuncular, ortada yerdeki kartlar ya da karar paneli, altta yelpaze el. */
-export function CardTable({ view, seats, settings, hand, trick = NONE, history = NONE, trump = null, legal, status, tapAgain, mine, plateLine, panel, badge, center, actions, illegal, onPlay, say }: CardTableProps) {
+export function CardTable({ view, seats, settings, hand, trick = NONE, history = NONE, trump = null, legal, status, tapAgain, mine, plateLine, panel, badge, center, actions, marked, illegal, onPlay, say }: CardTableProps) {
   const held = useHeldTrick(history, trick, timingFor(settings.speed).trickHold);
   const [peek, setPeek] = useState(false);
   const [chosen, setChosen] = useState(false);
@@ -150,6 +152,7 @@ export function CardTable({ view, seats, settings, hand, trick = NONE, history =
           legal={held ? [] : legal}
           active={legal.length > 0 && !held}
           playStyle={settings.playStyle}
+          {...(marked ? { marked } : {})}
           onChoose={onChoose}
           onPlay={(card) => {
             setPeek(false);

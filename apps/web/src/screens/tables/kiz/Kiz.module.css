@@ -54,6 +54,23 @@
   border-radius: 50%;
 }
 
+/* Açık pulun ortasında altın nokta: kapalıdan yalnız şekille değil işaretle de ayrılsın (gözü zayıf olan için). */
+.open {
+  position: relative;
+}
+
+.open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e8b43c;
+  box-shadow: 0 0 0 1.5px rgba(43, 26, 14, 0.55);
+}
+
 /* Kapalı pul: yatık, üst üste duran disk. */
 .closed {
   width: 32px;

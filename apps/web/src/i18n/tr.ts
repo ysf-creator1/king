@@ -237,9 +237,9 @@ export const tr = {
     got: "{name} sana {card} verdi, {got} aldı",
     gotBack: "{name} sana {card} verdi. O renkte ondan büyüğün olmadığı için kart ona geri döndü",
     yourTrump: "Kozu seç; sonra dipteki 4 kartı alıp 4 kart gömersin",
-    yourDiscard: "Gömeceğin kartlara dokun: {n} kart daha",
+    yourDiscard: "Gömeceğin 4 karta dokun, sonra Göm'e bas. Yanlış seçtiğine bir daha dokun",
+    bury: "Göm ({n}/{of})",
     discarding: "{name} dipteki 4 kartı aldı, 4 kart gömüyor",
-    tapAgainDiscard: "Gömmek için karta bir daha dokun",
     tapAgainGive: "Vermek için karta bir daha dokun",
   },
   papaz: {
@@ -551,6 +551,7 @@ export const tr = {
         lines: [
           "Sıran gelince zar atarsın; gerisi kendiliğinden olur.",
           "Her zar, kendi sayısındaki haneden bir pulu açar. Çift gelirse o hanedeki pulların hepsi açılır. O hanede kapalı pul yoksa zar boşa gider.",
+          "Kapalı pul yatık bir disktir; açık pul yuvarlaktır ve ortasında sarı nokta vardır.",
           "Bütün pullar açılınca aynı yolla toplanır: zarın sayısındaki haneden bir pul (çiftte hepsi).",
           "Kırma, kapı ve seçim yoktur.",
         ],
@@ -755,6 +756,7 @@ export const tr = {
     redealBy: "{name} yeniden dağıtım istedi",
     unplayable: "bu elde oynanamaz",
     selectedCard: "seçili, oynamak için tekrar dokun",
+    markedCard: "seçili",
     /** Seçili kartın üstünde görünen ipucu. */
     tapAgainHint: "Oynamak için karta bir daha dokun",
     dragHint: "Oynamak için kartı yukarı sürükle",
