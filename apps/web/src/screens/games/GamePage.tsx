@@ -2,7 +2,7 @@ import { viewFor } from "@king/engine";
 import { useState, type ReactNode } from "react";
 import { ScreenHeader, formStyles as f } from "../../components/Form";
 import { Sheet } from "../../components/Sheet";
-import type { ModuleId } from "@king/games";
+import { LEVELS, type ModuleId } from "@king/games";
 import { BookIcon, CalculatorIcon, ChartIcon, FriendsIcon, PlayIcon, PuzzleIcon, SettingsIcon, TutorIcon } from "../../components/icons";
 import { selectedProfile } from "../../game/ruleProfiles";
 import { HUMAN_SEAT } from "../../game/session";
@@ -124,6 +124,7 @@ function ModulePage({ game }: { game: ModuleId }) {
   const saved = useTables((st) => st.saved[game] ?? null);
   const { level } = useTables((st) => st.options[game]);
   const [confirm, setConfirm] = useState(false);
+  const [statsOpen, setStatsOpen] = useState(false);
   const { openScreen, openRules } = store.getState();
   const start = () => {
     tables.getState().start(game);
@@ -148,8 +149,10 @@ function ModulePage({ game }: { game: ModuleId }) {
         actions={[
           { title: t.rules, icon: <BookIcon />, onClick: () => openRules(game) },
           { title: t.tableSettings, icon: <SettingsIcon />, onClick: () => openScreen("gameSettings") },
+          { title: t.stats, icon: <ChartIcon />, onClick: () => setStatsOpen(true) },
         ]}
       />
+      {statsOpen && <ModuleStats game={game} onClose={() => setStatsOpen(false)} />}
       {confirm && (
         <Sheet fixed title={t.newGame} subtitle={strings.newGame.replaceWarning} onClose={() => setConfirm(false)}>
           <div className={ts.buttonRow}>
@@ -163,6 +166,69 @@ function ModulePage({ game }: { game: ModuleId }) {
         </Sheet>
       )}
     </>
+  );
+}
+
+/** King dışındaki oyunların istatistiği: bilgisayara karşı biten maçlar, seviyeye göre. */
+function ModuleStats({ game, onClose }: { game: ModuleId; onClose(): void }) {
+  const tables = useTablesStore();
+  const all = useTables((st) => st.results);
+  const results = all.filter((r) => r.game === game);
+  const [reset, setReset] = useState(false);
+  const won = results.filter((r) => r.won).length;
+  let streak = 0;
+  let best = 0;
+  for (const r of results) {
+    streak = r.won ? streak + 1 : 0;
+    best = Math.max(best, streak);
+  }
+  const st = strings.stats;
+  return (
+    <Sheet fixed title={st.title} subtitle={st.subtitle} onClose={onClose}>
+      {results.length === 0 ? (
+        <p className={s.statsEmpty}>{st.empty}</p>
+      ) : (
+        <>
+          <p className={s.statsLine}>{format(st.moduleSummary, { played: results.length, won, rate: Math.round((100 * won) / results.length) })}</p>
+          <p className={s.statsLine}>{format(st.moduleStreak, { best, now: streak })}</p>
+          <table className={ts.scoreTable}>
+            <caption className={s.statsCaption}>{st.byLevelModule}</caption>
+            <tbody>
+              {LEVELS.map((level) => {
+                const mine = results.filter((r) => r.level === level);
+                return mine.length === 0 ? null : (
+                  <tr key={level}>
+                    <th scope="row">{strings.difficulty[level]}</th>
+                    <td>{format(st.moduleLevelRow, { won: mine.filter((r) => r.won).length, played: mine.length })}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          {reset ? (
+            <div className={ts.buttonRow}>
+              <button type="button" className={ts.secondary} onClick={() => setReset(false)}>
+                {strings.tableMenu.cancel}
+              </button>
+              <button
+                type="button"
+                className={ts.primary}
+                onClick={() => {
+                  tables.getState().clearResults(game);
+                  setReset(false);
+                }}
+              >
+                {st.reset}
+              </button>
+            </div>
+          ) : (
+            <button type="button" className={ts.secondary} onClick={() => setReset(true)}>
+              {st.reset}
+            </button>
+          )}
+        </>
+      )}
+    </Sheet>
   );
 }
 

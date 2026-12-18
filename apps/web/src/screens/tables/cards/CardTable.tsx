@@ -1,12 +1,12 @@
 import { suitOf, type CardId, type Suit } from "@king/engine";
 import { absolute, relative, winnerOf, type BaseView, type DoneTrick, type Play } from "@king/games";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { FanHand } from "../../../components/FanHand";
 import { RED_SUITS, SuitIcon } from "../../../components/SuitIcon";
 import { sortForHand } from "../../../game/fan";
 import { vibrate } from "../../../game/feedback";
 import { suitOrderOf, timingFor, type Settings } from "../../../game/settings";
-import { strings } from "../../../i18n";
+import { format, strings } from "../../../i18n";
 import { TrickArea } from "../../table/TrickArea";
 import { Plate, placeOf } from "../Plate";
 import s from "../Tables.module.css";
@@ -93,6 +93,8 @@ const NONE: readonly never[] = [];
 export function CardTable({ view, seats, settings, hand, trick = NONE, history = NONE, trump = null, legal, status, mine, plateLine, panel, badge, center, actions, illegal, onPlay, say }: CardTableProps) {
   const held = useHeldTrick(history, trick, timingFor(settings.speed).trickHold);
   const [peek, setPeek] = useState(false);
+  const [chosen, setChosen] = useState(false);
+  const onChoose = useCallback((card: CardId | null) => setChosen(card !== null), []);
   const cards = useMemo(() => sortForHand(hand, suitOrderOf(settings.suitOrder), settings.rankOrder), [hand, settings.suitOrder, settings.rankOrder]);
   const last = history.at(-1) ?? null;
   const looking = peek && last !== null;
@@ -103,7 +105,7 @@ export function CardTable({ view, seats, settings, hand, trick = NONE, history =
 
   useEffect(() => {
     if (!peek) return;
-    const id = setTimeout(() => setPeek(false), 2500);
+    const id = setTimeout(() => setPeek(false), 4500);
     return () => clearTimeout(id);
   }, [peek]);
 
@@ -127,7 +129,7 @@ export function CardTable({ view, seats, settings, hand, trick = NONE, history =
         )}
         {last !== null && !panel && !center && (
           <button type="button" className={c.peek} aria-pressed={looking} onClick={() => setPeek(!peek)}>
-            {t.lastTrick}
+            {looking ? format(t.lastTrickBy, { name: seats.names[winnerOf(last.plays, trump)] ?? "" }) : t.lastTrick}
           </button>
         )}
       </div>
@@ -136,7 +138,7 @@ export function CardTable({ view, seats, settings, hand, trick = NONE, history =
           <span className={c.line}>{plateLine(view.me)}</span>
         </Plate>
         <p className={[s.statusText, mine ? s.statusMine : ""].join(" ")} role="status">
-          {status}
+          {chosen && legal.length > 0 ? (settings.playStyle === "drag" ? strings.table.dragHint : strings.table.tapAgainHint) : status}
         </p>
       </div>
       {actions && <div className={s.actions}>{actions}</div>}
@@ -146,6 +148,7 @@ export function CardTable({ view, seats, settings, hand, trick = NONE, history =
           legal={held ? [] : legal}
           active={legal.length > 0 && !held}
           playStyle={settings.playStyle}
+          onChoose={onChoose}
           onPlay={(card) => {
             setPeek(false);
             onPlay(card);

@@ -42,7 +42,21 @@ export function decideJob({ game, view, level, seed }: BotJob): unknown {
   return moduleOf(game).decide(view as never, level, createRandom(seed));
 }
 
+/** Bilgisayara karşı biten bir maç (istatistik için; `king.games.results`). */
+export interface ModuleResult {
+  readonly game: ModuleId;
+  readonly endedAt: number;
+  readonly level: Level;
+  readonly players: number;
+  /** Birinciliği (eşitlik dahil) aldım mı. */
+  readonly won: boolean;
+}
+
+/** En çok bu kadar sonuç saklanır (en eskiler düşer). */
+export const MAX_RESULTS = 500;
+
 export interface TablesState {
+  readonly results: readonly ModuleResult[];
   readonly saved: Readonly<Partial<Record<ModuleId, LocalTable>>>;
   readonly options: Readonly<Record<ModuleId, TableOptions>>;
   /** Masada açık oyun. */
@@ -58,6 +72,8 @@ export interface TablesState {
   leave(): void;
   /** Oyunu sil. */
   abandon(): void;
+  /** Bir oyunun istatistiğini sil. */
+  clearResults(game: ModuleId): void;
 }
 
 export type TablesStore = StoreApi<TablesState>;
@@ -71,6 +87,7 @@ export interface TablesDeps {
 }
 
 const SAVE_KEY = (id: ModuleId) => `king.games.${id}.table`;
+const RESULTS_KEY = "king.games.results";
 const OPTIONS_KEY = (id: ModuleId) => `king.games.${id}.options`;
 
 const read = (storage: Storage | undefined, key: string): unknown => {
@@ -88,6 +105,12 @@ const write = (storage: Storage | undefined, key: string, value: unknown): void 
     // Depolama kapalı ya da dolu: oyun sürer, yalnız kaydedilemez.
   }
 };
+
+function loadResults(storage: Storage | undefined): ModuleResult[] {
+  const raw = read(storage, RESULTS_KEY);
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((r): r is ModuleResult => typeof r === "object" && r !== null && isModuleId((r as ModuleResult).game) && LEVELS.includes((r as ModuleResult).level) && typeof (r as ModuleResult).won === "boolean");
+}
 
 function loadOptions(storage: Storage | undefined, id: ModuleId): TableOptions {
   const raw = (read(storage, OPTIONS_KEY(id)) ?? {}) as Partial<TableOptions>;
@@ -132,6 +155,14 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
     const put = (table: LocalTable, pause: number) => {
       const module = moduleOf(table.game);
       const over = module.phase(table.state) === "over";
+      // Maç bu hamleyle bittiyse bir kez kaydedilir (bitmiş masa yeniden açılmaz: kaydı silinir).
+      if (over && get().saved[table.game] !== undefined) {
+        const winners = module.viewFor(table.state, HUMAN).winners ?? [];
+        const result: ModuleResult = { game: table.game, endedAt: now(), level: table.level, players: table.players, won: winners.includes(HUMAN) };
+        const results = [...get().results, result].slice(-MAX_RESULTS);
+        set({ results });
+        write(storage, RESULTS_KEY, results);
+      }
       const { [table.game]: _old, ...others } = get().saved;
       set({ table, view: module.viewFor(table.state, HUMAN), saved: over ? others : { ...others, [table.game]: table } });
       write(storage, SAVE_KEY(table.game), over ? null : table);
@@ -175,6 +206,7 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
     };
 
     return {
+      results: loadResults(storage),
       saved: Object.fromEntries(MODULE_IDS.flatMap((id) => {
         const table = loadTable(storage, id);
         return table === null ? [] : [[id, table]];
@@ -212,6 +244,12 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
       leave() {
         stop();
         set({ table: null, view: null });
+      },
+
+      clearResults(game) {
+        const results = get().results.filter((r) => r.game !== game);
+        set({ results });
+        write(storage, RESULTS_KEY, results);
       },
 
       abandon() {

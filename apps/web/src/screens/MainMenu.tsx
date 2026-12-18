@@ -48,6 +48,30 @@ function ContinueRow() {
   return <ResumeRow title={t.menu.continueTitle} hint={hint} onClick={() => store.getState().continueGame()} />;
 }
 
+/** En son oyunun dışındaki yarım oyunlar: küçük düğmeler (oyun sayfasına gitmeden sürer). */
+function OtherSaved() {
+  const store = useGameStore();
+  const saved = useGame((st) => st.saved);
+  const tables = useTables((st) => st.saved);
+  const latest = latestSaved(tables);
+  const kingFirst = saved !== null && (latest === null || saved.updatedAt >= latest.savedAt);
+  const others = Object.values(tables)
+    .filter((table) => kingFirst || table.game !== latest?.game)
+    .sort((a, b) => b.savedAt - a.savedAt);
+  const items = [...others.map((table) => ({ id: table.game, onClick: () => store.getState().resumeTable(table.game) })), ...(saved !== null && !kingFirst ? [{ id: "king" as const, onClick: () => store.getState().continueGame() }] : [])];
+  if (items.length === 0) return null;
+  return (
+    <div className={s.others} role="group" aria-label={t.menu.otherSaved}>
+      <span className={s.othersLabel}>{t.menu.otherSaved}</span>
+      {items.map((item) => (
+        <button key={item.id} type="button" className={s.otherButton} onClick={item.onClick}>
+          {t.games[item.id].name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Kayıtlı çevrimiçi oda: sayfa yenilense ya da uygulama kapansa da aynı koltuğa dönülür (SPEC §11). */
 function OnlineContinueRow() {
   const store = useGameStore();
@@ -100,6 +124,7 @@ export function MainMenu() {
       </header>
 
       <ContinueRow />
+      <OtherSaved />
       <OnlineContinueRow />
 
       <nav className={s.sections}>

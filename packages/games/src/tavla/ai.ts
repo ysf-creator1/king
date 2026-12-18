@@ -5,7 +5,7 @@
  * - Zor: en iyi birkaç sıra için rakibin 21 zar ihtimalini ve en iyi cevabını hesaba katar.
  */
 import { pickRandom, type Level } from "../core.js";
-import { BAR, OFF, distinctTurns, pips, type Side, type TavlaMove, type TavlaView } from "./view.js";
+import { BAR, OFF, canDouble, distinctTurns, pips, type Side, type TavlaMove, type TavlaView, type TurnuvaView } from "./view.js";
 
 /** Bir pulu `d` uzaklıktan vurma ihtimali (tek zar ya da toplam), 36'da. */
 const SHOTS = [0, 11, 12, 14, 15, 15, 17, 6, 6, 5, 3, 2, 3, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0, 0, 1];
@@ -108,4 +108,72 @@ export function decideTavla(view: TavlaView, level: Level, random: () => number)
   if (level !== "hard") return { type: "play", steps: ranked[0]!.t.steps };
   const best = ranked.slice(0, 6).map(({ t }) => ({ t, v: lookahead(t.result) })).reduce((a, b) => (b.v > a.v ? b : a));
   return { type: "play", steps: best.t.steps };
+}
+
+/** Sırası gelen (zar atacak) oyuncunun kazanma şansı, kaba tahmin: 21 zarın en iyi sonuçlarının ortalaması. */
+export function winChance(side: Side): number {
+  let total = 0;
+  for (const [a, b, w] of ROLLS) {
+    const turns = distinctTurns(side, [a, b]);
+    total += (turns.length === 0 ? -evaluate(flip(side)) : Math.max(...turns.map((t) => evaluate(t.result)))) * w;
+  }
+  const value = total / 36;
+  return calibrate(1 / (1 + Math.exp(-value / 10)));
+}
+
+/**
+ * Ham tahmin → gerçekleşen kazanma oranı (Orta seviyeye karşı 600 oyunluk ölçüm, 18.12.2026).
+ * Değerlendirme iyi konumları abartıyor (en iyi hamlenin ortalaması yukarı kayar).
+ */
+const CALIBRATION: readonly (readonly [number, number])[] = [
+  [0, 0.03],
+  [0.15, 0.2],
+  [0.25, 0.26],
+  [0.35, 0.37],
+  [0.5, 0.43],
+  [0.75, 0.49],
+  [0.85, 0.59],
+  [0.925, 0.68],
+  [0.965, 0.83],
+  [0.99, 0.91],
+  [1, 0.96],
+];
+
+function calibrate(raw: number): number {
+  for (let i = 1; i < CALIBRATION.length; i++) {
+    const [x1, y1] = CALIBRATION[i]!;
+    if (raw <= x1) {
+      const [x0, y0] = CALIBRATION[i - 1]!;
+      return y0 + ((raw - x0) / (x1 - x0)) * (y1 - y0);
+    }
+  }
+  return CALIBRATION.at(-1)![1];
+}
+
+/**
+ * Turnuva tavlası: küp kararları ve sonra Tavla gibi oynama.
+ * - Kolay: hiç katlamaz, her teklifi kabul eder.
+ * - Orta: şansı %72'yi geçince katlar; %28'in altındaysa pes eder.
+ * - Zor: %68–%93 arasında katlar (daha iyiyse oynayıp mars arar); %24'ün altında pes eder;
+ *   maçı bitirecek sayıya yakınken eşikleri daraltır.
+ */
+export function decideTurnuva(view: TurnuvaView, level: Level, random: () => number): TavlaMove {
+  const cube = view.cube;
+  if (cube?.offer != null && cube.offer !== view.me) {
+    if (level === "easy") return { type: "take" };
+    // Teklif rakipten: sıra onda, onun gözünden şans.
+    const theirs = winChance(flip(view.sides[view.me]!));
+    const mine = 1 - theirs;
+    // Pes edince maç biterse son şansı kullan.
+    const losesMatch = view.scores[cube.offer]! + cube.value >= view.rules.matchTo;
+    const limit = losesMatch ? 0 : level === "hard" ? 0.24 : 0.28;
+    return { type: mine >= limit ? "take" : "drop" };
+  }
+  if (level !== "easy" && canDouble(view as TavlaView<{ readonly matchTo: number }>)) {
+    const p = winChance(view.sides[view.me]!);
+    const low = level === "hard" ? 0.68 : 0.72;
+    const high = level === "hard" ? 0.93 : 1;
+    if (p > low && p < high) return { type: "double" };
+  }
+  return decideTavla(view as unknown as TavlaView, level, random);
 }

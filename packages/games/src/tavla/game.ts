@@ -1,12 +1,35 @@
-/** Tavla motoru: 2 kişi, kırma, kapı, toplama, mars; maç sayıya kadar (docs/kurallar/tavla.md). */
-import { IllegalMove, clone, emit, randomInt, type GameEvent, type GameModule, type Phase, type RoundResult } from "../core.js";
-import { decideTavla } from "./ai.js";
-import { CHECKERS, OFF, TAVLA_FIELDS, allTurns, applyStep, gamePoints, parseTavlaMove, sideKey, startSide, type Side, type TavlaMove, type TavlaRules, type TavlaView } from "./view.js";
+/**
+ * Tavla motoru: 2 kişi, kırma, kapı, toplama, mars; maç sayıya kadar (docs/kurallar/tavla.md).
+ * Turnuva tavlası aynı motoru katlama küpü, Crawford ve üçlü marsla kullanır (docs/kurallar/turnuva-tavlasi.md).
+ */
+import { IllegalMove, clone, emit, randomInt, type GameEvent, type GameModule, type Phase, type RoundNote, type RoundResult, type RuleField } from "../core.js";
+import { decideTavla, decideTurnuva } from "./ai.js";
+import {
+  BAR,
+  CHECKERS,
+  OFF,
+  TAVLA_FIELDS,
+  TURNUVA_FIELDS,
+  allTurns,
+  applyStep,
+  gamePoints,
+  parseTavlaMove,
+  sideKey,
+  startSide,
+  type Cube,
+  type Side,
+  type TavlaMove,
+  type TavlaRules,
+  type TavlaView,
+  type TurnuvaRules,
+} from "./view.js";
 
 const PLAYERS = 2;
 
-export interface TavlaState {
-  readonly rules: TavlaRules;
+type AnyRules = TavlaRules | TurnuvaRules;
+
+export interface TavlaState<R extends AnyRules = TavlaRules> {
+  readonly rules: R;
   rng: number;
   phase: Phase;
   round: number;
@@ -17,18 +40,26 @@ export interface TavlaState {
   opening: number[] | null;
   /** 0. oyuncunun pulları kendi gözünden; 1. oyuncununki onun gözünden. */
   sides: number[][];
+  /** Turnuvada küp; tek oyun tavlada null. */
+  cube: Cube | null;
+  /** Crawford oyunu oynandı mı (bir kez oynanır). */
+  crawfordDone?: boolean;
   result: RoundResult | null;
   winners: number[] | null;
   events: GameEvent[];
   eventId: number;
 }
 
-const die = (state: TavlaState) => randomInt(state, 6) + 1;
-const sideOf = (state: TavlaState, seat: number): Side => ({ me: state.sides[seat]!, op: state.sides[1 - seat]! });
+type State = TavlaState<AnyRules>;
+
+const die = (state: State) => randomInt(state, 6) + 1;
+const sideOf = (state: State, seat: number): Side => ({ me: state.sides[seat]!, op: state.sides[1 - seat]! });
+const usesCube = (rules: AnyRules): rules is TurnuvaRules => "crawford" in rules;
 
 /** Oyunun başı: ikisi birer zar atar, büyük atan iki zarla başlar. */
-function setUp(state: TavlaState): void {
+function setUp(state: State, crawford = false): void {
   state.sides = [startSide(), startSide()];
+  state.cube = usesCube(state.rules) ? { value: 1, owner: null, offer: null, crawford } : null;
   let a = die(state);
   let b = die(state);
   while (a === b) {
@@ -46,23 +77,58 @@ function setUp(state: TavlaState): void {
 }
 
 /** Oynanacak yer yoksa sıra geçer. */
-function skipIfStuck(state: TavlaState): void {
+function skipIfStuck(state: State): void {
   if (allTurns(sideOf(state, state.turn), state.dice).length > 0) return;
-  emit(state, "noMove", state.turn, state.dice.join("-"));
+  // Kırık pulu girecek yer yoksa ayrı söylenir: oyuncu nedenini görsün.
+  emit(state, sideOf(state, state.turn).me[BAR]! > 0 ? "noMoveBar" : "noMove", state.turn, state.dice.join("-"));
   state.turn = 1 - state.turn;
   state.step = "roll";
   state.dice = [];
 }
 
-function create(rules: TavlaRules, _players: number, seed: number): TavlaState {
-  const state: TavlaState = { rules, rng: seed >>> 0, phase: "play", round: 0, scores: [0, 0], turn: 0, step: "roll", dice: [], opening: null, sides: [], result: null, winners: null, events: [], eventId: 0 };
+function create<R extends AnyRules>(rules: R, _players: number, seed: number): TavlaState<R> {
+  const state: TavlaState<R> = { rules, rng: seed >>> 0, phase: "play", round: 0, scores: [0, 0], turn: 0, step: "roll", dice: [], opening: null, sides: [], cube: null, result: null, winners: null, events: [], eventId: 0 };
   setUp(state);
   return state;
 }
 
-function apply(input: TavlaState, seat: number, move: TavlaMove): TavlaState {
-  if (input.phase !== "play" || input.turn !== seat) throw new IllegalMove("turn");
+/** Oyun biter: kazanan sayıyı alır; maç biterse "over". Turnuvada Crawford oyunu sırası belirlenir. */
+function finishGame(state: State, seat: number, points: number, note: RoundNote): void {
+  state.scores[seat]! += points;
+  const deltas = [0, 0];
+  deltas[seat] = points;
+  state.result = { deltas, winner: seat, notes: [note] };
+  state.phase = state.scores[seat]! >= state.rules.matchTo ? "over" : "roundOver";
+  if (state.phase === "over") state.winners = [seat];
+  state.dice = [];
+  emit(state, "finish", seat);
+}
+
+function apply<R extends AnyRules>(input: TavlaState<R>, seat: number, move: TavlaMove): TavlaState<R> {
+  if (input.phase !== "play") throw new IllegalMove("phase");
+  const offer = input.cube?.offer ?? null;
+  if (move.type === "take" || move.type === "drop") {
+    if (offer === null || seat !== 1 - offer) throw new IllegalMove("turn");
+    const state = clone(input);
+    const cube = state.cube!;
+    if (move.type === "take") {
+      state.cube = { ...cube, value: cube.value * 2, owner: seat, offer: null };
+      emit(state, "take", seat, cube.value * 2);
+    } else {
+      emit(state, "drop", seat, cube.value);
+      finishGame(state, offer, cube.value, { code: "dropped", seat, n: cube.value });
+    }
+    return state;
+  }
+  if (input.turn !== seat || offer !== null) throw new IllegalMove("turn");
   const state = clone(input);
+  if (move.type === "double") {
+    const cube = state.cube;
+    if (cube === null || state.step !== "roll" || cube.crawford || (cube.owner !== null && cube.owner !== seat) || state.scores[seat]! >= state.rules.matchTo) throw new IllegalMove("cube");
+    state.cube = { ...cube, offer: seat };
+    emit(state, "double", seat, cube.value * 2);
+    return state;
+  }
   if (move.type === "roll") {
     if (state.step !== "roll") throw new IllegalMove("step");
     state.dice = [die(state), die(state)];
@@ -87,15 +153,9 @@ function apply(input: TavlaState, seat: number, move: TavlaMove): TavlaState {
   state.sides[1 - seat] = [...side!.op];
   emit(state, side!.op[25]! > hitsBefore ? "hit" : "move", seat, move.steps.map((s) => `${s.from}/${s.die}`).join(" "));
   if (side!.me[OFF] === CHECKERS) {
-    const points = gamePoints(side!.op, state.rules);
-    state.scores[seat]! += points;
-    const deltas = [0, 0];
-    deltas[seat] = points;
-    state.result = { deltas, winner: seat, notes: [{ code: points === 2 ? "mars" : "won", seat, n: points }] };
-    state.phase = state.scores[seat]! >= state.rules.matchTo ? "over" : "roundOver";
-    if (state.phase === "over") state.winners = [seat];
-    state.dice = [];
-    emit(state, "finish", seat);
+    const base = gamePoints(side!.op, state.rules);
+    const value = state.cube?.value ?? 1;
+    finishGame(state, seat, base * value, { code: base === 3 ? "backgammon" : base === 2 ? "mars" : "won", seat, n: base * value });
     return state;
   }
   state.turn = 1 - seat;
@@ -104,7 +164,7 @@ function apply(input: TavlaState, seat: number, move: TavlaMove): TavlaState {
   return state;
 }
 
-function viewFor(state: TavlaState, seat: number): TavlaView {
+function viewFor<R extends AnyRules>(state: TavlaState<R>, seat: number): TavlaView<R> {
   return {
     me: seat,
     players: PLAYERS,
@@ -120,25 +180,37 @@ function viewFor(state: TavlaState, seat: number): TavlaView {
     dice: state.dice,
     sides: [sideOf(state, 0), sideOf(state, 1)],
     opening: state.opening,
+    cube: state.cube,
   };
 }
 
-export const tavlaGame: GameModule<TavlaState, TavlaView, TavlaMove, TavlaRules> = {
-  id: "tavla",
-  seats: [PLAYERS],
-  fields: TAVLA_FIELDS,
-  create,
-  acting: (state) => (state.phase === "play" ? [state.turn] : []),
-  apply,
-  next(input) {
-    if (input.phase !== "roundOver") throw new IllegalMove("phase");
-    const state = clone(input);
-    state.round++;
-    setUp(state);
-    return state;
-  },
-  phase: (state) => state.phase,
-  viewFor,
-  parseMove: parseTavlaMove,
-  decide: decideTavla,
-};
+function makeTavla<R extends AnyRules>(id: string, fields: readonly RuleField<R>[], decide: GameModule<TavlaState<R>, TavlaView<R>, TavlaMove, R>["decide"]): GameModule<TavlaState<R>, TavlaView<R>, TavlaMove, R> {
+  return {
+    id,
+    seats: [PLAYERS],
+    fields,
+    create,
+    // Küp teklif edildiyse karşı taraf karar verir.
+    acting: (state) => (state.phase !== "play" ? [] : state.cube?.offer != null ? [1 - state.cube.offer] : [state.turn]),
+    apply,
+    next(input) {
+      if (input.phase !== "roundOver") throw new IllegalMove("phase");
+      const state = clone(input);
+      state.round++;
+      // Crawford: biri maça bir sayı kalınca ilk oyunda küp yok (bir kez).
+      const rules = state.rules as AnyRules;
+      const crawford = usesCube(rules) && rules.crawford && !state.crawfordDone && Math.max(...state.scores) === rules.matchTo - 1;
+      if (crawford) state.crawfordDone = true;
+      setUp(state, crawford);
+      return state;
+    },
+    phase: (state) => state.phase,
+    viewFor,
+    parseMove: parseTavlaMove,
+    decide,
+  };
+}
+
+export const tavlaGame = makeTavla<TavlaRules>("tavla", TAVLA_FIELDS, decideTavla);
+export const turnuvaGame = makeTavla<TurnuvaRules>("turnuvaTavla", TURNUVA_FIELDS, decideTurnuva);
+export type TurnuvaState = TavlaState<TurnuvaRules>;

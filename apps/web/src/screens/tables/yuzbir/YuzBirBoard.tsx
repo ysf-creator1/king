@@ -1,7 +1,9 @@
 import {
   absolute,
   arrangeRack,
+  WILD,
   discardFine,
+  faceOf,
   fittingMeld,
   layProblem,
   leftDiscard,
@@ -57,7 +59,7 @@ function Melds({ view, names, target, onAdd }: { view: YuzBirView; names: readon
             ))}
           </span>
         );
-        const label = format(t.meldOf, { name: names[meld.seat]!, tiles: meld.faces.map(kindName).join(", ") });
+        const label = format(t.meldOf, { name: names[meld.seat]!, tiles: meld.faces.map((face, i) => (faceOf(meld.tiles[i]!, view.okey) === WILD ? format(strings.tiles.wildAs, { tile: kindName(face) }) : kindName(face))).join(", ") });
         return (
           <li key={meld.id} data-drop={`meld:${meld.id}`}>
             {ends.length > 0 ? (
@@ -135,6 +137,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say }: BoardProps<YuzBir
   let status: string;
   if (drawing) status = strings.okey.draw;
   else if (playing && view.must !== null) status = format(t.useIt, { tile: tileName(view.must, view.okey) });
+  else if (playing && selected !== null && warned === selected) status = discardFine(view, selected) === "okey" ? t.warnOkeyStatus : t.warnFitsStatus;
   else if (playing && selected !== null) status = canAdd ? t.tapMeld : strings.okey.discardHint;
   else if (playing) status = strings.okey.pickTile;
   else if (view.phase === "play" && view.turn !== null) status = format(strings.tables.playing, { name: seats.names[view.turn]! });

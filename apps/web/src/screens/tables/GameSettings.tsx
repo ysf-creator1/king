@@ -12,35 +12,44 @@ const t = strings.tables;
 export function GameSettings() {
   const store = useGameStore();
   const game = useGame((st) => st.gameId);
-  return isModuleId(game) ? <ModuleSettings game={game} onBack={() => store.getState().closeScreen()} /> : null;
+  // Çevrimiçi oda kurarken yalnız kurallar: seviye ve kişi sayısı orada ayrıca seçilir.
+  const online = useGame((st) => st.screenStack.at(-1) === "online");
+  return isModuleId(game) ? <ModuleSettings game={game} online={online} onBack={() => store.getState().closeScreen()} /> : null;
 }
 
-function ModuleSettings({ game, onBack }: { game: ModuleId; onBack(): void }) {
+function ModuleSettings({ game, online, onBack }: { game: ModuleId; online: boolean; onBack(): void }) {
   const tables = useTablesStore();
   const options = useTables((st) => st.options[game]);
   const { seats, fields } = moduleOf(game);
   const { setOptions } = tables.getState();
-  const setRule = (key: string, value: boolean | string | number) => setOptions(game, { rules: { ...options.rules, [key]: value } as Rules });
+  const setRule = (key: string, value: boolean | string | number) => {
+    const field = fields.find((f) => f.key === key);
+    const implied = field?.kind === "choice" ? field.implies?.[String(value)] : undefined;
+    setOptions(game, { rules: { ...options.rules, ...implied, [key]: value } as Rules });
+  };
   return (
     <main className={f.screen}>
       <ScreenHeader title={strings.gameMenu.tableSettings} subtitle={strings.games[game].name} onBack={onBack} />
       <p className={f.rowHint}>{t.settingsNote}</p>
-      <ul className={f.list}>
-        <Segmented id="level" label={t.level} options={LEVELS} value={options.level} labelOf={(l) => strings.difficulty[l]} onChange={(level) => setOptions(game, { level })} />
-        {seats.length > 1 && (
-          <Segmented
-            id="players"
-            label={t.players}
-            options={[...seats].sort().map(String)}
-            value={String(options.players)}
-            labelOf={(n) => format(strings.gameMenu.players, { n })}
-            onChange={(n) => setOptions(game, { players: Number(n) })}
-          />
-        )}
-      </ul>
+      {!online && (
+        <ul className={f.list}>
+          <Segmented id="level" label={t.level} options={LEVELS} value={options.level} labelOf={(l) => strings.difficulty[l]} onChange={(level) => setOptions(game, { level })} />
+          {seats.length > 1 && (
+            <Segmented
+              id="players"
+              label={t.players}
+              options={[...seats].sort().map(String)}
+              value={String(options.players)}
+              labelOf={(n) => format(strings.gameMenu.players, { n })}
+              onChange={(n) => setOptions(game, { players: Number(n) })}
+            />
+          )}
+        </ul>
+      )}
       <h2 className={f.section}>{t.rulesSection}</h2>
       <ul className={f.list}>
         {fields.map((field) => {
+          if (field.shown && !field.shown(options.rules as never)) return null;
           const text = fieldText(game, field.key);
           const hint = text.hint === undefined ? {} : { hint: text.hint };
           return field.kind === "toggle" ? (

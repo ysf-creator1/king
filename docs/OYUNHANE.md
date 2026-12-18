@@ -63,8 +63,12 @@ Varsayılan ihaleli tekli, en düşük 5, 10 el; ayarda eşli, koz maça, en dü
 
 ### 7. Pişti ve Pis Yedili ✓ (18.12.2026)
 Pişti 2 kişi (4 kişi eşli), 151'e kadar. Pis Yedili 2–4 kişi: 7 → 3 kart (karşılık verilir), vale renk seçer, 8 pas geçirir, 101'e kadar, az ceza kazanır. Ortak kart masası `center` (deste, yığın) ve `actions` (Kart çek, Pas) aldı.
-### 8. Papaz Kimde ve 3-5-8
-### 9. Turnuva tavlası (maç puanı, katlama küpü, Crawford) ve Kız tavlası
+
+### 8. Papaz Kimde ve 3-5-8 ✓ (18.12.2026)
+Papaz Kimde 2–4 kişi: destede tek papaz (maça), çiftler kendiliğinden iner, sıradakinin kapalı kartlarından biri çekilir; 3 el, en az kayıp kazanır. Seçim şansa dayalı, yapay zekâ seviyeleri aynı. 3-5-8: 3 kişi, 16'şar kart + 4 dip; dağıtan 8, solu 5, öbürü 3; dağıtan koz söyler, dipi alıp 4 gömer; fazla alan eksik alanla kart değiştirir (ayar). 14'ten çok kartlık el yelpazede sıkışır.
+
+### 9. Turnuva tavlası (maç puanı, katlama küpü, Crawford) ve Kız tavlası ✓ (18.12.2026)
+Turnuva tavlası Tavla motorunu küp, Crawford ve üçlü marsla kullanır (`makeTavla`); yapay zekânın katlama kararı ölçümle ayarlı kazanma tahmininden. Kız tavlası Ludii'deki Anadolu kuralıyla: pullar evde kapalı başlar, zarla açılır ve toplanır; seçim yok.
 
 ### 10. Son tur
 Üç oyuncuyla baştan sona deneme, istatistiklerin bütün oyunlara açılması, cila.

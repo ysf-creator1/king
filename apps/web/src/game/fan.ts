@@ -34,10 +34,12 @@ export interface FanLayout {
   readonly height: number;
 }
 
-function rowSlots(count: number, left: number, top: number, row: 0 | 1): FanSlot[] {
+function rowSlots(count: number, left: number, top: number, row: 0 | 1, step = FAN_STEP): FanSlot[] {
+  // Sıkışık elde (14+ kart) eğim ve kavis de adımla birlikte küçülür.
+  const squeeze = step / FAN_STEP;
   return Array.from({ length: count }, (_, i) => {
     const k = i - (count - 1) / 2;
-    return { x: left + i * FAN_STEP, y: top + k * k * ARC_PER_CARD, rotate: k * ROT_PER_CARD, row };
+    return { x: left + i * step, y: top + k * k * ARC_PER_CARD * squeeze * squeeze, rotate: k * ROT_PER_CARD * squeeze, row };
   });
 }
 
@@ -54,10 +56,14 @@ export function fanLayout(n: number, width = FAN_REF_WIDTH): FanLayout {
   }
   const back = Math.ceil(n / 2);
   const front = n - back;
-  const span = Math.max((back - 1) * FAN_STEP + CARD_W, FRONT_SHIFT + (front - 1) * FAN_STEP + CARD_W);
+  // 14'ten çok kart (3-5-8'de 16–20): sıra genişliğe sığsın diye kartlar daha çok üst üste biner.
+  const step = Math.min(FAN_STEP, (width - 8 - CARD_W - FRONT_SHIFT) / Math.max(1, back - 1));
+  const shift = Math.min(FRONT_SHIFT, step / 2);
+  const span = Math.max((back - 1) * step + CARD_W, shift + (front - 1) * step + CARD_W);
   const left = (width - span) / 2;
-  const slots = [...rowSlots(back, left, TOP_PAD, 0), ...rowSlots(front, left + FRONT_SHIFT, TOP_PAD + FRONT_DROP, 1)];
-  return { slots, width, height: TOP_PAD + FRONT_DROP + CARD_H + maxArc(back) };
+  const slots = [...rowSlots(back, left, TOP_PAD, 0, step), ...rowSlots(front, left + shift, TOP_PAD + FRONT_DROP, 1, step)];
+  const squeeze = step / FAN_STEP;
+  return { slots, width, height: TOP_PAD + FRONT_DROP + CARD_H + maxArc(back) * squeeze * squeeze };
 }
 
 /** Elde gösterim sırası: ♠ ♥ ♣ ♦ (siyah–kırmızı sırayla). */

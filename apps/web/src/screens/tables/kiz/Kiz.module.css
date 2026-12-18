@@ -1,0 +1,82 @@
+/* Kız tavlası: iki ev (altışar hane) ve ortada son zar. */
+.board {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 0;
+  margin: 4px 10px;
+  padding: 8px;
+  border: 6px solid #4a2a12;
+  border-radius: 10px;
+  background: #c9a26b;
+}
+
+.home {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.point {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 2px 6px;
+  border-radius: 8px;
+  background: rgba(74, 42, 18, 0.18);
+}
+
+.point[data-lit] {
+  box-shadow: 0 0 0 3px #e8b43c;
+}
+
+.number {
+  color: #2b1a0e;
+  font-size: calc(16px * var(--table-text));
+  font-weight: 800;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  min-height: 92px;
+}
+
+/* Açılmış pul: dik, yuvarlak. */
+.open {
+  width: 26px;
+  height: 26px;
+  margin-top: -6px;
+  border-radius: 50%;
+}
+
+/* Kapalı pul: yatık, üst üste duran disk. */
+.closed {
+  width: 32px;
+  height: 11px;
+  margin-top: -2px;
+  border-radius: 50%;
+}
+
+.middle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 40px;
+}
+
+.dice {
+  display: flex;
+  gap: 6px;
+}
+
+.caption {
+  color: #2b1a0e;
+  font-size: calc(15px * var(--table-text));
+  font-weight: 700;
+}

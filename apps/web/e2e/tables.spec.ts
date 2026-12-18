@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import { audit, report, type Problem } from "./audit";
 import { expectHome, reload } from "./helpers";
 
@@ -96,9 +96,52 @@ const GAMES: readonly Game[] = [
     },
   },
   {
+    name: "Turnuva tavlası",
+    section: "Tavla",
+    slow: true,
+    async step(page) {
+      if (await tap(page, /^Kabul et/)) return;
+      if (await tap(page, "Zar at")) return;
+      if (await tap(page, "Tamam")) return;
+      const board = page.getByRole("group", { name: "Tavla tahtası" });
+      for (const what of ["oynanabilir", "buraya gidebilir"]) {
+        const point = board.getByRole("button", { name: new RegExp(what) }).first();
+        if (!(await point.isVisible())) return;
+        try {
+          await point.click({ timeout: 1000 });
+        } catch {
+          return;
+        }
+      }
+    },
+  },
+  {
+    name: "Kız tavlası",
+    section: "Tavla",
+    async step(page) {
+      await tap(page, "Zar at");
+    },
+  },
+  {
     name: "Pişti",
     section: "Kart oyunları",
     step: playCard,
+  },
+  {
+    name: "Papaz Kimde",
+    section: "Kart oyunları",
+    async step(page) {
+      await tap(page, /\. kartı çek$/);
+    },
+  },
+  {
+    name: "3-5-8",
+    section: "Kart oyunları",
+    slow: true,
+    async step(page) {
+      if (await tap(page, /olsun$/)) return;
+      await playCard(page);
+    },
   },
   {
     name: "Pis Yedili",
@@ -115,14 +158,34 @@ const GAMES: readonly Game[] = [
 /** Elden oynanabilen ilk kartı seçip ikinci dokunuşla oynar. Oynadıysa true. */
 async function playCard(page: Page): Promise<boolean> {
   const card = page.getByRole("group", { name: "Elin" }).locator("button:not([aria-disabled])").first();
-  if (!(await page.getByText(/^Sıra sende/).isVisible()) || !(await card.isVisible())) return false;
+  // Sıra bende değilken (ya da el yerde dururken) bütün kartlar aria-disabled.
+  if (!(await card.isVisible())) return false;
   try {
-    await card.click({ timeout: 1000 });
-    await card.click({ timeout: 1000 });
+    // Yelpazede kart eğik ve komşusunun altında: görünen bir noktasına dokunulur (seçilince kart kalkar, yeniden bulunur).
+    for (let i = 0; i < 2; i++) {
+      const point = await visiblePoint(card);
+      if (point === null) return false;
+      await page.mouse.click(point.x, point.y);
+    }
     return true;
   } catch {
     return false;
   }
+}
+
+/** Öğenin üstünde başka öğe olmayan bir nokta (sayfa koordinatı); yoksa null. */
+async function visiblePoint(locator: Locator): Promise<{ x: number; y: number } | null> {
+  const find = (el: Element) => {
+    const box = el.getBoundingClientRect();
+    for (let fy = 0.5; fy < 0.95; fy += 0.15)
+      for (let fx = 0.1; fx < 0.95; fx += 0.1) {
+        const x = box.left + box.width * fx;
+        const y = box.top + box.height * fy;
+        if (el.contains(document.elementFromPoint(x, y))) return { x, y };
+      }
+    return null;
+  };
+  return locator.evaluate(find, undefined, { timeout: 1000 });
 }
 
 const table = (page: Page) => page.getByTestId("module-table");
@@ -199,7 +262,8 @@ for (const game of GAMES) {
       await playRound([page], game);
       expect(workers.some((url) => url.includes("tables.worker"))).toBe(true);
       expect(failed).toEqual([]);
-      // Geri: masa → oyun sayfası.
+      // Geri: masa → oyun sayfası. Masanın geçmiş kaydı yazılmadan basılırsa uygulamadan çıkar.
+      await expect.poll(() => page.evaluate(() => (history.state as { depth?: number } | null)?.depth ?? 0)).toBeGreaterThan(0);
       await page.goBack();
       await expect(page.getByRole("heading", { name: game.name, level: 1 })).toBeVisible();
     });
@@ -210,7 +274,9 @@ for (const game of GAMES) {
       await host.goto("/");
       await openGame(host, game);
       await host.getByRole("button", { name: "Arkadaşlarla oyna" }).click();
-      await host.getByRole("radio", { name: "Kolay" }).click();
+      // İki kişilik oyunda (Tavla) boş koltuk olmaz: yapay zekâ seçimi yok.
+      const easy = host.getByRole("radio", { name: "Kolay" });
+      if (await easy.isVisible()) await easy.click();
       await host.getByRole("button", { name: "Oda kur" }).click();
       const title = host.getByRole("heading", { name: /^Oda \d{3} \d{3}$/ });
       await expect(title).toBeVisible();

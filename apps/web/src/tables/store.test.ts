@@ -40,6 +40,11 @@ describe("yeni oyunlar deposu", () => {
     await drive(again, () => again.getState().view!.phase === "over");
     expect(again.getState().saved[game]).toBeUndefined();
     expect(make().getState().saved[game]).toBeUndefined();
+    // Biten maç istatistiğe bir kez yazılır; silinebilir.
+    const winners = again.getState().view!.winners ?? [];
+    expect(make().getState().results).toEqual([expect.objectContaining({ game, won: winners.includes(0), level: "easy" })]);
+    again.getState().clearResults(game);
+    expect(make().getState().results).toEqual([]);
   });
 
   it("masadan kalkınca botlar durur; geçersiz hamle yok sayılır; bırakınca kayıt silinir", async () => {

@@ -16,20 +16,26 @@ export function serverUrl(): string | null {
 /** Davet bağlantısındaki oda kodu parametresi: https://…/king/?oda=123456 */
 export const INVITE_PARAM = "oda";
 
+/** Davet bağlantısındaki oyun türü (bilgi için: sayfa "Tavla odasına katılıyorsun" der). */
+export const INVITE_GAME_PARAM = "oyun";
+
 /** Odaya davet bağlantısı. */
-export function inviteLink(code: string): string {
+export function inviteLink(code: string, game?: string): string {
   const base = new URL(import.meta.env.BASE_URL, location.origin);
   base.searchParams.set(INVITE_PARAM, code);
+  if (game) base.searchParams.set(INVITE_GAME_PARAM, game);
   return base.toString();
 }
 
-/** Adres çubuğundaki davet kodunu okur ve adresten siler (yenileyince yeniden açılmasın). */
-export function takeInviteCode(): string | null {
+/** Adres çubuğundaki davet kodunu (ve oyunu) okur ve adresten siler (yenileyince yeniden açılmasın). */
+export function takeInviteCode(): { readonly code: string; readonly game: string | null } | null {
   if (typeof location === "undefined") return null;
   const url = new URL(location.href);
   const code = url.searchParams.get(INVITE_PARAM);
   if (code === null) return null;
+  const game = url.searchParams.get(INVITE_GAME_PARAM);
   url.searchParams.delete(INVITE_PARAM);
+  url.searchParams.delete(INVITE_GAME_PARAM);
   history.replaceState(history.state, "", url.toString());
-  return code;
+  return { code, game };
 }

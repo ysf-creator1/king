@@ -1,4 +1,4 @@
-import { BAR, OFF, allTurns, applyStep, nextSteps, type Side, type Step, type TavlaMove, type TavlaView } from "@king/games";
+import { BAR, OFF, allTurns, applyStep, canDouble, nextSteps, type Side, type Step, type TavlaMove, type TavlaView } from "@king/games";
 import { useMemo, useState, type CSSProperties } from "react";
 import { format, strings } from "../../../i18n";
 import { Plate } from "../Plate";
@@ -7,13 +7,25 @@ import type { BoardProps } from "../types";
 import b from "./Tavla.module.css";
 
 const t = strings.tavla;
+type AnyTavlaView = TavlaView<{ readonly matchTo: number }>;
 const SHOWN = 5;
 
 /** Hanenin ekrandaki sütunu (sağdan): 1–12 alt sıra sağdan sola, 13–24 üst sıra soldan sağa. */
 const column = (point: number) => (point <= 12 ? point : 25 - point);
 
+/** Rakibin son turu tek cümle: "Mert 5-3 attı, pulunu kırdı". Yalnız sıra bana geçtiyse. */
+function opponentTurn(view: AnyTavlaView, name: string): string | null {
+  const events = view.events;
+  const last = events.findLast((e) => e.seat !== view.me && ["move", "hit", "noMove", "noMoveBar"].includes(e.type));
+  if (!last || events.at(-1)!.id !== last.id) return null;
+  const roll = events.findLast((e) => e.id < last.id && e.seat === last.seat && (e.type === "roll" || e.type === "opening"));
+  const dice = last.type === "noMove" || last.type === "noMoveBar" ? String(last.value) : roll ? String(roll.value) : "";
+  const text = { move: t.theyMoved, hit: t.theyHit, noMove: t.theyStuck, noMoveBar: t.theyStuck }[last.type as "move"]!;
+  return format(text, { name, dice });
+}
+
 /** Rakibin son hamlesinin vardığı haneler (benim numaramla), olaydan okunur. */
-function lastMoves(view: TavlaView): number[] {
+function lastMoves(view: AnyTavlaView): number[] {
   const event = view.events.findLast((e) => e.type === "move" || e.type === "hit");
   if (!event || event.seat === view.me || typeof event.value !== "string") return [];
   return event.value.split(" ").map((part) => {
@@ -23,7 +35,7 @@ function lastMoves(view: TavlaView): number[] {
   });
 }
 
-function Die({ value, used }: { value: number; used: boolean }) {
+export function Die({ value, used }: { value: number; used: boolean }) {
   const dots: Record<number, [number, number][]> = {
     1: [[2, 2]],
     2: [[1, 1], [3, 3]],
@@ -43,10 +55,14 @@ function Die({ value, used }: { value: number; used: boolean }) {
 }
 
 /** Tavla tahtası: altta benim evim (sağ alt), sağda toplanan pullar, ortada kırık pullar. */
-export function TavlaBoard({ view, seats, canAct, act }: BoardProps<TavlaView, TavlaMove>) {
+/** Tek oyun ve turnuva tavlası ortak: turnuvada küp düğmeleri de çıkar. */
+export function TavlaBoard({ view, seats, canAct, act }: BoardProps<AnyTavlaView, TavlaMove>) {
+  const cube = view.cube;
+  const offer = cube?.offer ?? null;
+  const answering = canAct && offer !== null && offer !== view.me;
   const opponent = 1 - view.me;
   const start = view.sides[view.me]!;
-  const moving = canAct && view.step === "move";
+  const moving = canAct && offer === null && view.step === "move";
   const turns = useMemo(() => (moving ? allTurns(start, view.dice) : []), [moving, start, view.dice]);
   const [plan, setPlan] = useState<{ key: string; steps: Step[] }>({ key: "", steps: [] });
   const key = `${view.round}-${view.events.at(-1)?.id ?? 0}`;
@@ -102,9 +118,19 @@ export function TavlaBoard({ view, seats, canAct, act }: BoardProps<TavlaView, T
       <span key={i} className={[b.checker, b[owner]].join(" ")} style={{ [top ? "top" : "bottom"]: `${i * step}%` } as CSSProperties} data-n={i === SHOWN - 1 && n > SHOWN ? n : undefined} />
     ));
 
+  // Plakanın alt satırı: toplanan pul; küp ondaysa "· Küp ×2".
+  const cubeLine = (seat: number, off: number) => {
+    const text = format(t.off, { n: off });
+    return cube && cube.owner === seat ? `${text} · ${format(t.cubeOwned, { n: cube.value })}` : text;
+  };
+
   let status: string;
-  if (canAct && view.step === "roll") status = t.roll;
+  const before = opponentTurn(view, seats.names[opponent]!);
+  if (answering) status = format(t.offered, { name: seats.names[opponent]!, n: cube!.value * 2, lose: cube!.value });
+  else if (offer === view.me) status = format(t.waitAnswer, { name: seats.names[opponent]! });
+  else if (canAct && view.step === "roll") status = before ? `${before}. ${t.roll}` : t.roll;
   else if (finished) status = t.done;
+  else if (moving && from === null && side.me[BAR]! > 0) status = t.pickBar;
   else if (moving) status = from === null ? t.pick : t.pickTarget;
   else if (view.turn !== null) status = format(strings.tables.playing, { name: seats.names[view.turn]! });
   else status = "";
@@ -113,7 +139,7 @@ export function TavlaBoard({ view, seats, canAct, act }: BoardProps<TavlaView, T
     <>
       <div className={b.top}>
         <Plate view={view} seats={seats} seat={opponent} score={format(t.score, { n: view.scores[opponent]!, of: view.rules.matchTo })}>
-          <span className={b.line}>{format(t.off, { n: side.op[OFF]! })}</span>
+          <span className={b.line}>{cubeLine(opponent, side.op[OFF]!)}</span>
         </Plate>
       </div>
 
@@ -158,12 +184,13 @@ export function TavlaBoard({ view, seats, canAct, act }: BoardProps<TavlaView, T
 
       <div className={s.status}>
         <Plate view={view} seats={seats} seat={view.me} score={format(t.score, { n: view.scores[view.me]!, of: view.rules.matchTo })}>
-          <span className={b.line}>{format(t.off, { n: side.me[OFF]! })}</span>
+          <span className={b.line}>{cubeLine(view.me, side.me[OFF]!)}</span>
         </Plate>
         <p className={[s.statusText, canAct ? s.statusMine : ""].join(" ")} role="status">
           {status}
         </p>
       </div>
+
 
       <div className={s.actions}>
         {moving && (
@@ -171,10 +198,41 @@ export function TavlaBoard({ view, seats, canAct, act }: BoardProps<TavlaView, T
             {t.undo}
           </button>
         )}
-        {canAct && view.step === "roll" ? (
-          <button type="button" className={s.main} onClick={() => act({ type: "roll" })}>
-            {t.rollButton}
-          </button>
+        {answering ? (
+          <>
+            <button type="button" className={s.small} onClick={() => act({ type: "drop" })}>
+              {format(t.drop, { n: cube!.value })}
+            </button>
+            <button type="button" className={s.main} onClick={() => act({ type: "take" })}>
+              {format(t.take, { n: cube!.value * 2 })}
+            </button>
+          </>
+        ) : canAct && offer === null && view.step === "roll" ? (
+          <>
+            {canDouble(view) && (
+              <button type="button" className={s.small} onClick={() => act({ type: "double" })}>
+                {format(t.double, { n: cube!.value * 2 })}
+              </button>
+            )}
+            <button type="button" className={s.main} onClick={() => act({ type: "roll" })}>
+              {t.rollButton}
+            </button>
+          </>
+        ) : targets.length > 0 ? (
+          // Haneler dar (≈ 24 px): seçili pulun gidebileceği yerler büyük düğme olarak da sunulur.
+          targets.map((o, i) => (
+            <button
+              key={`${o.die}-${i}`}
+              type="button"
+              className={s.main}
+              onClick={() => {
+                setPlan({ key, steps: [...done, o] });
+                setPicked(null);
+              }}
+            >
+              {o.from - o.die <= 0 ? format(t.bearOff, { die: o.die }) : format(t.moveTo, { n: o.from - o.die, die: o.die })}
+            </button>
+          ))
         ) : (
           <button type="button" className={s.main} disabled={!finished} onClick={() => act({ type: "play", steps: done })}>
             {t.confirm}

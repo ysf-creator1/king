@@ -1,5 +1,6 @@
 import { relative, type BaseView } from "@king/games";
 import type { ReactNode } from "react";
+import { formatTotal } from "../../i18n";
 import { Countdown } from "../table/Table";
 import s from "./Tables.module.css";
 import type { SeatsInfo } from "./types";
@@ -26,7 +27,7 @@ export function Plate({ view, seats, seat, score, children }: { view: BaseView; 
       </span>
       <span className={s.plateText}>
         <span className={s.plateName}>{name}</span>
-        {score !== undefined && <span className={s.plateScore}>{score}</span>}
+        {score !== undefined && <span className={s.plateScore}>{typeof score === "number" ? formatTotal(score) : score}</span>}
         {children}
         {note && <span className={s.plateNote}>{note}</span>}
       </span>

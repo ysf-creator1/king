@@ -4,7 +4,7 @@ import { MenuIcon } from "../../components/icons";
 import { Sheet } from "../../components/Sheet";
 import { playSound, vibrate } from "../../game/feedback";
 import { timingFor, type Settings } from "../../game/settings";
-import { format, formatScore, strings } from "../../i18n";
+import { format, formatScore, formatTotal, strings } from "../../i18n";
 import { MailButton } from "../online/Presence";
 import ts from "../table/Table.module.css";
 import { GAME_UI } from "./registry";
@@ -87,7 +87,7 @@ export function ModuleTable({ game, view, seats, canAct, settings, act, onNext, 
     setAnnounced(lastId);
     const texts = t.events as Record<string, string | undefined>;
     const event = view.events.findLast((e) => e.id > announced && texts[e.type] !== undefined);
-    if (event) setNote({ id: -event.id, text: format(texts[event.type]!, { name: seats.names[event.seat] ?? "", n: event.value ?? "" }) });
+    if (event) setNote({ id: -event.id, text: format(textFor(texts, [event.type], event.seat === view.me)!, { name: seats.names[event.seat] ?? "", n: event.value ?? "" }) });
   }
 
   const Board = ui.Board;
@@ -121,8 +121,15 @@ export function ModuleTable({ game, view, seats, canAct, settings, act, onNext, 
   );
 }
 
-export function noteText(game: ModuleId, note: { readonly code: string; readonly seat?: number; readonly n?: number }, names: readonly string[]): string {
-  const text = (t.notes as Record<string, string | undefined>)[`${game}_${note.code}`] ?? (t.notes as Record<string, string | undefined>)[note.code] ?? note.code;
+/** Metni bulur: olay ya da not oyuncunun kendisininse önce "…Me" biçimi ("6-6 attın"). */
+function textFor(texts: Record<string, string | undefined>, keys: readonly string[], mine: boolean): string | undefined {
+  for (const key of mine ? keys.map((k) => `${k}Me`) : []) if (texts[key] !== undefined) return texts[key];
+  for (const key of keys) if (texts[key] !== undefined) return texts[key];
+  return undefined;
+}
+
+export function noteText(game: ModuleId, note: { readonly code: string; readonly seat?: number; readonly n?: number }, names: readonly string[], me = -1): string {
+  const text = textFor(t.notes as Record<string, string | undefined>, [`${game}_${note.code}`, note.code], note.seat === me) ?? note.code;
   return format(text, { name: note.seat === undefined ? "" : (names[note.seat] ?? ""), n: note.n ?? "" });
 }
 
@@ -153,8 +160,9 @@ function RoundSummary({
     <Sheet title={title} {...(over ? { subtitle: strings.gameOver.title } : {})}>
       <ul className={s.notes}>
         {result.notes.map((note, i) => (
-          <li key={i}>{noteText(game, note, names)}</li>
+          <li key={i}>{noteText(game, note, names, view.me)}</li>
         ))}
+        {ui.lowWins && <li>{t.lowWins}</li>}
       </ul>
       {Reveal && <Reveal view={view} names={names} />}
       <table className={ts.scoreTable}>
@@ -174,7 +182,7 @@ function RoundSummary({
                 <span className={ts.rowName}>{names[seat]}</span>
               </th>
               <td>{formatScore(result.deltas[seat] ?? 0)}</td>
-              <td className={ts.totalCell}>{ui.scoreText ? ui.scoreText(view, seat) : view.scores[seat]}</td>
+              <td className={ts.totalCell}>{ui.scoreText ? ui.scoreText(view, seat) : formatTotal(view.scores[seat]!)}</td>
             </tr>
           ))}
         </tbody>

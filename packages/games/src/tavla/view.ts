@@ -18,6 +18,31 @@ export const TAVLA_FIELDS: readonly RuleField<TavlaRules>[] = [
   { key: "mars", kind: "toggle", fallback: true },
 ];
 
+/** Turnuva tavlası: katlama küpü, Crawford, üçlü mars. */
+export interface TurnuvaRules {
+  readonly matchTo: number;
+  /** Maça bir sayı kalan ilk oyunda küp kullanılmaz. */
+  readonly crawford: boolean;
+  /** Rakip pul toplamadan, pulu kırıkta ya da senin evindeyken biterse 3 sayı. */
+  readonly backgammon: boolean;
+}
+
+export const TURNUVA_FIELDS: readonly RuleField<TurnuvaRules>[] = [
+  { key: "matchTo", kind: "choice", options: [3, 5, 7, 11], fallback: 5 },
+  { key: "crawford", kind: "toggle", fallback: true },
+  { key: "backgammon", kind: "toggle", fallback: true },
+];
+
+/** Katlama küpü: değeri, sahibi (null: ortada), bekleyen teklif. */
+export interface Cube {
+  readonly value: number;
+  readonly owner: number | null;
+  /** Katlayan oyuncu; karşısı kabul ya da pes eder. */
+  readonly offer: number | null;
+  /** Bu oyun Crawford oyunu: küp kullanılmaz. */
+  readonly crawford: boolean;
+}
+
 export const BAR = 25;
 export const OFF = 0;
 export const CHECKERS = 15;
@@ -28,14 +53,20 @@ export interface Step {
   readonly die: number;
 }
 
-export type TavlaMove = { readonly type: "roll" } | { readonly type: "play"; readonly steps: readonly Step[] };
+export type TavlaMove =
+  | { readonly type: "roll" }
+  | { readonly type: "play"; readonly steps: readonly Step[] }
+  /** Turnuva tavlası: zar atmadan önce katla; karşı taraf kabul eder ya da pes eder. */
+  | { readonly type: "double" }
+  | { readonly type: "take" }
+  | { readonly type: "drop" };
 
 export interface Side {
   readonly me: readonly number[];
   readonly op: readonly number[];
 }
 
-export interface TavlaView extends BaseView<TavlaRules> {
+export interface TavlaView<R extends { readonly matchTo: number } = TavlaRules> extends BaseView<R> {
   readonly step: "roll" | "move";
   /** Atılan zarlar (çiftte iki aynı sayı); atılmadıysa boş. */
   readonly dice: readonly number[];
@@ -43,6 +74,16 @@ export interface TavlaView extends BaseView<TavlaRules> {
   readonly sides: readonly Side[];
   /** Oyunun ilk zarı: kim başladı (ikisi birer zar attı). */
   readonly opening: readonly number[] | null;
+  /** Yalnız turnuva tavlasında. */
+  readonly cube: Cube | null;
+}
+
+export type TurnuvaView = TavlaView<TurnuvaRules>;
+
+/** Küpü şimdi katlayabilir miyim (zar atmadan önce). */
+export function canDouble(view: TavlaView<{ readonly matchTo: number }>): boolean {
+  const { cube } = view;
+  return cube !== null && view.phase === "play" && view.turn === view.me && view.step === "roll" && cube.offer === null && !cube.crawford && (cube.owner === null || cube.owner === view.me) && view.scores[view.me]! < view.rules.matchTo;
 }
 
 /** Başlangıç dizilişi: 24'te 2, 13'te 5, 8'de 3, 6'da 5. */
@@ -155,14 +196,19 @@ export function nextSteps(turns: readonly Turn[], done: readonly Step[]): Step[]
 /** Kalan yol: toplamak için gereken zar toplamı. */
 export const pips = (me: readonly number[]): number => me.reduce((sum, n, i) => sum + (i === OFF ? 0 : n * i), 0);
 
-/** Kazanınca alınan sayı: rakip hiç pul toplamadıysa mars. */
-export function gamePoints(loser: readonly number[], rules: TavlaRules): number {
-  return rules.mars && loser[OFF] === 0 ? 2 : 1;
+/** Kazanınca alınan sayı (küpsüz): rakip hiç pul toplamadıysa mars (2); turnuvada pulu kırıkta ya da evimdeyse 3. */
+export function gamePoints(loser: readonly number[], rules: Partial<TavlaRules & TurnuvaRules>): number {
+  if (loser[OFF]! > 0) return 1;
+  if (rules.backgammon) {
+    for (let i = 19; i <= BAR; i++) if (loser[i]! > 0) return 3;
+    return 2;
+  }
+  return rules.mars === false ? 1 : 2;
 }
 
 export function parseTavlaMove(raw: unknown): TavlaMove | null {
   if (!isRecord(raw)) return null;
-  if (raw.type === "roll") return { type: "roll" };
+  if (raw.type === "roll" || raw.type === "double" || raw.type === "take" || raw.type === "drop") return { type: raw.type };
   if (raw.type !== "play" || !Array.isArray(raw.steps) || raw.steps.length > 4) return null;
   const steps: Step[] = [];
   for (const s of raw.steps as unknown[]) {

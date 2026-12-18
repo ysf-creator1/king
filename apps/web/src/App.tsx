@@ -12,6 +12,7 @@ import { attachHistory } from "./nav/history";
 import { layerCount, subscribeLayers } from "./nav/layers";
 import { attachUpdates, browserServiceWorker } from "./pwa/update";
 import { takeInviteCode } from "./online/config";
+import { GAME_IDS, type GameId } from "./games/catalog";
 import { appOnlineStore } from "./online/useOnline";
 import { attachLobby } from "./online/lobbyLink";
 import { appLobbyStore } from "./online/useLobby";
@@ -47,7 +48,9 @@ export function App() {
     // Davet bağlantısı (…/?oda=123456): doğrudan "Arkadaşlarla oyna", kod yazılı.
     const invite = takeInviteCode();
     if (invite !== null) {
-      appOnlineStore().getState().setInvite(invite);
+      appOnlineStore().getState().setInvite(invite.code);
+      // Odanın oyunu: oyun adları ve "Oda kur" seçimi buna göre (bilinmiyorsa King kalır).
+      if (invite.game !== null && (GAME_IDS as readonly string[]).includes(invite.game)) store.setState({ gameId: invite.game as GameId });
       store.getState().goTo("online");
     }
   }, [store]);

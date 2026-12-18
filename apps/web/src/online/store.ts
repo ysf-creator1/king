@@ -266,6 +266,16 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
       }, delay);
     };
 
+    // Telefonun interneti gidince açık soket hemen kapanmaz (sunucu da geç fark eder): kopukluğu
+    // oyuncunun kendi ekranında hemen göster ve yeniden bağlanmayı başlat.
+    if (typeof window !== "undefined" && deps.url !== null) {
+      window.addEventListener("offline", () => {
+        if (socket === null || get().session === null) return;
+        dropSocket();
+        lost();
+      });
+    }
+
     const onGame = (message: Extract<ServerMessage, { type: "game" }>) => {
       const session = get().session;
       if (!session) return;

@@ -57,7 +57,7 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
   }, [copied]);
 
   const invite = async () => {
-    const url = inviteLink(room.code);
+    const url = inviteLink(room.code, room.game);
     const text = format(t.inviteText, { game: gameName, code: formatCode(room.code) });
     try {
       if (navigator.share) {

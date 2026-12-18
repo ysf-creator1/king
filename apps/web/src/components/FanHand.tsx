@@ -1,5 +1,5 @@
 import type { CardId } from "@king/engine";
-import { useLayoutEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { cardName, strings } from "../i18n";
 import { FAN_REF_WIDTH, RAISE, fanLayout } from "../game/fan";
 import type { PlayStyle } from "../game/settings";
@@ -21,6 +21,8 @@ export interface FanHandProps {
   readonly suggested?: CardId | null;
   onPlay(card: CardId): void;
   onIllegal(card: CardId): void;
+  /** Seçili kart değişince (oynanabilir seçili kart ya da null). Durum yazısı ipucu göstersin diye. */
+  onChoose?(card: CardId | null): void;
 }
 
 /** Yukarı sürükleme bu kadar pikseli geçerse kart oynanır. */
@@ -57,7 +59,7 @@ function useWidth() {
  * İki sıralı yelpaze el (TASARIM §3): dokun-seç ve tekrar dokun, ya da yukarı sürükle.
  * "Yalnız sürükle" biçiminde dokunuş kartı yalnız seçer; klavye ve ekran okuyucu yine dokun-seç ile oynar.
  */
-export function FanHand({ cards, legal, active, playStyle, dimIllegal = true, suggested = null, onPlay, onIllegal }: FanHandProps) {
+export function FanHand({ cards, legal, active, playStyle, dimIllegal = true, suggested = null, onPlay, onIllegal, onChoose }: FanHandProps) {
   const [ref, width] = useWidth();
   const [selected, setSelected] = useState<CardId | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -67,6 +69,7 @@ export function FanHand({ cards, legal, active, playStyle, dimIllegal = true, su
   const layout = fanLayout(cards.length);
   const legalSet = new Set(legal);
   const chosen = selected !== null && legalSet.has(selected) ? selected : null;
+  useEffect(() => onChoose?.(chosen), [chosen, onChoose]);
 
   const tap = (card: CardId, keyboard: boolean) => {
     if (!active || !legalSet.has(card)) {

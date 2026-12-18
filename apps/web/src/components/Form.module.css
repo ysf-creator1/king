@@ -5,17 +5,23 @@
   min-height: 100%;
   max-width: 480px;
   margin: 0 auto;
-  padding: calc(16px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
+  padding: 16px 20px calc(20px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
+/* Başlık (Geri düğmesi) kayarken üstte kalır: uzun sayfanın sonundan da geri dönülsün. */
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 4px;
+  margin: -16px -20px 4px;
+  padding: calc(16px + env(safe-area-inset-top)) 20px 6px;
+  background: var(--color-felt);
 }
 
 .headerText {
@@ -218,9 +224,11 @@
   cursor: pointer;
 }
 
+/* Pasif ana düğme sarı görünmesin: basılabilir sanılıyordu. */
 .primary:disabled {
   cursor: not-allowed;
-  opacity: 0.6;
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.72);
 }
 
 .secondary {

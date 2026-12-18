@@ -16,8 +16,10 @@ export interface BatakRules {
 }
 
 export const BATAK_FIELDS: readonly RuleField<BatakRules>[] = [
-  { key: "mode", kind: "choice", options: ["auction", "partners", "spades"], fallback: "auction" },
-  { key: "minBid", kind: "choice", options: [4, 5, 6, 7, 8], fallback: 5 },
+  // Eşlide iki kişinin elleri birlikte sayılır: ihale olağan olarak 8'den başlar.
+  { key: "mode", kind: "choice", options: ["auction", "partners", "spades"], fallback: "auction", implies: { auction: { minBid: 5 }, partners: { minBid: 8 } } },
+  // Koz maçada ihale yok: herkes en az 1 söyler.
+  { key: "minBid", kind: "choice", options: [4, 5, 6, 7, 8], fallback: 5, shown: (rules) => rules.mode !== "spades" },
   { key: "rounds", kind: "choice", options: [5, 10, 13], fallback: 10 },
   { key: "mustBeat", kind: "toggle", fallback: true },
   { key: "trumpBreak", kind: "toggle", fallback: true },

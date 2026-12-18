@@ -62,7 +62,7 @@ export function BatakBoard({ view, seats, canAct, act, settings, say }: BoardPro
   const name = view.turn === null ? "" : seats.names[view.turn]!;
   let status = "";
   if (canAct) status = view.step === "bid" ? (spades ? t.yourPromise : t.yourBid) : view.step === "trump" ? t.yourTrump : view.trick.length === 0 ? t.lead : strings.table.yourTurn;
-  else if (view.phase === "play" && view.turn !== null) status = format(view.step === "bid" ? t.bidding : view.step === "trump" ? t.choosing : strings.tables.playing, { name });
+  else if (view.phase === "play" && view.turn !== null) status = format(view.step === "bid" ? (spades ? t.promising : t.bidding) : view.step === "trump" ? t.choosing : strings.tables.playing, { name });
 
   const panel = !canAct ? undefined : view.step === "bid" ? <Auction key={view.round} view={view} act={act} /> : view.step === "trump" ? <TrumpChoice view={view} act={act} /> : undefined;
   return (

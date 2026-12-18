@@ -107,7 +107,7 @@ describe("tavla oyunu", () => {
     state = { ...state, step: "roll", dice: [] };
     const after = tavlaGame.apply(state, 0, { type: "roll" });
     expect(after).toMatchObject({ turn: 1, step: "roll" });
-    expect(after.events.at(-1)!.type).toBe("noMove");
+    expect(after.events.at(-1)!.type).toBe("noMoveBar");
   });
 
   it.each([{}, { mars: false }, { matchTo: 3 }])("botlarla maç biter, pullar korunur: %j", { timeout: 30_000 }, (over) => {

@@ -12,6 +12,11 @@ export function format(template: string, params: Record<string, string | number>
 }
 
 /** Puan gösterimi: artı işaretli, eksi için gerçek eksi işareti (−). */
+/** Toplam puan: eksi işareti tipografik (−6), artıda işaret yok. */
+export function formatTotal(n: number): string {
+  return n < 0 ? `−${Math.abs(n)}` : String(n);
+}
+
 export function formatScore(n: number): string {
   if (n > 0) return `+${n}`;
   if (n < 0) return `−${Math.abs(n)}`;

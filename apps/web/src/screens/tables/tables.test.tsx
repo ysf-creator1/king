@@ -92,6 +92,40 @@ describe("yeni oyunların ekranları", () => {
     expect(button(new RegExp(strings.menu.continueTitle))).toBeInTheDocument();
   });
 
+  it("Batak ayarları: eşli ihaleyi 8'e çeker, koz maçada en düşük ihale gizlenir", () => {
+    const { store, tables } = setup();
+    act(() => store.getState().openGame("batak"));
+    fireEvent.click(button(t.tableSettings));
+    const mode = fieldText("batak", "mode");
+    const minBid = fieldText("batak", "minBid");
+    const choose = (option: string) => {
+      fireEvent.click(button(new RegExp(`^${mode.name}`)));
+      fireEvent.click(screen.getByRole("radio", { name: option }));
+    };
+    choose(strings.gameFields.batak.mode.options.partners);
+    expect(tables.getState().options.batak.rules).toMatchObject({ mode: "partners", minBid: 8 });
+    expect(screen.getByText(minBid.name)).toBeInTheDocument();
+    choose(strings.gameFields.batak.mode.options.spades);
+    expect(tables.getState().options.batak.rules).toMatchObject({ mode: "spades", minBid: 8 });
+    expect(screen.queryByText(minBid.name)).toBeNull();
+    choose(strings.gameFields.batak.mode.options.auction);
+    expect(tables.getState().options.batak.rules).toMatchObject({ mode: "auction", minBid: 5 });
+    expect(screen.getByText(minBid.name)).toBeInTheDocument();
+    expect(screen.getByText(strings.tables.level)).toBeInTheDocument();
+  });
+
+  it("çevrimiçi oda kurarken masa ayarlarında seviye ve kişi sayısı yok, kurallar var", () => {
+    const { store } = setup();
+    act(() => {
+      store.getState().openGame("batak");
+      store.getState().openScreen("online");
+      store.getState().openScreen("gameSettings");
+    });
+    expect(screen.queryByText(strings.tables.level)).toBeNull();
+    expect(screen.queryByText(strings.tables.players)).toBeNull();
+    expect(screen.getByText(fieldText("batak", "mode").name)).toBeInTheDocument();
+  });
+
   it("ana ekranda Devam et en son oynanan oyunu açar; Yeni oyun önce sorar; bırakınca kayıt silinir", () => {
     const { store, tables } = setup((x) => {
       x.getState().start("okey");
@@ -138,7 +172,7 @@ describe("101 masası", () => {
     expect(made.tables.getState().view).toMatchObject({ opened: ["melds", null, null, null] });
     expect(within(screen.getByRole("list", { name: tables.table })).getAllByRole("img")).toHaveLength(3);
     expect(rack().getAllByRole("button")).toHaveLength(4);
-    expect(screen.getByText(format(strings.tables.events.open, { name: "Sen", n: 107 }))).toBeInTheDocument();
+    expect(screen.getByText(format(strings.tables.events.openMe, { n: 107 }))).toBeInTheDocument();
   });
 
   it("seçili taş parlayan pere işlenir; işleyen taşı atmak önce uyarır", () => {
@@ -203,7 +237,7 @@ describe("Okey masası", () => {
     fireEvent.click(button(strings.okey.finish));
     await act(() => vi.advanceTimersByTimeAsync(2000));
     const dialog = within(screen.getByRole("dialog"));
-    expect(dialog.getByText(format(strings.tables.notes.okey_finished, { name: "Sen", n: 2 }))).toBeInTheDocument();
+    expect(dialog.getByText(format(strings.tables.notes.okey_finishedMe, { n: 2 }))).toBeInTheDocument();
     expect(dialog.getAllByText("−2")).toHaveLength(3);
     expect(dialog.getByRole("img", { name: "Kırmızı 13" })).toBeInTheDocument();
     fireEvent.click(dialog.getByRole("button", { name: strings.summary.nextHand }));

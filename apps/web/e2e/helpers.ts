@@ -48,6 +48,9 @@ export async function reload(page: Page): Promise<void> {
   for (let attempt = 0; ; attempt++) {
     try {
       await page.reload();
+      // Uygulama açılışta önceki kayıtları geri alır (nav/history.ts); bitmeden basılan geri tuşu
+      // o geri gidişle üst üste binip uygulamadan çıkabilir.
+      await expect.poll(() => page.evaluate(() => (history.state as { depth?: number } | null)?.depth ?? 0)).toBe(0);
       return;
     } catch (error) {
       if (attempt >= 2 || !String(error).includes("ERR_ABORTED")) throw error;

@@ -170,3 +170,18 @@
   flex: none;
   color: var(--color-accent);
 }
+
+/* Oyunun istatistik paneli (King dışı). */
+.statsEmpty,
+.statsLine {
+  margin: 0 0 8px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.statsCaption {
+  caption-side: top;
+  padding: 8px 0 4px;
+  font-weight: 700;
+  text-align: left;
+}

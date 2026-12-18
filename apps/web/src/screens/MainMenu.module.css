@@ -155,3 +155,29 @@
   font-size: 14px;
   font-weight: 600;
 }
+
+/* En son oyunun dışındaki yarım oyunlar. */
+.others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: -4px;
+}
+
+.othersLabel {
+  width: 100%;
+  font-size: 14px;
+  color: var(--color-text-muted, inherit);
+}
+
+.otherButton {
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: var(--radius-chip);
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}

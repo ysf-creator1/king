@@ -58,9 +58,20 @@ export interface BaseView<R = unknown> {
 /** Masa ayarları: hepsi ilkel değer. Alan listesi (`RuleField`) ayar ekranını ve doğrulamayı üretir. */
 export type Rules = Readonly<Record<string, boolean | number | string>>;
 
-export type RuleField<R = Rules> =
+export type RuleField<R = Rules> = (
   | { readonly key: keyof R & string; readonly kind: "toggle"; readonly fallback: boolean }
-  | { readonly key: keyof R & string; readonly kind: "choice"; readonly options: readonly (string | number)[]; readonly fallback: string | number };
+  | {
+      readonly key: keyof R & string;
+      readonly kind: "choice";
+      readonly options: readonly (string | number)[];
+      readonly fallback: string | number;
+      /** Bu seçenek seçilince öbür ayarların alacağı olağan değerler (oyuncu sonra değiştirebilir). */
+      readonly implies?: Readonly<Record<string, Partial<Record<keyof R & string, boolean | number | string>>>>;
+    }
+) & {
+  /** Ayar ekranında yalnız bu doğruysa görünür (ör. kural öbür ayarda anlamsızsa gizlenir). */
+  readonly shown?: (rules: R) => boolean;
+};
 
 export interface GameModule<S = unknown, V extends BaseView<R> = BaseView<never>, M = unknown, R = Rules> {
   readonly id: string;

@@ -35,7 +35,7 @@ Motorun doğru kaynağı. Kod: `packages/games/src/batak/`, ortak el kuralları 
 | Ayar | Varsayılan | Seçenek |
 |---|---|---|
 | Oyun türü | İhaleli tekli | İhaleli eşli; Koz maça |
-| En düşük ihale | 5 | 4, 6, 7, 8 (eşlide genelde 8) |
+| En düşük ihale | 5 | 4, 6, 7, 8 (eşli seçilince 8 olur; koz maçada yoktur) |
 | El sayısı | 10 | 5, 13 |
 | Büyütme zorunlu | Açık | Kapalı |
 | Koz kırılmadan kozla açılmaz | Açık | Kapalı |

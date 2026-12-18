@@ -1,9 +1,12 @@
-import { partnerOf, type BatakView, type BaseView, type PistiView, type PisYediliView, type TavlaView, type ModuleId, type OkeyView, type YuzBirView } from "@king/games";
+import { partnerOf, type BatakView, type BaseView, type PistiView, type PisYediliView, type TavlaView, type TurnuvaView, type KizView, type ModuleId, type OkeyView, type PapazView, type UcBesSekizView, type YuzBirView } from "@king/games";
 import type { ComponentType } from "react";
 import { format, strings } from "../../i18n";
 import { BatakBoard } from "./batak/BatakBoard";
 import { TavlaBoard } from "./tavla/TavlaBoard";
+import { KizBoard } from "./kiz/KizBoard";
 import { PistiBoard } from "./pisti/PistiBoard";
+import { PapazBoard } from "./papaz/PapazBoard";
+import { UcBesSekizBoard } from "./ucbessekiz/UcBesSekizBoard";
 import { PisYediliBoard } from "./pisyedili/PisYediliBoard";
 import { OkeyBoard, OkeyRevealView } from "./okey/OkeyBoard";
 import { YuzBirBoard } from "./yuzbir/YuzBirBoard";
@@ -48,6 +51,16 @@ export const GAME_UI: Readonly<Record<ModuleId, GameUi>> = {
     scoreText: (view, seat) => (view.rules.partners ? format(strings.yuzBir.teamScore, { n: view.scores[seat]!, team: view.scores[seat]! + view.scores[partnerOf(seat)]! }) : String(view.scores[seat])),
     lowWins: true,
   }),
+  kizTavlasi: ui<KizView>({
+    Board: KizBoard,
+    subtitle: (view) => format(strings.tavla.matchOf, { n: view.rules.matchTo, game: view.round + 1 }),
+    totalLabel: strings.tavla.matchScore,
+  }),
+  turnuvaTavla: ui<TurnuvaView>({
+    Board: TavlaBoard as never,
+    subtitle: (view) => format(strings.tavla.matchOf, { n: view.rules.matchTo, game: view.round + 1 }) + (view.cube?.crawford ? " · Crawford" : ""),
+    totalLabel: strings.tavla.matchScore,
+  }),
   tavla: ui<TavlaView>({
     Board: TavlaBoard,
     subtitle: (view) => format(strings.tavla.matchOf, { n: view.rules.matchTo, game: view.round + 1 }),
@@ -62,8 +75,18 @@ export const GAME_UI: Readonly<Record<ModuleId, GameUi>> = {
     subtitle: (view) => format(strings.pisti.subtitle, { n: view.round + 1, target: view.rules.target }),
     lowWins: true,
   }),
+  papazKimde: ui<PapazView>({
+    Board: PapazBoard,
+    subtitle: (view) => format(t.roundOf, { n: view.round + 1, total: view.rules.rounds }),
+    totalLabel: strings.papaz.losses,
+    lowWins: true,
+  }),
+  ucBesSekiz: ui<UcBesSekizView>({
+    Board: UcBesSekizBoard,
+    subtitle: (view) => format(t.dealOf, { n: view.round + 1, total: view.rules.rounds }),
+  }),
   batak: ui<BatakView>({
     Board: BatakBoard,
-    subtitle: (view) => format(t.roundOf, { n: view.round + 1, total: view.rules.rounds }),
+    subtitle: (view) => format(t.dealOf, { n: view.round + 1, total: view.rules.rounds }),
   }),
 };

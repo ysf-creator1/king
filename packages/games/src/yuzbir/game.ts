@@ -98,6 +98,10 @@ function endRound(state: YuzBirState, winner: number | null, factor: number, not
     if (open === null) return fine + NOT_OPENED * factor;
     return fine + handPoints(hand, okey) * factor * (open === "pairs" ? 2 : 1);
   });
+  state.opened.forEach((open, seat) => {
+    const spared = seat === winner || (winner !== null && state.rules.partners && seat === partnerOf(winner));
+    if (open === null && !spared) notes.push({ code: "notOpened", seat, n: NOT_OPENED * factor });
+  });
   state.fines.forEach((n, seat) => {
     if (n > 0) notes.push({ code: "fines", seat, n });
   });
