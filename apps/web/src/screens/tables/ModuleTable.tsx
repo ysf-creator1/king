@@ -1,6 +1,9 @@
 import type { BaseView, ModuleId } from "@king/games";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { CardBack } from "../../components/CardBack";
+import { FlightProvider } from "../../components/flight/Flights";
 import { MenuIcon } from "../../components/icons";
+import { motionScale } from "../../game/motion";
 import { Sheet } from "../../components/Sheet";
 import { playSound, vibrate } from "../../game/feedback";
 import { timingFor, type Settings } from "../../game/settings";
@@ -8,6 +11,7 @@ import { format, formatScore, formatTotal, strings } from "../../i18n";
 import { MailButton } from "../online/Presence";
 import ts from "../table/Table.module.css";
 import { GAME_UI } from "./registry";
+import { TileBack } from "./Tile";
 import s from "./Tables.module.css";
 import type { SeatsInfo } from "./types";
 
@@ -64,12 +68,40 @@ function useSummaryOpen(view: BaseView, delay: number): boolean {
   return key !== null && shown === key;
 }
 
+/**
+ * Kısa not, olayın sahibinin plakasının yanında çıkar: masanın ortasını (yığın, deste, el) kapatmaz.
+ * Üstteki oyuncunun notu plakasının altında, alttakinin üstünde durur.
+ */
+function SeatNote({ text, seat }: { text: string; seat: number }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [place, setPlace] = useState<CSSProperties | null>(null);
+  useLayoutEffect(() => {
+    const bubble = ref.current;
+    const board = bubble?.parentElement;
+    const plate = board?.querySelector<HTMLElement>(`[data-seat="${seat}"]`);
+    if (!bubble || !board || !plate) return;
+    const area = board.getBoundingClientRect();
+    const box = plate.getBoundingClientRect();
+    const half = bubble.offsetWidth / 2;
+    const center = Math.min(Math.max(box.left + box.width / 2 - area.left, half + 6), area.width - half - 6);
+    const upper = box.top + box.height / 2 - area.top < area.height * 0.6;
+    setPlace(upper ? { left: center, top: box.bottom - area.top + 6 } : { left: center, bottom: area.bottom - box.top + 6 });
+  }, [seat]);
+  return (
+    <p ref={ref} className={[s.note, place ? s.noteAtSeat : ""].join(" ")} style={place ?? undefined} role="status">
+      {text}
+    </p>
+  );
+}
+
 /** Yeni oyunların ortak masası: üst çubuk, oyunun tahtası, not balonu, el özeti ve menü. */
 export function ModuleTable({ game, view, seats, canAct, settings, act, onNext, onNewGame, onExit, exitLabel, waiting = null, renderMenu }: ModuleTableProps) {
   const ui = GAME_UI[game];
   const [menuOpen, setMenuOpen] = useState(false);
-  const [note, setNote] = useState<{ id: number; text: string } | null>(null);
-  const say = useCallback((text: string) => setNote({ id: Date.now(), text }), []);
+  const rootRef = useRef<HTMLElement>(null);
+  const [note, setNote] = useState<{ id: number; text: string; seat: number } | null>(null);
+  const me = view.me;
+  const say = useCallback((text: string) => setNote({ id: Date.now(), text, seat: me }), [me]);
   const hold = Math.max(700, timingFor(settings.speed).trickHold);
   const summary = useSummaryOpen(view, hold);
   useCues(view, canAct, settings);
@@ -87,37 +119,53 @@ export function ModuleTable({ game, view, seats, canAct, settings, act, onNext, 
     setAnnounced(lastId);
     const texts = t.events as Record<string, string | undefined>;
     const event = view.events.findLast((e) => e.id > announced && texts[e.type] !== undefined);
-    if (event) setNote({ id: -event.id, text: format(textFor(texts, [event.type], event.seat === view.me)!, { name: seats.names[event.seat] ?? "", n: event.value ?? "", suit: suitText(event.value) }) });
+    if (event)
+      setNote({
+        id: -event.id,
+        seat: event.seat,
+        text: format(textFor(texts, [event.type], event.seat === view.me)!, {
+          name: seats.names[event.seat] ?? "",
+          n: event.value ?? "",
+          suit: suitText(event.value),
+        }),
+      });
   }
 
   const Board = ui.Board;
   return (
-    <main className={[ts.screen, s.moduleScreen].join(" ")} data-testid="module-table" data-game={game}>
-      <header className={s.topBar}>
-        <div className={s.chip}>
-          <h1 className={s.chipTitle}>{strings.games[game].name}</h1>
-          <span className={s.chipSub}>{ui.subtitle(view)}</span>
+    <FlightProvider rootRef={rootRef} scale={motionScale(settings)} templates={{ card: <CardBack />, tile: <TileBack /> }}>
+      <main ref={rootRef} className={[ts.screen, s.moduleScreen].join(" ")} data-testid="module-table" data-game={game}>
+        <header className={s.topBar}>
+          <div className={s.chip}>
+            <h1 className={s.chipTitle}>{strings.games[game].name}</h1>
+            <span className={s.chipSub}>{ui.subtitle(view)}</span>
+          </div>
+          <span className={ts.topButtons}>
+            <MailButton className={ts.roundButton} onlyWithMail />
+            <button type="button" className={ts.roundButton} aria-label={strings.table.menu} onClick={() => setMenuOpen(true)}>
+              <MenuIcon size={20} />
+            </button>
+          </span>
+        </header>
+        <div className={s.board}>
+          <Board view={view} seats={seats} canAct={canAct} act={act} settings={settings} say={say} />
+          {note && <SeatNote key={note.id} text={note.text} seat={note.seat} />}
         </div>
-        <span className={ts.topButtons}>
-          <MailButton className={ts.roundButton} onlyWithMail />
-          <button type="button" className={ts.roundButton} aria-label={strings.table.menu} onClick={() => setMenuOpen(true)}>
-            <MenuIcon size={20} />
-          </button>
-        </span>
-      </header>
-      <div className={s.board}>
-        <Board view={view} seats={seats} canAct={canAct} act={act} settings={settings} say={say} />
-        {note && (
-          <p key={note.id} className={s.note} role="status">
-            {note.text}
-          </p>
+        {summary && view.result !== null && (
+          <RoundSummary
+            game={game}
+            view={view}
+            names={seats.names}
+            onNext={onNext}
+            onNewGame={onNewGame}
+            onExit={onExit}
+            exitLabel={exitLabel}
+            waiting={waiting}
+          />
         )}
-      </div>
-      {summary && view.result !== null && (
-        <RoundSummary game={game} view={view} names={seats.names} onNext={onNext} onNewGame={onNewGame} onExit={onExit} exitLabel={exitLabel} waiting={waiting} />
-      )}
-      {menuOpen && renderMenu(() => setMenuOpen(false))}
-    </main>
+        {menuOpen && renderMenu(() => setMenuOpen(false))}
+      </main>
+    </FlightProvider>
   );
 }
 
@@ -134,9 +182,17 @@ function textFor(texts: Record<string, string | undefined>, keys: readonly strin
   return undefined;
 }
 
-export function noteText(game: ModuleId, note: { readonly code: string; readonly seat?: number; readonly n?: number }, names: readonly string[], me = -1): string {
+export function noteText(
+  game: ModuleId,
+  note: { readonly code: string; readonly seat?: number; readonly n?: number },
+  names: readonly string[],
+  me = -1,
+): string {
   const text = textFor(t.notes as Record<string, string | undefined>, [`${game}_${note.code}`, note.code], note.seat === me) ?? note.code;
-  return format(text, { name: note.seat === undefined ? "" : (names[note.seat] ?? ""), n: note.n ?? "" });
+  return format(text, {
+    name: note.seat === undefined ? "" : (names[note.seat] ?? ""),
+    n: note.n ?? "",
+  });
 }
 
 /** El sonu ve oyun sonu: ne oldu, kim ne aldı, sonraki adım. */
@@ -149,7 +205,11 @@ function RoundSummary({
   onExit,
   exitLabel,
   waiting,
-}: Pick<ModuleTableProps, "game" | "view" | "onNext" | "onExit" | "exitLabel"> & { names: readonly string[]; onNewGame: (() => void) | undefined; waiting: string | null }) {
+}: Pick<ModuleTableProps, "game" | "view" | "onNext" | "onExit" | "exitLabel"> & {
+  names: readonly string[];
+  onNewGame: (() => void) | undefined;
+  waiting: string | null;
+}) {
   const ui = GAME_UI[game];
   const result = view.result!;
   const over = view.phase === "over";
@@ -158,7 +218,11 @@ function RoundSummary({
   let title: string = format(t.roundTitles[word], { n: view.round + 1 });
   if (over) {
     if (winners.includes(view.me)) title = strings.gameOver.youWon;
-    else title = format(winners.length === 1 ? strings.gameOver.winner : t.winners, { name: names[winners[0] ?? 0]!, names: winners.map((w) => names[w]).join(", ") });
+    else
+      title = format(winners.length === 1 ? strings.gameOver.winner : t.winners, {
+        name: names[winners[0] ?? 0]!,
+        names: winners.map((w) => names[w]).join(", "),
+      });
   }
   const order = names.map((_, seat) => seat).slice(0, view.players);
   if (over) order.sort((a, b) => Number(winners.includes(b)) - Number(winners.includes(a)) || (ui.lowWins ? 1 : -1) * (view.scores[a]! - view.scores[b]!));

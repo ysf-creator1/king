@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useCardScaleVar } from "./game/cardScale";
 import { unlockAudio } from "./game/feedback";
 import { attachFeedback } from "./game/feedbackCues";
 import { useGame, useGameStore } from "./game/useGame";
@@ -37,6 +38,7 @@ import { applyDeck } from "./theme/decks";
 import type { Screen } from "./game/store";
 
 export function App() {
+  useCardScaleVar();
   const store = useGameStore();
   const screen = useGame((s) => s.screen);
   const deck = useGame((s) => s.settings.deck);

@@ -1,4 +1,6 @@
 import { isClosed, type KizHome, type KizMove, type KizView } from "@king/games";
+import { useEffect, useState } from "react";
+import { motionScale } from "../../../game/motion";
 import { format, strings } from "../../../i18n";
 import { Plate } from "../Plate";
 import s from "../Tables.module.css";
@@ -37,13 +39,27 @@ function Home({ home, owner, name, lit }: { home: KizHome; owner: "me" | "op"; n
   );
 }
 
+/** Zarın yuvarlanıp durması (ms, temel hızda): Tavla.module.css `.die` ile aynı. */
+const DICE_SETTLE = 250;
+
 /** Kız tavlası masası: iki ev, son zar, Zar at. Oyuncunun seçimi yok. */
-export function KizBoard({ view, seats, canAct, act }: BoardProps<KizView, KizMove>) {
+export function KizBoard({ view, seats, canAct, act, settings }: BoardProps<KizView, KizMove>) {
   const opponent = 1 - view.me;
-  const mine = view.homes[view.me]!;
-  const theirs = view.homes[opponent]!;
+  // Zar durana dek ev eski hâliyle görünür; sonra pullar açılır ya da toplanır (gerçek masadaki sıra).
+  const scale = motionScale(settings);
+  const rollId = view.events.findLast((e) => e.type === "roll")?.id ?? 0;
+  const [shown, setShown] = useState({ id: rollId, homes: view.homes });
+  const settling = shown.id !== rollId && scale > 0;
+  useEffect(() => {
+    if (shown.id === rollId) return;
+    const timer = setTimeout(() => setShown({ id: rollId, homes: view.homes }), DICE_SETTLE * scale);
+    return () => clearTimeout(timer);
+  }, [shown.id, rollId, view.homes, scale]);
+  const homes = settling ? shown.homes : view.homes;
+  const mine = homes[view.me]!;
+  const theirs = homes[opponent]!;
   const roll = view.lastRoll;
-  const lit = (seat: number) => (roll && roll.seat === seat ? roll.dice : []);
+  const lit = (seat: number) => (roll && roll.seat === seat && !settling ? roll.dice : []);
   const line = (home: KizHome) => (isClosed(home) ? format(t.closedLeft, { n: home.closed.reduce((a, c) => a + c, 0) }) : format(t.offCount, { n: home.off }));
   let status = "";
   if (canAct) status = isClosed(mine) ? t.rollOpen : t.rollOff;
@@ -60,13 +76,13 @@ export function KizBoard({ view, seats, canAct, act }: BoardProps<KizView, KizMo
         <Home home={theirs} owner="op" name={format(t.homeOf, { name: seats.names[opponent]! })} lit={lit(opponent)} />
         <div className={k.middle}>
           {roll && (
-            <div key={view.events.at(-1)?.id ?? 0} className={k.dice} role="img" aria-label={rollText}>
+            <div key={rollId} className={k.dice} role="img" aria-label={rollText}>
               {roll.dice.map((d, i) => (
                 <Die key={i} value={d} used={false} />
               ))}
             </div>
           )}
-          <span className={k.caption}>{rollText}</span>
+          <span className={k.caption}>{settling ? "" : rollText}</span>
         </div>
         <Home home={mine} owner="me" name={t.yourHome} lit={lit(view.me)} />
       </div>
@@ -79,7 +95,7 @@ export function KizBoard({ view, seats, canAct, act }: BoardProps<KizView, KizMo
         </p>
       </div>
       <div className={s.actions}>
-        <button type="button" className={[s.main, canAct ? "" : s.idle].join(" ")} disabled={!canAct} onClick={() => act({ type: "roll" })}>
+        <button type="button" className={[s.main, canAct && !settling ? "" : s.idle].join(" ")} disabled={!canAct || settling} onClick={() => act({ type: "roll" })}>
           {strings.tavla.rollButton}
         </button>
       </div>

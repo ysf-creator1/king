@@ -27,11 +27,10 @@ function memoryStorage(): Storage {
 }
 
 describe("eğitici mod ayarları", () => {
-  it("varsayılan Başlangıç: öneri hemen, 5 destek açık", () => {
-    expect(matchingLevel(DEFAULT_TRAINING)).toBe("beginner");
-    expect(activeSupportCount(DEFAULT_TRAINING)).toBe(5);
-    expect(DEFAULT_TRAINING.timing).toBe("immediate");
-    expect(liveSuggestions(DEFAULT_TRAINING)).toBe(true);
+  it("varsayılan: bütün destekler kapalı, masada öneri yok", () => {
+    expect(activeSupportCount(DEFAULT_TRAINING)).toBe(0);
+    expect(liveSuggestions(DEFAULT_TRAINING)).toBe(false);
+    expect(matchingLevel(withLevel(DEFAULT_TRAINING, "beginner"))).toBe("beginner");
   });
 
   it.each(TRAINING_LEVELS)("%s seviyesi kendi ön ayarıyla eşleşir", (level) => {

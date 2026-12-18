@@ -170,9 +170,10 @@
   pointer-events: none;
 }
 
+/* Zar tahtayla büyür: telefonda 30 px, bilgisayarda ~44 px. */
 .die {
-  width: 30px;
-  height: 30px;
+  width: clamp(30px, 4.6vmin, 46px);
+  height: clamp(30px, 4.6vmin, 46px);
   fill: #fffdf5;
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4));
   /* Yeni atılan zar yuvarlanarak gelir. */
@@ -215,7 +216,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1;
   text-align: center;
@@ -317,4 +318,9 @@
     max-height: none;
     margin: 8px 6px;
   }
+}
+
+/* Rakibin zarları: ben zarımı atana dek masada durur; yeniden yuvarlanmaz. */
+.held .die {
+  animation: none;
 }

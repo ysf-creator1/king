@@ -30,16 +30,21 @@ export interface TrickAreaProps {
   readonly collectTo: Seat | null;
   readonly collectDelay: number;
   readonly children?: ReactNode;
+  /**
+   * Kartlar uçuş katmanıyla gelip gider (components/flight): kendi giriş ve toplanma hareketi
+   * çalışmaz, toplanınca kazananın kutusuna uçar.
+   */
+  readonly flying?: boolean;
 }
 
-export function TrickArea({ plays, names, collectTo, collectDelay, children }: TrickAreaProps) {
+export function TrickArea({ plays, names, collectTo, collectDelay, children, flying = false }: TrickAreaProps) {
   return (
-    <div className={s.trick} role="list" aria-label={strings.table.tableCards} aria-live="polite">
+    <div className={s.trick} role="list" aria-label={strings.table.tableCards} aria-live="polite" data-zone="trick">
       {children}
       {plays.map((p) => {
         const place = PLACE[p.seat];
         const from = SEAT_VECTOR[p.seat];
-        const to = collectTo === null ? null : SEAT_VECTOR[collectTo];
+        const to = collectTo === null || flying ? null : SEAT_VECTOR[collectTo];
         const style = {
           "--x": `${place.x}px`,
           "--y": `${place.y}px`,
@@ -51,8 +56,8 @@ export function TrickArea({ plays, names, collectTo, collectDelay, children }: T
           animationDelay: to ? `0ms, ${collectDelay}ms` : undefined,
         } as CSSProperties;
         return (
-          <span key={p.card} role="listitem" className={[s.played, to ? s.collect : ""].join(" ")} style={style}>
-            <PlayingCard card={p.card} />
+          <span key={p.card} role="listitem" className={[s.played, to ? s.collect : "", flying ? s.flown : ""].join(" ")} style={style}>
+            <PlayingCard card={p.card} {...(flying ? { fly: `c:${p.card}` } : {})} />
             {/* Kimin attığı: kartın köşesinde baş harf (ekran okuyucu aşağıdaki cümleyi okur). */}
             <span className={s.playedBy} aria-hidden="true">
               {names[p.seat]!.charAt(0)}

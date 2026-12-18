@@ -4,7 +4,9 @@ import { format, strings } from "../../../i18n";
 import { Plate } from "../Plate";
 import { Rack } from "../Rack";
 import s from "../Tables.module.css";
-import { TileBack, TileFace } from "../Tile";
+import { DiscardStack, TileBack, TileFace } from "../Tile";
+import { useFlightHints } from "../../../components/flight/Flights";
+import { tileFlights } from "../tileFlights";
 import ti from "../Tiles.module.css";
 import { kindName, tileName } from "../tiles";
 import type { BoardProps } from "../types";
@@ -14,11 +16,16 @@ import { useRack } from "../useRack";
 const t = strings.okey;
 
 /** Bir oyuncunun atma köşesi: üstteki taş. */
-function Corner({ view, seat, name, className }: { view: OkeyView; seat: number; name: string; className: string | undefined }) {
-  const tile = view.discards[seat]!.at(-1);
+function Corner({ view, seat, name, className, owner = false }: { view: OkeyView; seat: number; name: string; className: string | undefined; owner?: boolean }) {
   return (
     <div className={[ti.corner, className].join(" ")} role="group" aria-label={format(strings.tiles.discardOf, { name })}>
-      {tile === undefined ? <span className={ti.emptyTile} /> : <TileFace key={tile} tile={tile} okey={view.okey} />}
+      <DiscardStack tiles={view.discards[seat]!} okey={view.okey} zone={`corner-${seat}`} />
+      {/* Köşenin sahibi görünür: kimin attığı anlaşılsın. */}
+      {owner && (
+        <span className={ti.caption} aria-hidden="true">
+          {name}
+        </span>
+      )}
     </div>
   );
 }
@@ -37,6 +44,7 @@ export function OkeyBoard({ view, seats, canAct, act, say }: BoardProps<OkeyView
   const discarding = canAct && view.step === "discard";
   const left = leftTile(view);
   const [right, top, leftSeat] = [absolute(view, 1), absolute(view, 2), absolute(view, 3)];
+  useFlightHints(tileFlights(view));
 
   const discard = (tile: number) => {
     if (!discarding) return say(drawing ? t.drawFirst : t.notYourTurn);
@@ -61,17 +69,24 @@ export function OkeyBoard({ view, seats, canAct, act, say }: BoardProps<OkeyView
   return (
     <>
       <div className={ti.table}>
-        <Corner view={view} seat={top} name={seats.names[top]!} className={ti.topLeft} />
+        <Corner view={view} seat={top} name={seats.names[top]!} className={ti.topLeft} owner />
         <div className={ti.top}>
           <Plate view={view} seats={seats} seat={top} score={view.scores[top]} />
         </div>
-        <Corner view={view} seat={right} name={seats.names[right]!} className={ti.topRight} />
+        <Corner view={view} seat={right} name={seats.names[right]!} className={ti.topRight} owner />
 
         <div className={ti.left}>
           <Plate view={view} seats={seats} seat={leftSeat} score={view.scores[leftSeat]} />
         </div>
         <div className={ti.center} data-drop="finish">
-          <button type="button" className={[ti.pile, drawing ? ti.callout : ""].join(" ")} disabled={!drawing} aria-label={format(t.pile, { n: view.pileCount })} onClick={() => act({ type: "draw", from: "pile" })}>
+          <button
+            type="button"
+            data-anchor="deck"
+            className={[ti.pile, drawing ? ti.callout : ""].join(" ")}
+            disabled={!drawing}
+            aria-label={format(t.pile, { n: view.pileCount })}
+            onClick={() => act({ type: "draw", from: "pile" })}
+          >
             <TileBack />
             <span className={ti.caption}>{format(t.pileCount, { n: view.pileCount })}</span>
           </button>
@@ -95,10 +110,16 @@ export function OkeyBoard({ view, seats, canAct, act, say }: BoardProps<OkeyView
             type="button"
             className={[ti.take, drawing && left !== null ? ti.callout : ""].join(" ")}
             disabled={!drawing || left === null}
-            aria-label={left === null ? format(strings.tiles.discardOf, { name: seats.names[leftSeat]! }) : format(t.take, { tile: tileName(left, view.okey) })}
+            aria-label={
+              left === null
+                ? format(strings.tiles.discardOf, {
+                    name: seats.names[leftSeat]!,
+                  })
+                : format(t.take, { tile: tileName(left, view.okey) })
+            }
             onClick={() => act({ type: "draw", from: "left" })}
           >
-            {left === null ? <span className={ti.emptyTile} /> : <TileFace key={left} tile={left} okey={view.okey} label={false} />}{" "}
+            <DiscardStack tiles={view.discards[leftSeat]!} okey={view.okey} label={false} depth={false} zone={`corner-${leftSeat}`} />{" "}
             <span className={ti.caption}>{drawing && left !== null ? t.takeShort : " "}</span>
           </button>
         </div>
@@ -111,7 +132,11 @@ export function OkeyBoard({ view, seats, canAct, act, say }: BoardProps<OkeyView
       <div className={s.status}>
         <Plate view={view} seats={seats} seat={view.me} score={view.scores[view.me]} />
         {finishing.length > 0 ? (
-          <button type="button" className={s.special} onClick={() => finish(selected !== null && finishing.some((x) => kindOf(x) === kindOf(selected)) ? selected : null)}>
+          <button
+            type="button"
+            className={s.special}
+            onClick={() => finish(selected !== null && finishing.some((x) => kindOf(x) === kindOf(selected)) ? selected : null)}
+          >
             {t.finish}
           </button>
         ) : (
@@ -154,7 +179,12 @@ export function OkeyBoard({ view, seats, canAct, act, say }: BoardProps<OkeyView
             {t.drawButton}
           </button>
         ) : (
-          <button type="button" className={[s.main, discarding ? "" : s.idle].join(" ")} disabled={!discarding || selected === null} onClick={() => selected !== null && discard(selected)}>
+          <button
+            type="button"
+            className={[s.main, discarding ? "" : s.idle].join(" ")}
+            disabled={!discarding || selected === null}
+            onClick={() => selected !== null && discard(selected)}
+          >
             {t.discard}
           </button>
         )}
@@ -182,4 +212,3 @@ export function OkeyRevealView({ view, names }: { view: OkeyView; names: readonl
     </div>
   );
 }
-

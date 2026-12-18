@@ -15,8 +15,10 @@ body,
 
 :root {
   /* Kart boyutu: kart yüzü, yelpaze yuvası ve yerdeki kart bunu kullanır (game/fan.ts CARD_W/CARD_H ile aynı). */
-  --card-w: 70px;
-  --card-h: 100px;
+  /* --card-k: ekrana göre ölçek (game/cardScale.ts yazar); telefonda 1. */
+  --card-k: 1;
+  --card-w: calc(70px * var(--card-k));
+  --card-h: calc(100px * var(--card-k));
 }
 
 html {

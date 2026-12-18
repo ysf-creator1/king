@@ -1,3 +1,17 @@
+.pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.pickTitle {
+  margin: 0;
+  font-weight: 700;
+  font-size: calc(15px * var(--table-text));
+  color: var(--color-accent);
+}
+
 /* Sıradakinin kapalı kartları: her biri 48 px'lik dokunma alanı, sığmazsa alt satıra geçer. */
 .cards {
   display: flex;
@@ -18,8 +32,8 @@
   border-radius: 8px;
   background: none;
   cursor: pointer;
-  --card-w: 42px;
-  --card-h: 58px;
+  --card-w: calc(42px * var(--card-k, 1));
+  --card-h: calc(58px * var(--card-k, 1));
 }
 
 .card:disabled {

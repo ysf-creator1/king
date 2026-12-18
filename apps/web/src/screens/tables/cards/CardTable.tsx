@@ -1,13 +1,17 @@
 import { suitOf, type CardId, type Suit } from "@king/engine";
 import { absolute, relative, winnerOf, type BaseView, type DoneTrick, type Play } from "@king/games";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { CardBack } from "../../../components/CardBack";
 import { FanHand } from "../../../components/FanHand";
+import { useFlightHints } from "../../../components/flight/Flights";
+import type { FlightHints, Phantom } from "../../../components/flight/plan";
 import { RED_SUITS, SuitIcon } from "../../../components/SuitIcon";
 import { sortForHand } from "../../../game/fan";
 import { vibrate } from "../../../game/feedback";
 import { suitOrderOf, timingFor, type Settings } from "../../../game/settings";
 import { format, strings } from "../../../i18n";
 import { motionScale } from "../../../game/motion";
+import { useGame } from "../../../game/useGame";
 import { COLLECT, TrickArea } from "../../table/TrickArea";
 import { Plate, placeOf } from "../Plate";
 import s from "../Tables.module.css";
@@ -88,14 +92,55 @@ export interface CardTableProps {
   readonly marked?: readonly CardId[];
   /** Oynanamaz karta dokununca söylenecek; verilmezse el kurallarından. */
   readonly illegal?: (card: CardId) => string;
+  /** Oyuna özgü uçuş ipuçları; önce bunlara bakılır (components/flight). */
+  readonly flights?: FlightHints;
+  /** Elime dağıtım dışında gelen kart nereden gelir (ör. "deck"); verilmezse uçmaz. */
+  readonly handFrom?: string;
   onPlay(card: CardId): void;
   say(text: string): void;
 }
 
 const NONE: readonly never[] = [];
 
+/** Rakibin kapalı eli: kutusunun altında küçük yelpaze (en çok 7 kart; sayı kutuda yazar). */
+function BackFan({ seat, count }: { seat: number; count: number }) {
+  const shown = Math.min(count, 7);
+  return (
+    <span className={c.backs} data-anchor={`hand-${seat}`} aria-hidden="true">
+      {Array.from({ length: shown }, (_, i) => (
+        <CardBack key={i} className={c.backCard} style={{ transform: `rotate(${(i - (shown - 1) / 2) * 7}deg)` }} />
+      ))}
+    </span>
+  );
+}
+
 /** Kart oyunlarının masası: çevrede oyuncular, ortada yerdeki kartlar ya da karar paneli, altta yelpaze el. */
-export function CardTable({ view, seats, settings, hand, trick = NONE, history = NONE, trump = null, legal, status, tapAgain, mine, plateLine, panel, badge, center, actions, marked, illegal, onPlay, say }: CardTableProps) {
+export function CardTable({
+  view,
+  seats,
+  settings,
+  hand,
+  trick = NONE,
+  history = NONE,
+  trump = null,
+  legal,
+  status,
+  tapAgain,
+  mine,
+  plateLine,
+  panel,
+  badge,
+  center,
+  actions,
+  marked,
+  illegal,
+  flights,
+  handFrom,
+  onPlay,
+  say,
+}: CardTableProps) {
+  // Oynanamaz kartı soluklaştırmak bir eğitici destek: kapalıyken bütün kartlar aynı görünür.
+  const dimIllegal = useGame((st) => st.training.supports.dimIllegal);
   const held = useHeldTrick(history, trick, timingFor(settings.speed).trickHold);
   const [peek, setPeek] = useState(false);
   const [chosen, setChosen] = useState(false);
@@ -104,9 +149,47 @@ export function CardTable({ view, seats, settings, hand, trick = NONE, history =
   const last = history.at(-1) ?? null;
   const looking = peek && last !== null;
   const shown = looking ? last : held;
-  const plays = (shown?.plays ?? trick).map((p) => ({ seat: screenSeat(view, p.seat), card: p.card }));
+  const plays = (shown?.plays ?? trick).map((p) => ({
+    seat: screenSeat(view, p.seat),
+    card: p.card,
+  }));
   const names = [0, 1, 2, 3].map((at) => seats.names[seats.names.findIndex((_, seat) => seat < view.players && screenSeat(view, seat) === at)] ?? "");
   const opponents = Array.from({ length: view.players - 1 }, (_, i) => absolute(view, i + 1));
+  const handCounts = (view as { readonly handCounts?: readonly number[] }).handCounts;
+
+  // Kart nereden geldi, nereye gitti: rakibin attığı onun kutusundan gelir, toplanan el
+  // kazananın kutusuna kapanarak gider, dağıtımda kartlar ortadan kapalı gelir.
+  const lastEvent = view.events.at(-1);
+  const dealing = lastEvent?.type === "deal";
+  const dealt: Phantom[] = dealing
+    ? opponents.map((seat) => ({
+        id: `deal-${lastEvent.id}-${seat}`,
+        from: "center",
+        to: `seat-${seat}`,
+        kind: "card",
+        count: 3,
+      }))
+    : [];
+  useFlightHints({
+    fresh: dealing,
+    origin(key) {
+      const own = flights?.origin?.(key);
+      if (own) return own;
+      if (!key.startsWith("c:")) return null;
+      const card = key.slice(2) as CardId;
+      if (hand.includes(card)) return dealing ? { anchor: "center", faceDown: true } : handFrom ? { anchor: handFrom, faceDown: true } : null;
+      const event = view.events.findLast((e) => e.value === card);
+      return event && event.seat !== view.me ? { anchor: `seat-${event.seat}` } : null;
+    },
+    dest(key) {
+      const own = flights?.dest?.(key);
+      if (own) return own;
+      const card = key.slice(2);
+      const done = history.at(-1);
+      return done?.plays.some((p) => p.card === card) ? { anchor: `seat-${winnerOf(done.plays, trump)}`, faceDown: true } : null;
+    },
+    extra: [...(flights?.extra ?? []), ...dealt],
+  });
 
   useEffect(() => {
     if (!peek) return;
@@ -116,13 +199,14 @@ export function CardTable({ view, seats, settings, hand, trick = NONE, history =
 
   return (
     <>
-      <div className={c.middle}>
+      <div className={c.middle} data-anchor="center">
         {badge}
         {opponents.map((seat) => (
           <div key={seat} className={[c.seat, c[placeOf(view, seat)]].join(" ")}>
             <Plate view={view} seats={seats} seat={seat} score={view.scores[seat]}>
               <span className={c.line}>{plateLine(seat)}</span>
             </Plate>
+            {handCounts && handCounts[seat]! > 0 && <BackFan seat={seat} count={handCounts[seat]!} />}
           </div>
         ))}
         {panel ? (
@@ -130,11 +214,21 @@ export function CardTable({ view, seats, settings, hand, trick = NONE, history =
         ) : center ? (
           <div className={c.center}>{center}</div>
         ) : (
-          <TrickArea plays={plays} names={names} collectTo={held !== null && !looking ? screenSeat(view, winnerOf(held.plays, trump)) : null} collectDelay={Math.max(0, timingFor(settings.speed).trickHold - COLLECT * motionScale(settings))} />
+          <TrickArea
+            plays={plays}
+            names={names}
+            collectTo={held !== null && !looking ? screenSeat(view, winnerOf(held.plays, trump)) : null}
+            collectDelay={Math.max(0, timingFor(settings.speed).trickHold - COLLECT * motionScale(settings))}
+            flying
+          />
         )}
         {last !== null && !panel && !center && (
           <button type="button" className={c.peek} aria-pressed={looking} onClick={() => setPeek(!peek)}>
-            {looking ? format(t.lastTrickBy, { name: seats.names[winnerOf(last.plays, trump)] ?? "" }) : t.lastTrick}
+            {looking
+              ? format(t.lastTrickBy, {
+                  name: seats.names[winnerOf(last.plays, trump)] ?? "",
+                })
+              : t.lastTrick}
           </button>
         )}
       </div>
@@ -152,6 +246,7 @@ export function CardTable({ view, seats, settings, hand, trick = NONE, history =
           cards={cards}
           legal={held ? [] : legal}
           active={legal.length > 0 && !held}
+          dimIllegal={dimIllegal}
           playStyle={settings.playStyle}
           {...(marked ? { marked } : {})}
           onChoose={onChoose}

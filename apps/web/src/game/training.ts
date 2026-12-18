@@ -75,8 +75,10 @@ export const PRESETS: Readonly<Record<TrainingLevel, { readonly supports: Suppor
   },
 };
 
+/** Varsayılan: destekler kapalı. Masada öneri, takip ya da sayaç yalnız Eğitici mod'da seçilince çıkar. */
 export const DEFAULT_TRAINING: TrainingSettings = {
-  ...PRESETS.beginner,
+  supports: ALL_OFF,
+  timing: PRESETS.beginner.timing,
   study: "guided",
   trackerMode: "dimPlayed",
 };

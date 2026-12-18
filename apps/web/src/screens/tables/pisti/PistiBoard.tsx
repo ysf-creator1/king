@@ -7,6 +7,7 @@ import { timingFor } from "../../../game/settings";
 import { cardName, format, strings } from "../../../i18n";
 import { CardTable } from "../cards/CardTable";
 import c from "../cards/Cards.module.css";
+import type { FlightHints } from "../../../components/flight/plan";
 import type { BoardProps } from "../types";
 
 const t = strings.pisti;
@@ -33,17 +34,59 @@ export function PistiBoard({ view, seats, canAct, act, settings, say }: BoardPro
     return pistiPoints > 0 ? format(t.takenPisti, { n: view.takenCounts[seat]!, pts: pistiPoints }) : format(t.taken, { n: view.takenCounts[seat]! });
   };
   const shown: (CardId | null)[] = capture ? [capture.on, capture.card] : view.pile.slice(-3);
+  // Alınan kartlar alanın kutusuna kapanarak gider; dağıtımda yerdekiler ve eller desteden gelir.
+  const lastEvent = view.events.at(-1);
+  const others = Array.from({ length: view.players }, (_, seat) => seat).filter((seat) => seat !== view.me);
+  const redeal = lastEvent?.type !== "deal" && view.handCounts.slice(0, view.players).every((n) => n === 4);
+  const flights: FlightHints = {
+    origin: (key) => (lastEvent?.type === "deal" && view.pile.includes(key.slice(2) as CardId) ? { anchor: "deck", faceDown: true } : null),
+    dest: () => (view.lastPlay?.captured ? { anchor: `seat-${view.lastPlay.seat}`, faceDown: true } : null),
+    extra: redeal
+      ? others.map((seat) => ({
+          id: `redeal-${view.round}-${view.deckCount}-${seat}`,
+          from: "deck",
+          to: `seat-${seat}`,
+          kind: "card" as const,
+          count: 2,
+        }))
+      : [],
+  };
   const center = (
     <>
-      <div className={c.stackCol}>
+      <div className={c.stackCol} data-anchor="deck">
         <CardBack />
         <span className={c.caption}>{format(t.deck, { n: view.deckCount })}</span>
       </div>
       <div className={c.stackCol}>
-        <div className={c.pile} role="img" aria-label={capture ? format(t.captured, { name: seats.names[capture.seat]!, card: cardName(capture.card) }) : top ? format(t.pileTop, { card: cardName(top), n: view.pile.length }) : t.pileEmpty}>
-          {shown.map((card, i) => (card === null ? <CardBack key={`b${i}`} style={{ left: i * 6 }} /> : <PlayingCard key={card} card={card} style={{ left: i * 6 }} />))}
+        <div
+          className={c.pile}
+          data-zone="pile"
+          role="img"
+          aria-label={
+            capture
+              ? format(t.captured, {
+                  name: seats.names[capture.seat]!,
+                  card: cardName(capture.card),
+                })
+              : top
+                ? format(t.pileTop, {
+                    card: cardName(top),
+                    n: view.pile.length,
+                  })
+                : t.pileEmpty
+          }
+        >
+          {shown.map((card, i) =>
+            card === null ? (
+              <CardBack key={`b${i}`} style={{ left: i * 6 }} />
+            ) : (
+              <PlayingCard key={card} card={card} fly={`c:${card}`} style={{ left: i * 6 }} />
+            ),
+          )}
         </div>
-        <span className={c.caption}>{capture?.pisti ? format(t.pistiShout, { n: capture.pisti }) : view.pile.length > 0 ? format(t.pileCount, { n: view.pile.length }) : t.pileEmpty}</span>
+        <span className={c.caption}>
+          {capture?.pisti ? format(t.pistiShout, { n: capture.pisti }) : capture ? format(t.takes, { name: seats.names[capture.seat]! }) : view.pile.length > 0 ? format(t.pileCount, { n: view.pile.length }) : t.pileEmpty}
+        </span>
       </div>
     </>
   );
@@ -61,6 +104,8 @@ export function PistiBoard({ view, seats, canAct, act, settings, say }: BoardPro
       mine={canAct}
       plateLine={plateLine}
       center={center}
+      flights={flights}
+      handFrom="deck"
       illegal={() => strings.okey.notYourTurn}
       onPlay={(card) => act({ type: "play", card })}
       say={say}

@@ -111,14 +111,11 @@ describe("eğitici destekler masada açılıp kapanır", () => {
     expect(await screen.findByTestId("coach-balloon")).toBeInTheDocument();
   });
 
-  it("1. Kapalı: balon yok, koç düğmesi nedenini söyler", async () => {
+  it("1. Kapalı: balon yok, koç düğmesi de yok", async () => {
     setup(only("suggestion", false, {}));
     await myTurn();
     expect(screen.queryByTestId("coach-balloon")).toBeNull();
-    const coach = screen.getByRole("button", { name: strings.table.coach });
-    expect(coach).toHaveAttribute("aria-pressed", "false");
-    fireEvent.click(coach);
-    expect(screen.getByRole("status")).toHaveTextContent(strings.table.coachOff);
+    expect(screen.queryByRole("button", { name: strings.table.coach })).toBeNull();
   });
 
   it.each([true, false])("2. Oynanamaz kartları soluklaştır (%s)", async (on) => {
@@ -137,6 +134,11 @@ describe("eğitici destekler masada açılıp kapanır", () => {
   it.each([true, false])("3. Kart takibi (%s)", async (on) => {
     setup(only("tracker", on));
     await myTurn();
+    if (!on) {
+      // Destek kapalıysa düğmesi de yok.
+      expect(screen.queryByRole("button", { name: /Kart takibi/ })).toBeNull();
+      return;
+    }
     fireEvent.click(screen.getByRole("button", { name: /Kart takibi/ }));
     if (on) {
       const dialog = screen.getByRole("dialog");

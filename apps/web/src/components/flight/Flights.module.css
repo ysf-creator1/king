@@ -1,0 +1,38 @@
+/* Uçan kart ve taşlar: masanın üstünde, dokunuşları engellemez. */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.flight {
+  position: fixed;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+
+.face {
+  position: absolute !important;
+  inset: 0;
+  margin: 0 !important;
+  transform: none !important;
+  animation: none !important;
+  transition: none !important;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.backFace {
+  transform: rotateY(180deg) !important;
+}
+
+/* Yolda görünen kapalı kart ve taşın kalıbı: ölçülür, görünmez. */
+.templates {
+  position: fixed;
+  left: -1000px;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+}

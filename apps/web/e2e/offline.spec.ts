@@ -51,6 +51,8 @@ test("internetsiz: oyun (bot ve koç Worker'ı), hesaplayıcı, dersler, bulmaca
     if (sessionStorage.getItem("seeded") !== null) return;
     sessionStorage.setItem("seeded", "1");
     localStorage.setItem("king.settings", JSON.stringify({ speed: "instant", oneTapPlay: true }));
+    // Destekler varsayılan kapalı; koç Worker'ını denemek için Başlangıç seviyesi açılır.
+    localStorage.setItem("king.training", JSON.stringify({ supports: { suggestion: true, dimIllegal: true, tracker: true, voids: true, penaltyCounter: true }, timing: "immediate" }));
   });
   const failed: string[] = [];
   const workers: string[] = [];
@@ -69,7 +71,7 @@ test("internetsiz: oyun (bot ve koç Worker'ı), hesaplayıcı, dersler, bulmaca
   await expectHome(page);
   await expect(page.getByRole("button", { name: /çevrimiçi/ })).toHaveCount(0);
 
-  // Bilgisayara karşı oyna, eğitici mod varsayılan açık (Başlangıç: koç önerisi hemen).
+  // Bilgisayara karşı oyna, eğitici mod Başlangıç seviyesinde (koç önerisi hemen).
   await openKing(page);
   await page.getByRole("button", { name: "Masa ayarları" }).click();
   await page.getByRole("radio", { name: /Ekstra zor/ }).click();

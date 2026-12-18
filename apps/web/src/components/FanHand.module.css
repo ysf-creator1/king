@@ -5,7 +5,10 @@
   touch-action: none;
 }
 
+/* Yelpazenin içi telefon ölçüsünde (70×100) kurulur; büyütme FanHand'in scale'iyle. */
 .inner {
+  --card-w: 70px;
+  --card-h: 100px;
   position: absolute;
   left: 50%;
   top: 0;

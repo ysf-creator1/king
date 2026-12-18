@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../App";
 import { memorySlot } from "../../game/saveSlot";
+import { DEFAULT_TRAINING, PRESETS, type TrainingSettings } from "../../game/training";
 import { createGameStore } from "../../game/store";
 import { GameStoreProvider } from "../../game/useGame";
 import { format, strings } from "../../i18n";
@@ -14,8 +15,8 @@ import { fieldText } from "./fieldText";
 const t = strings.gameMenu;
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 
-function setup(prepare?: (tables: TablesStore) => void) {
-  const store = createGameStore({ coach: () => null, slot: memorySlot(), seed: () => 5 });
+function setup(prepare?: (tables: TablesStore) => void, training?: TrainingSettings) {
+  const store = createGameStore({ coach: () => null, slot: memorySlot(), seed: () => 5, ...(training ? { training } : {}) });
   const tables = createTablesStore({ timing: () => ({ botMin: 5, botMax: 5, trickHold: 10 }), random: () => 0.3 });
   prepare?.(tables);
   render(
@@ -210,14 +211,14 @@ describe("yeni oyunların ekranları", () => {
 describe("101 masası", () => {
   const run = (color: number, from: number, n: number) => Array.from({ length: n }, (_, i) => kindFrom(color, from + i));
   /** Gösterge mavi 5 (okey mavi 6), sıra oyuncuda. */
-  function seed(hand: number[], patch: Partial<YuzBirState> = {}) {
+  function seed(hand: number[], patch: Partial<YuzBirState> = {}, training: TrainingSettings = { ...DEFAULT_TRAINING, ...PRESETS.beginner }) {
     const game = GAME_MODULES.yuzBir;
     const state = game.create({ rounds: 5, tilePenalty: true, rising: false, partners: false }, 4, 1);
     const onTable = (patch.table ?? []).flatMap((m) => m.tiles);
     const spare = Array.from({ length: 106 }, (_, i) => (i * 37) % 106).filter((x) => !hand.includes(x) && !onTable.includes(x) && x !== kindFrom(1, 5));
     const next = { ...state, turn: 0, step: "play", indicator: kindFrom(1, 5), hands: [hand, spare.slice(0, 21), spare.slice(21, 42), spare.slice(42, 63)], pile: spare.slice(63), ...patch };
     localStorage.setItem("king.games.yuzBir.table", JSON.stringify({ game: "yuzBir", state: next, players: 4, level: "easy", savedAt: 1 }));
-    const made = setup();
+    const made = setup(undefined, training);
     act(() => made.store.getState().resumeTable("yuzBir"));
     return made;
   }
@@ -232,6 +233,13 @@ describe("101 masası", () => {
     expect(within(screen.getByRole("list", { name: tables.table })).getAllByRole("img")).toHaveLength(3);
     expect(rack().getAllByRole("button")).toHaveLength(4);
     expect(screen.getByText(format(strings.tables.events.openMe, { n: 107 }))).toBeInTheDocument();
+  });
+
+  it("destekler kapalıyken açma sayacı ve boş masa açıklaması çıkmaz", () => {
+    seed([...run(0, 10, 4), ...run(2, 10, 4), ...run(3, 4, 3), kindFrom(0, 1), kindFrom(1, 9), kindFrom(2, 2), kindFrom(3, 12)], {}, DEFAULT_TRAINING);
+    expect(screen.queryByTestId("counter")).toBeNull();
+    expect(screen.queryByText(/Henüz açan yok/)).toBeNull();
+    expect(button(format(tables.open, { n: 107 }))).toBeInTheDocument();
   });
 
   it("seçili taş parlayan pere işlenir; işleyen taşı atmak önce uyarır", () => {

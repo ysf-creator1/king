@@ -1,12 +1,14 @@
 import { BAR, OFF, allTurns, applyStep, canDouble, nextSteps, sumRoutes, type Side, type Step, type SumRoute, type TavlaMove, type TavlaView } from "@king/games";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { autoPassDelay, motionScale } from "../../../game/motion";
+import { trainingActive } from "../../../game/training";
+import { useGame } from "../../../game/useGame";
 import { format, strings } from "../../../i18n";
 import { Plate } from "../Plate";
 import s from "../Tables.module.css";
 import type { BoardProps } from "../types";
 import b from "./Tavla.module.css";
-import { chainSteps, useCheckerMotion, type CheckerPath } from "./useCheckerMotion";
+import { chainSteps, motionDuration, useCheckerMotion, type CheckerPath } from "./useCheckerMotion";
 
 const t = strings.tavla;
 type AnyTavlaView = TavlaView<{ readonly matchTo: number }>;
@@ -66,8 +68,11 @@ function routeLabel(route: SumRoute): string {
 
 /** Toplam hedefte iki hamle arası (ms, temel hızda; Normal'de ×2): pul ara haneye uğrar. */
 const ROUTE_STEP = 300;
+/** Zarın yuvarlanıp durması (ms, temel hızda): Tavla.module.css `.die` ile aynı. */
+const DICE_SETTLE = 250;
 
 export function TavlaBoard({ view, seats, canAct, act, settings }: BoardProps<AnyTavlaView, TavlaMove>) {
+  const helps = useGame((st) => trainingActive(st.training));
   const cube = view.cube;
   const offer = cube?.offer ?? null;
   const answering = canAct && offer !== null && offer !== view.me;
@@ -131,6 +136,26 @@ export function TavlaBoard({ view, seats, canAct, act, settings }: BoardProps<An
     return { id: "", paths: [] };
   }, [lastStep, key, done.length, opEvent, view.me]);
   useCheckerMotion(boardRef, motion.id, motion.paths, scale);
+
+  // Rakibin pulları yerine oturana kadar sıra bana geçmiş görünmez; zarım durmadan oynanabilir haneler yanmaz.
+  const rollEvent = view.events.findLast((e) => e.type === "roll" || e.type === "opening");
+  const waitFor = (() => {
+    if (motion.id.startsWith("e")) return { id: motion.id, ms: motionDuration(motion.paths, scale) };
+    if (rollEvent && rollEvent.seat === view.me && view.dice.length > 0) return { id: `r${rollEvent.id}`, ms: DICE_SETTLE * scale };
+    return { id: "", ms: 0 };
+  })();
+  const [settled, setSettled] = useState(waitFor.id);
+  useEffect(() => {
+    if (waitFor.id === settled) return;
+    const timer = setTimeout(() => setSettled(waitFor.id), waitFor.ms);
+    return () => clearTimeout(timer);
+  }, [waitFor.id, waitFor.ms, settled]);
+  const settling = waitFor.id !== settled && waitFor.ms > 0;
+  const opSettling = settling && waitFor.id.startsWith("e");
+  const diceSettling = settling && !opSettling;
+
+  // Rakibin zarları, ben zarımı atana dek masada kalır (gerçek tavladaki gibi).
+  const heldDice = view.dice.length === 0 && rollEvent && rollEvent.seat !== view.me && typeof rollEvent.value === "string" ? rollEvent.value.split("-").map(Number) : null;
 
   const usedDice = (() => {
     const left = done.map((d) => d.die);
@@ -197,13 +222,14 @@ export function TavlaBoard({ view, seats, canAct, act, settings }: BoardProps<An
 
   let status: string;
   const before = opponentTurn(view, seats.names[opponent]!);
-  if (answering) status = format(t.offered, { name: seats.names[opponent]!, n: cube!.value * 2, lose: cube!.value });
+  if (opSettling) status = format(strings.tables.playing, { name: seats.names[opponent]! });
+  else if (answering) status = format(t.offered, { name: seats.names[opponent]!, n: cube!.value * 2, lose: cube!.value });
   else if (offer === view.me) status = format(t.waitAnswer, { name: seats.names[opponent]! });
   else if (canAct && view.step === "roll") status = before ? `${before}. ${t.roll}` : t.roll;
   else if (finished) status = autoPass ? t.autoDone : t.done;
   else if (moving && from === null && side.me[BAR]! > 0) status = t.pickBar;
   else if (moving && pending.length > 0) status = t.routing;
-  else if (moving) status = from === null ? t.pick : routes.length > 0 ? t.pickTargetSum : t.pickTarget;
+  else if (moving) status = from === null ? t.pick : routes.length > 0 && helps ? t.pickTargetSum : t.pickTarget;
   else if (view.turn !== null) status = format(strings.tables.playing, { name: seats.names[view.turn]! });
   else status = "";
 
@@ -227,7 +253,7 @@ export function TavlaBoard({ view, seats, canAct, act, settings }: BoardProps<An
             <button
               key={point}
               type="button"
-              className={[b.point, top ? b.upper : b.lower, col % 2 === 0 ? b.dark : "", target ? b.target : "", route ? b.sumTarget : "", point === from ? b.from : "", movable.has(point) && from === null ? b.movable : "", recent.includes(point) ? b.recent : ""].join(" ")}
+              className={[b.point, top ? b.upper : b.lower, col % 2 === 0 ? b.dark : "", target ? b.target : "", route ? b.sumTarget : "", point === from ? b.from : "", movable.has(point) && from === null && !diceSettling ? b.movable : "", recent.includes(point) ? b.recent : ""].join(" ")}
               // Sağdan: toplama yeri (1,4 birim), 7. sütundan sonra kırık sütunu (1 birim).
               style={{ right: `calc(var(--u) * ${1.4 + col - 1 + (col > 6 ? 1 : 0)})` }}
               aria-label={pointLabel(point)}
@@ -248,7 +274,7 @@ export function TavlaBoard({ view, seats, canAct, act, settings }: BoardProps<An
             </button>
           );
         })}
-        <button type="button" data-point="bar" className={[b.bar, movable.has(BAR) && from === null ? b.movable : "", from === BAR ? b.from : ""].join(" ")} aria-label={format(t.bar, { mine: side.me[BAR]!, theirs: side.op[BAR]! }) + hintOf(BAR)} onClick={() => tap(BAR)}>
+        <button type="button" data-point="bar" className={[b.bar, movable.has(BAR) && from === null && !diceSettling ? b.movable : "", from === BAR ? b.from : ""].join(" ")} aria-label={format(t.bar, { mine: side.me[BAR]!, theirs: side.op[BAR]! }) + hintOf(BAR)} onClick={() => tap(BAR)}>
           {stack(side.op[BAR]!, "op", true, 8)}
           {stack(side.me[BAR]!, "me", false, 8)}
         </button>
@@ -260,6 +286,13 @@ export function TavlaBoard({ view, seats, canAct, act, settings }: BoardProps<An
           <span className={b.cube} data-owner={cube.owner === null ? "none" : cube.owner === view.me ? "me" : "op"} aria-hidden="true">
             {cube.value}
           </span>
+        )}
+        {heldDice && (
+          <div key={`h${rollEvent!.id}`} className={[b.dice, b.diceOp, b.held].join(" ")} role="img" aria-label={format(t.dice, { dice: heldDice.join(" ve ") })}>
+            {heldDice.map((d, i) => (
+              <Die key={i} value={d} used={!opSettling} />
+            ))}
+          </div>
         )}
         {view.dice.length > 0 && (
           <div key={view.events.findLast((e) => e.type === "roll" || e.type === "opening")?.id ?? 0} className={[b.dice, view.turn !== view.me ? b.diceOp : ""].join(" ")} role="img" aria-label={format(t.dice, { dice: view.dice.join(" ve ") })}>
@@ -297,12 +330,12 @@ export function TavlaBoard({ view, seats, canAct, act, settings }: BoardProps<An
           </>
         ) : canAct && offer === null && view.step === "roll" ? (
           <>
-            {canDouble(view) && (
+            {canDouble(view) && !opSettling && (
               <button type="button" className={s.small} onClick={() => act({ type: "double" })}>
                 {format(t.double, { n: cube!.value * 2 })}
               </button>
             )}
-            <button type="button" className={s.main} onClick={() => act({ type: "roll" })}>
+            <button type="button" className={[s.main, opSettling ? s.idle : ""].join(" ")} disabled={opSettling} onClick={() => act({ type: "roll" })}>
               {t.rollButton}
             </button>
           </>

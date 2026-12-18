@@ -29,7 +29,7 @@
 .sheet {
   zoom: var(--text-zoom);
   position: relative;
-  max-height: 88%;
+  max-height: min(88%, 100dvh - env(safe-area-inset-top) - 8px);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -60,10 +60,17 @@
   background: rgba(0, 0, 0, 0.2);
 }
 
+/* Başlık hep görünür: düğme odak alıp sayfa aşağı kaydığında da (yatay telefonda sayfa kısa). */
 .header {
+  position: sticky;
+  top: -8px;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 12px;
+  margin: -8px -20px 0;
+  padding: 8px 20px 6px;
+  background: inherit;
 }
 
 .titles {

@@ -108,3 +108,26 @@ Testçiler: Selin (arayüz), Burak (kullanım), Can (iyi oynayan genç), Ece (or
 | Hasan | Batak'ta "Geç" | "Pas" |
 | Ece | 101'de "93 / 101" ne demek | "Açmaya: 93 / 101" |
 | Burak | Bildirim balonları, ortak oyuncu kutusu, atılan taş geçmişi | Ertelendi |
+
+## 5. tur: Gerçek masa hissi ve ekran boyları (18.12.2026; 11 oyunun hepsi, dikey, yatay, tablet, bilgisayar)
+
+Testçiler: Selin (arayüz, boyutlar: 360 → 2560 px), Ece (dikey telefon), Burak (hareket ve zamanlama), Hasan amca (gerçek masa hissi), Can (yan dönük telefon: 844×390, 740×360, 667×375). Her biri 11 oyunun hepsini denedi.
+
+| Kim | Bulgu | Karar |
+| --- | --- | --- |
+| Hasan, Ece, Burak | Kart, taş birden beliriyor, birden kayboluyor; dağıtım yok | Ortak uçuş katmanı (`components/flight`): her kart/taş kalktığı yerden (deste, oyuncu, el, yığın) gideceği yere yay çizerek uçar, rakibinki kapalı gider, gerekirse yolda açılır. Dağıtım ortadan oyunculara, çekme desteden ele, toplanan el kazanana, Pişti'de yığın alana gider |
+| Hasan, Ece | Rakiplerin elleri görünmüyor | Kart oyunlarında rakip plakasının altında kart sayısı kadar küçük kapalı yelpaze; uçuşlar bu yelpazeden kalkar ve oraya iner |
+| Hasan, Ece | Papaz Kimde'de kart nereden nereye gitti belli değil | Çekilen kart çekilenin yelpazesinden çekene uçar; çift ortaya atılır; çekme paneli yalnız sıra bendeyken |
+| Hasan | 3-5-8'de dipteki 4 kart ve gömme görünmüyor | Dipteki kartlar koz seçilene dek ortada kapalı; kozu seçene uçar, gömülenler ortaya iner. Kart verme/alma da uçar |
+| Burak, Hasan | Tavlada rakip hamleleri hep birden, zarlar hemen kayboluyor | Rakibin pulları birer birer (aralarında 150 ms) kayar; rakibin zarı ben zar atana dek tahtada kalır; hamle bitmeden sıra ve "Zar at" gelmez; benim zarım durmadan oynanabilir haneler yanmaz |
+| Hasan | Kız tavlasında açılan pul kaçıyor | Zar durduktan sonra pullar açılır/toplanır, o sırada "Zar at" kapalı |
+| Hasan | Pişti'de toplanan kart yerde açık, altında "Yer boş" | Alma sırasında "Mert alıyor" yazar, sonra kartlar alana uçar |
+| Hasan, Burak | Ortaya basılan bildirimler yığını/desteyi örtüyor | Bildirim, olayın sahibinin plakasının yanında küçük balon |
+| Hasan, Ece, Burak | Destek kapalıyken de yardımlar çıkıyor; yeni kullanıcıda destekler açık | Destekler varsayılan kapalı. Kapalıyken: King'de ampul ve kart takibi düğmesi yok, oynanamaz kart soluklaşmaz (bütün kart oyunları), 101'de "Henüz açan yok…" ve "Açmaya: x/101" yok, tavlada "Yeşil yer…" açıklaması yok |
+| Selin | Bilgisayarda kart ve taşlar her boyda aynı (telefon) boyutta, iki yanda boş şerit | Kart ölçeği ekrana göre (`game/cardScale.ts`): bilgisayarda kart yüksekliği ekranın ≈%16'sı (120–180 px), tablette kısa kenara göre; taşlar ve küçük kart arkaları da aynı ölçekle büyür. Masa 16:9 ekranı doldurur |
+| Can, Ece, Selin | Okey'de köşedeki taş kimin belli değil | Üst köşelerde sahibinin adı |
+| Can | Yan dönük telefonda King kontrat paneli eli ve plakaları örtüyor | Panel sıkı: 9 kontrat 2 satır, elin üstünde biter; eldeki kart değerleri görünür |
+| Can | Yatayda el sonu sayfasının başlığı kesiliyor | Sayfa başlığı üstte sabit; sayfa ekran boyunu aşmaz |
+| Can | Turnuva tavlasında sağ sütunda plakalar üst üste biniyor | Sağ sütun sığmazsa aşağı kayar, durum yazısı en çok 3 satır |
+| Can | 3-5-8 koz ve Pis Yedili renk paneli plakaları örtüyor; renk seçerken "Kart çek" açık | Yatayda paneller tek sıra, elin üstünde; renk seçerken "Kart çek" gizli, durum "Rengi seç" |
+| Can, Selin | 101'de per alanı yatayda küçük; tavla tahtası oranı, zar boyu; ana ekran yatayda tek sütun | Sonraki tura bırakıldı |

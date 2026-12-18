@@ -12,13 +12,15 @@ export interface PlayingCardProps {
   readonly style?: CSSProperties;
   /** Küçük boy (özet listeleri için). */
   readonly small?: boolean;
+  /** Uçuş anahtarı (components/flight): masada yer değiştirince oradan buraya uçar. */
+  readonly fly?: string;
 }
 
 /**
  * Kart yüzü (klasik): sayı ve renk iki köşede (alttaki ters çevrilmiş), ortada gerçek kâğıttaki gibi
  * simge dizilimi; As'ta tek büyük simge, Vale/Kız/Papaz'da iki başlı figür. Etkileşimi saran bileşen sağlar.
  */
-export function PlayingCard({ card, className, style, small }: PlayingCardProps) {
+export function PlayingCard({ card, className, style, small, fly }: PlayingCardProps) {
   const suit = suitOf(card);
   const red = RED_SUITS.has(suit);
   const rank = rankLabel(card);
@@ -38,6 +40,7 @@ export function PlayingCard({ card, className, style, small }: PlayingCardProps)
       className={[s.card, red ? s.red : s.black, small ? s.small : "", court ? s.isCourt : "", className ?? ""].join(" ")}
       style={style}
       aria-hidden="true"
+      data-fly={fly}
     >
       {corner(s.top, false)}
       {!small && value === 14 && <SuitIcon suit={suit} size={30} className={s.big} />}

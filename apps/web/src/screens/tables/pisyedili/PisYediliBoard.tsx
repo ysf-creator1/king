@@ -8,6 +8,7 @@ import { CardTable, TrumpBadge } from "../cards/CardTable";
 import { ChoiceBox, SuitChoices } from "../cards/Choices";
 import c from "../cards/Cards.module.css";
 import s from "../Tables.module.css";
+import type { FlightHints } from "../../../components/flight/plan";
 import type { BoardProps } from "../types";
 
 const t = strings.pisYedili;
@@ -19,9 +20,20 @@ export function PisYediliReveal({ view, names }: { view: PisYediliView; names: r
     <ul className={c.revealList}>
       {view.revealed.map((hand, seat) =>
         hand.length === 0 ? null : (
-          <li key={seat} className={c.revealRow} aria-label={format(t.leftOf, { name: names[seat]!, cards: hand.map(cardName).join(", "), n: hand.reduce((a, x) => a + penalty(x), 0) })}>
+          <li
+            key={seat}
+            className={c.revealRow}
+            aria-label={format(t.leftOf, {
+              name: names[seat]!,
+              cards: hand.map(cardName).join(", "),
+              n: hand.reduce((a, x) => a + penalty(x), 0),
+            })}
+          >
             <span className={c.revealName} aria-hidden="true">
-              {format(t.leftShort, { name: names[seat]!, n: hand.reduce((a, x) => a + penalty(x), 0) })}
+              {format(t.leftShort, {
+                name: names[seat]!,
+                n: hand.reduce((a, x) => a + penalty(x), 0),
+              })}
             </span>
             {hand.map((card) => (
               <PlayingCard key={card} card={card} small />
@@ -65,26 +77,66 @@ export function PisYediliBoard({ view, seats, canAct, act, settings, say }: Boar
     else act({ type: "play", card });
   };
 
+  // Yerde bir önceki kart altta kalır; yeni kart onun üstüne iner.
+  const under = view.discards.at(-1) === view.top ? view.discards.at(-2) : view.discards.at(-1);
+  const flights: FlightHints = {
+    extra: view.events
+      .filter((e) => (e.type === "draw" || e.type === "penaltyDraw") && e.seat !== view.me)
+      .slice(-3)
+      .map((e) => ({
+        id: `draw-${e.id}`,
+        from: "deck",
+        to: `seat-${e.seat}`,
+        kind: "card" as const,
+        count: e.type === "penaltyDraw" ? Number(e.value ?? 1) : 1,
+      })),
+  };
+
   const center = (
     <>
-      <button type="button" className={c.deck} disabled={!canAct || view.drawn !== null} data-active={(canAct && legal.length === 0 && view.drawn === null) || undefined} aria-label={format(t.deckLabel, { n: view.deckCount })} onClick={() => act({ type: "draw" })}>
+      <button
+        type="button"
+        data-anchor="deck"
+        className={c.deck}
+        disabled={!canAct || view.drawn !== null}
+        data-active={(canAct && legal.length === 0 && view.drawn === null) || undefined}
+        aria-label={format(t.deckLabel, { n: view.deckCount })}
+        onClick={() => act({ type: "draw" })}
+      >
         <CardBack />
         <span>{format(t.deck, { n: view.deckCount })}</span>
       </button>
       <div className={c.stackCol}>
-        <div className={c.pile} role="img" aria-label={format(t.top, { card: cardName(view.top) })}>
-          <PlayingCard key={view.top} card={view.top} />
+        <div className={c.pile} data-zone="pile" role="img" aria-label={format(t.top, { card: cardName(view.top) })}>
+          {under !== undefined && under !== view.top && <PlayingCard key={under} card={under} fly={`c:${under}`} />}
+          <PlayingCard key={view.top} card={view.top} fly={`c:${view.top}`} />
         </div>
-        {view.pending > 0 ? <p className={c.alert}>{format(t.pending, { n: view.pending })}</p> : <span className={c.caption}>{changed ? format(t.suitNow, { suit: strings.suits[view.suit] }) : " "}</span>}
+        {view.pending > 0 ? (
+          <p className={c.alert}>{format(t.pending, { n: view.pending })}</p>
+        ) : (
+          <span className={c.caption}>{changed ? format(t.suitNow, { suit: strings.suits[view.suit] }) : " "}</span>
+        )}
       </div>
     </>
   );
 
   let status = "";
-  if (canAct) status = view.pending > 0 ? (legal.length > 0 ? t.answerSeven : format(t.mustDraw, { n: view.pending })) : view.drawn !== null ? t.drawnPlayable : legal.length > 0 ? t.yourTurn : t.noCard;
+  if (canAct && picking) status = t.chooseSuit;
+  else if (canAct)
+    status =
+      view.pending > 0
+        ? legal.length > 0
+          ? t.answerSeven
+          : format(t.mustDraw, { n: view.pending })
+        : view.drawn !== null
+          ? t.drawnPlayable
+          : legal.length > 0
+            ? t.yourTurn
+            : t.noCard;
   else if (view.turn !== null) status = format(strings.tables.playing, { name: seats.names[view.turn]! });
 
-  const actions = canAct ? (
+  // Renk seçilirken "Kart çek" görünmez: önce renk seçilir ya da vazgeçilir.
+  const actions = canAct && !picking ? (
     view.drawn !== null ? (
       <button type="button" className={s.main} onClick={() => act({ type: "pass" })}>
         {t.pass}
@@ -107,8 +159,14 @@ export function PisYediliBoard({ view, seats, canAct, act, settings, say }: Boar
       mine={canAct}
       plateLine={(seat) => format(t.cards, { n: view.handCounts[seat]! })}
       center={center}
+      flights={flights}
+      handFrom="deck"
       badge={changed ? <TrumpBadge trump={view.suit} label={t.suitLabel} /> : undefined}
-      panel={picking ? <SuitPicker hand={view.hand} card={picking} onPick={(suit) => act({ type: "play", card: picking, suit })} onCancel={() => setJack(null)} /> : undefined}
+      panel={
+        picking ? (
+          <SuitPicker hand={view.hand} card={picking} onPick={(suit) => act({ type: "play", card: picking, suit })} onCancel={() => setJack(null)} />
+        ) : undefined
+      }
       actions={actions}
       illegal={() => (view.pending > 0 ? t.onlySeven : view.drawn !== null ? t.onlyDrawn : format(t.mustMatch, { suit: strings.suits[view.suit] }))}
       onPlay={play}

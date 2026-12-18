@@ -213,6 +213,7 @@ export const tr = {
     pileCount: "Yerde {n} kart",
     captured: "{name}, {card} ile yerdekileri aldı",
     pistiShout: "Pişti! +{n}",
+    takes: "{name} alıyor",
     yourTurn: "Sıra sende: bir kart at. Aynısı ya da vale yerdekileri alır",
     yourTurnEmpty: "Sıra sende: yer boş, bir kart at",
   },
@@ -242,6 +243,7 @@ export const tr = {
     bury: "Göm ({n}/{of})",
     discarding: "{name} dipteki 4 kartı aldı, 4 kart gömüyor",
     tapAgainGive: "Vermek için karta bir daha dokun",
+    kitty: "Dipte {n} kapalı kart",
   },
   papaz: {
     cards: "{n} kart",

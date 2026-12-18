@@ -42,7 +42,21 @@ function FakeMark() {
  * köşesinde yıldız; sahte okey rakamsız kendi işaretiyle, tuttuğu değer köşede küçük.
  * `okey`: elin okeyi (işaretlemek ve sahte okeyin değerini yazmak için).
  */
-export function TileFace({ tile, okey, label = true, as }: { tile: number; okey: number; label?: boolean; /** Yerdeki perde okeyin tuttuğu taş: sayısı okeyin üstüne yazılır. */ as?: number }) {
+export function TileFace({
+  tile,
+  okey,
+  label = true,
+  as,
+  fly = false,
+}: {
+  tile: number;
+  okey: number;
+  label?: boolean;
+  /** Yerdeki perde okeyin tuttuğu taş: sayısı okeyin üstüne yazılır. */
+  as?: number;
+  /** Masadaki gerçek taş: yer değiştirince uçar (components/flight). Gösterge kopyaları uçmaz. */
+  fly?: boolean;
+}) {
   const kind = kindOf(tile);
   const fake = kind === FAKE;
   const shown = fake ? okey : kind === okey && as !== undefined ? as : kind;
@@ -51,6 +65,7 @@ export function TileFace({ tile, okey, label = true, as }: { tile: number; okey:
     <span
       className={[s.tile, kind === okey ? s.isOkey : "", fake ? s.isFake : ""].join(" ")}
       data-color={COLORS[color]}
+      data-fly={fly ? `t:${tile}` : undefined}
       {...(label ? { role: "img", "aria-label": tileName(tile, okey) } : { "aria-hidden": true })}
     >
       {fake ? (
@@ -74,4 +89,21 @@ export function TileFace({ tile, okey, label = true, as }: { tile: number; okey:
 
 export function TileBack() {
   return <span className={[s.tile, s.back].join(" ")} aria-hidden="true" />;
+}
+
+/**
+ * Atılan taşlar: üstteki görünür, bir önceki altında durur (yeni taş onun üstüne iner).
+ * `zone`: uçuş bölgesi; her köşe ayrı (components/flight).
+ */
+export function DiscardStack({ tiles, okey, label = true, zone, depth = true }: { tiles: readonly number[]; okey: number; label?: boolean; zone: string; depth?: boolean }) {
+  const top = tiles.at(-1);
+  // Düğme içinde (soldan al) alttaki taş gösterilmez: düğmenin görünen yazısı adıyla uyuşsun.
+  const under = depth ? tiles.at(-2) : undefined;
+  if (top === undefined) return <span className={s.emptyTile} data-zone={zone} />;
+  return (
+    <span className={s.stack} data-zone={zone}>
+      {under !== undefined && <TileFace key={under} tile={under} okey={okey} label={false} fly />}
+      <TileFace key={top} tile={top} okey={okey} label={label} fly />
+    </span>
+  );
 }

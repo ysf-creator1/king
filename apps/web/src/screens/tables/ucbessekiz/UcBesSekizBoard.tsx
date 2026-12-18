@@ -6,6 +6,8 @@ import {
   type UcBesSekizView,
 } from "@king/games";
 import { useState } from "react";
+import { CardBack } from "../../../components/CardBack";
+import type { FlightHints, Phantom } from "../../../components/flight/plan";
 import { cardName, format, strings } from "../../../i18n";
 import { CardTable, TrumpBadge } from "../cards/CardTable";
 import { ChoiceBox, SuitChoices } from "../cards/Choices";
@@ -72,6 +74,44 @@ function swapText(view: UcBesSekizView, names: readonly string[]): string {
   });
 }
 
+/** Dipteki kart sayısı: 52 kartın 3 × 16'sı dağıtılır. */
+const KITTY = 52 - 3 * UC_BES_SEKIZ_HAND;
+
+/**
+ * Kartın yolu: değişimde verilen kart verenden alana, karşılığı geri gider; koz seçilince dipteki kartlar
+ * dağıtana gelir, gömülen kartlar ortaya kapalı iner.
+ */
+function flightsOf(view: UcBesSekizView): FlightHints {
+  const last = view.events.at(-1);
+  const give = last?.type === "give" ? { from: last.seat, to: Number(last.value), id: last.id } : null;
+  const swap = view.lastSwap;
+  const me = view.me;
+  const extra: Phantom[] = [];
+  if (give && give.from !== me && give.to !== me)
+    extra.push({ id: `give-${give.id}-a`, from: `seat-${give.from}`, to: `seat-${give.to}`, kind: "card" }, { id: `give-${give.id}-b`, from: `seat-${give.to}`, to: `seat-${give.from}`, kind: "card", delay: 120 });
+  if (last?.type === "trump" && last.seat !== me) extra.push({ id: `kitty-${last.id}`, from: "center", to: `seat-${last.seat}`, kind: "card", count: KITTY });
+  // Gömme olay yazmaz: koz olayından sonra ilk kart oynanmadan oyun başladıysa kozu seçen gömmüştür.
+  if (view.step === "play" && view.history.length === 0 && view.trick.length === 0 && last?.type === "trump" && last.seat !== me)
+    extra.push({ id: `bury-${last.id}`, from: `seat-${last.seat}`, to: "center", kind: "card", count: KITTY });
+  return {
+    origin(key) {
+      const card = key.slice(2);
+      if (give && swap && give.to === me && card === swap.gave && swap.gave !== swap.got) return { anchor: `seat-${give.from}` };
+      if (give && swap && give.from === me && card === swap.got && swap.gave !== swap.got) return { anchor: `seat-${give.to}` };
+      if (last?.type === "trump" && last.seat === me && view.step === "discard") return { anchor: "center", faceDown: true };
+      return null;
+    },
+    dest(key) {
+      const card = key.slice(2);
+      if (give && swap && give.from === me && card === swap.gave && swap.gave !== swap.got) return { anchor: `seat-${give.to}` };
+      if (give && swap && give.to === me && card === swap.got && swap.gave !== swap.got) return { anchor: `seat-${give.from}` };
+      if (view.buried.includes(card as CardId)) return { anchor: "center", faceDown: true };
+      return null;
+    },
+    extra,
+  };
+}
+
 /** 3-5-8 masası: (değişim), koz, gömme, sonra 16 el. */
 export function UcBesSekizBoard({
   view,
@@ -122,6 +162,16 @@ export function UcBesSekizBoard({
     for (const card of chosen) act({ type: "discard", card });
   };
 
+  // Koz seçilene dek dipteki kartlar ortada kapalı durur.
+  const kitty =
+    view.phase === "play" && (view.step === "give" || view.step === "trump") ? (
+      <div className={c.kitty} role="img" aria-label={format(t.kitty, { n: KITTY })}>
+        {Array.from({ length: KITTY }, (_, i) => (
+          <CardBack key={i} />
+        ))}
+      </div>
+    ) : undefined;
+
   const play = (card: CardId) => {
     if (view.step === "give") act({ type: "give", card });
     else if (burying)
@@ -156,6 +206,8 @@ export function UcBesSekizBoard({
         ) : undefined
       }
       badge={<TrumpBadge trump={view.trump} />}
+      {...(kitty ? { center: kitty } : {})}
+      flights={flightsOf(view)}
       {...(view.step === "play"
         ? {}
         : { illegal: () => strings.okey.notYourTurn })}

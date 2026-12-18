@@ -316,6 +316,11 @@
   }
 }
 
+/* Uçuş katmanıyla gelen kart: kendi giriş hareketi yok, yere oturmuş hâlde belirir. */
+.played.flown {
+  animation: none;
+}
+
 @keyframes collect {
   to {
     transform: translate(var(--to-x), var(--to-y)) rotate(var(--r)) scale(0.6);
@@ -774,10 +779,63 @@
   }
 }
 
+/* Yan dönük telefon: kontrat paneli sıkı (9 kontrat 2 satır), elin üstünde biter; eldeki kartların
+   değerleri görünür kalır, seçerken ele bakılabilir. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .kingScreen .selectPanel {
+    bottom: auto;
+    max-height: calc(100dvh - 150px - env(safe-area-inset-bottom));
+    padding: 8px 10px 0;
+    gap: 6px;
+  }
+
+  .kingScreen .panelTitle {
+    font-size: 17px;
+  }
+
+  .kingScreen .panelHint {
+    margin-top: -4px;
+  }
+
+  .kingScreen .contractGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .kingScreen .contractOption {
+    gap: 6px;
+    min-height: 44px;
+    padding: 4px 6px;
+  }
+
+  .kingScreen .optionName {
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .kingScreen .optionHint {
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .kingScreen .suitRow > * {
+    min-height: 40px;
+  }
+
+  .kingScreen .stickyConfirm {
+    min-height: 42px;
+    margin: 0 -10px;
+  }
+}
+
 /* Bilgisayar ekranında masa çok yayılmasın; kontrat paneli içeriği kadar uzar, eli örtmez. */
 @media (min-width: 960px) and (min-height: 561px) and (min-aspect-ratio: 5/4) {
   .kingScreen {
-    max-width: 1280px;
+    max-width: max(1280px, 100dvh * 16 / 9);
   }
 
   .kingScreen .selectPanel {

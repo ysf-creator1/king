@@ -58,13 +58,26 @@ export function Rack({
   const down = (tile: number, from: number) => (e: PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return;
     suppressClick.current = false;
-    setDrag({ tile, from, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, moved: false });
+    setDrag({
+      tile,
+      from,
+      x0: e.clientX,
+      y0: e.clientY,
+      dx: 0,
+      dy: 0,
+      moved: false,
+    });
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
   const move = (e: PointerEvent<HTMLButtonElement>) => {
     if (drag === null) return;
     const [dx, dy] = [e.clientX - drag.x0, e.clientY - drag.y0];
-    setDrag({ ...drag, dx, dy, moved: drag.moved || Math.hypot(dx, dy) > DRAG_START });
+    setDrag({
+      ...drag,
+      dx,
+      dy,
+      moved: drag.moved || Math.hypot(dx, dy) > DRAG_START,
+    });
   };
   const up = (e: PointerEvent<HTMLButtonElement>) => {
     if (drag === null) return;
@@ -77,7 +90,12 @@ export function Rack({
     else onDrop(drag.tile, target.drop);
   };
   const key = (from: number) => (e: KeyboardEvent) => {
-    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[e.key];
+    const step = {
+      ArrowLeft: -1,
+      ArrowRight: 1,
+      ArrowUp: -cols,
+      ArrowDown: cols,
+    }[e.key];
     if (step === undefined || from + step < 0 || from + step >= slots.length) return;
     e.preventDefault();
     onMove(from, from + step);
@@ -89,7 +107,16 @@ export function Rack({
   };
 
   return (
-    <div className={s.rack} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }} role="group" aria-label={t.rack} data-fan onClick={onEmpty}>
+    <div
+      className={s.rack}
+      style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+      role="group"
+      aria-label={t.rack}
+      data-fan
+      data-zone="rack"
+      data-anchor="hand"
+      onClick={onEmpty}
+    >
       {slots.map((tile, i) => {
         const chosen = tile !== null && selected.includes(tile);
         const dragging = drag !== null && drag.moved && drag.tile === tile;
@@ -100,7 +127,13 @@ export function Rack({
                 key={tile}
                 type="button"
                 className={[s.tileButton, chosen ? s.chosen : "", tile === fresh ? s.fresh : "", dragging ? s.dragging : ""].join(" ")}
-                style={dragging ? { transform: `translate(${drag.dx}px, ${drag.dy}px) scale(1.15)` } : undefined}
+                style={
+                  dragging
+                    ? {
+                        transform: `translate(${drag.dx}px, ${drag.dy}px) scale(1.15)`,
+                      }
+                    : undefined
+                }
                 aria-pressed={chosen}
                 aria-label={tile === fresh ? format(t.fresh, { tile: tileName(tile, okey) }) : tileName(tile, okey)}
                 data-tile={tile}
@@ -114,7 +147,7 @@ export function Rack({
                   else onSelect(tile);
                 }}
               >
-                <TileFace tile={tile} okey={okey} label={false} />
+                <TileFace tile={tile} okey={okey} label={false} fly />
               </button>
             )}
           </div>
