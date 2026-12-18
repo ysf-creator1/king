@@ -261,7 +261,7 @@
   margin: 0;
   padding: 3px 10px;
   border-radius: var(--radius-chip);
-  background: var(--color-negative);
+  background: var(--color-negative-on-cream);
   color: #fff;
   font-weight: 800;
   font-size: calc(15px * var(--table-text));
