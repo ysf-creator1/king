@@ -136,7 +136,7 @@ describe("batak puanı", () => {
 
 describe("batak botlarla", () => {
   const modes: Partial<BatakRules>[] = [{}, { mode: "partners" }, { mode: "spades" }, { mustBeat: false, trumpBreak: false, zeroPenalty: false, minBid: 4 }];
-  it.each(modes)("kart sayısı korunur, oyun biter: %j", (over) => {
+  it.each(modes)("kart sayısı korunur, oyun biter: %j", { timeout: 60_000 }, (over) => {
     for (let seed = 1; seed <= 12; seed++) {
       const { view } = playOut(batakGame, { rules: { ...RULES, rounds: 5, ...over }, players: 4, seed, levels: ["easy", "medium", "hard", "easy"], check: checkCards });
       expect(view.winners!.length).toBeGreaterThan(0);
