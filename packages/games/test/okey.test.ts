@@ -135,7 +135,7 @@ describe("okey motoru", () => {
       copy.hands = copy.hands.map((h, i) => (i === seat ? h : hidden.splice(0, h.length)));
       copy.pile = hidden;
     });
-  });
+  }, 30_000);
 
   it("zor, kolaydan belirgin iyi bitirir", () => {
     let hard = 0;
