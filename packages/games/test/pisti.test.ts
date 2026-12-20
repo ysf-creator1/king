@@ -1,6 +1,7 @@
 import type { CardId } from "@king/engine";
 import { describe, expect, it } from "vitest";
-import { IllegalMove, defaultRules } from "../src/core";
+import { IllegalMove, defaultRules, holdFactor } from "../src/core";
+import { decidePisti } from "../src/pisti/ai";
 import { pistiGame, type PistiState } from "../src/pisti/game";
 import { PISTI_FIELDS, cardPoints, captures, type PistiRules } from "../src/pisti/view";
 import { expectNoLeak, playOut } from "./harness";
@@ -59,6 +60,37 @@ describe("pişti", () => {
     // Elin son kartıyla alınan tek kart pişti değil.
     const last = play(at({ hands: [[], ["D9"]], turn: 1, pile: ["S9"], deck: [], taken: [[], []] }), "D9");
     expect(last.pistis[1]).toEqual([]);
+  });
+
+  it("alışta masa durur; elin son kartından sonra yeni dağıtım için daha uzun durur", () => {
+    const base = { deck: ["C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10"] as CardId[] };
+    const before = at({ ...base, hands: [["H5", "S6"], ["D9", "H8"]], pile: ["S2"] });
+    expect(holdFactor(pistiGame, before, play(before, "H5"))).toBe(0);
+    const taking = at({ ...base, hands: [["H5", "S6"], ["D9"]], pile: ["S2", "C5"] });
+    expect(holdFactor(pistiGame, taking, play(taking, "H5"))).toBe(1);
+    const lastCard = at({ ...base, hands: [[], ["D9"]], turn: 1, pile: ["S2"] });
+    expect(holdFactor(pistiGame, lastCard, play(lastCard, "D9"))).toBeGreaterThan(1);
+    const lastTake = at({ ...base, hands: [[], ["D2"]], turn: 1, pile: ["S2"] });
+    expect(holdFactor(pistiGame, lastTake, play(lastTake, "D2"))).toBeGreaterThan(holdFactor(pistiGame, lastCard, play(lastCard, "D9")));
+  });
+
+  it.each(["easy", "medium", "hard"] as const)("%s: başka kartı varken valeyi boş yere atmaz", (level) => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const state = at({ hands: [["S11", "H4", "D7", "C9"], ["D2", "D3", "D4", "D5"]], pile: [], seen: [], rng: seed });
+      let n = seed;
+      const random = () => ((n = (n * 1103515245 + 12345) % 2147483648) / 2147483648);
+      expect(decidePisti(pistiGame.viewFor(state, 0), level, random).card).not.toBe("S11");
+    }
+  });
+
+  it.each(["easy", "medium", "hard"] as const)("%s: pişti fırsatını kaçırmaz (vale yerine aynı kartla alır)", (level) => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const deck = ["C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10"] as CardId[];
+      const state = at({ hands: [["S11", "H4", "D9", "C6"], ["D2", "D3", "D4", "D5"]], pile: ["S9"], seen: ["S9"], deck, rng: seed });
+      let n = seed;
+      const random = () => ((n = (n * 1103515245 + 12345) % 2147483648) / 2147483648);
+      expect(decidePisti(pistiGame.viewFor(state, 0), level, random).card).toBe("D9");
+    }
   });
 
   it("el puanı: kart puanları + çoğunluk 3 + piştiler; eşitlikte çoğunluk yok", () => {

@@ -42,7 +42,7 @@ describe("yeni oyunlar deposu", () => {
     expect(make().getState().saved[game]).toBeUndefined();
     // Biten maç istatistiğe bir kez yazılır; silinebilir.
     const winners = again.getState().view!.winners ?? [];
-    expect(make().getState().results).toEqual([expect.objectContaining({ game, won: winners.includes(0), level: "easy" })]);
+    expect(make().getState().results).toEqual([expect.objectContaining({ game, won: winners.includes(0), level: game === "pisti" ? "hard" : "easy" })]);
     again.getState().clearResults(game);
     expect(make().getState().results).toEqual([]);
   });

@@ -1,8 +1,9 @@
 /**
  * Pişti yapay zekâsı (yalnız görüş).
- * - Kolay: alabiliyorsa çoğu zaman alır, yoksa rastgele atar.
+ * - Kolay: pişti fırsatını kaçırmaz, alabiliyorsa çoğu zaman alır, yoksa rastgele atar; valeyi boşa harcamaz.
  * - Orta: alabildiğini alır (pişti önce), valeyi değerli yere saklar; atarken rakibin alamayacağı kartı seçer.
  * - Zor: kalan kartları sayar; her kartın kazancından rakibin hemen alma ihtimali ile o yığının değerini düşer.
+ *   (Örneklemeli arama da denendi, 20.12.2026: aynı dağıtımlarla 1400 elde bundan farkı ölçülemedi; telefonda boşuna yorar.)
  */
 import { pickRandom, type Level } from "../core.js";
 import { JACK, cardPoints, captures, rankOf, teamOf, type PistiMove, type PistiView } from "./view.js";
@@ -27,9 +28,17 @@ export function decidePisti(view: PistiView, level: Level, random: () => number)
   const top = view.pile.at(-1) ?? null;
   const hand = view.hand;
   const takers = hand.filter((c) => captures(c, top));
+  // Vale, başka kart varken boş yere ya da alamayacağı yere atılmaz; alırken de önce öbür kartlar denenir.
+  const plain = (cards: readonly CardId[]) => {
+    const rest = cards.filter((c) => rankOf(c) !== JACK);
+    return rest.length > 0 ? rest : cards;
+  };
   if (level === "easy") {
-    if (takers.length > 0 && random() < 0.75) return { type: "play", card: pickRandom(takers, random) };
-    return { type: "play", card: pickRandom(hand, random) };
+    // Tek kartın aynısı eldeyse pişti.
+    const pisti = view.pile.length === 1 && view.pile[0] !== null ? takers.find((c) => rankOf(c) === rankOf(top!)) : undefined;
+    if (pisti) return { type: "play", card: pisti };
+    if (takers.length > 0 && random() < 0.85) return { type: "play", card: pickRandom(plain(takers), random) };
+    return { type: "play", card: pickRandom(plain(hand), random) };
   }
   const next = (view.me + 1) % view.players;
   const nextIsFoe = teamOf(next, view.partners) !== teamOf(view.me, view.partners);

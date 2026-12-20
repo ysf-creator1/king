@@ -86,8 +86,8 @@ export interface GameModule<S = unknown, V extends BaseView<R> = BaseView<never>
   /** El bittiyse sonraki eli dağıtır. */
   next(state: S): S;
   phase(state: S): Phase;
-  /** Hamleden sonra masa kısa süre dursun mu (tamamlanan el yerde görünsün diye). */
-  holds?(before: S, after: S): boolean;
+  /** Hamleden sonra masa kısa süre dursun mu (tamamlanan el yerde görünsün diye). Sayı: olağan beklemenin katı. */
+  holds?(before: S, after: S): boolean | number;
   /** Botların düşünme ve masanın bekleme süresi kaç kat (1 = olağan): gözle izlenmesi gereken oyunlar için. */
   readonly pace?: number;
   viewFor(state: S, seat: number): V;
@@ -95,6 +95,12 @@ export interface GameModule<S = unknown, V extends BaseView<R> = BaseView<never>
   parseMove(raw: unknown): M | null;
   /** Yapay zekâ: yalnız görüşe bakar. Her zaman geçerli bir hamle döner. */
   decide(view: V, level: Level, random: () => number): M;
+}
+
+/** Hamleden sonraki bekleme katı: 0 beklemez, 1 olağan (`holds` true). */
+export function holdFactor<S>(module: Pick<GameModule<S>, "holds">, before: S, after: S): number {
+  const hold = module.holds?.(before, after) ?? false;
+  return typeof hold === "number" ? hold : hold ? 1 : 0;
 }
 
 export class IllegalMove extends Error {

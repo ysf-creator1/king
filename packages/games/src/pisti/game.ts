@@ -192,7 +192,12 @@ export const pistiGame: GameModule<PistiState, PistiView, PistiMove, PistiRules>
     return state;
   },
   phase: (state) => state.phase,
-  holds: (_before, after) => after.lastPlay?.captured === true && after.pile.length === 0,
+  // Alış yerde görünsün; elin son kartından sonra yeni dört kart ekranda biraz sonra dağıtılır (PistiBoard), masa da onu bekler.
+  holds: (before, after) => {
+    const captured = after.lastPlay?.captured === true && after.pile.length === 0;
+    const redealt = after.phase === "play" && after.deck.length < before.deck.length;
+    return redealt ? (captured ? 2.6 : 1.8) : captured;
+  },
   viewFor,
   parseMove: parsePistiMove,
   decide: decidePisti,

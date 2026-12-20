@@ -5,7 +5,7 @@
  * Ekran yalnız `view`i okur; tam durum (`table.state`) kayıt ve motor içindir.
  */
 import { createRandom } from "@king/engine";
-import { GAME_MODULES, IllegalMove, LEVELS, MODULE_IDS, normalizeRules, type BaseView, type GameModule, type Level, type ModuleId, type Rules } from "@king/games";
+import { GAME_MODULES, IllegalMove, LEVELS, holdFactor, MODULE_IDS, normalizeRules, type BaseView, type GameModule, type Level, type ModuleId, type Rules } from "@king/games";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { Timing } from "../game/settings";
 
@@ -112,12 +112,15 @@ function loadResults(storage: Storage | undefined): ModuleResult[] {
   return raw.filter((r): r is ModuleResult => typeof r === "object" && r !== null && isModuleId((r as ModuleResult).game) && LEVELS.includes((r as ModuleResult).level) && typeof (r as ModuleResult).won === "boolean");
 }
 
+/** Seçilmemişse bilgisayarın seviyesi. Pişti'de Kolay zayıf kalıyordu (kullanıcı isteği, 20.12.2026: güçlü rakip). */
+const DEFAULT_LEVEL: Partial<Record<ModuleId, Level>> = { pisti: "hard" };
+
 function loadOptions(storage: Storage | undefined, id: ModuleId): TableOptions {
   const raw = (read(storage, OPTIONS_KEY(id)) ?? {}) as Partial<TableOptions>;
   const module = moduleOf(id);
   return {
     players: module.seats.includes(raw.players!) ? raw.players! : module.seats[0]!,
-    level: LEVELS.includes(raw.level!) ? raw.level! : "easy",
+    level: LEVELS.includes(raw.level!) ? raw.level! : (DEFAULT_LEVEL[id] ?? "easy"),
     rules: normalizeRules(module.fields, raw.rules),
   };
 }
@@ -203,7 +206,7 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
         if (error instanceof IllegalMove) return;
         throw error;
       }
-      put({ ...table, state, savedAt: now() }, module.holds?.(table.state, state) ? deps.timing().trickHold * (module.pace ?? 1) : 0);
+      put({ ...table, state, savedAt: now() }, holdFactor(module, table.state, state) * deps.timing().trickHold * (module.pace ?? 1));
     };
 
     return {

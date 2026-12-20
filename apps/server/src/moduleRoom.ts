@@ -3,7 +3,7 @@
  * oyuncuya `viewFor` görüşü gider. Zamanlama King odasıyla aynıdır: bot kısa gecikmeyle oynar, süresi
  * dolan oyuncunun yerine yapay zekâ tek hamle yapar, el sonunda "hazır" beklenir.
  */
-import { IllegalMove } from "@king/games";
+import { IllegalMove, holdFactor } from "@king/games";
 import type { GameClientMessage as ClientMessage, ErrorCode, ModuleGameKind, ModuleRules, RoomInfo } from "@king/protocol";
 import { BaseRoom, type BaseRoomOptions } from "./baseRoom.js";
 import { decideModule, moduleOf, type ModuleBotRequest } from "./bots.js";
@@ -76,7 +76,8 @@ export class ModuleRoom extends BaseRoom {
       if (error instanceof IllegalMove) return false;
       throw error;
     }
-    if (this.module.holds?.(before, this.state)) this.holdUntil = this.now() + this.timing.trickHoldMs * (this.module.pace ?? 1);
+    const hold = holdFactor(this.module, before, this.state);
+    if (hold > 0) this.holdUntil = this.now() + hold * this.timing.trickHoldMs * (this.module.pace ?? 1);
     if (this.module.phase(this.state) === "over") {
       this.phase = "over";
       this.sendRoom();
