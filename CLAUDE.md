@@ -17,6 +17,7 @@
 ## Çalışma kuralları
 
 - Aşama aşama ilerle (King: M0 → M7 bitti; Oyunhane: aşama 0 → 10). Her aşamanın sonunda `npm run check` ve `npm run test:e2e` çalıştır, kısa bir özet yaz, sonra devam et.
+- Değişiklik döngüsü: çalışırken `npm run hizli -- <oyun>` (yaklaşık 45 sn; yalnız o oyun). Görünüşe dokunduysan `npm run vitrin` (yaklaşık 45 sn) ve `apps/web/vitrin-sonuc/index.html`'de "değişti" işaretli resimlere bak: beklenmeyen değişiklik başka bir oyunu bozmuştur. Tam takım (check + e2e, yaklaşık 5 dk) yalnız commit/yayından önce bir kez.
 - Kod, tip ve dosya adları İngilizce; arayüz metinleri Türkçe ve tek bir sözlük dosyasında (`apps/web/src/i18n/tr.ts`).
 - Oyun motoru (`packages/engine`) saf TypeScript: React, DOM ya da platform kodu import etmez (tsconfig'te DOM yok, ESLint zorlar).
 - Yapay zekâ (`packages/ai`) yalnız `@king/engine/view` import eder; `GameState`'e erişemez. ESLint kuralıyla zorlanır ve `packages/ai/test/boundary.test.ts` kuralı denetler; bunu gevşetme. `@king/engine/view` içinden başka oyuncunun eline erişen hiçbir şey dışa aktarma.
@@ -43,6 +44,8 @@ npm run lint             # ESLint
 npm run typecheck        # tsc, her paket
 npm run build            # üretim derlemesi → apps/web/dist
 npm run test:e2e         # Playwright: derler, önizler, oyun sunucusunu (8788) açar; çevrimdışı + çevrimiçi testler
+npm run hizli -- okey    # kısa test: lint + tip + o oyunun birim ve masa testleri (--masasiz: tarayıcısız; ortak: ortak parçalar)
+npm run vitrin           # bütün masaların resmi, 3 ekran boyu, önceki çalıştırmayla karşılaştırma (-- okey: yalnız o oyun)
 npm run dev -w @king/server      # çevrimiçi oyun sunucusu, port 8787 (geliştirmede istemci buna bağlanır)
 npm run build -w @king/server    # apps/server/dist: bağımlılıklar içinde, `node dist/main.js` ile çalışır
 BASE_PATH=/king/ npm run build   # GitHub Pages gibi alt yolda yayın için

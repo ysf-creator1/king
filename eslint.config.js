@@ -114,7 +114,7 @@ export default tseslint.config(
     rules: { ...reactHooks.configs.recommended.rules },
   },
   {
-    files: ["**/*.config.{js,ts}", "apps/web/e2e/**/*.ts", "**/test/**/*.ts"],
+    files: ["**/*.config.{js,ts}", "apps/web/e2e/**/*.ts", "apps/web/vitrin/**/*.ts", "**/test/**/*.ts", "scripts/**/*.mjs"],
     languageOptions: { globals: { ...globals.node } },
   },
 );

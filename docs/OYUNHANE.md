@@ -82,7 +82,8 @@ Turnuva tavlası Tavla motorunu küp, Crawford ve üçlü marsla kullanır (`mak
 3. Testler: `packages/games/test/<oyun>.test.ts` (`playOut`, `expectNoLeak`), güç ölçümü `npm run -s measure -w @king/games -- <oyun> 400 hard easy`.
 4. Ekran: `apps/web/src/screens/tables/<oyun>/` tahta bileşeni + `screens/tables/registry.tsx`. Çerçeve, menü, özet, ayarlar, kurallar sayfası ve çevrimiçi masa ortaktır.
 5. Metinler `i18n/tr.ts`: `gameFields`, `gameRules`, `tables.notes`, `tables.events`. Katalogda `ready: true`.
-6. `apps/web/e2e/tables.spec.ts` → `GAMES` listesine satır: erişilebilirlik, internetsiz ve çevrimiçi testler kendiliğinden çalışır.
+6. `apps/web/e2e/tableGames.ts` → `GAMES` listesine satır: erişilebilirlik, internetsiz ve çevrimiçi testler (`tables.spec.ts`) ve vitrin resimleri kendiliğinden çalışır.
+7. `scripts/hizli.mjs` → `GAMES`: oyunun birim test dosyası ve tarayıcı süzgeci (`npm run hizli -- <oyun>`).
 
 ## Üç test oyuncusu
 

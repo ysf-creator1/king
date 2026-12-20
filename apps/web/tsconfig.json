@@ -5,5 +5,5 @@
     "jsx": "react-jsx",
     "types": ["node", "vite/client", "vite-plugin-pwa/client", "@testing-library/jest-dom/vitest"]
   },
-  "include": ["src", "e2e", "vite.config.ts", "vitest.config.ts", "playwright.config.ts"]
+  "include": ["src", "e2e", "vitrin", "playwright.vitrin.config.ts", "vite.config.ts", "vitest.config.ts", "playwright.config.ts"]
 }

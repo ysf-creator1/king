@@ -10,3 +10,4 @@ test-results/
 .env.*
 *.zip
 apps/web/.cert/
+apps/web/vitrin-sonuc/
