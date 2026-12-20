@@ -5,6 +5,7 @@ import {
   discardFine,
   faceOf,
   fittingMeld,
+  handPairs,
   kindOf,
   layProblem,
   leftDiscard,
@@ -147,9 +148,9 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
     setWarned(null);
   };
 
-  // Yere konabilecek gruplar: açtıysa aynı türden; açmadıysa önce per, olmazsa çift.
+  // Yere konabilecek gruplar: açtıysa aynı türden (per açan, yerde çift varsa çift de); açmadıysa önce per, olmazsa çift.
   const test = (groups: number[][]) => (groups.length > 0 && layProblem(view, groups) === null ? groups : null);
-  const lay = !playing ? null : open === "melds" ? test(ready.melds) : open === "pairs" ? test(ready.pairs) : (test(ready.melds) ?? test(ready.pairs));
+  const lay = !playing ? null : open === "pairs" ? test(ready.pairs) : (test(ready.melds) ?? test(ready.pairs));
   const layIsPairs = lay !== null && lay === ready.pairs;
 
   const discard = (tile: number) => {
@@ -184,13 +185,16 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
 
   const canAdd = playing && open !== null && selected !== null && view.hand.length > 1 ? fittingMeld(view.table, selected, view.okey) : null;
 
-  // "Hepsini işle": eldeki işleyen taşlar (okey hariç) birer birer yerdeki perlere konur; son taş atılmak için kalır.
-  const nextAdd = (): { tile: number; place: NonNullable<ReturnType<typeof fittingMeld>> } | null => {
+  // "Hepsini işle": önce eldeki çiftler iner (yerde çift varsa ya da çift açtıysa), sonra işleyen taşlar (okey hariç)
+  // birer birer yerdeki perlere konur; son taş atılmak için kalır.
+  const nextAdd = (): YuzBirMove | null => {
     if (!playing || open === null || view.hand.length < 2) return null;
+    const pairs = handPairs(view);
+    if (pairs) return { type: "lay", groups: pairs };
     for (const tile of view.hand) {
       if (kindOf(tile) === view.okey) continue;
       const place = fittingMeld(view.table, tile, view.okey);
-      if (place) return { tile, place };
+      if (place) return { type: "add", tile, meld: place.meld.id, end: place.end };
     }
     return null;
   };
@@ -204,7 +208,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
       const next = nextAdd();
       if (next === null) return setAuto(null);
       setAuto({ hand: view.hand.length - 1 });
-      act({ type: "add", tile: next.tile, meld: next.place.meld.id, end: next.place.end });
+      act(next);
     }, 220 * pace);
     return () => clearTimeout(id);
   });

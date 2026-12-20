@@ -657,11 +657,11 @@ export const tr = {
       },
       {
         title: "El açmak",
-        lines: ["Perlerinin sayıları toplamı en az 101 olunca açabilirsin.", "Ya da beş çiftle açarsın. Çift açan sonra yalnız çift indirir.", "Seri: aynı renkten art arda en az üç taş. Küt: aynı sayıdan farklı renkte üç ya da dört taş. 13'ten sonra 1 gelmez.", "Adının altındaki sayaç ıstakandaki perleri toplar; yetince Aç düğmesi çıkar."],
+        lines: ["Perlerinin sayıları toplamı en az 101 olunca açabilirsin.", "Ya da beş çiftle açarsın. Çift açan sonra yalnız çift indirir. Yerde çift açan varsa per açan da elindeki çiftleri indirebilir.", "Seri: aynı renkten art arda en az üç taş. Küt: aynı sayıdan farklı renkte üç ya da dört taş. 13'ten sonra 1 gelmez.", "Adının altındaki sayaç ıstakandaki perleri toplar; yetince Aç düğmesi çıkar."],
       },
       {
         title: "Sıra sende olunca",
-        lines: ["Ortadan bir taş çek. Solundakinin attığını da alabilirsin, ama o taşı aynı turda yere indirmelisin.", "Açtıysan yeni per indirebilir, yerdeki perlere taş işleyebilirsin.", "Sonunda bir taş at."],
+        lines: ["Ortadan bir taş çek. Solundakinin attığını da alabilirsin, ama o taşı aynı turda yere indirmelisin.", "Açtıysan yeni per indirebilir, yerdeki perlere taş işleyebilirsin. Hepsini işle düğmesi elindeki çiftleri de indirir.", "Sonunda bir taş at."],
       },
       {
         title: "Okey ve sahte okey",

@@ -141,11 +141,34 @@ export function layProblem(view: LayView, groups: readonly (readonly number[])[]
   // Son taş atılarak bitilir: elde en az bir taş kalmalı.
   if (tiles.length >= view.hand.length) return "last";
   const open = view.opened[view.me] ?? null;
-  if (open !== null) return open === laying.kind ? null : "kind";
+  // Per açan da yerde çift açan varken çift indirebilir; çift açan per indiremez.
+  if (open !== null) return open === laying.kind || (laying.kind === "pairs" && view.opened.includes("pairs")) ? null : "kind";
   const enough = laying.kind === "pairs" ? groups.length >= view.need.pairs : laying.points >= view.need.points;
   // Elden bitme: bütün taşlar bir kerede iniyorsa 101 aranmaz.
   if (!enough && tiles.length !== view.hand.length - 1) return "need";
   return view.must !== null && !tiles.includes(view.must) ? "must" : null;
+}
+
+/**
+ * Açmış oyuncunun şimdi indirebileceği çiftler: eldeki aynı taş ikilileri (okey hariç; okey eşsiz çifte saklanmaz).
+ * Son taş atılmak için elde kalır. İndirilemiyorsa (açmamış, ya da per açmış ve yerde çift yok) null.
+ */
+export function handPairs(view: LayView): number[][] | null {
+  if ((view.opened[view.me] ?? null) === null) return null;
+  const single = new Map<number, number>();
+  const pairs: number[][] = [];
+  for (const tile of view.hand) {
+    const face = faceOf(tile, view.okey);
+    if (face === WILD) continue;
+    const mate = single.get(face);
+    if (mate === undefined) single.set(face, tile);
+    else {
+      pairs.push([mate, tile]);
+      single.delete(face);
+    }
+  }
+  if (pairs.length * 2 >= view.hand.length) pairs.pop();
+  return pairs.length > 0 && layProblem(view, pairs) === null ? pairs : null;
 }
 
 /** Yerde bu taşın işlediği ilk per. */

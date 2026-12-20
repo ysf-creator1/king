@@ -1,5 +1,5 @@
 import { createRandom } from "@king/engine";
-import { GAME_MODULES, MODULE_IDS, kindFrom, type OkeyState, type PapazState, type YuzBirState, type YuzBirView } from "@king/games";
+import { GAME_MODULES, MODULE_IDS, KINDS, kindFrom, type OkeyState, type PapazState, type YuzBirState, type YuzBirView } from "@king/games";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../App";
@@ -301,6 +301,17 @@ describe("101 masası", () => {
     expect(view.table[0]!.tiles).toEqual(run(0, 5, 5));
     expect(rack().getAllByRole("button")).toHaveLength(2);
     expect(screen.queryByRole("button", { name: tables.addAll })).toBeNull();
+  });
+  it("yerde çift varken Hepsini işle elindeki çiftleri de indirir", async () => {
+    const pairMeld = { id: 5, seat: 2, type: "pair" as const, tiles: [kindFrom(3, 4), kindFrom(3, 4) + KINDS], faces: [kindFrom(3, 4), kindFrom(3, 4)] };
+    const base = opened();
+    const made = seed([kindFrom(0, 8), kindFrom(2, 2), kindFrom(2, 2) + KINDS, kindFrom(3, 12)], { ...base, table: [...base.table, pairMeld], nextMeld: 6, opened: ["melds", "melds", "pairs", null] });
+    fireEvent.click(button(tables.addAll));
+    for (let i = 0; i < 20; i++) await act(() => vi.advanceTimersByTimeAsync(300));
+    const view = made.tables.getState().view as unknown as YuzBirView;
+    expect(view.table.at(-1)!.tiles).toEqual([kindFrom(2, 2), kindFrom(2, 2) + KINDS]);
+    expect(view.table[0]!.tiles).toEqual(run(0, 5, 4));
+    expect(view.hand).toEqual([kindFrom(3, 12)]);
   });
 });
 

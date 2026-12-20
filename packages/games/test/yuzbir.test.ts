@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { defaultRules, parseRules } from "../src/core";
 import { KINDS, TILE_COUNT, WILD, faceOf, kindFrom } from "../src/tiles/tiles";
 import { yuzBirGame, type YuzBirState } from "../src/yuzbir/game";
-import { YUZBIR_FIELDS, discardFine, layProblem, placesFor, readGroups, type YuzBirRules } from "../src/yuzbir/view";
+import { YUZBIR_FIELDS, discardFine, handPairs, layProblem, placesFor, readGroups, type YuzBirRules } from "../src/yuzbir/view";
 import { expectNoLeak, playOut } from "./harness";
 
 const RULES = defaultRules<YuzBirRules>(YUZBIR_FIELDS);
@@ -71,6 +71,27 @@ describe("101 motoru", () => {
     expect(layProblem(viewOf(opened), [run(3, 1, 3)])).toBe("kind");
     const withRun = { ...opened, table: [...opened.table, { id: 90, seat: 1, type: "run" as const, tiles: run(2, 1, 3), faces: run(2, 1, 3) }] };
     expect(play(withRun, 0, { type: "add", tile: id(2, 4), meld: 90, end: "end" }).table.at(-1)!.tiles).toEqual(run(2, 1, 4));
+  });
+
+  it("yerde çift açan varsa per açan da çift indirir; yoksa indiremez; son taş elde kalır", () => {
+    const pairs = [[id(0, 2), id(0, 2, 1)], [id(2, 7), id(2, 7, 1)]];
+    const hand = [...pairs.flat(), OKEY, id(3, 9)];
+    const pairMeld = { id: 7, seat: 2, type: "pair" as const, tiles: [id(3, 4), id(3, 4, 1)], faces: [id(3, 4), id(3, 4)] };
+    const noPairs = rigged(hand, {}, { opened: ["melds", null, null, null] });
+    expect(layProblem(viewOf(noPairs), pairs)).toBe("kind");
+    expect(handPairs(viewOf(noPairs))).toBeNull();
+    const state = rigged(hand, {}, { opened: ["melds", null, "pairs", null], table: [pairMeld], nextMeld: 8 });
+    // Okey eşsiz kalır, çifte sokulmaz.
+    expect(handPairs(viewOf(state))).toEqual(pairs);
+    const laid = play(state, 0, { type: "lay", groups: pairs });
+    expect(laid.hands[0]).toEqual([OKEY, id(3, 9)]);
+    expect(laid.opened[0]).toBe("melds");
+    expect(laid.table.slice(1).map((m) => m.type)).toEqual(["pair", "pair"]);
+    checkTiles(laid);
+    // Açmamış oyuncu çiftle (5 çift olmadan) indiremez.
+    expect(handPairs(viewOf(rigged(hand, {}, { opened: [null, null, "pairs", null], table: [pairMeld] })))).toBeNull();
+    // El yalnız çiftlerse biri elde kalır.
+    expect(handPairs({ ...viewOf(state), hand: pairs.flat() })).toEqual([pairs[0]]);
   });
 
   it("işleme: serinin iki ucuna, kütün eksik rengine; okey her uca; açmadan işlenemez", () => {
