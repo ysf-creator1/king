@@ -390,5 +390,28 @@
   /* 16:9 ekranda boş şerit kalmasın; çok geniş ekranda yine sınırlı. */
   .moduleScreen {
     max-width: max(1280px, 100dvh * 16 / 9);
+    grid-template-areas:
+      "title head"
+      "play opp"
+      "play status"
+      "hand actions";
+  }
+
+  /* Oyunun adı, eli ve kozu masanın üst ortasında; sağ sütunda yalnız çıkış ve menü. */
+  .topBar {
+    display: contents;
+  }
+
+  .exitButton,
+  .topBar > :last-child {
+    grid-area: head;
+    align-self: center;
+    margin: calc(6px + env(safe-area-inset-top)) 8px 2px;
+  }
+
+  .chip {
+    grid-area: title;
+    justify-self: center;
+    padding: calc(6px + env(safe-area-inset-top)) 12px 2px;
   }
 }

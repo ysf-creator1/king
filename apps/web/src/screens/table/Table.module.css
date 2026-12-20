@@ -881,6 +881,29 @@
 @media (min-width: 960px) and (min-height: 561px) and (min-aspect-ratio: 5/4) {
   .kingScreen {
     max-width: max(1280px, 100dvh * 16 / 9);
+    grid-template-areas:
+      "title head"
+      "play counter"
+      "play controls"
+      "hand controls";
+  }
+
+  /* Kontrat (oyun ve koz) masanın üst ortasında; sağ sütunda yalnız çıkış ve menü. */
+  .kingScreen > .topBar {
+    display: contents;
+  }
+
+  .kingScreen > .topBar > .exitButton,
+  .kingScreen > .topBar > .topButtons {
+    grid-area: head;
+    align-self: center;
+    margin: calc(6px + env(safe-area-inset-top)) 8px 4px;
+  }
+
+  .kingScreen > .topBar > .chip {
+    grid-area: title;
+    justify-self: center;
+    margin-top: calc(6px + env(safe-area-inset-top));
   }
 
   .kingScreen .selectPanel {

@@ -163,3 +163,10 @@
     box-sizing: border-box;
   }
 }
+
+/* Bilgisayar: oyunun adı tahtanın üstünde ortada; tahta onun altından başlar. */
+@media (min-width: 960px) and (min-height: 561px) and (min-aspect-ratio: 5/4) {
+  .board {
+    grid-row: 2 / -1;
+  }
+}
