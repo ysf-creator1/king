@@ -20,8 +20,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { paceOf } from "../../../game/motion";
 import { format, strings } from "../../../i18n";
-import { Countdown } from "../../table/Table";
-import { Plate } from "../Plate";
+import { MeChip, Plate } from "../Plate";
 import { Rack } from "../Rack";
 import s from "../Tables.module.css";
 import { DiscardStack, TileBack, TileFace } from "../Tile";
@@ -310,13 +309,9 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
 
       <div className={s.status}>
         {/* Kendi plakam yerine küçük bir sayaç: elin anlık değeri ("72 / 101"); per alanına yer kalsın. */}
-        <span className={[y.count, view.turn === view.me ? y.countTurn : ""].join(" ")} data-seat={view.me} aria-current={view.turn === view.me || undefined}>
-          <span data-testid="counter">
-            <span className={y.srOnly}>{t.counterLabel} </span>
-            {counter}
-          </span>
-          {seats.timer?.seats.includes(view.me) && <Countdown deadline={seats.timer.deadline} />}
-        </span>
+        <MeChip view={view} seats={seats} label={t.counterLabel} testId="counter">
+          {counter}
+        </MeChip>
         {lay !== null ? (
           <button type="button" className={s.special} onClick={() => act({ type: "lay", groups: lay })}>
             {open !== null

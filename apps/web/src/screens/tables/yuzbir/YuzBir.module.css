@@ -98,36 +98,6 @@
   min-width: 64px;
 }
 
-/* Elin anlık değeri: küçük hap; sıra bendeyken altın kenar. */
-.count {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.28);
-  box-shadow: inset 0 0 0 1.5px rgba(214, 160, 60, 0.45);
-  font-weight: 700;
-  font-size: calc(15px * var(--table-text));
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.countTurn {
-  box-shadow: inset 0 0 0 2px var(--color-accent);
-  color: var(--color-accent);
-}
-
 @media (min-height: 780px) {
   .table {
     --tile: 30px;
@@ -210,8 +180,4 @@
     --tile: 22px;
   }
 
-  .count {
-    padding: 3px 10px;
-    font-size: 14px;
-  }
 }

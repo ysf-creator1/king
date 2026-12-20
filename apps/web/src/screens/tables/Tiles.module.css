@@ -385,3 +385,33 @@
     transform: rotateY(90deg);
   }
 }
+
+/* Yan dönük telefon: rakip plakaları tek satır ve resimsiz (101'deki gibi); masada taşlara yer kalsın. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .top > *,
+  .left > *,
+  .right > * {
+    flex-direction: row;
+    gap: 0;
+    padding: 3px 10px;
+    border-radius: 10px;
+  }
+
+  .top > * > span[aria-hidden],
+  .left > * > span[aria-hidden],
+  .right > * > span[aria-hidden] {
+    display: none;
+  }
+
+  .top > * > span:not([aria-hidden]),
+  .left > * > span:not([aria-hidden]),
+  .right > * > span:not([aria-hidden]) {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .table {
+    --tile: 32px;
+  }
+}

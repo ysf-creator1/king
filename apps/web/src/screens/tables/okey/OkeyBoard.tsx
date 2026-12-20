@@ -1,7 +1,7 @@
 import { absolute, arrangeRack, finishingTiles, kindOf, leftTile, moveOnRack, type OkeyMove, type OkeyView } from "@king/games";
 import { useMemo, useState } from "react";
 import { format, strings } from "../../../i18n";
-import { Plate } from "../Plate";
+import { MeChip, Plate } from "../Plate";
 import { Rack } from "../Rack";
 import s from "../Tables.module.css";
 import { DiscardStack, TileBack, TileFace } from "../Tile";
@@ -130,7 +130,9 @@ export function OkeyBoard({ view, seats, canAct, act, say, settings }: BoardProp
       </div>
 
       <div className={s.status}>
-        <Plate view={view} seats={seats} seat={view.me} score={view.scores[view.me]} />
+        <MeChip view={view} seats={seats} label={t.myScoreLabel}>
+          {format(t.myScore, { n: view.scores[view.me]! })}
+        </MeChip>
         {finishing.length > 0 ? (
           <button
             type="button"

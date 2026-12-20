@@ -352,6 +352,8 @@ export const tr = {
   },
   okey: {
     left: "Kalan",
+    myScore: "{n} puan",
+    myScoreLabel: "Puanın:",
     draw: "Sıra sende: taş çek",
     drawButton: "Taş çek",
     pickTile: "Atacağın taşa dokun",

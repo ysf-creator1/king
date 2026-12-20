@@ -15,6 +15,20 @@ export function placeOf(view: Pick<BaseView, "me" | "players">, seat: number): P
   return r === 1 ? "right" : r === 2 ? "top" : "left";
 }
 
+/** Kendi plakam yerine küçük hap (taş masaları): yalnız sayı; sıra bendeyken altın kenar, süre varsa yanında. */
+export function MeChip({ view, seats, label, children, testId }: { view: BaseView; seats: SeatsInfo; label: string; children: ReactNode; testId?: string }) {
+  const turn = view.turn === view.me;
+  return (
+    <span className={[s.meChip, turn ? s.meChipTurn : ""].join(" ")} data-seat={view.me} aria-current={turn || undefined}>
+      <span data-testid={testId}>
+        <span className={s.srOnly}>{label} </span>
+        {children}
+      </span>
+      {seats.timer?.seats.includes(view.me) && <Countdown deadline={seats.timer.deadline} />}
+    </span>
+  );
+}
+
 /** Oyuncu plakası: adı, puanı, sıra çerçevesi, kalan süre ve bağlantı notu. */
 export function Plate({ view, seats, seat, score, children }: { view: BaseView; seats: SeatsInfo; seat: number; score?: ReactNode; children?: ReactNode }) {
   const name = seats.names[seat]!;

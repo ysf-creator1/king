@@ -162,3 +162,4 @@ Testçiler: Selin (arayüz, boyutlar: 360 → 2560 px), Ece (dikey telefon), Bur
 | Ortadaki kartın altında baş harf gereksiz | Kaldırıldı (kimin attığı ekran okuyucuya kalır) |
 | 101'de "Sen" plakası çok yer kaplıyor | Kendi plakan yerine küçük sayaç hapı: "72 / 101" (açtıysan "Açtın"); sıra sendeyken altın kenar; süre varsa yanında |
 | 101 yan dönük telefonda per alanı hiç görünmüyor | Sağ sütun düğmeleri sıkı (Seri diz / Çift diz yan yana, ana düğme altta); alt satırın yüksekliğini ıstaka belirler. Plakalar tek satır, per ve deste taşları küçük: per alanı ekranın yarısına yakın. Okey ve diğer taş/tavla masaları da aynı sıkı düğmeleri kullanır |
+| Okey'de de yatay ekran 101 gibi olsun | Kendi plakan yerine küçük puan hapı ("20 puan"; ortak `MeChip`, dikeyde de); yan dönük telefonda rakip plakaları tek satır ve resimsiz, masadaki taşlar biraz büyük |
