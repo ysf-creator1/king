@@ -381,6 +381,16 @@
   .box .choice {
     min-height: 44px;
   }
+
+  /* Ortada deste ve yığın varken (Pişti, Pis Yedili): alan alçak, üstteki oyuncunun altına sığmaz.
+     Üstteki oyuncu sola, deste ve yığın sağa kayar; yan yana dururlar, yandaki plakalara da değmezler. */
+  .middle[data-center] .top {
+    left: 30%;
+  }
+
+  .middle[data-center] .center {
+    left: 62%;
+  }
 }
 
 /* 3-5-8: dipteki kapalı kartlar, koz seçilene dek ortada. */

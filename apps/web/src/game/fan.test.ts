@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { suitOrderOf } from "./settings";
-import { CARD_W, FAN_REF_WIDTH, FAN_STEP, FRONT_DROP, FRONT_SHIFT, fanLayout, sortForHand } from "./fan";
+import { CARD_H, CARD_W, FAN_REF_WIDTH, FAN_STEP, FRONT_DROP, FRONT_SHIFT, fanLayout, fanRowLayout, sortForHand } from "./fan";
 
 describe("yelpaze el", () => {
   it("7 kart ve altı tek sıra", () => {
@@ -44,6 +44,17 @@ describe("yelpaze el", () => {
       "D13",
       "D3",
     ]);
+  });
+
+  // Bilgisayarda 13 kartlık elin kenar kartları ekranın altında kesiliyordu (20.12.2026).
+  it.each([[4, 600], [7, 900], [13, 650], [13, 1200], [20, 650]])("yatay el (%i kart, %i px): eğik kart ve soluk kart yükseklikte kalır", (n, width) => {
+    const { slots, height } = fanRowLayout(n, width);
+    for (const slot of slots) {
+      const a = (slot.rotate * Math.PI) / 180;
+      // Dönen kartın en alt köşesi (dönüş kartın ortasından) + oynanamaz kartın 6 px inişi.
+      const bottom = slot.y + CARD_H / 2 + (CARD_W / 2) * Math.abs(Math.sin(a)) + (CARD_H / 2) * Math.cos(a) + 6;
+      expect(bottom).toBeLessThanOrEqual(height);
+    }
   });
 
   it("el sıralaması ayara göre: ♥ ♠ ♦ ♣ ve küçükten büyüğe", () => {

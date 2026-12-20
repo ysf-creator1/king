@@ -84,6 +84,8 @@ export function sortForHand(
 
 /** Yatay ekranda elin kavisi daha düz: yükseklik dar. */
 const ROW_ARC = 0.35;
+/** Oynanamaz kartın aşağı inişi (FanHand.module.css → .dim > span). */
+const DIM_DROP = 6;
 
 /**
  * Yatay ekran: bütün el tek sırada, verilen genişliğe sığacak kadar üst üste (ölçeklenmeden).
@@ -98,6 +100,10 @@ export function fanRowLayout(n: number, width: number): FanLayout {
     const k = i - (n - 1) / 2;
     return { x: left + i * step, y: TOP_PAD + k * k * ARC_PER_CARD * ROW_ARC * squeeze * squeeze, rotate: k * ROT_PER_CARD * 0.6 * squeeze, row: 0 };
   });
-  const maxK = (n - 1) / 2;
-  return { slots, width, height: TOP_PAD + CARD_H + maxK * maxK * ARC_PER_CARD * ROW_ARC * squeeze * squeeze + 2 };
+  const maxK = Math.max(0, (n - 1) / 2);
+  // Kenardaki kart eğik: alt köşesi düz kartın altından taşar. Oynanamaz kart da biraz aşağı iner
+  // (FanHand.module.css .dim). İkisi de yüksekliğe girmezse el ekranın altında kesilir.
+  const tilt = (maxK * ROT_PER_CARD * 0.6 * squeeze * Math.PI) / 180;
+  const corner = Math.max(0, (CARD_W / 2) * Math.sin(tilt) - (CARD_H / 2) * (1 - Math.cos(tilt)));
+  return { slots, width, height: TOP_PAD + CARD_H + maxK * maxK * ARC_PER_CARD * ROW_ARC * squeeze * squeeze + corner + DIM_DROP + 2 };
 }

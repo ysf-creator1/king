@@ -203,7 +203,7 @@ export function CardTable({
 
   return (
     <>
-      <div className={c.middle} data-anchor="center">
+      <div className={c.middle} data-anchor="center" data-center={(center && !panel) || undefined}>
         {badge && (head ? createPortal(<span className={c.headBadge}>{badge}</span>, head) : badge)}
         {opponents.map((seat) => (
           <div key={seat} className={[c.seat, c[placeOf(view, seat)]].join(" ")}>
