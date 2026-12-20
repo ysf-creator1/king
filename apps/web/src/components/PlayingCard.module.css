@@ -70,21 +70,20 @@
   margin-top: calc(var(--card-w) * 0.02);
 }
 
-/* Ortada tek büyük simge (sayılı kartlar ve As); köşe yazısıyla çakışmasın diye biraz aşağıda. */
+/* Ortada tek büyük simge (sayılı kartlar ve As): tam ortada, iki köşeye de eşit boşluk. Daha büyük ya da
+   kayık olunca ters köşeye değiyordu (kullanıcı, 20.12). */
 .big {
   position: absolute;
-  left: calc(52% + var(--deck-inset-left, 0px) / 2);
-  top: 55%;
-  width: calc(var(--card-w) * 0.5);
-  height: calc(var(--card-w) * 0.5);
+  left: calc(50% + var(--deck-inset-left, 0px) / 2);
+  top: 50%;
+  width: calc(var(--card-w) * 0.4);
+  height: calc(var(--card-w) * 0.4);
   transform: translate(-50%, -50%);
 }
 
 .ace {
-  left: calc(50% + var(--deck-inset-left, 0px) / 2);
-  top: 50%;
-  width: calc(var(--card-w) * 0.62);
-  height: calc(var(--card-w) * 0.62);
+  width: calc(var(--card-w) * 0.46);
+  height: calc(var(--card-w) * 0.46);
 }
 
 /* Resimli kartın figürü: köşe rakamlarının arasında, çerçeveli. */
