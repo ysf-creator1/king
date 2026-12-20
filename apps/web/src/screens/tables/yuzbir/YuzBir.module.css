@@ -98,6 +98,36 @@
   min-width: 64px;
 }
 
+/* Elin anlık değeri: küçük hap; sıra bendeyken altın kenar. */
+.count {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.28);
+  box-shadow: inset 0 0 0 1.5px rgba(214, 160, 60, 0.45);
+  font-weight: 700;
+  font-size: calc(15px * var(--table-text));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.countTurn {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+  color: var(--color-accent);
+}
+
 @media (min-height: 780px) {
   .table {
     --tile: 30px;
@@ -142,5 +172,46 @@
 
   .deck {
     --tile: calc(32px * var(--card-k, 1.2));
+  }
+}
+
+/* Yan dönük telefon: plakalar tek satır, deste alçak; per alanı en çok yeri alır. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .players {
+    gap: 4px;
+    padding: 2px 6px 0;
+  }
+
+  .players > * {
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+
+  .players > * > span:not([aria-hidden]) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    gap: 0 6px;
+    line-height: 1.25;
+  }
+
+  .table {
+    margin: 3px 6px;
+    --tile: 22px;
+  }
+
+  .melds {
+    gap: 4px 6px;
+    padding: 4px 6px;
+  }
+
+  .deck {
+    --tile: 22px;
+  }
+
+  .count {
+    padding: 3px 10px;
+    font-size: 14px;
   }
 }

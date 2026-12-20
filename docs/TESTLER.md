@@ -152,3 +152,13 @@ Testçiler: Selin (arayüz, boyutlar: 360 → 2560 px), Ece (dikey telefon), Bur
 | İstek | Karar |
 | --- | --- |
 | Papaz Kimde hızlı; eşleşip giden kartlar görünmüyor | Atılan son çift ortada açık kalır ("Çekilen" ve "Eşi" yazılı; altında kimin kimden hangi kartı çekip neyle eşleştirdiği). El bitene dek, yeni çift atılana kadar durur; sıra sendeyken kapalı kartların üstünde küçük görünür. Görüşe `lastDraw.paired` eklendi (çift zaten herkese açık atılır). Bu masada uçuşlar 1,6 kat, bot bekleme 1,5 kat yavaş (`GameModule.pace`); çift atılınca masa bekler (`holds`) |
+
+### 6. tur ek 2 (20.12.2026): Pişti, baş harfler, 101 düzeni
+
+| Bulgu | Karar |
+| --- | --- |
+| Pişti'de kart atarken ortadaki kart bembeyaz oluyor | Yığının alt kartları gizlenmiyor; kartlar aynı yerde, karttan türeyen hafif eğiklikle üst üste (üstteki alttakinin yazılarını örter). Atılan kart uçarken alttaki kart olduğu gibi görünür |
+| Pişti'de alışta iki kez toplama | Alış anında alttaki kartlar ayrıca uçmaz; gösterim bitince hepsi bir kez alana gider. Gösterim, alan kart yere indikten sonra görünür kalacak kadar sürer |
+| Ortadaki kartın altında baş harf gereksiz | Kaldırıldı (kimin attığı ekran okuyucuya kalır) |
+| 101'de "Sen" plakası çok yer kaplıyor | Kendi plakan yerine küçük sayaç hapı: "72 / 101" (açtıysan "Açtın"); sıra sendeyken altın kenar; süre varsa yanında |
+| 101 yan dönük telefonda per alanı hiç görünmüyor | Sağ sütun düğmeleri sıkı (Seri diz / Çift diz yan yana, ana düğme altta); alt satırın yüksekliğini ıstaka belirler. Plakalar tek satır, per ve deste taşları küçük: per alanı ekranın yarısına yakın. Okey ve diğer taş/tavla masaları da aynı sıkı düğmeleri kullanır |

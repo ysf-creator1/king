@@ -58,10 +58,7 @@ export function TrickArea({ plays, names, collectTo, collectDelay, children, fly
         return (
           <span key={p.card} role="listitem" className={[s.played, to ? s.collect : "", flying ? s.flown : ""].join(" ")} style={style}>
             <PlayingCard card={p.card} {...(flying ? { fly: `c:${p.card}` } : {})} />
-            {/* Kimin attığı: kartın köşesinde baş harf (ekran okuyucu aşağıdaki cümleyi okur). */}
-            <span className={s.playedBy} aria-hidden="true">
-              {names[p.seat]!.charAt(0)}
-            </span>
+            {/* Kimin attığı yalnız ekran okuyucuya: kart, atanın tarafında durur. */}
             <span className={s.srOnly}>{format(strings.table.playedBy, { name: names[p.seat]!, card: cardName(p.card) })}</span>
           </span>
         );

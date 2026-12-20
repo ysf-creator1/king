@@ -310,22 +310,6 @@
   animation: enter calc(260ms * var(--motion, 2)) cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.playedBy {
-  position: absolute;
-  left: 50%;
-  bottom: -9px;
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--color-felt-deep);
-  box-shadow: 0 0 0 1.5px var(--color-accent);
-  color: var(--color-accent);
-  font: 700 11px/1 var(--font-body);
-  transform: translateX(-50%) rotate(calc(-1 * var(--r)));
-}
-
 .played > span:first-child {
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
 }

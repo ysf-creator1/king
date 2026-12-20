@@ -268,10 +268,6 @@
   width: calc(var(--card-w) * 1.5 + 12px);
 }
 
-/* Yığının alt kartları: yüzleri gizli, yalnız kenarları görünür. */
-.pileUnder > * {
-  visibility: hidden;
-}
 
 .deck {
   display: flex;

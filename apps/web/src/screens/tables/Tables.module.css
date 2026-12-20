@@ -380,6 +380,45 @@
   }
 }
 
+/* Yan dönük telefon: düğmeler sıkı (iki sütun, ana düğme altta tam genişlik); alt satırın
+   yüksekliğini düğmeler değil el/ıstaka belirlesin, masaya yer kalsın. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: flex-end;
+    gap: 5px;
+    padding: 4px 8px calc(6px + env(safe-area-inset-bottom));
+  }
+
+  .actions > .small {
+    flex: 1 1 0;
+  }
+
+  .actions > .main {
+    flex: 1 1 100%;
+  }
+
+  .small,
+  .main {
+    min-height: 40px;
+    padding: 0 6px;
+  }
+
+  .small {
+    font-size: calc(14px * var(--table-text));
+  }
+
+  .main {
+    font-size: calc(16px * var(--table-text));
+  }
+
+  .status {
+    gap: 4px;
+    padding: 2px 8px;
+  }
+}
+
 /* Rakip oynarken işe yaramayan düğme görünmez; yeri korunur, masa kaymaz. */
 .idle {
   visibility: hidden;

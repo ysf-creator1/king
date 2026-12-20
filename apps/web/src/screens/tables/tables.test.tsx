@@ -227,7 +227,7 @@ describe("101 masası", () => {
 
   it("sayaç ıstakadaki perleri toplar; yetince Aç çıkar, perler yere iner", () => {
     const made = seed([...run(0, 10, 4), ...run(2, 10, 4), ...run(3, 4, 3), kindFrom(0, 1), kindFrom(1, 9), kindFrom(2, 2), kindFrom(3, 12)]);
-    expect(screen.getByTestId("counter")).toHaveTextContent("Açmaya: 107 / 101");
+    expect(screen.getByTestId("counter")).toHaveTextContent("Elin: 107 / 101");
     fireEvent.click(button(format(tables.open, { n: 107 })));
     expect(made.tables.getState().view).toMatchObject({ opened: ["melds", null, null, null] });
     expect(within(screen.getByRole("list", { name: tables.table })).getAllByRole("img")).toHaveLength(3);
@@ -237,7 +237,7 @@ describe("101 masası", () => {
 
   it("elin anlık değeri hep görünür; bilgi yazıları kapalıyken boş masa açıklaması çıkmaz", () => {
     seed([...run(0, 10, 4), ...run(2, 10, 4), ...run(3, 4, 3), kindFrom(0, 1), kindFrom(1, 9), kindFrom(2, 2), kindFrom(3, 12)], {}, DEFAULT_TRAINING);
-    expect(screen.getByTestId("counter")).toHaveTextContent("Açmaya: 107 / 101");
+    expect(screen.getByTestId("counter")).toHaveTextContent("Elin: 107 / 101");
     expect(screen.queryByText(/Henüz açan yok/)).toBeNull();
     expect(button(format(tables.open, { n: 107 }))).toBeInTheDocument();
   });

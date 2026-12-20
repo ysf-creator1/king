@@ -20,6 +20,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { paceOf } from "../../../game/motion";
 import { format, strings } from "../../../i18n";
+import { Countdown } from "../../table/Table";
 import { Plate } from "../Plate";
 import { Rack } from "../Rack";
 import s from "../Tables.module.css";
@@ -225,15 +226,15 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
   else if (view.phase === "play" && view.turn !== null) status = format(strings.tables.playing, { name: seats.names[view.turn]! });
   else status = "";
 
-  // Elin anlık değeri: açmadan önce ıstakadaki perlerin toplamı ("Açmaya: 87 / 101").
+  // Elin anlık değeri: açmadan önce ıstakadaki perlerin toplamı ("87 / 101").
   const counter =
     open === null
       ? ready.pairs.length > ready.melds.length && ready.pairs.length >= 3
         ? format(t.pairCount, { n: ready.pairs.length, need: view.need.pairs })
         : format(t.pointCount, { n: ready.points, need: view.need.points })
       : open === "pairs"
-        ? t.openedPairs
-        : t.opened;
+        ? t.openedPairsMe
+        : t.openedMe;
 
   return (
     <>
@@ -308,11 +309,14 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
       </div>
 
       <div className={s.status}>
-        <Plate view={view} seats={seats} seat={view.me} score={view.scores[view.me]}>
-          <span className={y.state} data-testid="counter">
+        {/* Kendi plakam yerine küçük bir sayaç: elin anlık değeri ("72 / 101"); per alanına yer kalsın. */}
+        <span className={[y.count, view.turn === view.me ? y.countTurn : ""].join(" ")} data-seat={view.me} aria-current={view.turn === view.me || undefined}>
+          <span data-testid="counter">
+            <span className={y.srOnly}>{t.counterLabel} </span>
             {counter}
           </span>
-        </Plate>
+          {seats.timer?.seats.includes(view.me) && <Countdown deadline={seats.timer.deadline} />}
+        </span>
         {lay !== null ? (
           <button type="button" className={s.special} onClick={() => act({ type: "lay", groups: lay })}>
             {open !== null

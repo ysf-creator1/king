@@ -3,6 +3,7 @@ import type { PistiMove, PistiView } from "@king/games";
 import { useEffect, useState } from "react";
 import { CardBack } from "../../../components/CardBack";
 import { PlayingCard } from "../../../components/PlayingCard";
+import { motionScale } from "../../../game/motion";
 import { timingFor } from "../../../game/settings";
 import { cardName, format, strings } from "../../../i18n";
 import { CardTable } from "../cards/CardTable";
@@ -11,6 +12,13 @@ import type { FlightHints } from "../../../components/flight/plan";
 import type { BoardProps } from "../types";
 
 const t = strings.pisti;
+
+/** Yığındaki kartın hafif eğikliği (derece): karttan türetilir, kart üste çıkınca da kıpırdamaz. */
+function tilt(card: string, i: number): number {
+  let h = i * 7;
+  for (const ch of card) h = (h * 31 + ch.charCodeAt(0)) % 997;
+  return (h % 9) - 4;
+}
 
 /** Alınan yığın kısa süre görünür: hangi kartla neyin alındığı. Oyunu bekletmez: sıradaki kart atılınca kalkar. */
 function useCapture(view: PistiView, hold: number) {
@@ -26,7 +34,8 @@ function useCapture(view: PistiView, hold: number) {
 
 /** Pişti masası: ortada deste ve yığın, altta el. */
 export function PistiBoard({ view, seats, canAct, act, settings, say }: BoardProps<PistiView, PistiMove>) {
-  const capture = useCapture(view, Math.round(timingFor(settings).trickHold * 0.6));
+  // Alınan kartlar önce yere iner (uçuş en çok 420 ms × hız), sonra bir süre görünür.
+  const capture = useCapture(view, Math.round(420 * motionScale(settings) + timingFor(settings).trickHold * 0.5));
   const top = view.pile.at(-1) ?? null;
   const plateLine = (seat: number) => {
     // Piştiler el sonunu beklemeden görünsün: puan tablosu el bitince yazılır.
@@ -40,7 +49,8 @@ export function PistiBoard({ view, seats, canAct, act, settings, say }: BoardPro
   const redeal = lastEvent?.type !== "deal" && view.handCounts.slice(0, view.players).every((n) => n === 4);
   const flights: FlightHints = {
     origin: (key) => (lastEvent?.type === "deal" && view.pile.includes(key.slice(2) as CardId) ? { anchor: "deck", faceDown: true } : null),
-    dest: () => (view.lastPlay?.captured ? { anchor: `seat-${view.lastPlay.seat}`, faceDown: true } : null),
+    // Alış: alttaki kartlar alınan iki kartın altında kalır (ayrıca uçmaz); gösterim bitince hepsi birlikte alana gider.
+    dest: () => (view.lastPlay?.captured && capture === null ? { anchor: `seat-${view.lastPlay.seat}`, faceDown: true } : null),
     extra: redeal
       ? others.map((seat) => ({
           id: `redeal-${view.round}-${view.deckCount}-${seat}`,
@@ -77,15 +87,16 @@ export function PistiBoard({ view, seats, canAct, act, settings, say }: BoardPro
           }
         >
           {shown.map((card, i) => {
-            // Yığında yalnız üstteki kartın yüzü okunur; alttakiler kenar olarak görünür (yazılar birbirine girmesin).
+            // Yığın üst üste, aynı yerde ve hafif eğik: üstteki kart alttakinin yazılarını tümüyle örter.
             // Alışta alınan kart, altındaki kartın köşesi açıkta kalacak kadar kayık durur.
             const last = i === shown.length - 1;
-            const style = capture ? { left: last ? "calc(var(--card-w) * 0.5)" : 0 } : { left: i * 3, top: i * 2 };
-            const under = !capture && !last ? c.pileUnder : undefined;
+            const style = capture
+              ? { left: last ? "calc(var(--card-w) * 0.5)" : 0 }
+              : { left: 6, top: 4, transform: `rotate(${tilt(card ?? "back", i)}deg)` };
             return card === null ? (
               <CardBack key={`b${i}`} style={style} />
             ) : (
-              <PlayingCard key={card} card={card} fly={`c:${card}`} style={style} className={under} />
+              <PlayingCard key={card} card={card} fly={`c:${card}`} style={style} />
             );
           })}
         </div>
