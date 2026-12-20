@@ -258,6 +258,12 @@ export const tr = {
     gotKept: "{name} elinden {card} çektin",
     gotPair: "{card} çektin, eşiyle birlikte attın",
     lost: "{name} senden {card} çekti",
+    pairMine: "{name} elinden {card} geldi, elindeki {mate} ile eşleşti",
+    pairFromMe: "{name} senden {card} çekti, {mate} ile eşleştirip attı",
+    pairOther: "{name}, {from} elinden {card} çekti, {mate} ile eşleştirip attı",
+    pairDrawn: "Çekilen",
+    pairMate: "Eşi",
+    pairLabel: "Son atılan çift: {card} ve {mate}",
   },
   pisYedili: {
     leftOf: "{name} elinde kalan: {cards}; ceza {n}",

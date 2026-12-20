@@ -25,8 +25,8 @@
 .card {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 60px;
+  width: calc(var(--card-w) + 6px);
+  height: calc(var(--card-h) + 2px);
   padding: 0;
   border: 0;
   border-radius: 8px;
@@ -49,4 +49,46 @@
 .card:focus-visible {
   outline: 3px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+/* Son atılan çift: ortada açık, yan yana; altta hangisinin çekilen, hangisinin eşi olduğu. */
+.pair {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: min(92vw, 420px);
+}
+
+.pairCards {
+  display: flex;
+  gap: 10px;
+}
+
+.pairCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: calc(13px * var(--table-text));
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.pairCard > span:first-child {
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+.pairText {
+  margin: 0;
+  text-align: center;
+  font-size: calc(14px * var(--table-text));
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* Sıra bendeyken çift, kapalı kartların üstünde küçük durur. */
+.pick .pair {
+  --card-w: calc(52px * var(--card-k, 1));
+  --card-h: calc(74px * var(--card-k, 1));
 }

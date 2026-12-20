@@ -90,13 +90,15 @@ function apply(input: PapazState, seat: number, move: PapazMove): PapazState {
   const hand = state.hands[seat]!;
   const twin = hand.findIndex((c) => rankOf(c) === rankOf(card));
   let pair: number | null = null;
+  let paired: CardId[] | null = null;
   if (twin >= 0) {
-    hand.splice(twin, 1);
+    const [mate] = hand.splice(twin, 1) as [CardId];
     pair = rankOf(card);
+    paired = [card, mate];
   } else hand.push(card);
   // Çekilenin eli karışır: kimse kartın yerini bilemez.
   state.hands[seat] = shuffled(state, hand);
-  state.lastDraw = { from, to: seat, pair };
+  state.lastDraw = { from, to: seat, pair, paired };
   state.lastCard = card;
   emit(state, pair === null ? "draw" : "pair", seat, pair ?? from);
   settleOut(state);
@@ -145,6 +147,10 @@ export const papazGame: GameModule<PapazState, PapazView, PapazMove, PapazRules>
     return state;
   },
   phase: (state) => state.phase,
+  // Çift atılınca masa biraz bekler: hangi kartın hangisiyle eşleştiği görülsün.
+  holds: (_before, after) => after.lastDraw !== null && after.lastDraw.pair !== null,
+  // Kart elden ele geçer, çiftler atılır: göz izlesin diye bu masa daha yavaş.
+  pace: 1.5,
   viewFor,
   parseMove: parsePapazMove,
   decide: decidePapaz,

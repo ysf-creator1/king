@@ -20,6 +20,8 @@ export interface LastDraw {
   readonly to: number;
   /** Eşini bulup indirdiyse kartın sayısı. */
   readonly pair: number | null;
+  /** Ortaya açık atılan çift: önce çekilen kart, sonra elindeki eşi (herkes görür; eski kayıtlarda yok). */
+  readonly paired?: readonly CardId[] | null;
 }
 
 export interface PapazView extends BaseView<PapazRules> {

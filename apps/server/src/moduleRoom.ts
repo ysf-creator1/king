@@ -76,7 +76,7 @@ export class ModuleRoom extends BaseRoom {
       if (error instanceof IllegalMove) return false;
       throw error;
     }
-    if (this.module.holds?.(before, this.state)) this.holdUntil = this.now() + this.timing.trickHoldMs;
+    if (this.module.holds?.(before, this.state)) this.holdUntil = this.now() + this.timing.trickHoldMs * (this.module.pace ?? 1);
     if (this.module.phase(this.state) === "over") {
       this.phase = "over";
       this.sendRoom();
@@ -125,7 +125,7 @@ export class ModuleRoom extends BaseRoom {
     const hold = Math.max(0, this.holdUntil - now);
     const bot = acting.find((s) => this.automated(s));
     if (bot !== undefined) {
-      this.later(Math.max(hold, this.botDelay()), () => this.runBot(bot));
+      this.later(Math.max(hold, this.botDelay() * (this.module.pace ?? 1)), () => this.runBot(bot));
     } else if (this.turnSeconds > 0) {
       const ms = hold + this.turnSeconds * 1000;
       this.deadlineAt = now + ms;

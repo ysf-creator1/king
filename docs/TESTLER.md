@@ -146,3 +146,9 @@ Testçiler: Selin (arayüz, boyutlar: 360 → 2560 px), Ece (dikey telefon), Bur
 | Taş/kart atma ön ayarı tek dokunuş | Okey ve 101'de de oynama biçimi ayarı geçerli: tek dokunuş (ön ayar) taşı hemen atar, "dokun-seç" seçili taşa ikinci dokunuşta atar, "sürükle" yalnız seçer |
 | Koz ya da oyun adı orta üstte | Üst çubuğun ortasında oyun adı/kontrat ve koz rozeti. Bilgisayarda masanın üst ortasında kendi satırında (karşı oyuncu plakası ve tavla tahtası onun altından başlar); yan dönük telefonda yer dar olduğundan sağ sütunda |
 | Animasyon hızı 1–10 | Ayarlar → "Hareket hızı" 1 (en yavaş) … 10; ön ayar 4 (eski Normal ≈ 5,5). Kart/taş uçuşu, rakip bekleme süresi ve el bekletme aynı ölçekle değişir; "Anında" seçeneği kalır |
+
+### 6. tur ek (20.12.2026): Papaz Kimde hızı
+
+| İstek | Karar |
+| --- | --- |
+| Papaz Kimde hızlı; eşleşip giden kartlar görünmüyor | Atılan son çift ortada açık kalır ("Çekilen" ve "Eşi" yazılı; altında kimin kimden hangi kartı çekip neyle eşleştirdiği). El bitene dek, yeni çift atılana kadar durur; sıra sendeyken kapalı kartların üstünde küçük görünür. Görüşe `lastDraw.paired` eklendi (çift zaten herkese açık atılır). Bu masada uçuşlar 1,6 kat, bot bekleme 1,5 kat yavaş (`GameModule.pace`); çift atılınca masa bekler (`holds`) |

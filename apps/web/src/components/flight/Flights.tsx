@@ -319,7 +319,7 @@ export function FlightProvider({
         width: last.width,
         height: last.height,
       };
-      perform(planFlights(empty.snaps, last.snaps, hints.current, played), root, layer, tpl, empty, last, startMotion, played);
+      perform(planFlights(empty.snaps, last.snaps, hints.current, played), root, layer, tpl, empty, last, startMotion * (hints.current.slow ?? 1), played);
     }
     // İlk çizimde görünen olaylar oynanmış sayılır (kayıtlı oyuna dönünce uçuş olmaz).
     for (const phantom of hints.current.extra ?? []) played.add(phantom.id);
@@ -338,7 +338,7 @@ export function FlightProvider({
         for (const phantom of current.extra ?? []) played.add(phantom.id);
         return;
       }
-      perform(plans, root, layer, tpl, prev, next, motion, played);
+      perform(plans, root, layer, tpl, prev, next, motion * (current.slow ?? 1), played);
     });
     observer.observe(root, {
       childList: true,

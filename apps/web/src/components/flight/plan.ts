@@ -50,6 +50,8 @@ export interface FlightHints {
   origin?(key: string): Place | null;
   dest?(key: string): Place | null;
   readonly extra?: readonly Phantom[];
+  /** Bu masada uçuşlar kaç kat yavaş (1 = olağan): göz izlesin diye yavaş oyunlar için. */
+  readonly slow?: number;
 }
 
 export type Plan =

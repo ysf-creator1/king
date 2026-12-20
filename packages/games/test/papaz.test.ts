@@ -29,9 +29,14 @@ describe("papaz kimde", () => {
     const state = at({ hands: [["H5", "C7"], ["S5", "D9"], ["S13", "H2"]] as CardId[][] });
     const pair = papazGame.apply(state, 0, { type: "draw", index: 0 });
     expect(pair.hands[0]).toEqual(["C7"]);
-    expect(pair.lastDraw).toEqual({ from: 1, to: 0, pair: 5 });
+    expect(pair.lastDraw).toEqual({ from: 1, to: 0, pair: 5, paired: ["S5", "H5"] });
+    // Atılan çift herkese açık; masa bekler (rakip hemen çekmez).
+    expect(papazGame.viewFor(pair, 2).lastDraw?.paired).toEqual(["S5", "H5"]);
+    expect(papazGame.holds?.(state, pair)).toBe(true);
     expect(pair.turn).toBe(1);
     const keep = papazGame.apply(state, 0, { type: "draw", index: 1 });
+    expect(keep.lastDraw?.paired).toBeNull();
+    expect(papazGame.holds?.(state, keep)).toBe(false);
     expect([...keep.hands[0]!].sort()).toEqual(["C7", "D9", "H5"]);
     expect(papazGame.viewFor(keep, 0).got).toBe("D9");
     expect(papazGame.viewFor(keep, 1).lost).toBe("D9");

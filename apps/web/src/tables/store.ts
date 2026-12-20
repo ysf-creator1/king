@@ -178,6 +178,7 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
       const seat = module.acting(table.state).find((s) => s !== HUMAN);
       if (module.acting(table.state).length === 0 || seat === undefined) return;
       const { botMin, botMax } = deps.timing();
+      const pace = module.pace ?? 1;
       const mine = step;
       timer = setTimeout(() => {
         timer = null;
@@ -187,7 +188,7 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
           .then((move) => {
             if (mine === step && get().table === table) apply(seat, move);
           });
-      }, pause + botMin + random() * (botMax - botMin));
+      }, pause + (botMin + random() * (botMax - botMin)) * pace);
     };
 
     const apply = (seat: number, move: unknown): void => {
@@ -202,7 +203,7 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
         if (error instanceof IllegalMove) return;
         throw error;
       }
-      put({ ...table, state, savedAt: now() }, module.holds?.(table.state, state) ? deps.timing().trickHold : 0);
+      put({ ...table, state, savedAt: now() }, module.holds?.(table.state, state) ? deps.timing().trickHold * (module.pace ?? 1) : 0);
     };
 
     return {

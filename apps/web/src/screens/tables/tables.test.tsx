@@ -1,5 +1,5 @@
 import { createRandom } from "@king/engine";
-import { GAME_MODULES, MODULE_IDS, kindFrom, type OkeyState, type YuzBirState, type YuzBirView } from "@king/games";
+import { GAME_MODULES, MODULE_IDS, kindFrom, type OkeyState, type PapazState, type YuzBirState, type YuzBirView } from "@king/games";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../App";
@@ -7,7 +7,7 @@ import { memorySlot } from "../../game/saveSlot";
 import { DEFAULT_TRAINING, PRESETS, type TrainingSettings } from "../../game/training";
 import { createGameStore } from "../../game/store";
 import { GameStoreProvider } from "../../game/useGame";
-import { format, strings } from "../../i18n";
+import { cardName, format, strings } from "../../i18n";
 import { createTablesStore, moduleOf, type TablesStore } from "../../tables/store";
 import { TablesStoreProvider } from "../../tables/useTables";
 import { fieldText } from "./fieldText";
@@ -301,6 +301,25 @@ describe("101 masası", () => {
     expect(view.table[0]!.tiles).toEqual(run(0, 5, 5));
     expect(rack().getAllByRole("button")).toHaveLength(2);
     expect(screen.queryByRole("button", { name: tables.addAll })).toBeNull();
+  });
+});
+
+describe("Papaz Kimde masası", () => {
+  it("atılan çift ortada açık kalır: çekilen kart ve eşi; sonraki çekiş silmez", async () => {
+    const game = GAME_MODULES.papazKimde;
+    const base = game.create({ rounds: 1 }, 3, 1) as PapazState;
+    const state: PapazState = { ...base, turn: 0, hands: [["H5", "C7"], ["S5", "D9", "C3"], ["S13", "H2", "D4"]], out: [], lastDraw: null, lastCard: null };
+    localStorage.setItem("king.games.papazKimde.table", JSON.stringify({ game: "papazKimde", state, players: 3, level: "easy", savedAt: 1 }));
+    const { tables, store } = setup();
+    act(() => store.getState().resumeTable("papazKimde"));
+    const label = format(strings.papaz.pairLabel, { card: cardName("S5"), mate: cardName("H5") });
+    expect(screen.queryByRole("img", { name: label })).toBeNull();
+    fireEvent.click(button(format(strings.papaz.pick, { n: 1 })));
+    expect(screen.getByRole("img", { name: label })).toBeInTheDocument();
+    // Rakip (eşleşmeyen) bir kart çeker: çift ortada kalır.
+    for (let i = 0; i < 40 && tables.getState().view!.turn !== 0; i++) await act(() => vi.advanceTimersByTimeAsync(10));
+    expect((tables.getState().view as unknown as { lastDraw: { pair: number | null } }).lastDraw.pair).toBeNull();
+    expect(screen.getByRole("img", { name: label })).toBeInTheDocument();
   });
 });
 

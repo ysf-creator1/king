@@ -1,5 +1,8 @@
+import type { CardId } from "@king/engine";
 import type { PapazMove, PapazView } from "@king/games";
+import { useState } from "react";
 import { CardBack } from "../../../components/CardBack";
+import { PlayingCard } from "../../../components/PlayingCard";
 import { cardName, format, strings } from "../../../i18n";
 import { CardTable } from "../cards/CardTable";
 import type { FlightHints } from "../../../components/flight/plan";
@@ -7,6 +10,28 @@ import type { BoardProps } from "../types";
 import p from "./Papaz.module.css";
 
 const t = strings.papaz;
+
+interface ShownPair {
+  readonly id: number;
+  readonly round: number;
+  readonly from: number;
+  readonly to: number;
+  readonly drawn: CardId;
+  readonly mate: CardId;
+}
+
+/** Atılan son çift el bitene dek ortada açık kalır (sonraki çekişler onu silmez). */
+function useLastPair(view: PapazView, eventId: number): ShownPair | null {
+  const paired = view.lastDraw?.paired;
+  const now: ShownPair | null =
+    view.lastDraw && paired && paired.length === 2
+      ? { id: eventId, round: view.round, from: view.lastDraw.from, to: view.lastDraw.to, drawn: paired[0]!, mate: paired[1]! }
+      : null;
+  const [kept, setKept] = useState<ShownPair | null>(now);
+  if (now !== null && now.id !== kept?.id) setKept(now);
+  if (now === null && kept !== null && kept.round !== view.round) setKept(null);
+  return now ?? (kept !== null && kept.round === view.round ? kept : null);
+}
 
 /** Papaz Kimde masası: ortada sıradakinin kapalı kartları; sıra bendeyse birine dokunup çekerim. */
 export function PapazBoard({ view, seats, canAct, act, settings, say }: BoardProps<PapazView, PapazMove>) {
@@ -18,15 +43,24 @@ export function PapazBoard({ view, seats, canAct, act, settings, say }: BoardPro
   // Çekilen kart çekenin kutusuna kapalı gider; bana geleni veren kutudan gelir, elimde açılır.
   // Çift çıkınca iki kart ortaya atılır.
   const lastEvent = view.events.findLast((e) => e.type === "draw" || e.type === "pair");
+  const pair = useLastPair(view, lastEvent?.id ?? 0);
+  const fresh = pair !== null && last !== null && last.paired?.[0] === pair.drawn;
   const flights: FlightHints = {
-    origin: (key) => (last && view.got === key.slice(2) ? { anchor: "center", faceDown: true } : null),
-    dest: (key) => {
+    // Yavaş: hangi kartın kimden gelip hangisiyle eşleştiği izlenebilsin.
+    slow: 1.6,
+    origin: (key) => {
       if (!last) return null;
-      if (view.lost === key.slice(2)) return { anchor: `seat-${last.to}`, faceDown: true };
-      return last.to === view.me && last.pair !== null ? { anchor: "center" } : null;
+      const card = key.slice(2);
+      // Çifti ben çektiysem kart ortadaki kapalı kartlardan, başkası çektiyse verenin elinden gelir;
+      // eşi çekenin elinden çıkar (benim elimdeyse kendiliğinden kayar).
+      if (fresh && card === pair.drawn) return last.to === view.me ? { anchor: "center", faceDown: true } : { anchor: `seat-${last.from}`, faceDown: true };
+      if (fresh && card === pair.mate) return { anchor: `seat-${last.to}`, faceDown: true };
+      if (view.got === card) return { anchor: "center", faceDown: true };
+      return null;
     },
+    dest: (key) => (last && view.lost === key.slice(2) ? { anchor: `seat-${last.to}`, faceDown: true } : null),
     extra:
-      last && lastEvent && last.from !== view.me && last.to !== view.me
+      last && lastEvent && last.pair === null && last.from !== view.me && last.to !== view.me
         ? [
             {
               id: `pz-${lastEvent.id}`,
@@ -35,19 +69,40 @@ export function PapazBoard({ view, seats, canAct, act, settings, say }: BoardPro
               kind: "card" as const,
             },
           ]
-        : last && lastEvent && last.to === view.me && last.pair !== null
-          ? [
-              {
-                id: `pz-${lastEvent.id}`,
-                from: `seat-${last.from}`,
-                to: "center",
-                kind: "card" as const,
-              },
-            ]
-          : [],
+        : [],
   };
+  const pairText =
+    pair === null
+      ? ""
+      : format(pair.to === view.me ? t.pairMine : pair.from === view.me ? t.pairFromMe : t.pairOther, {
+          name: seats.names[pair.to === view.me ? pair.from : pair.to]!,
+          from: seats.names[pair.from]!,
+          card: cardName(pair.drawn),
+          mate: cardName(pair.mate),
+        });
+  const pairView = pair && (
+    <div className={p.pair}>
+      <div
+        className={p.pairCards}
+        data-zone="pairs"
+        role="img"
+        aria-label={format(t.pairLabel, { card: cardName(pair.drawn), mate: cardName(pair.mate) })}
+      >
+        <span className={p.pairCard}>
+          <PlayingCard card={pair.drawn} fly={`c:${pair.drawn}`} />
+          <span aria-hidden="true">{t.pairDrawn}</span>
+        </span>
+        <span className={p.pairCard}>
+          <PlayingCard card={pair.mate} fly={`c:${pair.mate}`} />
+          <span aria-hidden="true">{t.pairMate}</span>
+        </span>
+      </div>
+      <p className={p.pairText}>{pairText}</p>
+    </div>
+  );
   let news = "";
-  if (last && view.got)
+  if (last && last.pair !== null) news = "";
+  else if (last && view.got)
     news = format(last.pair === null ? t.gotKept : t.gotPair, {
       card: cardName(view.got),
       name: seats.names[last.from]!,
@@ -71,6 +126,7 @@ export function PapazBoard({ view, seats, canAct, act, settings, say }: BoardPro
   const panel =
     target === null || !canAct ? null : (
       <div className={p.pick}>
+        {pairView}
         <p className={p.pickTitle}>{format(t.handOf, { name: seats.names[target]!, n: count })}</p>
         <div className={p.cards} role="group" aria-label={format(t.handOf, { name: seats.names[target]!, n: count })}>
           {Array.from({ length: count }, (_, i) => (
@@ -99,6 +155,7 @@ export function PapazBoard({ view, seats, canAct, act, settings, say }: BoardPro
       mine={canAct}
       plateLine={plateLine}
       panel={panel}
+      center={pairView ?? undefined}
       flights={flights}
       illegal={() => (canAct ? t.pickHint : strings.okey.notYourTurn)}
       onPlay={() => undefined}

@@ -88,6 +88,8 @@ export interface GameModule<S = unknown, V extends BaseView<R> = BaseView<never>
   phase(state: S): Phase;
   /** Hamleden sonra masa kısa süre dursun mu (tamamlanan el yerde görünsün diye). */
   holds?(before: S, after: S): boolean;
+  /** Botların düşünme ve masanın bekleme süresi kaç kat (1 = olağan): gözle izlenmesi gereken oyunlar için. */
+  readonly pace?: number;
   viewFor(state: S, seat: number): V;
   /** Ağdan ya da kayıttan gelen hamle; biçimi bozuksa null. */
   parseMove(raw: unknown): M | null;
