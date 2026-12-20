@@ -1,13 +1,16 @@
 import type { Slots } from "@king/games";
-import { useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { kindOf } from "@king/games";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { format, strings } from "../../i18n";
-import { TileFace } from "./Tile";
+import { TileBack, TileFace } from "./Tile";
 import s from "./Tiles.module.css";
 import { tileName } from "./tiles";
 
 const t = strings.tiles;
 /** Bu kadar hareket dokunuş değil sürükleme sayılır. */
 const DRAG_START = 8;
+/** Ters duran okeye dokununca yüzü bu kadar görünür (ms). */
+const PEEK_MS = 2000;
 
 interface Drag {
   readonly tile: number;
@@ -54,6 +57,13 @@ export function Rack({
 }) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const suppressClick = useRef(false);
+  // Okey taşı ıstakada ters durur (gerçek oyundaki gibi saklı); dokununca 2 sn yüzü görünür.
+  const [peek, setPeek] = useState<number | null>(null);
+  useEffect(() => {
+    if (peek === null) return;
+    const id = setTimeout(() => setPeek(null), PEEK_MS);
+    return () => clearTimeout(id);
+  }, [peek]);
 
   const down = (tile: number, from: number) => (e: PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return;
@@ -126,7 +136,7 @@ export function Rack({
               <button
                 key={tile}
                 type="button"
-                className={[s.tileButton, chosen ? s.chosen : "", tile === fresh ? s.fresh : "", dragging ? s.dragging : ""].join(" ")}
+                className={[s.tileButton, peek === tile ? s.peeking : "", chosen ? s.chosen : "", tile === fresh ? s.fresh : "", dragging ? s.dragging : ""].join(" ")}
                 style={
                   dragging
                     ? {
@@ -143,11 +153,20 @@ export function Rack({
                 onPointerCancel={() => setDrag(null)}
                 onKeyDown={key(i)}
                 onClick={() => {
-                  if (suppressClick.current) suppressClick.current = false;
-                  else onSelect(tile);
+                  if (suppressClick.current) {
+                    suppressClick.current = false;
+                    return;
+                  }
+                  // Ters duran okeye ilk dokunuş yalnız yüzünü gösterir (yanlışlıkla atılmasın); açıkken dokunuş seçer/atar.
+                  if (kindOf(tile) === okey && peek !== tile) return setPeek(tile);
+                  onSelect(tile);
                 }}
               >
-                <TileFace tile={tile} okey={okey} label={false} fly />
+                {kindOf(tile) === okey && peek !== tile ? (
+                  <TileBack key="back" fly={tile} className={s.turned} />
+                ) : (
+                  <TileFace key="face" tile={tile} okey={okey} label={false} fly />
+                )}
               </button>
             )}
           </div>

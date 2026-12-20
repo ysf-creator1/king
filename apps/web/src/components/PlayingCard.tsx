@@ -1,7 +1,6 @@
 import { rankOf, suitOf, type CardId } from "@king/engine";
 import type { CSSProperties } from "react";
 import { rankLabel } from "../i18n";
-import { PIP_LAYOUT } from "./cardFace";
 import { CourtFigure } from "./CourtFigure";
 import { RED_SUITS, SuitIcon } from "./SuitIcon";
 import s from "./PlayingCard.module.css";
@@ -17,8 +16,10 @@ export interface PlayingCardProps {
 }
 
 /**
- * Kart yüzü (klasik): sayı ve renk iki köşede (alttaki ters çevrilmiş), ortada gerçek kâğıttaki gibi
- * simge dizilimi; As'ta tek büyük simge, Vale/Kız/Papaz'da iki başlı figür. Etkileşimi saran bileşen sağlar.
+ * Kart yüzü: büyük sayı ve renk iki köşede (alttaki ters çevrilmiş), ortada tek büyük renk simgesi;
+ * Vale/Kız/Papaz'da ortada iki başlı figür. Kalabalık simge dizilimi yok: yelpazede üst üste binen
+ * kartlarda köşe hep okunur, simgeler birbirine girmez (kullanıcı geri bildirimi, 19.12).
+ * Etkileşimi saran bileşen sağlar.
  */
 export function PlayingCard({ card, className, style, small, fly }: PlayingCardProps) {
   const suit = suitOf(card);
@@ -32,7 +33,7 @@ export function PlayingCard({ card, className, style, small, fly }: PlayingCardP
   const corner = (extra: string | undefined, drawn: boolean) => (
     <span className={[s.corner, extra].join(" ")}>
       {drawn ? <span className={[s.rank, s.drawnRank, under].join(" ")} data-rank={rank} /> : <span className={[s.rank, under].join(" ")}>{rank}</span>}
-      <SuitIcon suit={suit} size={small ? 12 : 13} className={s.pip} />
+      <SuitIcon suit={suit} size={small ? 12 : 16} className={s.pip} />
     </span>
   );
   return (
@@ -43,14 +44,8 @@ export function PlayingCard({ card, className, style, small, fly }: PlayingCardP
       data-fly={fly}
     >
       {corner(s.top, false)}
-      {!small && value === 14 && <SuitIcon suit={suit} size={30} className={s.big} />}
+      {!small && !court && <SuitIcon suit={suit} size={30} className={[s.big, value === 14 ? s.ace : ""].join(" ")} />}
       {!small && court && <CourtFigure rank={value as 11 | 12 | 13} suit={suit} red={red} />}
-      {!small &&
-        PIP_LAYOUT[value]?.map((p, i) => (
-          <span key={i} className={s.centerPip} style={{ left: `${p.x}%`, top: `${p.y}%`, transform: `translate(-50%, -50%)${p.flip ? " rotate(180deg)" : ""}` }}>
-            <SuitIcon suit={suit} size={14} />
-          </span>
-        ))}
       {!small && corner(s.bottom, true)}
     </span>
   );

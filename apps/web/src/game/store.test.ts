@@ -1,3 +1,4 @@
+import { timingFor } from "./settings";
 import { easyPolicy } from "@king/ai";
 import { createRandom, legalCards, legalContracts, viewFor } from "@king/engine";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -178,8 +179,10 @@ describe("oyun deposu", () => {
       }
       st.playCard(easyPolicy.chooseCard(viewFor(state, HUMAN_SEAT), legalCards(state, HUMAN_SEAT), rng));
       const before = store.getState().session;
-      // Karar 300 ms'de gelir, kalan 700 ms beklenir: toplam 1000 ms (hesap ve bekleme toplanmaz).
-      await tick(920);
+      // Karar 300 ms'de gelir, kalan süre beklenir: toplam görsel gecikme kadar (hesap ve bekleme toplanmaz).
+      const { botMin, botMax } = timingFor(store.getState().settings);
+      const delay = botMin + (botMax - botMin) * 0.5;
+      await tick(Math.floor((delay - 80) / 10) * 10);
       expect(store.getState().session).toBe(before);
       await tick(100);
       expect(store.getState().session).not.toBe(before);

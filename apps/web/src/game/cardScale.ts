@@ -4,12 +4,12 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 
 /**
  * Kart ve taş ölçeği (1 = telefonun 70×100 px kartı). Telefonda 1; tablette kısa kenara,
- * bilgisayarda ekran yüksekliğine göre büyür: kart yüksekliği ≈ ekranın %16'sı (120–180 px).
+ * bilgisayarda ekran yüksekliğine göre büyür: kart yüksekliği ≈ ekranın %20'si (140–220 px).
  * Yatay düzen koşulu `useLandscape` ile aynı (geniş ve alçak = yan dönük telefon).
  */
 export function cardScaleFor(width: number, height: number): number {
   if (width > height && height <= 560) return 1;
-  if (width >= 960 && width / height >= 1.25) return Math.round(clamp((height * 0.16) / 100, 1.2, 1.8) * 100) / 100;
+  if (width >= 960 && width / height >= 1.25) return Math.round(clamp((height * 0.2) / 100, 1.4, 2.2) * 100) / 100;
   const short = Math.min(width, height);
   if (short >= 600) return Math.round(clamp(short / 560, 1.1, 1.5) * 100) / 100;
   return 1;

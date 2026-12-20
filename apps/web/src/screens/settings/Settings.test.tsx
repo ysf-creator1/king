@@ -47,11 +47,15 @@ describe("Ayarlar", () => {
       expect(screen.getByRole("switch", { name })).toHaveAttribute("aria-checked", String(!before));
     }
     fireEvent.click(within(screen.getByRole("radiogroup", { name: t.playStyle })).getByRole("radio", { name: t.playStyles.drag }));
-    fireEvent.click(within(screen.getByRole("radiogroup", { name: t.speed })).getByRole("radio", { name: t.speeds.fast }));
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: t.animSpeed })).getByRole("radio", { name: "6" }));
+    expect(store.getState().settings.animSpeed).toBe(6);
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: t.speed })).getByRole("radio", { name: t.speeds.instant }));
+    // Anında seçilince hız seçimi gizlenir.
+    expect(screen.queryByRole("radiogroup", { name: t.animSpeed })).toBeNull();
     fireEvent.click(within(screen.getByRole("radiogroup", { name: t.suitOrder })).getByRole("radio", { name: t.suitOrderLabels.HSDC }));
     fireEvent.click(within(screen.getByRole("radiogroup", { name: t.rankOrder })).getByRole("radio", { name: t.rankOrders.asc }));
-    expect(store.getState().settings).toMatchObject({ playStyle: "drag", speed: "fast", suitOrder: "HSDC", rankOrder: "asc" });
-    expect(JSON.parse(localStorage.getItem("king.settings")!)).toMatchObject({ playStyle: "drag", speed: "fast" });
+    expect(store.getState().settings).toMatchObject({ playStyle: "drag", speed: "instant", suitOrder: "HSDC", rankOrder: "asc" });
+    expect(JSON.parse(localStorage.getItem("king.settings")!)).toMatchObject({ playStyle: "drag", speed: "instant" });
   });
 
   it("Hareketi azalt sayfaya işlenir", () => {

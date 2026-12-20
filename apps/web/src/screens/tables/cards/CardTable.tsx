@@ -1,6 +1,8 @@
 import { suitOf, type CardId, type Suit } from "@king/engine";
 import { absolute, relative, winnerOf, type BaseView, type DoneTrick, type Play } from "@king/games";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { HeadSlot } from "../headSlot";
 import { CardBack } from "../../../components/CardBack";
 import { FanHand } from "../../../components/FanHand";
 import { useFlightHints } from "../../../components/flight/Flights";
@@ -141,7 +143,9 @@ export function CardTable({
 }: CardTableProps) {
   // Oynanamaz kartı soluklaştırmak bir eğitici destek: kapalıyken bütün kartlar aynı görünür.
   const dimIllegal = useGame((st) => st.training.supports.dimIllegal);
-  const held = useHeldTrick(history, trick, timingFor(settings.speed).trickHold);
+  // Koz/renk rozeti üst çubuğun ortasında (ModuleTable'ın yeri varsa).
+  const head = useContext(HeadSlot);
+  const held = useHeldTrick(history, trick, timingFor(settings).trickHold);
   const [peek, setPeek] = useState(false);
   const [chosen, setChosen] = useState(false);
   const onChoose = useCallback((card: CardId | null) => setChosen(card !== null), []);
@@ -200,7 +204,7 @@ export function CardTable({
   return (
     <>
       <div className={c.middle} data-anchor="center">
-        {badge}
+        {badge && (head ? createPortal(<span className={c.headBadge}>{badge}</span>, head) : badge)}
         {opponents.map((seat) => (
           <div key={seat} className={[c.seat, c[placeOf(view, seat)]].join(" ")}>
             <Plate view={view} seats={seats} seat={seat} score={view.scores[seat]}>
@@ -218,7 +222,7 @@ export function CardTable({
             plays={plays}
             names={names}
             collectTo={held !== null && !looking ? screenSeat(view, winnerOf(held.plays, trump)) : null}
-            collectDelay={Math.max(0, timingFor(settings.speed).trickHold - COLLECT * motionScale(settings))}
+            collectDelay={Math.max(0, timingFor(settings).trickHold - COLLECT * motionScale(settings))}
             flying
           />
         )}

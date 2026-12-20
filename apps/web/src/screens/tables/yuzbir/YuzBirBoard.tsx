@@ -5,6 +5,7 @@ import {
   discardFine,
   faceOf,
   fittingMeld,
+  kindOf,
   layProblem,
   leftDiscard,
   moveOnRack,
@@ -16,7 +17,8 @@ import {
   type YuzBirMove,
   type YuzBirView,
 } from "@king/games";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { paceOf } from "../../../game/motion";
 import { format, strings } from "../../../i18n";
 import { Plate } from "../Plate";
 import { Rack } from "../Rack";
@@ -28,8 +30,6 @@ import ti from "../Tiles.module.css";
 import { kindName, tileName } from "../tiles";
 import type { BoardProps } from "../types";
 import { useLandscape } from "../../../game/useLandscape";
-import { trainingActive } from "../../../game/training";
-import { useGame } from "../../../game/useGame";
 import { useRack } from "../useRack";
 import y from "./YuzBir.module.css";
 
@@ -117,8 +117,7 @@ function Melds({
 }
 
 /** 101 masası: üstte oyuncular, ortada açılan perler, altında deste, en altta üç sıralı ıstaka. */
-export function YuzBirBoard({ view, seats, canAct, act, say }: BoardProps<YuzBirView, YuzBirMove>) {
-  const helps = useGame((st) => trainingActive(st.training));
+export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardProps<YuzBirView, YuzBirMove>) {
   // Dikeyde 3×10, yatayda gerçek ıstaka gibi 2×15.
   const landscape = useLandscape();
   const [ROWS, COLS] = landscape ? [2, 15] : [3, 10];
@@ -157,7 +156,8 @@ export function YuzBirBoard({ view, seats, canAct, act, say }: BoardProps<YuzBir
     if (!playing) return say(drawing ? strings.okey.drawFirst : strings.okey.notYourTurn);
     if (view.must !== null) return say(format(t.useIt, { tile: tileName(view.must, view.okey) }));
     const fine = discardFine(view, tile);
-    if (fine !== null && warned !== tile) {
+    // Uyarı Ayarlar'dan kapatılabilir ("101'de işler taş uyarısı").
+    if (fine !== null && warned !== tile && settings.yuzBirWarn) {
       setPicked(tile);
       setWarned(tile);
       return say(fine === "okey" ? t.warnOkey : t.warnFits);
@@ -184,6 +184,38 @@ export function YuzBirBoard({ view, seats, canAct, act, say }: BoardProps<YuzBir
 
   const canAdd = playing && open !== null && selected !== null && view.hand.length > 1 ? fittingMeld(view.table, selected, view.okey) : null;
 
+  // "Hepsini işle": eldeki işleyen taşlar (okey hariç) birer birer yerdeki perlere konur; son taş atılmak için kalır.
+  const nextAdd = (): { tile: number; place: NonNullable<ReturnType<typeof fittingMeld>> } | null => {
+    if (!playing || open === null || view.hand.length < 2) return null;
+    for (const tile of view.hand) {
+      if (kindOf(tile) === view.okey) continue;
+      const place = fittingMeld(view.table, tile, view.okey);
+      if (place) return { tile, place };
+    }
+    return null;
+  };
+  const addable = nextAdd();
+  const [auto, setAuto] = useState<{ hand: number } | null>(null);
+  const pace = paceOf(settings);
+  useEffect(() => {
+    // Önceki işleme yere inene (el kısalana) dek beklenir; sonra sıradaki taş, aralarında kısa bir bekleme.
+    if (auto === null || view.hand.length > auto.hand) return;
+    const id = setTimeout(() => {
+      const next = nextAdd();
+      if (next === null) return setAuto(null);
+      setAuto({ hand: view.hand.length - 1 });
+      act({ type: "add", tile: next.tile, meld: next.place.meld.id, end: next.place.end });
+    }, 220 * pace);
+    return () => clearTimeout(id);
+  });
+
+  // Istakadaki taşa dokunuş: Ayarlar → "Kart ve taş nasıl oynanır". Tek dokunuşta sıra bendeyse taş atılır;
+  // dokun-seçte seçili taşa ikinci dokunuş atar; sürüklemede dokunuş yalnız seçer.
+  const tapTile = (tile: number) => {
+    if (playing && (settings.playStyle === "oneTap" || (settings.playStyle === "tap" && tile === selected))) return discard(tile);
+    pick(tile === selected ? null : tile);
+  };
+
   let status: string;
   if (drawing) status = strings.okey.draw;
   else if (playing && view.must !== null) status = format(t.useIt, { tile: tileName(view.must, view.okey) });
@@ -193,7 +225,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say }: BoardProps<YuzBir
   else if (view.phase === "play" && view.turn !== null) status = format(strings.tables.playing, { name: seats.names[view.turn]! });
   else status = "";
 
-  // Açma sayacı ve boş masa açıklaması eğitici destek: destekler kapalıyken masa sade kalır.
+  // Elin anlık değeri: açmadan önce ıstakadaki perlerin toplamı ("Açmaya: 87 / 101").
   const counter =
     open === null
       ? ready.pairs.length > ready.melds.length && ready.pairs.length >= 3
@@ -219,7 +251,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say }: BoardProps<YuzBir
 
         <div className={y.table}>
           <Melds
-            helps={helps}
+            helps={settings.infoTexts}
             view={view}
             names={seats.names}
             target={playing && open !== null ? selected : null}
@@ -277,11 +309,9 @@ export function YuzBirBoard({ view, seats, canAct, act, say }: BoardProps<YuzBir
 
       <div className={s.status}>
         <Plate view={view} seats={seats} seat={view.me} score={view.scores[view.me]}>
-          {(helps || open !== null) && (
-            <span className={y.state} data-testid="counter">
-              {counter}
-            </span>
-          )}
+          <span className={y.state} data-testid="counter">
+            {counter}
+          </span>
         </Plate>
         {lay !== null ? (
           <button type="button" className={s.special} onClick={() => act({ type: "lay", groups: lay })}>
@@ -315,7 +345,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say }: BoardProps<YuzBir
         okey={view.okey}
         selected={selected === null ? [] : [selected]}
         fresh={view.drawn}
-        onSelect={(tile) => pick(tile === selected ? null : tile)}
+        onSelect={tapTile}
         onMove={(from, to) => {
           pick(null);
           setSlots(moveOnRack(slots, from, to, COLS));
@@ -330,10 +360,24 @@ export function YuzBirBoard({ view, seats, canAct, act, say }: BoardProps<YuzBir
         <button type="button" className={s.small} onClick={() => arrange("pairs")}>
           {strings.okey.arrangePairs}
         </button>
-        {canAdd !== null && (
+        {canAdd !== null ? (
           <button type="button" className={s.small} onClick={() => add(selected!, canAdd.meld, canAdd.end)}>
             {t.add}
           </button>
+        ) : (
+          addable !== null &&
+          auto === null && (
+            <button
+              type="button"
+              className={s.small}
+              onClick={() => {
+                pick(null);
+                setAuto({ hand: view.hand.length });
+              }}
+            >
+              {t.addAll}
+            </button>
+          )
         )}
         {drawing ? (
           <button type="button" className={s.main} onClick={() => act({ type: "draw", from: "pile" })}>

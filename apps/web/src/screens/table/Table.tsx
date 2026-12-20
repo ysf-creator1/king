@@ -1,4 +1,5 @@
 import { CardBack } from "../../components/CardBack";
+import { ExitButton } from "../../components/ExitButton";
 import { FlightHintsOf, FlightProvider } from "../../components/flight/Flights";
 import type { FlightHints } from "../../components/flight/plan";
 import { infer, voidFacts } from "@king/ai";
@@ -287,7 +288,7 @@ export function TableView({
 
   const legal = heldTrick || !myTurn ? [] : legalCardsFromView(view);
   const plays = heldTrick ? heldTrick.plays : view.currentTrick.plays;
-  const timing = timingFor(settings.speed);
+  const timing = timingFor(settings);
   const handOver = (view.phase === "handComplete" || view.phase === "gameOver") && !heldTrick;
   const round = Math.floor(view.handIndex / 4) + 1;
   const played = view.trickHistory.length * 4 + view.currentTrick.plays.length;
@@ -382,6 +383,7 @@ export function TableView({
       <FlightHintsOf hints={flights} />
       <main ref={rootRef} className={[s.screen, s.kingScreen].join(" ")}>
         <div className={s.topBar}>
+          <ExitButton className={[s.roundButton, s.exitButton].join(" ")} online={online !== null && online !== undefined} onExit={actions.toMenu} />
           <button type="button" className={s.chip} onClick={() => setShowRule((v) => !v)} aria-expanded={showRule}>
             <ContractIcon contract={view.contract} trump={view.trump} />
             <span className={s.chipText}>

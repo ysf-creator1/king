@@ -235,9 +235,9 @@ describe("101 masası", () => {
     expect(screen.getByText(format(strings.tables.events.openMe, { n: 107 }))).toBeInTheDocument();
   });
 
-  it("destekler kapalıyken açma sayacı ve boş masa açıklaması çıkmaz", () => {
+  it("elin anlık değeri hep görünür; bilgi yazıları kapalıyken boş masa açıklaması çıkmaz", () => {
     seed([...run(0, 10, 4), ...run(2, 10, 4), ...run(3, 4, 3), kindFrom(0, 1), kindFrom(1, 9), kindFrom(2, 2), kindFrom(3, 12)], {}, DEFAULT_TRAINING);
-    expect(screen.queryByTestId("counter")).toBeNull();
+    expect(screen.getByTestId("counter")).toHaveTextContent("Açmaya: 107 / 101");
     expect(screen.queryByText(/Henüz açan yok/)).toBeNull();
     expect(button(format(tables.open, { n: 107 }))).toBeInTheDocument();
   });
@@ -245,6 +245,7 @@ describe("101 masası", () => {
   it("seçili taş parlayan pere işlenir; işleyen taşı atmak önce uyarır", () => {
     const seq = { id: 4, seat: 1, type: "run" as const, tiles: run(0, 5, 3), faces: run(0, 5, 3) };
     const made = seed([kindFrom(0, 8), kindFrom(0, 9), kindFrom(2, 2), kindFrom(3, 12)], { table: [seq], nextMeld: 5, opened: ["melds", "melds", null, null] });
+    act(() => made.store.getState().updateSettings({ playStyle: "tap" }));
     fireEvent.click(rack().getByRole("button", { name: "Sarı 8" }));
     fireEvent.click(button(strings.okey.discard));
     expect(screen.getByText(tables.warnFits)).toBeInTheDocument();
@@ -271,6 +272,36 @@ describe("101 masası", () => {
     expect(button(strings.okey.drawButton)).toBeInTheDocument();
     expect(rack().getAllByRole("button")).toHaveLength(4);
   });
+
+  const opened = () => ({ table: [{ id: 4, seat: 1, type: "run" as const, tiles: run(0, 5, 3), faces: run(0, 5, 3) }], nextMeld: 5, opened: ["melds", "melds", null, null] as YuzBirState["opened"] });
+
+  it("tek dokunuşta taş hemen atılır; işleyen taşta uyarı açıksa önce uyarır", () => {
+    const made = seed([kindFrom(0, 8), kindFrom(2, 2), kindFrom(3, 12)], opened());
+    fireEvent.click(rack().getByRole("button", { name: "Sarı 8" }));
+    expect(screen.getByText(tables.warnFits)).toBeInTheDocument();
+    expect(rack().getAllByRole("button")).toHaveLength(3);
+    fireEvent.click(rack().getByRole("button", { name: "Kırmızı 12" }));
+    expect(made.tables.getState().view).toMatchObject({ turn: 1 });
+    expect(rack().getAllByRole("button")).toHaveLength(2);
+  });
+
+  it("işler taş uyarısı kapalıyken işleyen taş da tek dokunuşta atılır", () => {
+    localStorage.setItem("king.settings", JSON.stringify({ yuzBirWarn: false }));
+    const made = seed([kindFrom(0, 8), kindFrom(2, 2), kindFrom(3, 12)], opened());
+    fireEvent.click(rack().getByRole("button", { name: "Sarı 8" }));
+    expect(screen.queryByText(tables.warnFits)).toBeNull();
+    expect(made.tables.getState().view).toMatchObject({ turn: 1 });
+  });
+
+  it("Hepsini işle işleyen taşları sırayla pere ekler, son taşı elde bırakır", async () => {
+    const made = seed([kindFrom(0, 8), kindFrom(0, 9), kindFrom(2, 2), kindFrom(3, 12)], opened());
+    fireEvent.click(button(tables.addAll));
+    for (let i = 0; i < 20; i++) await act(() => vi.advanceTimersByTimeAsync(300));
+    const view = made.tables.getState().view as unknown as YuzBirView;
+    expect(view.table[0]!.tiles).toEqual(run(0, 5, 5));
+    expect(rack().getAllByRole("button")).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: tables.addAll })).toBeNull();
+  });
 });
 
 describe("Okey masası", () => {
@@ -283,7 +314,8 @@ describe("Okey masası", () => {
 
   it("taş seçilir, At ile atılır; sıra rakibe geçer, rakipler oynar, sonra taş çekilir", async () => {
     readyToFinish();
-    const { tables } = open();
+    const { tables, store } = open();
+    act(() => store.getState().updateSettings({ playStyle: "tap" }));
     const discard = () => button(strings.okey.discard);
     expect(discard()).toBeDisabled();
     fireEvent.click(rack().getByRole("button", { name: "Sarı 1" }));
@@ -324,9 +356,18 @@ describe("Okey masası", () => {
     expect(tables.getState().view).toMatchObject({ round: 0, phase: "play", scores: [20, 20, 20, 20] });
   });
 
+  it("tek dokunuşta (ön ayar) sıra bendeyken dokunulan taş hemen atılır", () => {
+    readyToFinish();
+    const { tables } = open();
+    fireEvent.click(rack().getByRole("button", { name: "Sarı 1" }));
+    expect(tables.getState().view).toMatchObject({ turn: 1 });
+    expect(rack().queryByRole("button", { name: "Sarı 1" })).toBeNull();
+  });
+
   it("taş ok tuşuyla ve boş yuvaya dokunarak taşınır; Seri diz yeniden dizer", () => {
     readyToFinish();
-    open();
+    const { store } = open();
+    act(() => store.getState().updateSettings({ playStyle: "drag" }));
     const slotOf = (name: string) => Number(rack().getByRole("button", { name }).closest("[data-slot]")!.getAttribute("data-slot"));
     const from = slotOf("Kırmızı 13");
     fireEvent.keyDown(rack().getByRole("button", { name: "Kırmızı 13" }), { key: "ArrowLeft" });

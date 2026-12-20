@@ -52,7 +52,7 @@ export const radius = { card: 9, chip: 999, panel: 14, sheet: 22, button: 12 } a
 export const touchTarget = 44;
 
 export const feltBackground =
-  "radial-gradient(ellipse 120% 70% at 50% 38%, #1C6049 0%, #11463A 55%, #0A2E23 100%)";
+  "radial-gradient(ellipse 120% 70% at 50% 40%, #23704A 0%, #175A3C 50%, #0B3526 100%)";
 
 /**
  * Paylaşım görseli temaları (design/source/Paylas.dc.html, SPEC §6). Görsel <canvas> ile çizilir;

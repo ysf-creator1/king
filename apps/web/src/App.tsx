@@ -100,9 +100,10 @@ export function App() {
 
   // Hareket hızı: CSS'teki süreler `--motion` katıyla çarpılır (game/motion.ts).
   const speed = useGame((s) => s.settings.speed);
+  const animSpeed = useGame((s) => s.settings.animSpeed);
   useEffect(() => {
-    document.documentElement.style.setProperty("--motion", String(motionScale({ speed, reduceMotion })));
-  }, [speed, reduceMotion]);
+    document.documentElement.style.setProperty("--motion", String(motionScale({ speed, animSpeed, reduceMotion })));
+  }, [speed, animSpeed, reduceMotion]);
 
   useEffect(() => {
     document.documentElement.dataset.text = textSize;

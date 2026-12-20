@@ -8,9 +8,9 @@ describe("kart ölçeği", () => {
     expect(cardScaleFor(844, 390)).toBe(1);
   });
   it("bilgisayarda ekran yüksekliğiyle büyür, sınırlar içinde", () => {
-    expect(cardScaleFor(1280, 720)).toBe(1.2);
-    expect(cardScaleFor(1920, 1080)).toBeCloseTo(1.73);
-    expect(cardScaleFor(2560, 1440)).toBe(1.8);
+    expect(cardScaleFor(1280, 720)).toBe(1.44);
+    expect(cardScaleFor(1920, 1080)).toBeCloseTo(2.16);
+    expect(cardScaleFor(2560, 1440)).toBe(2.2);
   });
   it("tablette kısa kenara göre", () => {
     expect(cardScaleFor(768, 1024)).toBeCloseTo(1.37);

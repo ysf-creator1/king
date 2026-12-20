@@ -1,5 +1,7 @@
 import type { BaseView, ModuleId } from "@king/games";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { ExitButton } from "../../components/ExitButton";
+import { HeadSlot } from "./headSlot";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { CardBack } from "../../components/CardBack";
 import { FlightProvider } from "../../components/flight/Flights";
 import { MenuIcon } from "../../components/icons";
@@ -32,6 +34,8 @@ export interface ModuleTableProps {
   readonly exitLabel: string;
   /** Çevrimiçi: "hazır" denildi, diğerleri bekleniyor. */
   readonly waiting?: string | null;
+  /** Çevrimiçi masa: çıkış onayında "yerine bilgisayar oynar" yazar. */
+  readonly online?: boolean;
   renderMenu(close: () => void): ReactNode;
 }
 
@@ -68,41 +72,15 @@ function useSummaryOpen(view: BaseView, delay: number): boolean {
   return key !== null && shown === key;
 }
 
-/**
- * Kısa not, olayın sahibinin plakasının yanında çıkar: masanın ortasını (yığın, deste, el) kapatmaz.
- * Üstteki oyuncunun notu plakasının altında, alttakinin üstünde durur.
- */
-function SeatNote({ text, seat }: { text: string; seat: number }) {
-  const ref = useRef<HTMLParagraphElement>(null);
-  const [place, setPlace] = useState<CSSProperties | null>(null);
-  useLayoutEffect(() => {
-    const bubble = ref.current;
-    const board = bubble?.parentElement;
-    const plate = board?.querySelector<HTMLElement>(`[data-seat="${seat}"]`);
-    if (!bubble || !board || !plate) return;
-    const area = board.getBoundingClientRect();
-    const box = plate.getBoundingClientRect();
-    const half = bubble.offsetWidth / 2;
-    const center = Math.min(Math.max(box.left + box.width / 2 - area.left, half + 6), area.width - half - 6);
-    const upper = box.top + box.height / 2 - area.top < area.height * 0.6;
-    setPlace(upper ? { left: center, top: box.bottom - area.top + 6 } : { left: center, bottom: area.bottom - box.top + 6 });
-  }, [seat]);
-  return (
-    <p ref={ref} className={[s.note, place ? s.noteAtSeat : ""].join(" ")} style={place ?? undefined} role="status">
-      {text}
-    </p>
-  );
-}
-
 /** Yeni oyunların ortak masası: üst çubuk, oyunun tahtası, not balonu, el özeti ve menü. */
-export function ModuleTable({ game, view, seats, canAct, settings, act, onNext, onNewGame, onExit, exitLabel, waiting = null, renderMenu }: ModuleTableProps) {
+export function ModuleTable({ game, view, seats, canAct, settings, act, onNext, onNewGame, onExit, exitLabel, waiting = null, online = false, renderMenu }: ModuleTableProps) {
+  const [headSlot, setHeadSlot] = useState<HTMLElement | null>(null);
   const ui = GAME_UI[game];
   const [menuOpen, setMenuOpen] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
-  const [note, setNote] = useState<{ id: number; text: string; seat: number } | null>(null);
-  const me = view.me;
-  const say = useCallback((text: string) => setNote({ id: Date.now(), text, seat: me }), [me]);
-  const hold = Math.max(700, timingFor(settings.speed).trickHold);
+  const [note, setNote] = useState<{ id: number; text: string } | null>(null);
+  const say = useCallback((text: string) => setNote({ id: Date.now(), text }), []);
+  const hold = Math.max(700, timingFor(settings).trickHold);
   const summary = useSummaryOpen(view, hold);
   useCues(view, canAct, settings);
 
@@ -122,7 +100,6 @@ export function ModuleTable({ game, view, seats, canAct, settings, act, onNext, 
     if (event)
       setNote({
         id: -event.id,
-        seat: event.seat,
         text: format(textFor(texts, [event.type], event.seat === view.me)!, {
           name: seats.names[event.seat] ?? "",
           n: event.value ?? "",
@@ -134,11 +111,13 @@ export function ModuleTable({ game, view, seats, canAct, settings, act, onNext, 
   const Board = ui.Board;
   return (
     <FlightProvider rootRef={rootRef} scale={motionScale(settings)} templates={{ card: <CardBack />, tile: <TileBack /> }}>
-      <main ref={rootRef} className={[ts.screen, s.moduleScreen].join(" ")} data-testid="module-table" data-game={game}>
+      <main ref={rootRef} className={[ts.screen, s.moduleScreen].join(" ")} data-testid="module-table" data-game={game} data-info={settings.infoTexts ? "on" : "off"}>
         <header className={s.topBar}>
+          <ExitButton className={[ts.roundButton, s.exitButton].join(" ")} online={online} onExit={onExit} />
           <div className={s.chip}>
             <h1 className={s.chipTitle}>{strings.games[game].name}</h1>
             <span className={s.chipSub}>{ui.subtitle(view)}</span>
+            <span ref={setHeadSlot} className={s.headSlot} />
           </div>
           <span className={ts.topButtons}>
             <MailButton className={ts.roundButton} onlyWithMail />
@@ -148,8 +127,15 @@ export function ModuleTable({ game, view, seats, canAct, settings, act, onNext, 
           </span>
         </header>
         <div className={s.board}>
-          <Board view={view} seats={seats} canAct={canAct} act={act} settings={settings} say={say} />
-          {note && <SeatNote key={note.id} text={note.text} seat={note.seat} />}
+          <HeadSlot.Provider value={headSlot}>
+            <Board view={view} seats={seats} canAct={canAct} act={act} settings={settings} say={say} />
+          </HeadSlot.Provider>
+          {/* Kritik bilgi ve uyarı: ortada, küçük, kısa süre (bilgi yazıları kapalıyken de çıkar). */}
+          {note && (
+            <p key={note.id} className={s.note} role="status">
+              {note.text}
+            </p>
+          )}
         </div>
         {summary && view.result !== null && (
           <RoundSummary

@@ -1,0 +1,39 @@
+import { useState } from "react";
+import { strings } from "../i18n";
+import t from "../screens/table/Table.module.css";
+import { ExitIcon } from "./icons";
+import { Sheet } from "./Sheet";
+
+const e = strings.exitGame;
+
+/** Üst çubuktaki çıkış düğmesi: dokununca onay sorulur, "Çık" denince `onExit` çağrılır. */
+export function ExitButton({ className, online = false, onExit }: { className: string | undefined; online?: boolean; onExit(): void }) {
+  const [asking, setAsking] = useState(false);
+  return (
+    <>
+      <button type="button" className={className} aria-label={e.button} onClick={() => setAsking(true)}>
+        <ExitIcon size={20} />
+      </button>
+      {asking && (
+        <Sheet title={e.title} onClose={() => setAsking(false)} fixed>
+          <p className={t.sheetText}>{online ? e.online : e.saved}</p>
+          <div className={t.buttonRow}>
+            <button type="button" className={t.secondary} onClick={() => setAsking(false)}>
+              {e.cancel}
+            </button>
+            <button
+              type="button"
+              className={t.danger}
+              onClick={() => {
+                setAsking(false);
+                onExit();
+              }}
+            >
+              {e.yes}
+            </button>
+          </div>
+        </Sheet>
+      )}
+    </>
+  );
+}

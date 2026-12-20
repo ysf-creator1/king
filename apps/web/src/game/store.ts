@@ -307,7 +307,7 @@ export function createGameStore(deps: StoreDeps): GameStore {
       clearTimer();
       const { session, heldTrick, screen, settings, redealDeclined } = get();
       if (session === null || screen !== "table") return;
-      const timing = timingFor(settings.speed);
+      const timing = timingFor(settings);
       if (heldTrick !== null) {
         timer = setTimeout(() => {
           timer = null;

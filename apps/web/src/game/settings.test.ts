@@ -50,7 +50,7 @@ describe("ayarlar", () => {
   it("kaydedilen ayar aynen geri okunur", () => {
     const st = memoryStorage();
     const all = {
-      speed: "fast",
+      speed: "normal",
       playStyle: "drag",
       deck: "tezhip",
       bigIndices: true,
@@ -63,8 +63,19 @@ describe("ayarlar", () => {
       textSize: "large",
       tileShapes: true,
       tavlaConfirm: true,
+      animSpeed: 9,
+      infoTexts: true,
+      yuzBirWarn: false,
     } as const;
     saveSettings(all, st);
     expect(loadSettings(st)).toEqual(all);
+  });
+
+  it("hız: eski Hızlı 7 olur, geçersiz hız varsayılana döner; bilgi yazıları kapalı, 101 uyarısı açık gelir", () => {
+    expect(normalizeSettings({ speed: "fast" })).toMatchObject({ speed: "normal", animSpeed: 7 });
+    expect(normalizeSettings({ animSpeed: 11 }).animSpeed).toBe(4);
+    expect(normalizeSettings({ animSpeed: 2.5 }).animSpeed).toBe(4);
+    expect(normalizeSettings({ animSpeed: 1 }).animSpeed).toBe(1);
+    expect(normalizeSettings({})).toMatchObject({ infoTexts: false, yuzBirWarn: true });
   });
 });

@@ -38,6 +38,7 @@ export function OnlineModuleTable({ room, table, mySeat }: { room: ModuleRoomInf
       onNext={ready}
       onNewGame={room.host === mySeat ? rematch : undefined}
       onExit={leave}
+      online
       exitLabel={strings.gameOver.mainMenu}
       waiting={view.phase === "roundOver" && wait === "ready" && !pending.includes(mySeat) ? format(t.waitingPlayers, { n: pending.length }) : null}
       renderMenu={(close) => (

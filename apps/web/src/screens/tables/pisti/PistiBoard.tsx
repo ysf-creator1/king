@@ -12,13 +12,13 @@ import type { BoardProps } from "../types";
 
 const t = strings.pisti;
 
-/** Alınan yığın kısa süre görünür: hangi kartla neyin alındığı. */
+/** Alınan yığın kısa süre görünür: hangi kartla neyin alındığı. Oyunu bekletmez: sıradaki kart atılınca kalkar. */
 function useCapture(view: PistiView, hold: number) {
   const id = view.events.at(-1)?.id ?? 0;
   const capture = view.lastPlay?.captured && view.pile.length === 0 ? view.lastPlay : null;
   const [gone, setGone] = useState(id);
   useEffect(() => {
-    const timer = setTimeout(() => setGone(id), hold + 400);
+    const timer = setTimeout(() => setGone(id), hold);
     return () => clearTimeout(timer);
   }, [id, hold]);
   return capture !== null && gone !== id ? capture : null;
@@ -26,7 +26,7 @@ function useCapture(view: PistiView, hold: number) {
 
 /** Pişti masası: ortada deste ve yığın, altta el. */
 export function PistiBoard({ view, seats, canAct, act, settings, say }: BoardProps<PistiView, PistiMove>) {
-  const capture = useCapture(view, timingFor(settings.speed).trickHold);
+  const capture = useCapture(view, Math.round(timingFor(settings).trickHold * 0.6));
   const top = view.pile.at(-1) ?? null;
   const plateLine = (seat: number) => {
     // Piştiler el sonunu beklemeden görünsün: puan tablosu el bitince yazılır.
@@ -59,7 +59,7 @@ export function PistiBoard({ view, seats, canAct, act, settings, say }: BoardPro
       </div>
       <div className={c.stackCol}>
         <div
-          className={c.pile}
+          className={[c.pile, capture ? c.pileWide : ""].join(" ")}
           data-zone="pile"
           role="img"
           aria-label={
@@ -76,13 +76,18 @@ export function PistiBoard({ view, seats, canAct, act, settings, say }: BoardPro
                 : t.pileEmpty
           }
         >
-          {shown.map((card, i) =>
-            card === null ? (
-              <CardBack key={`b${i}`} style={{ left: i * 6 }} />
+          {shown.map((card, i) => {
+            // Yığında yalnız üstteki kartın yüzü okunur; alttakiler kenar olarak görünür (yazılar birbirine girmesin).
+            // Alışta alınan kart, altındaki kartın köşesi açıkta kalacak kadar kayık durur.
+            const last = i === shown.length - 1;
+            const style = capture ? { left: last ? "calc(var(--card-w) * 0.5)" : 0 } : { left: i * 3, top: i * 2 };
+            const under = !capture && !last ? c.pileUnder : undefined;
+            return card === null ? (
+              <CardBack key={`b${i}`} style={style} />
             ) : (
-              <PlayingCard key={card} card={card} fly={`c:${card}`} style={{ left: i * 6 }} />
-            ),
-          )}
+              <PlayingCard key={card} card={card} fly={`c:${card}`} style={style} className={under} />
+            );
+          })}
         </div>
         <span className={c.caption}>
           {capture?.pisti ? format(t.pistiShout, { n: capture.pisti }) : capture ? format(t.takes, { name: seats.names[capture.seat]! }) : view.pile.length > 0 ? format(t.pileCount, { n: view.pile.length }) : t.pileEmpty}
@@ -99,7 +104,7 @@ export function PistiBoard({ view, seats, canAct, act, settings, say }: BoardPro
       seats={seats}
       settings={settings}
       hand={view.hand}
-      legal={canAct && !capture ? view.hand : []}
+      legal={canAct ? view.hand : []}
       status={status}
       mine={canAct}
       plateLine={plateLine}

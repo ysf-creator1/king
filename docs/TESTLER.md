@@ -131,3 +131,18 @@ Testçiler: Selin (arayüz, boyutlar: 360 → 2560 px), Ece (dikey telefon), Bur
 | Can | Turnuva tavlasında sağ sütunda plakalar üst üste biniyor | Sağ sütun sığmazsa aşağı kayar, durum yazısı en çok 3 satır |
 | Can | 3-5-8 koz ve Pis Yedili renk paneli plakaları örtüyor; renk seçerken "Kart çek" açık | Yatayda paneller tek sıra, elin üstünde; renk seçerken "Kart çek" gizli, durum "Rengi seç" |
 | Can, Selin | 101'de per alanı yatayda küçük; tavla tahtası oranı, zar boyu; ana ekran yatayda tek sütun | Sonraki tura bırakıldı |
+
+## 6. tur: Kullanıcı istekleri (20.12.2026; 10 madde)
+
+| İstek | Karar |
+| --- | --- |
+| Büyük ve belirgin kart yüzü, ahşap oyuncu plakaları | Köşede büyük sayı ve renk simgesi (kart genişliğinin %38'i / %24'ü); ortada tek büyük simge, 10 kupada 10 simge yok; resimli kartlarda figür küçük. Oyuncu plakaları ahşap (`--wood`), altın kenar, sıradaki oyuncu parlar; çuha biraz açıldı |
+| Üst üste binen kartlarda yazılar birbirine giriyor; el alırken bekleme | Pişti yığınında yalnız üstteki kartın yüzü görünür, alttakiler kenar olarak; alışta alınan kart, altındakinin köşesi açıkta kalacak kadar yana kayar. Alış görüntüsü kısaldı (el bekletme süresinin %60'ı) ve oyunu bekletmez: sıradaki kart hemen atılabilir |
+| Okey taşı ıstakada ters dursun, dokununca 2 sn düz görünsün | Okey ıstakada ters; ilk dokunuş yalnız yüzünü gösterir (yanlışlıkla atılmasın), 2 sn sonra yine döner; açıkken dokunuş seçer/atar |
+| Oyunun üstünde çıkış simgesi, onaylı çıkış | Bütün masalarda sol üstte çıkış düğmesi; "Oyundan çıkılsın mı?" (Vazgeç / Çık). Çevrimdışı oyun kaydedilir |
+| Ekranda çok yazı | Ayarlar → "Bilgi yazıları" (varsayılan kapalı): kapalıyken durum yazıları ekran okuyucuya kalır, ekranda görünmez; önemli uyarılar masanın ortasında küçük bir balon |
+| Bilgisayarda kartlar küçük, ekran boş | Bilgisayarda kart yüksekliği ekranın ≈%20'si (140–220 px); King'de ortadaki el bilgisayarda küçültülmez (yalnız yan dönük telefonda); Okey/101 ortadaki ve köşedeki taşlar büyüdü |
+| 101: elin anlık değeri, işler taş uyarısı, "Hepsini işle" | "Açmaya: x / 101" hep görünür. Ayarlar → "101'de işler taş uyarısı" (varsayılan açık; kapalıyken işleyen taş da uyarısız atılır). Açtıktan sonra "Hepsini işle" işleyen taşları sırayla yere işler (okeyi ve son taşı elde bırakır) |
+| Taş/kart atma ön ayarı tek dokunuş | Okey ve 101'de de oynama biçimi ayarı geçerli: tek dokunuş (ön ayar) taşı hemen atar, "dokun-seç" seçili taşa ikinci dokunuşta atar, "sürükle" yalnız seçer |
+| Koz ya da oyun adı orta üstte | Telefonda üst çubuğun ortasında oyun adı/kontrat ve koz rozeti. Bilgisayarda üst orta karşı oyuncunun plakası olduğu için sağ sütunun üstünde |
+| Animasyon hızı 1–10 | Ayarlar → "Hareket hızı" 1 (en yavaş) … 10; ön ayar 4 (eski Normal ≈ 5,5). Kart/taş uçuşu, rakip bekleme süresi ve el bekletme aynı ölçekle değişir; "Anında" seçeneği kalır |

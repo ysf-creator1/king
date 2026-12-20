@@ -99,6 +99,18 @@
   line-height: 1.2;
 }
 
+/* Üst çubuktaki koz rozeti: akışta, ortada. */
+.headBadge > .trump {
+  position: static;
+  padding: 2px 12px 2px 2px;
+  font-size: calc(14px * var(--table-text));
+}
+
+.headBadge .trumpSuit {
+  width: 26px;
+  height: 26px;
+}
+
 .trumpSuit {
   display: grid;
   place-items: center;
@@ -248,6 +260,17 @@
   position: absolute;
   top: 0;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+  transition: left calc(180ms * var(--motion, 1)) ease-out;
+}
+
+/* Alışta iki kart yan yana kayık: genişlik büyür, yığın ortada kalır. */
+.pileWide {
+  width: calc(var(--card-w) * 1.5 + 12px);
+}
+
+/* Yığının alt kartları: yüzleri gizli, yalnız kenarları görünür. */
+.pileUnder > * {
+  visibility: hidden;
 }
 
 .deck {

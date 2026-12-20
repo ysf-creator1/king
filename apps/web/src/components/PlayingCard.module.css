@@ -27,17 +27,17 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 18px;
+  min-width: calc(var(--card-w) * 0.3);
 }
 
 .top {
-  left: calc(5px + var(--deck-inset-left, 0px));
-  top: 5px;
+  left: calc(var(--card-w) * 0.04 + var(--deck-inset-left, 0px));
+  top: calc(var(--card-w) * 0.05);
 }
 
 .bottom {
-  right: 5px;
-  bottom: 5px;
+  right: calc(var(--card-w) * 0.04);
+  bottom: calc(var(--card-w) * 0.05);
   transform: rotate(180deg);
 }
 
@@ -46,9 +46,10 @@
   font-family: var(--deck-rank-family, var(--font-display));
   font-weight: var(--deck-rank-weight, 700);
   font-style: var(--deck-rank-style, normal);
-  font-size: calc(21px * var(--deck-rank-scale, 1));
-  line-height: 1;
-  letter-spacing: -0.02em;
+  /* Büyük köşe rakamı: kart genişliğinin ≈ %38'i (70 px kartta 27 px). */
+  font-size: calc(var(--card-w) * 0.38 * var(--deck-rank-scale, 1));
+  line-height: 0.95;
+  letter-spacing: -0.06em;
 }
 
 /* 6 ile 9 ters köşede karışmasın: altı çizili. */
@@ -63,41 +64,36 @@
 }
 
 .pip {
-  margin-top: 1px;
   display: block;
+  width: calc(var(--card-w) * 0.24);
+  height: calc(var(--card-w) * 0.24);
+  margin-top: calc(var(--card-w) * 0.02);
 }
 
+/* Ortada tek büyük simge (sayılı kartlar ve As); köşe yazısıyla çakışmasın diye biraz aşağıda. */
 .big {
   position: absolute;
-  left: calc(50% + var(--deck-inset-left, 0px) / 2);
-  top: 50%;
+  left: calc(52% + var(--deck-inset-left, 0px) / 2);
+  top: 55%;
   width: calc(var(--card-w) * 0.5);
   height: calc(var(--card-w) * 0.5);
   transform: translate(-50%, -50%);
 }
 
-/* Sayılı kartların ortadaki simgeleri (components/cardFace.ts): boyut kart genişliğine göre. */
-.centerPip {
-  position: absolute;
-  display: block;
-  width: calc(var(--card-w) * 0.19);
-  height: calc(var(--card-w) * 0.19);
-  margin-left: calc(var(--deck-inset-left, 0px) / 2);
-}
-
-.centerPip > svg {
-  display: block;
-  width: 100%;
-  height: 100%;
+.ace {
+  left: calc(50% + var(--deck-inset-left, 0px) / 2);
+  top: 50%;
+  width: calc(var(--card-w) * 0.62);
+  height: calc(var(--card-w) * 0.62);
 }
 
 /* Resimli kartın figürü: köşe rakamlarının arasında, çerçeveli. */
 .court {
   position: absolute;
-  left: calc(25% + var(--deck-inset-left, 0px) / 2);
-  top: 7%;
-  width: 50%;
-  height: 86%;
+  left: calc(30% + var(--deck-inset-left, 0px) / 2);
+  top: 13%;
+  width: 46%;
+  height: 74%;
 }
 
 /* Resimli kartta köşe yazısı figürün çerçevesinin üstüne biner: zemin rengiyle ayrılsın. */

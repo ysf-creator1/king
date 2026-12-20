@@ -43,7 +43,7 @@ function workerDecider(): ModuleDecider | undefined {
 /** Uygulamanın yeni oyunlar deposu. */
 export function appTablesStore(): TablesStore {
   const decide = fallback === null ? workerDecider() : undefined;
-  fallback ??= createTablesStore({ timing: () => timingFor(appStore().getState().settings.speed), ...(decide ? { decide } : {}) });
+  fallback ??= createTablesStore({ timing: () => timingFor(appStore().getState().settings), ...(decide ? { decide } : {}) });
   return fallback;
 }
 

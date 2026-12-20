@@ -87,8 +87,9 @@ export function TileFace({
   );
 }
 
-export function TileBack() {
-  return <span className={[s.tile, s.back].join(" ")} aria-hidden="true" />;
+/** Taşın arkası. `fly`: ıstakada ters duran gerçek taş (okey) uçabilsin diye kimliği. */
+export function TileBack({ fly, className }: { fly?: number; className?: string } = {}) {
+  return <span className={[s.tile, s.back, className ?? ""].join(" ")} data-fly={fly === undefined ? undefined : `t:${fly}`} aria-hidden="true" />;
 }
 
 /**

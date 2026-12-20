@@ -1,7 +1,7 @@
 import { LinkRow, ScreenHeader, Segmented, SwitchRow, formStyles as f } from "../../components/Form";
 import { CardBack } from "../../components/CardBack";
 import { selectedProfile } from "../../game/ruleProfiles";
-import { GAME_SPEEDS, PLAY_STYLES, RANK_ORDERS, SUIT_ORDERS, TEXT_SIZES } from "../../game/settings";
+import { ANIM_SPEEDS, GAME_SPEEDS, PLAY_STYLES, RANK_ORDERS, SUIT_ORDERS, TEXT_SIZES } from "../../game/settings";
 import { useGame, useGameStore } from "../../game/useGame";
 import { strings } from "../../i18n";
 import s from "./Settings.module.css";
@@ -65,7 +65,12 @@ export function Settings() {
 
       <h2 className={f.section}>{t.game}</h2>
       <ul className={f.list}>
-        <Segmented id="speed" label={t.speed} options={GAME_SPEEDS} value={settings.speed} labelOf={(o) => t.speeds[o]} onChange={(v) => update({ speed: v })} hint={t.speedHint} />
+        <Segmented id="speed" label={t.speed} options={GAME_SPEEDS} value={settings.speed === "instant" ? "instant" : "normal"} labelOf={(o) => t.speeds[o]} onChange={(v) => update({ speed: v })} hint={t.speedHint} />
+        {settings.speed !== "instant" && (
+          <Segmented id="anim-speed" label={t.animSpeed} options={ANIM_SPEEDS} value={String(settings.animSpeed) as (typeof ANIM_SPEEDS)[number]} labelOf={(o) => o} onChange={(v) => update({ animSpeed: Number(v) })} hint={t.animSpeedHint} />
+        )}
+        <SwitchRow id="info-texts" name={t.infoTexts} hint={t.infoTextsHint} checked={settings.infoTexts} onChange={(v) => update({ infoTexts: v })} />
+        <SwitchRow id="yuzbir-warn" name={t.yuzBirWarn} hint={t.yuzBirWarnHint} checked={settings.yuzBirWarn} onChange={(v) => update({ yuzBirWarn: v })} />
         <SwitchRow id="sound" name={t.sound} hint={t.soundHint} checked={settings.sound} onChange={(v) => update({ sound: v })} />
         <SwitchRow id="vibration" name={t.vibration} hint={t.vibrationHint} checked={settings.vibration} onChange={(v) => update({ vibration: v })} />
         <SwitchRow id="tavla-confirm" name={t.tavlaConfirm} hint={t.tavlaConfirmHint} checked={settings.tavlaConfirm} onChange={(v) => update({ tavlaConfirm: v })} />

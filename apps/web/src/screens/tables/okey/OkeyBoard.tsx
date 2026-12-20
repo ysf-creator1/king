@@ -31,7 +31,7 @@ function Corner({ view, seat, name, className, owner = false }: { view: OkeyView
 }
 
 /** Okey masası: ortada deste ve gösterge, köşelerde atılan taşlar, altta ıstaka. */
-export function OkeyBoard({ view, seats, canAct, act, say }: BoardProps<OkeyView, OkeyMove>) {
+export function OkeyBoard({ view, seats, canAct, act, say, settings }: BoardProps<OkeyView, OkeyMove>) {
   // Dikeyde 2×10, yatayda gerçek ıstaka gibi 2×15.
   const landscape = useLandscape();
   const [ROWS, COLS] = landscape ? [2, 15] : [2, 10];
@@ -159,7 +159,11 @@ export function OkeyBoard({ view, seats, canAct, act, say }: BoardProps<OkeyView
         okey={view.okey}
         selected={selected === null ? [] : [selected]}
         fresh={view.drawn}
-        onSelect={(tile) => setPicked(tile === selected ? null : tile)}
+        onSelect={(tile) => {
+          // Tek dokunuşta sıra bendeyse taş atılır; dokun-seçte seçili taşa ikinci dokunuş atar; sürüklemede yalnız seçer.
+          if (discarding && (settings.playStyle === "oneTap" || (settings.playStyle === "tap" && tile === selected))) discard(tile);
+          else setPicked(tile === selected ? null : tile);
+        }}
         onMove={(from, to) => {
           setPicked(null);
           setSlots(moveOnRack(slots, from, to, COLS));

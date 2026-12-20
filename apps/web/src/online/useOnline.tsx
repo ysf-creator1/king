@@ -13,7 +13,7 @@ let fallback: OnlineStore | null = null;
 export function appOnlineStore(): OnlineStore {
   fallback ??= createOnlineStore({
     url: serverUrl(),
-    trickHoldMs: () => timingFor(appStore().getState().settings.speed).trickHold,
+    trickHoldMs: () => timingFor(appStore().getState().settings).trickHold,
   });
   return fallback;
 }
