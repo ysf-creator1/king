@@ -35,6 +35,16 @@ export async function openKing(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { name: "King" })).toBeVisible();
 }
 
+/**
+ * Telefonun geri tuşu. Uygulama yeni ekranın geçmiş kaydını ekran çizildikten sonraki görevde yazar
+ * (nav/history.ts). Ekran görünür görünmez basılan geri tuşunda tarayıcı, henüz yazılmamış kayda göre
+ * hedef seçer ve iki adım geri gider. Bu yüzden önce bekleyen eşitlemenin bitmesi beklenir.
+ */
+export async function pressBack(page: Page): Promise<void> {
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0))));
+  await page.goBack();
+}
+
 /** Ana ekran göründü mü. */
 export async function expectHome(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { name: "Oyunhane" })).toBeVisible();

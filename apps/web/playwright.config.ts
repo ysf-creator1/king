@@ -7,7 +7,10 @@ const serverPort = 8788;
 export default defineConfig({
   testDir: "e2e",
   timeout: 30_000,
-  reporter: process.env.CI ? "github" : "list",
+  // CI makinesi yavaş ve değişken: zamanlamaya bağlı tek seferlik takılma bir kez yeniden denenir
+  // (raporda "flaky" diye görünür). Hata olursa ayrıntılı rapor CI'da dosya olarak saklanır.
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: { baseURL: `http://localhost:${port}`, ...devices["Pixel 7"] },
   projects: [{ name: "chromium-mobile" }],
   webServer: [

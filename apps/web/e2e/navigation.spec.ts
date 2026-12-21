@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectHome, openKing, reload } from "./helpers";
+import { expectHome, openKing, pressBack, reload } from "./helpers";
 
 /** Telefonun geri tuşu (tarayıcıda geri) ve yeni sürümün kendiliğinden yüklenmesi. */
 
@@ -17,7 +17,7 @@ test("üç dokunuşta oyun; geri tuşu paneli kapatır, önceki ekrana döner, a
   await page.getByRole("button", { name: /Masa kuralları/ }).click();
   await expect(page.getByRole("heading", { name: "Masa kuralları" })).toBeVisible();
 
-  await page.goBack();
+  await pressBack(page);
   await expect(page.getByRole("heading", { name: "Masa ayarları" })).toBeVisible();
   // Uygulamanın kendi geri düğmesiyle karışık kullanım: geçmiş kaymaz.
   await page.getByRole("button", { name: "Geri" }).click();
@@ -27,13 +27,12 @@ test("üç dokunuşta oyun; geri tuşu paneli kapatır, önceki ekrana döner, a
   await expect(page.getByRole("group", { name: "Elin" })).toBeVisible();
   await page.getByRole("button", { name: "Menü" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
-  await page.waitForTimeout(200);
-  await page.goBack();
+  await pressBack(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Elin" })).toBeVisible();
 
   // Masadan geri: ana ekran, oyun kayıtlı.
-  await page.goBack();
+  await pressBack(page);
   await expectHome(page);
   await expect(page.getByRole("button", { name: /Devam et/ })).toBeVisible();
 
