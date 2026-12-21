@@ -223,7 +223,7 @@ export const tr = {
   cards: {
     trump: "Koz",
     lastTrick: "Son eli göster",
-    lastTrickBy: "Son eli {name} aldı",
+    lastTrickTaker: "{name} aldı",
     suitCount: "{n} kart",
     less: "Bir az",
     more: "Bir fazla",

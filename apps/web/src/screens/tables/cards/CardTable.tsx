@@ -7,6 +7,7 @@ import { CardBack } from "../../../components/CardBack";
 import { FanHand } from "../../../components/FanHand";
 import { useFlightHints } from "../../../components/flight/Flights";
 import type { FlightHints, Phantom } from "../../../components/flight/plan";
+import { HistoryIcon } from "../../../components/icons";
 import { RED_SUITS, SuitIcon } from "../../../components/SuitIcon";
 import { sortForHand } from "../../../game/fan";
 import { vibrate } from "../../../game/feedback";
@@ -234,12 +235,11 @@ export function CardTable({
           />
         )}
         {last !== null && !panel && !center && (
-          <button type="button" className={c.peek} aria-pressed={looking} onClick={() => setPeek(!peek)}>
-            {looking
-              ? format(t.lastTrickBy, {
-                  name: seats.names[winnerOf(last.plays, trump)] ?? "",
-                })
-              : t.lastTrick}
+          <button type="button" className={c.peek} aria-label={t.lastTrick} title={t.lastTrick} aria-pressed={looking} onClick={() => setPeek(!peek)}>
+            {looking && <span className={c.peekText}>{format(t.lastTrickTaker, { name: seats.names[winnerOf(last.plays, trump)] ?? "" })}</span>}
+            <span className={c.peekIcon} aria-hidden="true">
+              <HistoryIcon size={18} />
+            </span>
           </button>
         )}
       </div>

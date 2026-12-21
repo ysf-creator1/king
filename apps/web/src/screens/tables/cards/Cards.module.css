@@ -128,23 +128,44 @@
   color: var(--color-suit-red);
 }
 
+/* Son eli göster: sağ altta küçük yuvarlak simge (dokunma alanı 44 px); açıkken yanında kimin aldığı. */
 .peek {
   position: absolute;
-  right: 8px;
-  bottom: 4px;
+  right: 4px;
+  bottom: 2px;
   z-index: 2;
-  min-height: 48px;
-  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 5px;
   border: 0;
-  border-radius: var(--radius-button);
-  background: rgba(0, 0, 0, 0.28);
-  font-size: calc(15px * var(--table-text));
-  font-weight: 700;
+  background: none;
   cursor: pointer;
 }
 
-.peek[aria-pressed="true"] {
+.peekIcon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.peek[aria-pressed="true"] .peekIcon {
   box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+.peekText {
+  padding: 3px 10px;
+  border-radius: var(--radius-chip);
+  background: rgba(0, 0, 0, 0.45);
+  font-size: calc(13px * var(--table-text));
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 /* Ekranın kendisi alt güvenli alanı bırakıyor (Table.module.css .screen); burada yeniden eklenmez. */

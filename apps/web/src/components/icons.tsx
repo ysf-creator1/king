@@ -86,6 +86,15 @@ export const ExitIcon = (p: IconProps) => (
   </Icon>
 );
 
+/** Geçmişe bak: saat yönünün tersine ok ve saat kolları (son eli göster). */
+export const HistoryIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3 12a9 9 0 1 0 3-6.7" />
+    <path d="M3 4v5h5" />
+    <path d="M12 7v5l3 2" />
+  </Icon>
+);
+
 export const BackIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M15 18l-6-6 6-6" />
