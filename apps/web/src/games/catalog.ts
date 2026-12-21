@@ -17,6 +17,7 @@ export const GAME_IDS = [
   "tavla",
   "turnuvaTavla",
   "kizTavlasi",
+  "perisan",
   // yeni-oyun: kimlik
 ] as const;
 export type GameId = (typeof GAME_IDS)[number];
@@ -43,6 +44,7 @@ export const GAMES: readonly GameInfo[] = [
   { id: "tavla", section: "tavla", ready: true, players: [2, 2] },
   { id: "turnuvaTavla", section: "tavla", ready: true, players: [2, 2] },
   { id: "kizTavlasi", section: "tavla", ready: true, players: [2, 2] },
+  { id: "perisan", section: "tiles", ready: true, players: [4, 4] },
   // yeni-oyun: katalog
 ];
 

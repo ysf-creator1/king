@@ -75,6 +75,7 @@ const EMBLEMS: Record<GameId, ReactNode> = {
     </BoardEmblem>
   ),
   kizTavlasi: <BoardEmblem>{[12, 24, 36].map((y, i) => checker(y, i % 2 === 1))}</BoardEmblem>,
+  perisan: <TileEmblem number="P" tone="red" />,
   // yeni-oyun: simge
 };
 

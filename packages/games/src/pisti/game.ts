@@ -180,6 +180,7 @@ export const pistiGame: GameModule<PistiState, PistiView, PistiMove, PistiRules>
   id: "pisti",
   seats: [2, 4],
   fields: PISTI_FIELDS,
+  partnered: (_rules, players) => players === 4,
   create,
   acting: (state) => (state.phase === "play" ? [state.turn] : []),
   apply,

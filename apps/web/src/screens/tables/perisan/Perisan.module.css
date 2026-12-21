@@ -1,0 +1,61 @@
+/* El özeti: bitenin perleri, altında her oyuncunun cezalı taşları. */
+.reveal {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  --tile: 26px;
+}
+
+.penaltyRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.penaltyRow > span:last-child {
+  flex-wrap: wrap;
+}
+
+.penaltyName {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+/* El bitince masada açılan eller (özetten önce birkaç saniye). */
+.hands {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px 12px;
+  overflow: auto;
+  --tile: 22px;
+}
+
+.handsTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.handRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.handTiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+/* Cezalı taşlar: kırmızı çerçeveyle ayrılır. */
+.loose {
+  padding: 2px;
+  border-radius: 6px;
+  outline: 2px solid var(--color-negative);
+}

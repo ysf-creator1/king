@@ -30,6 +30,7 @@ const GAMES = {
   pisyedili: { tests: ["packages/games/test/pisyedili.test.ts", ...COMMON_TABLE], grep: "Pis Yedili" },
   papaz: { tests: ["packages/games/test/papaz.test.ts", ...COMMON_TABLE], grep: "Papaz Kimde" },
   358: { tests: ["packages/games/test/ucbessekiz.test.ts", ...COMMON_TABLE], grep: "3-5-8" },
+  perisan: { tests: ["packages/games/test/perisan.test.ts", ...COMMON_TABLE], grep: "Perişan" },
   // yeni-oyun: kısa test
   ortak: { tests: ["packages/games", ...COMMON_TABLE, "apps/web/src/components", "apps/web/src/theme"] },
 };

@@ -3,7 +3,7 @@ import { ALL_CARD_IDS, suitOf, type CardId, type Suit } from "@king/engine";
 import { IllegalMove, clone, emit, leaders, randomInt, shuffled, type GameEvent, type GameModule, type Phase, type RoundNote, type RoundResult } from "../core.js";
 import { legalCards, sortHand, winnerOf, type DoneTrick, type Play } from "../cards/tricks.js";
 import { decideBatak } from "./ai.js";
-import { BATAK_FIELDS, PASS, lowestBid, parseBatakMove, sideTricks, teamsOf, trickRules, type BatakMove, type BatakRules, type BatakView } from "./view.js";
+import { BATAK_FIELDS, PASS, isTeamGame, lowestBid, parseBatakMove, sideTricks, teamsOf, trickRules, type BatakMove, type BatakRules, type BatakView } from "./view.js";
 
 const PLAYERS = 4;
 
@@ -219,6 +219,7 @@ export const batakGame: GameModule<BatakState, BatakView, BatakMove, BatakRules>
   id: "batak",
   seats: [PLAYERS],
   fields: BATAK_FIELDS,
+  partnered: (rules) => isTeamGame(rules),
   create,
   acting: (state) => (state.phase === "play" ? [state.turn] : []),
   apply,

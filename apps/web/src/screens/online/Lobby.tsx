@@ -15,6 +15,7 @@ import { PlayersSheet } from "./PlayersSheet";
 import { useLobby } from "../../online/useLobby";
 import { FriendsIcon } from "../../components/icons";
 import { changedRules } from "../tables/fieldText";
+import { moduleOf } from "../../tables/store";
 import s from "./Online.module.css";
 
 const t = strings.online;
@@ -29,6 +30,13 @@ function seatLine(seat: SeatStatus, index: number, room: RoomInfo): { name: stri
       return { name: format(t.emptySeat, { level: strings.difficulty[room.botLevel] }), note: null };
   }
 }
+
+/** Bu odada karşılıklı oturanlar eş mi. */
+function partneredRoom(room: RoomInfo): boolean {
+  return room.game !== "king" && room.seats.length === 4 && (moduleOf(room.game).partnered?.(room.rules, room.seats.length) ?? false);
+}
+
+const SIDES = ["right", "across", "left"] as const;
 
 /** Katılan, hangi kurallarla oynayacağını bekleme ekranında görsün. */
 function rulesLine(room: RoomInfo): string {
@@ -49,6 +57,8 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
   const gameName = strings.games[room.game].name;
   const isHost = room.host === mySeat;
   const humans = room.seats.filter((x) => x.kind === "human").length;
+  const partnered = partneredRoom(room);
+  const sideOf = (seat: number) => (room.seats.length === 4 && seat !== mySeat ? t.seatSides[SIDES[(seat - mySeat + 3) % 4]!] : null);
 
   useEffect(() => {
     if (!copied) return;
@@ -104,9 +114,11 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
       {calling && <PlayersSheet onClose={() => setCalling(false)} />}
 
       <h2 className={f.section}>{t.seatsSection}</h2>
+      {partnered && <p className={f.rowHint}>{t.partnersHint}</p>}
       <ul className={f.list} data-testid="lobby-seats">
         {room.seats.map((slot, seat) => {
           const line = seatLine(slot, seat, room);
+          const side = sideOf(seat);
           return (
             <li key={seat} className={f.row}>
               <span className={s.avatar} aria-hidden="true">
@@ -118,8 +130,17 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
                   {seat === mySeat && <span className={s.tag}>{t.you}</span>}
                   {seat === room.host && slot.kind === "human" && <span className={s.tag}>{t.host}</span>}
                 </span>
-                {line.note && <span className={s.seatNote}>{line.note}</span>}
+                {(side || line.note) && (
+                  <span className={s.seatNote}>
+                    {[side, partnered && seat !== mySeat ? (seat === (mySeat + 2) % 4 ? t.partnerTag : t.rivalTag) : null, line.note].filter(Boolean).join(" · ")}
+                  </span>
+                )}
               </span>
+              {slot.kind === "empty" && (
+                <button type="button" className={f.secondary} onClick={() => online.getState().sit(seat)}>
+                  {t.sitHere}
+                </button>
+              )}
             </li>
           );
         })}

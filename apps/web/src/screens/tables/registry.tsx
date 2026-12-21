@@ -1,3 +1,4 @@
+import type { PerisanView } from "@king/games";
 import { partnerOf, type BatakView, type BaseView, type PistiView, type PisYediliView, type TavlaView, type TurnuvaView, type KizView, type ModuleId, type OkeyView, type PapazView, type UcBesSekizView, type YuzBirView } from "@king/games";
 import type { ComponentType } from "react";
 import { format, strings } from "../../i18n";
@@ -20,6 +21,8 @@ export interface GameUi {
   readonly lowWins?: boolean;
   /** Bir turun adı (özet başlığı ve "Sonraki" düğmesi); varsayılan "el". */
   readonly roundWord?: "game" | "deal";
+  /** El bitince özetin açılmadan önce en az beklemesi (ms; örn. Perişan'da eller açık durur). */
+  readonly summaryHold?: number;
 }
 
 /** Tahtalar kendi görüş türüyle yazılır; kayıt ortak türle tutulur (görüş o oyunun modülünden gelir). */
@@ -32,6 +35,7 @@ const ui = <V extends BaseView>(entry: {
   scoreText?(view: V, seat: number): string;
   lowWins?: boolean;
   roundWord?: "game" | "deal";
+  summaryHold?: number;
 }): GameUi => entry as unknown as GameUi;
 
 
@@ -45,6 +49,7 @@ const pisyediliFiles = loader(() => import("./pisyedili/PisYediliBoard"));
 const papazFiles = loader(() => import("./papaz/PapazBoard"));
 const ucbessekizFiles = loader(() => import("./ucbessekiz/UcBesSekizBoard"));
 const batakFiles = loader(() => import("./batak/BatakBoard"));
+const perisanFiles = loader(() => import("./perisan/PerisanBoard"));
 // yeni-oyun: dosya
 
 const t = strings.tables;
@@ -114,6 +119,16 @@ export const GAME_UI: Readonly<Record<ModuleId, GameUi>> = {
     load: batakFiles,
     Board: lazyPart(batakFiles, (m) => m.BatakBoard),
     subtitle: (view) => format(t.dealOf, { n: view.round + 1, total: view.rules.rounds }),
+  }),
+  perisan: ui<PerisanView>({
+    load: perisanFiles,
+    Board: lazyPart(perisanFiles, (m) => m.PerisanBoard),
+    Reveal: lazyPart(perisanFiles, (m) => m.PerisanReveal),
+    subtitle: (view) => `${format(t.roundOf, { n: view.handNo + 1, total: view.rules.rounds })} · ${format(strings.perisan.multiplier, { n: view.multiplier })}`,
+    scoreText: (view, seat) => (view.rules.mode === "partners" ? format(strings.perisan.teamScore, { n: view.scores[seat]!, team: view.scores[seat]! + view.scores[partnerOf(seat)]! }) : String(view.scores[seat])),
+    lowWins: true,
+    // El bitince herkesin taşları 3 saniye masada açık kalır, sonra özet.
+    summaryHold: 3000,
   }),
   // yeni-oyun: ekran
 };

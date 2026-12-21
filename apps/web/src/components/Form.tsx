@@ -167,3 +167,90 @@ export function ValueRow<T extends string | number>({
     </li>
   );
 }
+
+/** Serbest tam sayı: hızlı seçenekler ve − / + ile istenen sayı. */
+export function NumberRow({
+  name,
+  hint,
+  presets,
+  min,
+  max,
+  value,
+  labelOf,
+  text,
+  onChange,
+}: {
+  name: string;
+  hint?: string;
+  presets: readonly number[];
+  min: number;
+  max: number;
+  value: number;
+  labelOf(n: number): string;
+  text: { other: string; less: string; more: string; done: string };
+  onChange(next: number): void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(value);
+  const clamp = (n: number) => Math.min(max, Math.max(min, Math.round(n)));
+  const pick = (n: number) => {
+    onChange(clamp(n));
+    setOpen(false);
+  };
+  return (
+    <li>
+      <button
+        type="button"
+        className={f.rowButton}
+        aria-haspopup="dialog"
+        onClick={() => {
+          setDraft(value);
+          setOpen(true);
+        }}
+      >
+        <span className={f.rowText}>
+          <span className={f.rowName}>{name}</span>
+          {hint && <span className={f.rowHint}>{hint}</span>}
+        </span>
+        <span className={f.value}>
+          {labelOf(value)}
+          <ChevronIcon size={14} />
+        </span>
+      </button>
+      {open && (
+        <Sheet fixed title={name} subtitle={hint} onClose={() => setOpen(false)}>
+          <div className={f.choices} role="radiogroup" aria-label={name}>
+            {presets.map((o) => (
+              <button key={o} type="button" role="radio" aria-checked={o === value} className={o === value ? f.choiceOn : f.choice} onClick={() => pick(o)}>
+                {labelOf(o)}
+              </button>
+            ))}
+          </div>
+          <p className={f.section}>{text.other}</p>
+          <div className={f.stepper}>
+            <button type="button" className={f.stepButton} aria-label={text.less} disabled={draft <= min} onClick={() => setDraft((d) => clamp(d - 1))}>
+              −
+            </button>
+            <input
+              className={f.stepInput}
+              type="number"
+              inputMode="numeric"
+              min={min}
+              max={max}
+              aria-label={name}
+              value={Number.isNaN(draft) ? "" : draft}
+              onChange={(e) => setDraft(e.target.valueAsNumber)}
+              onBlur={() => setDraft((d) => (Number.isNaN(d) ? value : clamp(d)))}
+            />
+            <button type="button" className={f.stepButton} aria-label={text.more} disabled={draft >= max} onClick={() => setDraft((d) => clamp(d + 1))}>
+              +
+            </button>
+            <button type="button" className={f.stepDone} disabled={Number.isNaN(draft)} onClick={() => pick(draft)}>
+              {text.done}
+            </button>
+          </div>
+        </Sheet>
+      )}
+    </li>
+  );
+}

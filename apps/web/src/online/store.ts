@@ -106,6 +106,8 @@ export interface OnlineState {
   /** Kayıtlı odaya döner. */
   resume(): void;
   start(): void;
+  /** Oyun başlamadan boş koltuğa geçer. */
+  sit(seat: number): void;
   playCard(card: CardId): void;
   selectContract(contract: ContractKind, trump: Suit | null): void;
   requestRedeal(): void;
@@ -414,6 +416,7 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
       },
 
       start: () => send({ type: "start" }),
+      sit: (seat) => send({ type: "sit", seat }),
       playCard: (card) => send({ type: "playCard", card }),
       selectContract: (contract, trump) => send({ type: "selectContract", contract, trump }),
       requestRedeal: () => send({ type: "requestRedeal" }),

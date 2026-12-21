@@ -21,6 +21,8 @@ export { kizGame, type KizState } from "./kiz/game.js";
 export { HAND_SIZE as UC_BES_SEKIZ_HAND, TRICK_RULES as UC_BES_SEKIZ_TRICK_RULES, UC_BES_SEKIZ_FIELDS, exchangesFor, playableCards as ucBesSekizPlayable, returnFor, targetOf, type Exchange, type UcBesSekizMove, type UcBesSekizRules, type UcBesSekizView } from "./ucbessekiz/view.js";
 export { ucBesSekizGame, type UcBesSekizState } from "./ucbessekiz/game.js";
 export { papazGame, type PapazState } from "./papaz/game.js";
+export * from "./perisan/view.js";
+export { perisanGame, type PerisanState } from "./perisan/game.js";
 // yeni-oyun: dışa aktarım
 
 import { okeyGame } from "./okey/game.js";
@@ -32,6 +34,7 @@ import { papazGame } from "./papaz/game.js";
 import { kizGame } from "./kiz/game.js";
 import { ucBesSekizGame } from "./ucbessekiz/game.js";
 import { yuzBirGame } from "./yuzbir/game.js";
+import { perisanGame } from "./perisan/game.js";
 // yeni-oyun: içe aktarım
 
 /** Oyun kimliği (menüdeki `GameId` ile aynı) → modül. King burada değil: kendi motoru var. */
@@ -46,6 +49,7 @@ export const GAME_MODULES = {
   ucBesSekiz: ucBesSekizGame,
   turnuvaTavla: turnuvaGame,
   kizTavlasi: kizGame,
+  perisan: perisanGame,
   // yeni-oyun: modül
 } as const;
 

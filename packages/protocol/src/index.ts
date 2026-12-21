@@ -72,6 +72,8 @@ export type GameClientMessage =
   | { readonly type: "resume"; readonly v: number; readonly code: string; readonly token: string }
   /** Kurucu oyunu başlatır; boş koltuklara yapay zekâ oturur. */
   | { readonly type: "start" }
+  /** Oyun başlamadan boş bir koltuğa geçer (eşli oyunlarda eşini seçmek için). Yanıt yeni koltukla `welcome`. */
+  | { readonly type: "sit"; readonly seat: number }
   | { readonly type: "selectContract"; readonly contract: ContractKind; readonly trump: Suit | null }
   | { readonly type: "playCard"; readonly card: CardId }
   /** King dışındaki oyunların hamlesi; biçimini oyunun modülü okur (`parseMove`). */
@@ -309,6 +311,8 @@ export function parseClientMessage(data: string): ClientMessage | null {
     }
     case "playCard":
       return isCardId(raw.card) ? { type: "playCard", card: raw.card } : null;
+    case "sit":
+      return oneOf(raw.seat, [0, 1, 2, 3]) ? { type: "sit", seat: raw.seat } : null;
     case "hello": {
       if (!versioned || !isLobbySecret(raw.secret) || !oneOf(raw.status, PLAYER_STATUSES)) return null;
       const name = raw.name === null || raw.name === undefined ? null : cleanName(raw.name);

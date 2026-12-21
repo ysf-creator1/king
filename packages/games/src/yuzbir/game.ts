@@ -252,6 +252,7 @@ export const yuzBirGame: GameModule<YuzBirState, YuzBirView, YuzBirMove, YuzBirR
   id: "yuzBir",
   seats: [PLAYERS],
   fields: YUZBIR_FIELDS,
+  partnered: (rules) => rules.partners,
   create,
   acting: (state) => (state.phase === "play" ? [state.turn] : []),
   apply,

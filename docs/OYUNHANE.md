@@ -7,7 +7,8 @@ King (Rıfkı) uygulaması bitti ve yayında. Kullanıcının asıl hayali, büt
 **Kullanıcı kararları (17.12.2026)**
 - Sıra: en çok oynananlar önce: Okey, 101, Batak, Tavla. Ardından kalanlar. Hazır olmayan oyun menüde soluk, "Yakında".
 - Testleri geçen her aşama sormadan commit, push ve yayın (yalnız bu proje).
-- Perişan şimdilik yok, menüde de görünmez.
+- Perişan (21.12.2026): Okey gibi, ceza usulü puan; tekli ya da eşli. Kurallar `docs/kurallar/perisan.md`.
+- Ortak parçalar (21.12.2026): serbest sayı ayarı (`RuleField` `kind: "number"`, `NumberRow`); çevrimiçi lobide boş koltuğa geçme (`sit` iletisi, `GameModule.partnered` ile "Eşin / Rakip" etiketi).
 - Üç farklı karakterde test oyuncusu uygulamayı dener, bulguları düzeltilir.
 
 **Oyun listesi**

@@ -38,6 +38,7 @@ export const tr = {
     tavla: { name: "Tavla", tagline: "Sayılık maç, küpsüz" },
     turnuvaTavla: { name: "Turnuva tavlası", tagline: "Maç puanı ve katlama küpü" },
     kizTavlasi: { name: "Kız tavlası", tagline: "Zarla diz, zarla topla" },
+    perisan: { name: "Perişan", tagline: "Elde kalan taş ceza yazar" },
     // yeni-oyun: games
   },
   gameMenu: {
@@ -82,6 +83,11 @@ export const tr = {
     ruleOn: "açık",
     ruleOff: "kapalı",
     rulesSection: "Kurallar",
+    /** Serbest sayı ayarı (ör. kaç el). */
+    numberOther: "Başka bir sayı ({min}–{max})",
+    numberLess: "Azalt",
+    numberMore: "Artır",
+    numberDone: "Tamam",
     lowWins: "Az olan iyidir: oyunun sonunda en azı olan kazanır.",
     /** Masada kısa süre yazılan olaylar. */
     events: {
@@ -132,6 +138,13 @@ export const tr = {
       yuzBir_pileEmpty: "Ortadaki taşlar bitti: herkes elindekini yazdı",
       yuzBir_fines: "{name}: {n} ceza",
       yuzBir_notOpened: "{name} açamadı: +{n}",
+      perisan_finished: "{name} bitti: −{n}",
+      perisan_pairs: "Yedi çiftle bitti: cezalar iki katı",
+      perisan_okeyDiscard: "Okey atarak bitti: cezalar iki katı",
+      perisan_pileEmpty: "Ortadaki taşlar bitti, kimse açamadı: el pat, tekrar oynanacak",
+      perisan_penalty: "{name}: +{n} ceza",
+      perisan_ready: "{name} eli bitmişken açamadı: +{n} ceza",
+      perisan_indicator: "{name} göstergeyi gösterdi: −{n}",
       okey_indicator: "{name} göstergeyi gösterdi",
       pisti_points: "{name} tarafı: {n} puan",
       pisti_majority: "{name} tarafı en çok kartı aldı ({n}): +3",
@@ -148,6 +161,10 @@ export const tr = {
       /** Notu alan sensen. */
       okey_finishedMe: "Bitirdin: herkesten {n} puan düştü",
       okey_indicatorMe: "Göstergeyi gösterdin",
+      perisan_finishedMe: "Bitirdin: −{n}",
+      perisan_penaltyMe: "Cezan: +{n}",
+      perisan_readyMe: "Elin bitmişti, açamadın: +{n} ceza",
+      perisan_indicatorMe: "Göstergeyi gösterdin: −{n}",
       yuzBir_finishedMe: "Bitirdin: −{n}",
       yuzBir_notOpenedMe: "Açamadın: +{n}",
       yuzBir_finesMe: "Cezan: {n}",
@@ -415,6 +432,26 @@ export const tr = {
     mine: "Attığın",
     teamScore: "{n} (takım {team})",
   },
+  perisan: {
+    /** Üst çubukta ve ortada: bu elin ceza çarpanı. */
+    multiplier: "Ceza ×{n}",
+    multiplierLabel: "Bu elde ceza çarpanı {n}: okey {color}",
+    colors: { 0: "sarı", 1: "mavi", 2: "siyah", 3: "kırmızı" },
+    myScore: "{n} puan",
+    showLabel: "Gösterge: eşini göster, {n} puan kazan",
+    /** Eşlide plakada takım toplamı. */
+    teamScore: "{n} (takım {team})",
+    partner: "Eşin",
+    /** El özeti: bitenin perleri ve herkesin cezalı taşları. */
+    finishedOf: "{name}: bitirdiği taşlar",
+    penaltyOf: "{name}: cezalı taşlar, toplam {sum}",
+    noPenalty: "{name}: hepsi perde, ceza yok",
+    readyOf: "{name}: eli bitmişti, açamadı",
+    handOf: "{name}: eli",
+    /** El bitince masada açılan eller. */
+    handsLabel: "El bitti, herkesin taşları",
+    patTitle: "El pat oldu",
+  },
   // yeni-oyun: bölüm
   /** Masa ayarları ekranındaki kurallar; anahtarlar oyunun `fields` listesiyle aynı. */
   gameFields: {
@@ -467,6 +504,10 @@ export const tr = {
       mustBeat: { name: "Büyütme zorunlu", hint: "Yerdeki kartı geçebilen geçmek zorunda" },
       trumpBreak: { name: "Koz kırılmadan kozla açılmaz", hint: "Elinde yalnız koz kalan açabilir" },
       zeroPenalty: { name: "Hiç el alamayana eksi", hint: "İhale kadar eksi yazar" },
+    },
+    perisan: {
+      mode: { name: "Oyun türü", hint: "Eşlide karşındaki eşindir, puanlarınız toplanır", options: { solo: "Tekli", partners: "Eşli" } },
+      rounds: { name: "Kaç el", hint: "Sonunda en az puanı olan kazanır", option: "{n} el" },
     },
     // yeni-oyun: gameFields
   },
@@ -673,6 +714,34 @@ export const tr = {
       {
         title: "Puan",
         lines: ["Biten 101 puan düşer. Açan, elindeki taşların toplamını yazar; çift açan iki katını.", "Hiç açamayan 202 yazar.", "Çiftle, okey atarak ya da elden (hepsini bir turda) bitince puanlar iki katı olur.", "Okey ya da yerdeki pere işleyen taş atmanın cezası 101. Oyun önce uyarır."],
+      },
+    ],
+    perisan: [
+      {
+        title: "Amaç",
+        lines: ["Okey gibi oynanır: 14 taşını perlere ya da yedi çifte dizip son taşını ortaya kapatan eli bitirir.", "Puan cezadır: el bitince elinde pere girmemiş taşlar sana ceza yazar. Oyunun sonunda en az puanı olan kazanır."],
+      },
+      {
+        title: "Ceza",
+        lines: [
+          "Okey siyah ya da kırmızıysa pere girmemiş taşların toplamı 10 ile, sarı ya da maviyse 5 ile çarpılır.",
+          "Çift toplayan için çifte girmemiş taşlar sayılır. Uygulama elin en az ceza yazan dizilişini kendisi bulur.",
+          "Elde kalan okey, okeyin sayısı kadar yazar.",
+          "Eli bitmiş ama açamamış oyuncu (okey atmak ya da taş çekmek için bekliyorken) 1000 ceza yazar.",
+        ],
+      },
+      {
+        title: "Bitiş ve gösterge",
+        lines: [
+          "Eli bitiren 100 puan kazanır (−100).",
+          "Okey atarak ya da yedi çiftle bitiren 200 puan kazanır (−200), rakiplerin cezası iki katına çıkar.",
+          "Ortadaki taşlar biter ve kimse açamazsa el pat olur: kimse ceza almaz, gösterge ödülü de yazılmaz, el tekrar oynanır.",
+          "Göstergenin eşi elindeyse kendi sıranda, elin herhangi bir anında gösterebilirsin: okey siyah ya da kırmızıysa −100, sarı ya da maviyse −50.",
+        ],
+      },
+      {
+        title: "Eşli",
+        lines: ["Karşındaki eşindir, puanlarınız toplanır. Eşin bitirirse sana ceza yazılmaz.", "Çevrimiçi odada oyun başlamadan boş bir koltuğa geçerek eşini seçebilirsin."],
       },
     ],
     // yeni-oyun: gameRules
@@ -1461,6 +1530,12 @@ export const tr = {
     you: "sen",
     host: "Kurucu",
     emptySeat: "Boş · yapay zekâ ({level}) oturacak",
+    /** Koltuğun sana göre yeri (dört kişide). */
+    seatSides: { right: "Sağında", across: "Karşında", left: "Solunda" },
+    partnerTag: "Eşin",
+    rivalTag: "Rakip",
+    partnersHint: "Karşılıklı oturanlar eştir. Eşin olmasını istediğin kişi karşına geçsin ya da sen boş bir koltuğa geç.",
+    sitHere: "Buraya geç",
     disconnected: "Bağlantı koptu",
     away: "Yapay zekâ oynuyor",
     settingsSection: "Masa ayarları",

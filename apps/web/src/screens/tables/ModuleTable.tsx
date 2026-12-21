@@ -80,7 +80,7 @@ export function ModuleTable({ game, view, seats, canAct, settings, act, onNext, 
   const rootRef = useRef<HTMLElement>(null);
   const [note, setNote] = useState<{ id: number; text: string } | null>(null);
   const say = useCallback((text: string) => setNote({ id: Date.now(), text }), []);
-  const hold = Math.max(700, timingFor(settings).trickHold);
+  const hold = Math.max(700, ui.summaryHold ?? 0, timingFor(settings).trickHold);
   const summary = useSummaryOpen(view, hold);
   useCues(view, canAct, settings);
 

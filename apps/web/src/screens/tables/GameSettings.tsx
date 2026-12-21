@@ -1,5 +1,5 @@
 import { LEVELS, type ModuleId, type Rules } from "@king/games";
-import { ScreenHeader, Segmented, SwitchRow, ValueRow, formStyles as f } from "../../components/Form";
+import { NumberRow, ScreenHeader, Segmented, SwitchRow, ValueRow, formStyles as f } from "../../components/Form";
 import { useGame, useGameStore } from "../../game/useGame";
 import { format, strings } from "../../i18n";
 import { isModuleId, moduleOf } from "../../tables/store";
@@ -52,6 +52,21 @@ function ModuleSettings({ game, online, onBack }: { game: ModuleId; online: bool
           if (field.shown && !field.shown(options.rules as never)) return null;
           const text = fieldText(game, field.key);
           const hint = text.hint === undefined ? {} : { hint: text.hint };
+          if (field.kind === "number")
+            return (
+              <NumberRow
+                key={field.key}
+                name={text.name}
+                {...hint}
+                presets={field.presets ?? []}
+                min={field.min}
+                max={field.max}
+                value={options.rules[field.key] as number}
+                labelOf={(v) => optionText(text, v)}
+                text={{ other: format(t.numberOther, { min: field.min, max: field.max }), less: t.numberLess, more: t.numberMore, done: t.numberDone }}
+                onChange={(v) => setRule(field.key, v)}
+              />
+            );
           return field.kind === "toggle" ? (
             <SwitchRow key={field.key} id={field.key} name={text.name} {...hint} checked={options.rules[field.key] as boolean} onChange={(v) => setRule(field.key, v)} />
           ) : (

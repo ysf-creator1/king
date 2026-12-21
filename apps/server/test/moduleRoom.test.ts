@@ -89,6 +89,39 @@ describe("modül odası", () => {
     manager.closeAll();
   });
 
+  it("lobide boş koltuğa geçilir: jeton aynı kalır, kurucu yeni koltuğuyla başlatır", async () => {
+    const { manager, send } = setup();
+    const ali = new FakeConn();
+    const banu = new FakeConn();
+    send(ali, create("yuzBir"));
+    const { code, token } = ali.last("welcome")!;
+    send(banu, { type: "join", v: PROTOCOL_VERSION, code, name: "Banu" });
+    expect(banu.last("welcome")!.seat).toBe(1);
+    // Banu karşıya, Ali'nin eşi olur; kurucu Ali de bir yana geçer.
+    send(banu, { type: "sit", seat: 2 });
+    expect(banu.last("welcome")!.seat).toBe(2);
+    expect(ali.room!.seats.map((s) => s.kind)).toEqual(["human", "empty", "human", "empty"]);
+    send(ali, { type: "sit", seat: 3 });
+    expect(ali.last("welcome")).toMatchObject({ seat: 3, token });
+    expect(ali.room!.host).toBe(3);
+    // Dolu koltuğa geçilmez.
+    send(banu, { type: "sit", seat: 3 });
+    expect(banu.last("error")!.code).toBe("notAllowed");
+    send(ali, { type: "start" });
+    expect(viewOf(ali).me).toBe(3);
+    expect(viewOf(banu).me).toBe(2);
+    expect(ali.room!.seats.map((s) => s.kind)).toEqual(["bot", "bot", "human", "human"]);
+    // Oyun başladıktan sonra koltuk değişmez; kopan oyuncu jetonuyla yeni koltuğuna döner.
+    send(banu, { type: "sit", seat: 0 });
+    expect(banu.last("error")!.code).toBe("notAllowed");
+    manager.disconnect(ali);
+    const back = new FakeConn();
+    send(back, { type: "resume", v: PROTOCOL_VERSION, code, token });
+    expect(back.last("welcome")!.seat).toBe(3);
+    expect(viewOf(back).me).toBe(3);
+    manager.closeAll();
+  });
+
   it("geçersiz kural ya da kişi sayısıyla oda kurulmaz; süresi dolanın yerine oynanır", async () => {
     const { manager, send } = setup();
     const ali = new FakeConn();

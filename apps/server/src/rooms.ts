@@ -22,7 +22,7 @@ export interface ManagerOptions {
 
 interface Binding {
   readonly room: BaseRoom;
-  readonly seat: number;
+  seat: number;
 }
 
 export class RoomManager {
@@ -82,6 +82,13 @@ export class RoomManager {
         if (binding && !binding.room.isClosed) return "notAllowed";
         if (binding) this.bindings.delete(conn);
         return this.enter(conn, message);
+      }
+      case "sit": {
+        if (!binding) return "notInRoom";
+        const seat = binding.room.sit(binding.seat, message.seat);
+        if (typeof seat === "string") return seat;
+        binding.seat = seat;
+        return null;
       }
       default: {
         if (!binding) return "notInRoom";

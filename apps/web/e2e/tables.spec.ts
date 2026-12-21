@@ -85,6 +85,12 @@ for (const game of GAMES) {
       await guest.goto(`/?oda=${(await title.textContent())!.replace(/\D/g, "")}`);
       await guest.getByRole("button", { name: "Katıl" }).click();
       await expect(host.getByTestId("lobby-seats")).toContainText("Barış");
+      // Dört kişide misafir kurucunun karşısına (kendi sağındaki boş koltuğa) geçer: eş seçimi; oyun yeni koltuklarla sürer.
+      const right = guest.getByTestId("lobby-seats").getByRole("listitem").filter({ hasText: "Sağında" });
+      if ((await right.count()) > 0) {
+        await right.getByRole("button", { name: "Buraya geç" }).click();
+        await expect(host.getByTestId("lobby-seats").getByRole("listitem").filter({ hasText: "Barış" })).toContainText("Karşında");
+      }
       await host.getByRole("button", { name: /Oyunu başlat/ }).click();
       for (const page of [host, guest]) await expect(table(page)).toHaveAttribute("data-game", /.+/);
       await expect(host.locator("[data-seat]").filter({ hasText: "Barış" })).toBeVisible();

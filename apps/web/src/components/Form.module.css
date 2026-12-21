@@ -264,3 +264,54 @@
 .choiceOn {
   border-color: var(--color-accent);
 }
+
+/* Serbest sayı: − [sayı] + Tamam */
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stepButton,
+.stepDone {
+  min-width: 48px;
+  min-height: 48px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--color-panel);
+  font-weight: 700;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.stepButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.stepInput {
+  width: 72px;
+  min-height: 48px;
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: inherit;
+  text-align: center;
+  font: inherit;
+  font-weight: 700;
+  font-size: 20px;
+}
+
+.stepDone {
+  flex: 1;
+  padding: 0 14px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: 16px;
+}
+
+.stepDone:disabled {
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.72);
+  cursor: not-allowed;
+}

@@ -68,6 +68,15 @@ export type RuleField<R = Rules> = (
       /** Bu seçenek seçilince öbür ayarların alacağı olağan değerler (oyuncu sonra değiştirebilir). */
       readonly implies?: Readonly<Record<string, Partial<Record<keyof R & string, boolean | number | string>>>>;
     }
+  | {
+      /** Serbest tam sayı (`min`–`max`); `presets` ayar ekranında hızlı seçenek olarak çıkar. */
+      readonly key: keyof R & string;
+      readonly kind: "number";
+      readonly min: number;
+      readonly max: number;
+      readonly fallback: number;
+      readonly presets?: readonly number[];
+    }
 ) & {
   /** Ayar ekranında yalnız bu doğruysa görünür (ör. kural öbür ayarda anlamsızsa gizlenir). */
   readonly shown?: (rules: R) => boolean;
@@ -88,6 +97,8 @@ export interface GameModule<S = unknown, V extends BaseView<R> = BaseView<never>
   phase(state: S): Phase;
   /** Hamleden sonra masa kısa süre dursun mu (tamamlanan el yerde görünsün diye). Sayı: olağan beklemenin katı. */
   holds?(before: S, after: S): boolean | number;
+  /** Bu kurallarla karşılıklı oturanlar eş mi (çevrimiçi lobide eş seçmek için). Yoksa herkes kendi adına. */
+  partnered?(rules: R, players: number): boolean;
   /** Botların düşünme ve masanın bekleme süresi kaç kat (1 = olağan): gözle izlenmesi gereken oyunlar için. */
   readonly pace?: number;
   viewFor(state: S, seat: number): V;
@@ -121,7 +132,12 @@ export function normalizeRules<R>(fields: readonly RuleField<R>[], raw: unknown)
   return Object.fromEntries(
     fields.map((f) => {
       const value = source[f.key];
-      const ok = f.kind === "toggle" ? typeof value === "boolean" : f.options.includes(value as string | number);
+      const ok =
+        f.kind === "toggle"
+          ? typeof value === "boolean"
+          : f.kind === "number"
+            ? Number.isInteger(value) && (value as number) >= f.min && (value as number) <= f.max
+            : f.options.includes(value as string | number);
       return [f.key, ok ? value : f.fallback];
     }),
   ) as R;

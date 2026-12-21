@@ -40,6 +40,7 @@ describe("parseClientMessage", () => {
     expect(msg({ type: "playCard", card: "S14", seat: 3 })).toEqual({ type: "playCard", card: "S14" });
     expect(msg({ type: "selectContract", contract: "koz", trump: "H" })).toEqual({ type: "selectContract", contract: "koz", trump: "H" });
     expect(msg({ type: "selectContract", contract: "kupa" })).toEqual({ type: "selectContract", contract: "kupa", trump: null });
+    expect(msg({ type: "sit", seat: 2, junk: 1 })).toEqual({ type: "sit", seat: 2 });
     for (const type of ["start", "requestRedeal", "keepHand", "ready", "rematch", "leave"]) {
       expect(msg({ type, junk: "x" })).toEqual({ type });
     }
@@ -55,6 +56,9 @@ describe("parseClientMessage", () => {
       [],
       "x",
       { type: "nope" },
+      { type: "sit" },
+      { type: "sit", seat: 4 },
+      { type: "sit", seat: "1" },
       create({ v: "1" }),
       create({ v: undefined }),
       create({ name: "   " }),

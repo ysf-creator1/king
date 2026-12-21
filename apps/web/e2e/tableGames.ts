@@ -171,6 +171,26 @@ export const GAMES: readonly Game[] = [
       await tap(page, /kart çek$/i);
     },
   },
+  {
+    name: "Perişan",
+    section: "Taş oyunları",
+    async step(page) {
+      if (await tap(page, /^Gösterge: eşini göster/)) return;
+      if (await tap(page, "Bitir")) return;
+      if (await tap(page, "Taş çek")) return;
+      if (await page.getByText("Şimdi At düğmesine dokun").isVisible()) {
+        await tap(page, "At");
+        return;
+      }
+      if (!(await page.getByText("Atacağın taşa dokun").isVisible())) return;
+      try {
+        await page.getByRole("group", { name: "Istakan" }).getByRole("button").last().click({ timeout: 1000 });
+      } catch {
+        return;
+      }
+      await tap(page, "At");
+    },
+  },
 ];
 
 /** Elden oynanabilen ilk kartı seçip ikinci dokunuşla oynar. Oynadıysa true. */

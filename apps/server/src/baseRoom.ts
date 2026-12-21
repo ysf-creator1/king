@@ -137,6 +137,23 @@ export abstract class BaseRoom {
     return seat;
   }
 
+  /**
+   * Lobide boş bir koltuğa geçiş: jeton aynı kalır, oyuncuya yeni koltukla `welcome` gider.
+   * Yeni koltuk numarası ya da hata kodu.
+   */
+  sit(from: number, to: number): number | ErrorCode {
+    if (this.closed) return "notFound";
+    const slot = this.seats[from];
+    if (slot?.kind !== "human" || slot.left) return "notInRoom";
+    if (this.phase !== "lobby" || this.seats[to]?.kind !== "empty") return "notAllowed";
+    this.seats[to] = slot;
+    this.seats[from] = EMPTY;
+    if (this.host === from) this.host = to;
+    if (slot.conn !== null && slot.token !== null) slot.conn.send({ type: "welcome", code: this.code, seat: to, token: slot.token });
+    this.sendRoom();
+    return to;
+  }
+
   /** Jetonla koltuğa dönüş. Koltuk başka bağlantıdaysa o bağlantı kapatılır. */
   resume(conn: Conn, token: string): number | ErrorCode {
     if (this.closed) return "notFound";
