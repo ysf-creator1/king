@@ -1,7 +1,7 @@
 import type { BaseView, ModuleId } from "@king/games";
 import { ExitButton } from "../../components/ExitButton";
 import { HeadSlot } from "./headSlot";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { CardBack } from "../../components/CardBack";
 import { FlightProvider } from "../../components/flight/Flights";
 import { MenuIcon } from "../../components/icons";
@@ -128,7 +128,9 @@ export function ModuleTable({ game, view, seats, canAct, settings, act, onNext, 
         </header>
         <div className={s.board}>
           <HeadSlot.Provider value={headSlot}>
-            <Board view={view} seats={seats} canAct={canAct} act={act} settings={settings} say={say} />
+            <Suspense fallback={null}>
+              <Board view={view} seats={seats} canAct={canAct} act={act} settings={settings} say={say} />
+            </Suspense>
           </HeadSlot.Provider>
           {/* Kritik bilgi ve uyarı: ortada, küçük, kısa süre (bilgi yazıları kapalıyken de çıkar). */}
           {note && (
@@ -221,7 +223,11 @@ function RoundSummary({
         ))}
         {ui.lowWins && <li>{t.lowWins}</li>}
       </ul>
-      {Reveal && <Reveal view={view} names={names} />}
+      {Reveal && (
+        <Suspense fallback={null}>
+          <Reveal view={view} names={names} />
+        </Suspense>
+      )}
       <table className={ts.scoreTable}>
         <thead>
           <tr>

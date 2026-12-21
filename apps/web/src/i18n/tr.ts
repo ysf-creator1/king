@@ -38,6 +38,7 @@ export const tr = {
     tavla: { name: "Tavla", tagline: "Sayılık maç, küpsüz" },
     turnuvaTavla: { name: "Turnuva tavlası", tagline: "Maç puanı ve katlama küpü" },
     kizTavlasi: { name: "Kız tavlası", tagline: "Zarla diz, zarla topla" },
+    // yeni-oyun: games
   },
   gameMenu: {
     players: "{n} kişi",
@@ -414,6 +415,7 @@ export const tr = {
     mine: "Attığın",
     teamScore: "{n} (takım {team})",
   },
+  // yeni-oyun: bölüm
   /** Masa ayarları ekranındaki kurallar; anahtarlar oyunun `fields` listesiyle aynı. */
   gameFields: {
     okey: {
@@ -466,6 +468,7 @@ export const tr = {
       trumpBreak: { name: "Koz kırılmadan kozla açılmaz", hint: "Elinde yalnız koz kalan açabilir" },
       zeroPenalty: { name: "Hiç el alamayana eksi", hint: "İhale kadar eksi yazar" },
     },
+    // yeni-oyun: gameFields
   },
   /** Kurallar sayfası (docs/kurallar/ ile aynı). */
   gameRules: {
@@ -672,6 +675,7 @@ export const tr = {
         lines: ["Biten 101 puan düşer. Açan, elindeki taşların toplamını yazar; çift açan iki katını.", "Hiç açamayan 202 yazar.", "Çiftle, okey atarak ya da elden (hepsini bir turda) bitince puanlar iki katı olur.", "Okey ya da yerdeki pere işleyen taş atmanın cezası 101. Oyun önce uyarır."],
       },
     ],
+    // yeni-oyun: gameRules
   },
   newGame: {
     title: "Masa ayarları",

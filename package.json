@@ -24,7 +24,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "check": "npm run lint && npm run typecheck && npm test",
     "vitrin": "node scripts/vitrin.mjs",
-    "hizli": "node scripts/hizli.mjs"
+    "hizli": "node scripts/hizli.mjs",
+    "yeni-oyun": "node scripts/yeni-oyun.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -1,5 +1,5 @@
 import { viewFor } from "@king/engine";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ScreenHeader, formStyles as f } from "../../components/Form";
 import { Sheet } from "../../components/Sheet";
 import { LEVELS, type ModuleId } from "@king/games";
@@ -14,6 +14,7 @@ import { HUMAN, isModuleId, moduleOf } from "../../tables/store";
 import { useTables, useTablesStore } from "../../tables/useTables";
 import ts from "../table/Table.module.css";
 import s from "./Games.module.css";
+import { preloadGame } from "../tables/registry";
 
 const t = strings.gameMenu;
 
@@ -126,6 +127,8 @@ function ModulePage({ game }: { game: ModuleId }) {
   const [confirm, setConfirm] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
   const { openScreen, openRules } = store.getState();
+  // Tahta ayrı dosyada; sayfa açıkken yüklenir, "Oyna"ya basınca beklemeden çizilir.
+  useEffect(() => preloadGame(game), [game]);
   const start = () => {
     tables.getState().start(game);
     openScreen("play");

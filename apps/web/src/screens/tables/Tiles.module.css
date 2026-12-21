@@ -309,9 +309,10 @@
   opacity: 0.75;
 }
 
-/* Yan oyuncular dar sütunda: resim üstte, ad altta. */
-.left > *,
-.right > * {
+/* Yan oyuncular dar sütunda: resim üstte, ad altta. `.table` önceliği ortak `.plate`'in önüne geçirir
+   (tahta ayrı dosyada indiği için stil sırası değişebilir; öncelik sıraya bağlı kalmasın). */
+.table .left > *,
+.table .right > * {
   flex-direction: column;
   gap: 2px;
   padding: 6px 10px;
@@ -388,24 +389,24 @@
 
 /* Yan dönük telefon: rakip plakaları tek satır ve resimsiz (101'deki gibi); masada taşlara yer kalsın. */
 @media (orientation: landscape) and (max-height: 560px) {
-  .top > *,
-  .left > *,
-  .right > * {
+  .table .top > *,
+  .table .left > *,
+  .table .right > * {
     flex-direction: row;
     gap: 0;
     padding: 3px 10px;
     border-radius: 10px;
   }
 
-  .top > * > span[aria-hidden],
-  .left > * > span[aria-hidden],
-  .right > * > span[aria-hidden] {
+  .table .top > * > span[aria-hidden],
+  .table .left > * > span[aria-hidden],
+  .table .right > * > span[aria-hidden] {
     display: none;
   }
 
-  .top > * > span:not([aria-hidden]),
-  .left > * > span:not([aria-hidden]),
-  .right > * > span:not([aria-hidden]) {
+  .table .top > * > span:not([aria-hidden]),
+  .table .left > * > span:not([aria-hidden]),
+  .table .right > * > span:not([aria-hidden]) {
     flex-direction: row;
     align-items: baseline;
     gap: 6px;

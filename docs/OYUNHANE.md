@@ -77,13 +77,20 @@ Turnuva tavlası Tavla motorunu küp, Crawford ve üçlü marsla kullanır (`mak
 
 ## Yeni oyun ekleme listesi
 
-1. `packages/games/src/<oyun>/{view,game,ai}.ts`: `GameModule` (create, acting, apply, next, viewFor, parseMove, decide). Görüşte başkasının eli yok; `ai.ts` `game.ts`'i içeri alamaz (ESLint).
-2. `packages/games/src/index.ts` → `GAME_MODULES`; `packages/protocol/src/lobby.ts` → `GAME_KINDS` (sunucu testi ikisinin aynı olduğunu denetler).
-3. Testler: `packages/games/test/<oyun>.test.ts` (`playOut`, `expectNoLeak`), güç ölçümü `npm run -s measure -w @king/games -- <oyun> 400 hard easy`.
-4. Ekran: `apps/web/src/screens/tables/<oyun>/` tahta bileşeni + `screens/tables/registry.tsx`. Çerçeve, menü, özet, ayarlar, kurallar sayfası ve çevrimiçi masa ortaktır.
-5. Metinler `i18n/tr.ts`: `gameFields`, `gameRules`, `tables.notes`, `tables.events`. Katalogda `ready: true`.
-6. `apps/web/e2e/tableGames.ts` → `GAMES` listesine satır: erişilebilirlik, internetsiz ve çevrimiçi testler (`tables.spec.ts`) ve vitrin resimleri kendiliğinden çalışır.
-7. `scripts/hizli.mjs` → `GAMES`: oyunun birim test dosyası ve tarayıcı süzgeci (`npm run hizli -- <oyun>`).
+**Başlangıç tek komut:** `npm run yeni-oyun -- <kimlik> "<Ad>" <kart|tas|tavla> [kişi: 4 ya da 2-4]` (ör. `npm run yeni-oyun -- perisan "Perişan" tas 4`).
+Çalışan bir yer tutucu oyun kurar (sırayla "Bitir"): motor, bot, test, tahta, kurallar belgesi ve bütün kayıtlar (`GAME_MODULES`, `GAME_KINDS`, katalog, tahta kaydı, simge, metinler, kısa test). Ortak dosyalara yalnız `// yeni-oyun:` işaretinin önüne satır ekler; bu işaretleri silme. Oyun katalogda `ready: false` başlar (menüde "Yakında").
+
+**Kural: yeni oyun yalnız kendi klasörünü değiştirir.** Ortak bir parçada (masa çerçevesi, kart, taş, ayarlar, sunucu) eksik görülürse o ayrı bir adımdır: önce ortak parça, `npm run hizli -- ortak` ve vitrin; sonra oyuna dönülür. Böylece oyun üzerinde çalışırken yalnız `npm run hizli -- <oyun>` yeter, başka oyun bozulmaz.
+
+**Hız:** her oyunun tahtası ayrı dosyada iner (`screens/tables/lazyPart.tsx`, kayıt `registry.tsx`); oyun sayfası açılınca önceden yüklenir. Yeni oyun ana paketi büyütmez.
+
+Komuttan sonra:
+
+1. Kurallar `docs/kurallar/<oyun>.md`; motor `packages/games/src/<oyun>/{view,game,ai}.ts` (`GameModule`). Görüşte başkasının eli yok; `ai.ts` `game.ts`'i içeri alamaz (ESLint).
+2. Testler `packages/games/test/<oyun>.test.ts` (`playOut`, `expectNoLeak`; gizli bilgiyi `expectNoLeak` içinde karıştır), güç ölçümü `npm run -s measure -w @king/games -- <oyun> 400 hard easy`.
+3. Ekran `apps/web/src/screens/tables/<oyun>/`: tahta bileşeni. Çerçeve, menü, özet, ayarlar, kurallar sayfası ve çevrimiçi masa ortaktır. Metinler `i18n/tr.ts` → oyunun bölümü, `gameFields`, `gameRules`; olay ve özet satırları `tables.events`, `tables.notes`.
+4. Hazır olunca: katalogda `ready: true`; `apps/web/e2e/tableGames.ts` → `GAMES`'e satır (`step`). Erişilebilirlik, internetsiz ve çevrimiçi testler (`tables.spec.ts`) ve vitrin resimleri kendiliğinden çalışır.
+5. Sunucuda `GAME_KINDS` değiştiği için yayında `sh deploy/yayinla.sh`.
 
 ## Üç test oyuncusu
 

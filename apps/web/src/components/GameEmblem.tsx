@@ -75,6 +75,7 @@ const EMBLEMS: Record<GameId, ReactNode> = {
     </BoardEmblem>
   ),
   kizTavlasi: <BoardEmblem>{[12, 24, 36].map((y, i) => checker(y, i % 2 === 1))}</BoardEmblem>,
+  // yeni-oyun: simge
 };
 
 /** Oyunun küçük resmi: kart, okey taşı ya da tavla tahtası. Süs: ekran okuyucu görmez. */

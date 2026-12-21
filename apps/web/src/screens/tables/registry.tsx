@@ -1,19 +1,13 @@
 import { partnerOf, type BatakView, type BaseView, type PistiView, type PisYediliView, type TavlaView, type TurnuvaView, type KizView, type ModuleId, type OkeyView, type PapazView, type UcBesSekizView, type YuzBirView } from "@king/games";
 import type { ComponentType } from "react";
 import { format, strings } from "../../i18n";
-import { BatakBoard } from "./batak/BatakBoard";
-import { TavlaBoard } from "./tavla/TavlaBoard";
-import { KizBoard } from "./kiz/KizBoard";
-import { PistiBoard } from "./pisti/PistiBoard";
-import { PapazBoard } from "./papaz/PapazBoard";
-import { UcBesSekizBoard } from "./ucbessekiz/UcBesSekizBoard";
-import { PisYediliBoard, PisYediliReveal } from "./pisyedili/PisYediliBoard";
-import { OkeyBoard, OkeyRevealView } from "./okey/OkeyBoard";
-import { YuzBirBoard } from "./yuzbir/YuzBirBoard";
+import { lazyPart, loader, type LazyLoader } from "./lazyPart";
 import type { BoardProps } from "./types";
 
 /** Bir oyunun ekranı: tahtası ve ortak çerçevenin ihtiyaç duyduğu birkaç metin. */
 export interface GameUi {
+  /** Tahta dosyasının yükleyicisi: tahta ayrı dosyada iner (`lazyPart.tsx`), oyun sayfası açılınca önceden yüklenir. */
+  readonly load: LazyLoader;
   readonly Board: ComponentType<BoardProps>;
   /** Üst çubukta oyun adının altı. */
   subtitle(view: BaseView): string;
@@ -30,6 +24,7 @@ export interface GameUi {
 
 /** Tahtalar kendi görüş türüyle yazılır; kayıt ortak türle tutulur (görüş o oyunun modülünden gelir). */
 const ui = <V extends BaseView>(entry: {
+  load: LazyLoader;
   Board: ComponentType<BoardProps<V, never>>;
   subtitle(view: V): string;
   Reveal?: ComponentType<{ readonly view: V; readonly names: readonly string[] }>;
@@ -39,62 +34,94 @@ const ui = <V extends BaseView>(entry: {
   roundWord?: "game" | "deal";
 }): GameUi => entry as unknown as GameUi;
 
+
+/** Her oyunun tahta dosyası ayrı iner (aynı dosyadaki özet görünümü de onunla). */
+const okeyFiles = loader(() => import("./okey/OkeyBoard"));
+const yuzbirFiles = loader(() => import("./yuzbir/YuzBirBoard"));
+const kizFiles = loader(() => import("./kiz/KizBoard"));
+const tavlaFiles = loader(() => import("./tavla/TavlaBoard"));
+const pistiFiles = loader(() => import("./pisti/PistiBoard"));
+const pisyediliFiles = loader(() => import("./pisyedili/PisYediliBoard"));
+const papazFiles = loader(() => import("./papaz/PapazBoard"));
+const ucbessekizFiles = loader(() => import("./ucbessekiz/UcBesSekizBoard"));
+const batakFiles = loader(() => import("./batak/BatakBoard"));
+// yeni-oyun: dosya
+
 const t = strings.tables;
 
 export const GAME_UI: Readonly<Record<ModuleId, GameUi>> = {
   okey: ui<OkeyView>({
-    Board: OkeyBoard,
+    load: okeyFiles,
+    Board: lazyPart(okeyFiles, (m) => m.OkeyBoard),
     subtitle: (view) => format(t.round, { n: view.round + 1 }),
-    Reveal: OkeyRevealView,
+    Reveal: lazyPart(okeyFiles, (m) => m.OkeyRevealView),
     totalLabel: strings.okey.left,
   }),
   yuzBir: ui<YuzBirView>({
-    Board: YuzBirBoard,
+    load: yuzbirFiles,
+    Board: lazyPart(yuzbirFiles, (m) => m.YuzBirBoard),
     subtitle: (view) => format(t.roundOf, { n: view.round + 1, total: view.rules.rounds }),
     scoreText: (view, seat) => (view.rules.partners ? format(strings.yuzBir.teamScore, { n: view.scores[seat]!, team: view.scores[seat]! + view.scores[partnerOf(seat)]! }) : String(view.scores[seat])),
     lowWins: true,
   }),
   kizTavlasi: ui<KizView>({
     roundWord: "game",
-    Board: KizBoard,
+    load: kizFiles,
+    Board: lazyPart(kizFiles, (m) => m.KizBoard),
     subtitle: (view) => format(strings.tavla.matchOf, { n: view.rules.matchTo, game: view.round + 1 }),
     totalLabel: strings.tavla.matchScore,
   }),
   turnuvaTavla: ui<TurnuvaView>({
     roundWord: "game",
-    Board: TavlaBoard as never,
+    load: tavlaFiles,
+    Board: lazyPart(tavlaFiles, (m) => m.TavlaBoard) as never,
     subtitle: (view) => format(strings.tavla.matchOf, { n: view.rules.matchTo, game: view.round + 1 }) + (view.cube?.crawford ? " · Crawford" : ""),
     totalLabel: strings.tavla.matchScore,
   }),
   tavla: ui<TavlaView>({
     roundWord: "game",
-    Board: TavlaBoard,
+    load: tavlaFiles,
+    Board: lazyPart(tavlaFiles, (m) => m.TavlaBoard),
     subtitle: (view) => format(strings.tavla.matchOf, { n: view.rules.matchTo, game: view.round + 1 }),
     totalLabel: strings.tavla.matchScore,
   }),
   pisti: ui<PistiView>({
-    Board: PistiBoard,
+    load: pistiFiles,
+    Board: lazyPart(pistiFiles, (m) => m.PistiBoard),
     subtitle: (view) => format(strings.pisti.subtitle, { n: view.round + 1, target: view.rules.target }),
   }),
   pisYedili: ui<PisYediliView>({
-    Board: PisYediliBoard,
-    Reveal: PisYediliReveal,
+    load: pisyediliFiles,
+    Board: lazyPart(pisyediliFiles, (m) => m.PisYediliBoard),
+    Reveal: lazyPart(pisyediliFiles, (m) => m.PisYediliReveal),
     subtitle: (view) => format(strings.pisti.subtitle, { n: view.round + 1, target: view.rules.target }),
     lowWins: true,
   }),
   papazKimde: ui<PapazView>({
-    Board: PapazBoard,
+    load: papazFiles,
+    Board: lazyPart(papazFiles, (m) => m.PapazBoard),
     subtitle: (view) => format(t.roundOf, { n: view.round + 1, total: view.rules.rounds }),
     totalLabel: strings.papaz.losses,
     lowWins: true,
   }),
   ucBesSekiz: ui<UcBesSekizView>({
     roundWord: "deal",
-    Board: UcBesSekizBoard,
+    load: ucbessekizFiles,
+    Board: lazyPart(ucbessekizFiles, (m) => m.UcBesSekizBoard),
     subtitle: (view) => format(t.dealOf, { n: view.round + 1, total: view.rules.rounds }),
   }),
   batak: ui<BatakView>({
-    Board: BatakBoard,
+    load: batakFiles,
+    Board: lazyPart(batakFiles, (m) => m.BatakBoard),
     subtitle: (view) => format(t.dealOf, { n: view.round + 1, total: view.rules.rounds }),
   }),
+  // yeni-oyun: ekran
 };
+
+/** Oyun sayfası açılınca: masaya geçerken tahta beklemeden çizilsin. */
+export function preloadGame(game: ModuleId): void {
+  void GAME_UI[game].load.preload();
+}
+
+/** Bütün tahtalar (testlerde anında çizim için). */
+export const preloadAllGames = (): Promise<unknown> => Promise.all(Object.values(GAME_UI).map((g) => g.load.preload()));

@@ -23,7 +23,7 @@
 - Yapay zekâ (`packages/ai`) yalnız `@king/engine/view` import eder; `GameState`'e erişemez. ESLint kuralıyla zorlanır ve `packages/ai/test/boundary.test.ts` kuralı denetler; bunu gevşetme. `@king/engine/view` içinden başka oyuncunun eline erişen hiçbir şey dışa aktarma.
 - Eylemler, olaylar ve `PlayerView` düz JSON olsun (kartlar `CardId`): çevrimiçi oyunda ağdan gider.
 - Çevrimiçi (M7): sunucu yetkili. `packages/protocol` yalnız `@king/engine/view` import eder (ESLint); istemciye `GameState` ya da başka oyuncunun eli giden bir mesaj tanımlama. Ağdan gelen her mesaj `parseClientMessage` ile okunur. `PlayerView`'a alan eklersen `rotateView`'ı ve `rotate.test.ts`'teki alan listesini güncelle.
-- Yeni oyunlar (`packages/games`): her oyun bir `GameModule`. Görüş (`viewFor`) başka oyuncunun elini, desteyi ya da rastgelelik durumunu taşıyamaz; `ai.ts` dosyaları `game.ts`'i içeri alamaz (ESLint + `boundary.test.ts`). Ekleme adımları: `docs/OYUNHANE.md` → "Yeni oyun ekleme listesi". Kurallar: `docs/kurallar/<oyun>.md`.
+- Yeni oyunlar (`packages/games`): her oyun bir `GameModule`. Görüş (`viewFor`) başka oyuncunun elini, desteyi ya da rastgelelik durumunu taşıyamaz; `ai.ts` dosyaları `game.ts`'i içeri alamaz (ESLint + `boundary.test.ts`). Yeni oyun `npm run yeni-oyun` ile başlar ve yalnız kendi klasörünü değiştirir (ortak parça gerekiyorsa ayrı adım); ayrıntı `docs/OYUNHANE.md` → "Yeni oyun ekleme listesi". Kurallar: `docs/kurallar/<oyun>.md`.
 - Her masa ayarı (`TableRules`) için açık ve kapalı durumu test et.
 - Kural belirsizse `docs/KURALLAR.md` ne diyorsa o; belge sessizse varsayılanı seç, belgeye ekle ve özetinde belirt.
 - Tasarımda ekran görüntülerini temel al. `design/source/*.dc.html` dosyaları yalnız renk, boyut ve metin değerlerini okumak için; o biçimi kopyalama.
@@ -45,6 +45,7 @@ npm run typecheck        # tsc, her paket
 npm run build            # üretim derlemesi → apps/web/dist
 npm run test:e2e         # Playwright: derler, önizler, oyun sunucusunu (8788) açar; çevrimdışı + çevrimiçi testler
 npm run hizli -- okey    # kısa test: lint + tip + o oyunun birim ve masa testleri (--masasiz: tarayıcısız; ortak: ortak parçalar)
+npm run yeni-oyun -- perisan "Perişan" tas 4   # yeni oyunun iskeleti ve bütün kayıtları (çalışır, testten geçer)
 npm run vitrin           # bütün masaların resmi, 3 ekran boyu, önceki çalıştırmayla karşılaştırma (-- okey: yalnız o oyun)
 npm run dev -w @king/server      # çevrimiçi oyun sunucusu, port 8787 (geliştirmede istemci buna bağlanır)
 npm run build -w @king/server    # apps/server/dist: bağımlılıklar içinde, `node dist/main.js` ile çalışır
@@ -63,4 +64,5 @@ BASE_PATH=/king/ npm run build   # GitHub Pages gibi alt yolda yayın için
 - `inlineWorkboxRuntime: true` kalsın: sw.js tek dosya olur ve kurulum hatası sessizce yutulmaz.
 - Kart renk simgeleri (♠♥♦♣) gömülü fontlarda yok; M2'de kart yüzlerinde SVG simge kullan (cihazlar arası tutarlılık için).
 - Sunucu testlerinde istemciler gecikmesiz oynar: hız sınırını testte yükselt (`rateLimit`), yoksa hamleler sessizce düşer ve oyun takılır.
+- Oyun tahtaları ayrı dosyada iner (`screens/tables/lazyPart.tsx`), stilleri ortak stillerden sonra gelebilir. Tahta CSS'inde ortak bir sınıfı (`.plate` gibi) aynı öncelikle ezme: masa sınıfını öne ekle (`.table .left > *`), yoksa görünüş yükleme sırasına bağlı kalır. Vitrin bunu yakalar.
 - `apps/web` derlemesi `VITE_KING_SERVER` olmadan çevrimiçi bölümü kapatır ("sunucu ayarlı değil"); e2e derlemesi bunu playwright.config.ts'te verir.
