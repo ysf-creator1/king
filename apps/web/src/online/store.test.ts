@@ -113,6 +113,29 @@ describe("çevrimiçi depo", () => {
     expect(storage.getItem("king.online.name")).toBe("Ben");
   });
 
+  it("sesli mesaj gönderir, geleni sıra numarasıyla tutar; sınır hatası oturumu bozmaz", () => {
+    const { store, socket } = setup();
+    // Odada değilken gelen ses yok sayılır.
+    store.getState().join("123456", "Ben");
+    socket().accept();
+    socket().receive({ type: "voice", seat: 1, audio: "AAAA", mime: "audio/mp4", ms: 800 });
+    expect(store.getState().voiceIn).toBeNull();
+    socket().receive({ type: "welcome", code: "123456", seat: 2, token: TOKEN });
+    store.getState().sendVoice("QUJD", "audio/webm;codecs=opus", 1200);
+    expect(socket().sent.at(-1)).toEqual({ type: "voice", audio: "QUJD", mime: "audio/webm;codecs=opus", ms: 1200 });
+    socket().receive({ type: "voice", seat: 1, audio: "AAAA", mime: "audio/mp4", ms: 800 });
+    const first = store.getState().voiceIn!;
+    expect(first).toMatchObject({ seat: 1, audio: "AAAA", ms: 800 });
+    socket().receive({ type: "voice", seat: 3, audio: "BBBB", mime: "audio/mp4", ms: 900 });
+    expect(store.getState().voiceIn!.id).toBeGreaterThan(first.id);
+    socket().receive({ type: "error", code: "voiceLimited" });
+    expect(store.getState().voiceRejected).toBe(1);
+    expect(store.getState().status).toBe("online");
+    expect(store.getState().problem).toBeNull();
+    store.getState().leave();
+    expect(store.getState().voiceIn).toBeNull();
+  });
+
   it("görüşü döndürür: oyuncu hep 0. koltukta", () => {
     const { store, socket } = setup();
     store.getState().join("123456", "Ben");

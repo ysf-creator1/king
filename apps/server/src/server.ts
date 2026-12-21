@@ -1,13 +1,13 @@
 /**
  * HTTP + WebSocket sunucusu. `GET /health` → "ok"; `GET /status` → oda sayıları (yayın betiği süren oyunu
  * kesmesin diye bakar; Caddy dışarı açmaz); WebSocket yolu `/ws`.
- * Güvenlik: mesaj boyu sınırı, şema doğrulaması (`@king/protocol`), bağlantı başına hız sınırı,
+ * Güvenlik: mesaj boyu sınırı (sesli mesaj ayrı, daha büyük), şema doğrulaması (`@king/protocol`), bağlantı başına hız sınırı,
  * izinli kaynaklar (Origin), ölü bağlantıların ping ile ayıklanması.
  */
 import { randomBytes, randomInt } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { LOBBY_CLIENT_TYPES, MAX_CLIENT_MESSAGE_BYTES, parseClientMessage, type LobbyClientMessage, type ServerMessage } from "@king/protocol";
+import { LOBBY_CLIENT_TYPES, MAX_VOICE_MESSAGE_BYTES, parseClientMessage, type LobbyClientMessage, type ServerMessage } from "@king/protocol";
 import { WebSocket, WebSocketServer } from "ws";
 import type { BotDecider } from "./bots.js";
 import { Lobby } from "./lobby.js";
@@ -84,7 +84,8 @@ export async function startServer(options: ServerOptions): Promise<KingServer> {
   const wss = new WebSocketServer({
     server: http,
     path: "/ws",
-    maxPayload: MAX_CLIENT_MESSAGE_BYTES,
+    // Sesli mesaj büyük olabilir; öbür mesajların 8 KB sınırını `parseClientMessage` denetler.
+    maxPayload: MAX_VOICE_MESSAGE_BYTES,
     perMessageDeflate: false,
     verifyClient: ({ origin }: { origin: string }) => origins.length === 0 || origins.includes(origin),
   });

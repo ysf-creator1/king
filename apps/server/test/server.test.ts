@@ -204,6 +204,24 @@ describe("sunucu", () => {
     expect(c.ws.readyState).toBe(WebSocket.OPEN);
   });
 
+  it("büyük sesli mesaj gerçek soketten geçer; büyük başka mesaj reddedilir", async () => {
+    const url = await start();
+    const a = await client(url);
+    const b = await client(url);
+    a.send({ type: "create", v: PROTOCOL_VERSION, game: "king", name: "Ali", rules: CLASSIC_RULES, botLevel: "easy", turnSeconds: 30 });
+    await a.until(() => a.last("welcome") !== undefined);
+    b.send({ type: "join", v: PROTOCOL_VERSION, code: a.last("welcome")!.code, name: "Banu" });
+    await b.until(() => b.last("welcome") !== undefined);
+    const audio = "A".repeat(200_000);
+    a.send({ type: "voice", audio, mime: "audio/webm;codecs=opus", ms: 9_000 });
+    await b.until(() => b.last("voice") !== undefined);
+    expect(b.last("voice")).toMatchObject({ seat: 0, mime: "audio/webm;codecs=opus", ms: 9_000 });
+    expect(b.last("voice")!.audio).toHaveLength(200_000);
+    a.send(JSON.stringify({ type: "ready", pad: "x".repeat(20_000) }));
+    await a.until(() => a.last("error")?.code === "badMessage");
+    expect(a.ws.readyState).toBe(WebSocket.OPEN);
+  });
+
   it("izinli olmayan kaynaktan bağlantıyı reddeder", async () => {
     const url = await start({ origins: ["https://izinli.example"] });
     await expect(client(url, "https://kotu.example")).rejects.toThrow();

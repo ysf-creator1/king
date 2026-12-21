@@ -40,6 +40,14 @@ export const ROOM_CODE_LENGTH = 6;
 export const NAME_MAX_LENGTH = 16;
 /** Tek mesajın en büyük boyu (bayt). En büyük istemci mesajı `create` (≈ 1 KB). */
 export const MAX_CLIENT_MESSAGE_BYTES = 8 * 1024;
+/** Sesli mesajın en uzun süresi (ms). İstemci kaydı bu sürede keser. */
+export const VOICE_MAX_MS = 10_000;
+/** Sesli mesajın base64 sesi en çok bu kadar karakter (≈ 190 KB ses; 10 sn, 32–128 kbps). */
+export const VOICE_MAX_AUDIO_CHARS = 256 * 1024;
+/** Sesli mesaj dahil en büyük istemci mesajı (WebSocket `maxPayload`). */
+export const MAX_VOICE_MESSAGE_BYTES = VOICE_MAX_AUDIO_CHARS + 1024;
+/** Kabul edilen ses biçimleri (MediaRecorder: Safari mp4/AAC, Chrome/Firefox webm ya da ogg/Opus). */
+const VOICE_MIME = /^audio\/(mp4|webm|ogg|aac|mpeg)(;\s?codecs="?[a-z0-9.]{1,16}"?)?$/;
 /** Sıra süresi seçenekleri (saniye); 0: süre yok. */
 export const TURN_SECONDS = [0, 15, 30, 60] as const;
 export type TurnSeconds = (typeof TURN_SECONDS)[number];
@@ -86,7 +94,12 @@ export type GameClientMessage =
   /** Kurucu, parti bitince aynı masayla yeni parti başlatır. */
   | { readonly type: "rematch" }
   /** Odadan kesin çıkış: koltuk yapay zekâya kalır, jeton geçersizleşir. */
-  | { readonly type: "leave" };
+  | { readonly type: "leave" }
+  /**
+   * Bas-konuş sesli mesajı: sunucu odadaki öbür bağlı oyunculara iletir, saklamaz.
+   * `audio` base64 (en çok `VOICE_MAX_AUDIO_CHARS`), `ms` kaydın süresi.
+   */
+  | { readonly type: "voice"; readonly audio: string; readonly mime: string; readonly ms: number };
 
 // ---------------------------------------------------------------- sunucu → istemci
 
@@ -146,7 +159,9 @@ export type ErrorCode =
   /** Sunucudaki oda sınırı doldu. */
   | "serverFull"
   /** Lobi: teklif edilen oyuncu şu an teklif alamaz (oyunda ya da zaten teklifin var). */
-  | "busy";
+  | "busy"
+  /** Sesli mesaj çok sık gönderildi (koltuk başına sınır); mesaj iletilmedi. */
+  | "voiceLimited";
 
 export type ServerMessage = GameServerMessage | LobbyServerMessage;
 
@@ -182,6 +197,8 @@ export type GameServerMessage =
       readonly wait: "turn" | "ready" | null;
     }
   | { readonly type: "error"; readonly code: ErrorCode }
+  /** Odadaki başka bir oyuncunun sesli mesajı (`seat` mutlak koltuk). */
+  | { readonly type: "voice"; readonly seat: number; readonly audio: string; readonly mime: string; readonly ms: number }
   /** Sunucu bu bağlantıyı kapatıyor. `replaced`: aynı koltuk başka bir bağlantıdan alındı. */
   | { readonly type: "closed"; readonly reason: "left" | "expired" | "replaced" };
 
@@ -252,6 +269,8 @@ export function normalizeCode(raw: unknown): string | null {
   return new RegExp(`^\\d{${ROOM_CODE_LENGTH}}$`).test(digits) ? digits : null;
 }
 
+const isBase64 = (v: string) => /^[A-Za-z0-9+/]+={0,2}$/.test(v) && v.length % 4 === 0;
+
 const isToken = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{32}$/.test(v);
 
 /** Sunucunun ürettiği koltuk jetonu biçimi (128 bit, onaltılık). */
@@ -264,7 +283,9 @@ export function isSeatToken(v: unknown): v is string {
  * Sürüm denetimi (`v`) çağırana kalır: yanlış sürüm geçerli bir mesajdır, `version` hatası alır.
  */
 export function parseClientMessage(data: string): ClientMessage | null {
-  if (data.length > MAX_CLIENT_MESSAGE_BYTES) return null;
+  if (data.length > MAX_VOICE_MESSAGE_BYTES) return null;
+  // Büyük mesaj yalnız sesli mesaj olabilir: ayrıştırmadan önce ucuz denetim (istemci `type`'ı başa yazar).
+  if (data.length > MAX_CLIENT_MESSAGE_BYTES && !data.startsWith('{"type":"voice"')) return null;
   let raw: unknown;
   try {
     raw = JSON.parse(data);
@@ -272,6 +293,8 @@ export function parseClientMessage(data: string): ClientMessage | null {
     return null;
   }
   if (!isObject(raw)) return null;
+  // Yalnız sesli mesaj büyük olabilir.
+  if (raw.type !== "voice" && data.length > MAX_CLIENT_MESSAGE_BYTES) return null;
   const v = raw.v;
   const versioned = typeof v === "number" && Number.isInteger(v);
   switch (raw.type) {
@@ -334,6 +357,13 @@ export function parseClientMessage(data: string): ClientMessage | null {
       return isLobbyId(raw.invite) && typeof raw.accept === "boolean" ? { type: "inviteReply", invite: raw.invite, accept: raw.accept } : null;
     case "inviteCancel":
       return isLobbyId(raw.invite) ? { type: "inviteCancel", invite: raw.invite } : null;
+    case "voice": {
+      const { audio, mime, ms } = raw;
+      if (typeof audio !== "string" || audio.length === 0 || audio.length > VOICE_MAX_AUDIO_CHARS || !isBase64(audio)) return null;
+      if (typeof mime !== "string" || mime.length > 48 || !VOICE_MIME.test(mime)) return null;
+      if (typeof ms !== "number" || !Number.isFinite(ms) || ms <= 0 || ms > VOICE_MAX_MS + 500) return null;
+      return { type: "voice", audio, mime, ms: Math.round(ms) };
+    }
     case "start":
     case "requestRedeal":
     case "keepHand":
@@ -346,7 +376,7 @@ export function parseClientMessage(data: string): ClientMessage | null {
   }
 }
 
-const SERVER_TYPES = ["welcome", "room", "game", "table", "error", "closed", ...LOBBY_SERVER_TYPES] as const;
+const SERVER_TYPES = ["welcome", "room", "game", "table", "error", "closed", "voice", ...LOBBY_SERVER_TYPES] as const;
 
 /**
  * Sunucudan gelen mesajı okur (istemci tarafı). Sunucu kendi kodumuz olduğu için yalnız kaba
@@ -374,6 +404,8 @@ export function parseServerMessage(data: unknown): ServerMessage | null {
       return typeof raw.code === "string" ? (raw as ServerMessage) : null;
     case "closed":
       return typeof raw.reason === "string" ? (raw as ServerMessage) : null;
+    case "voice":
+      return typeof raw.seat === "number" && typeof raw.audio === "string" && typeof raw.mime === "string" && typeof raw.ms === "number" ? (raw as ServerMessage) : null;
     case "lobbyWelcome":
       return isObject(raw.me) ? (raw as ServerMessage) : null;
     case "lobbyCount":

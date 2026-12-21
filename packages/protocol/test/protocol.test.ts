@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   MAX_CLIENT_MESSAGE_BYTES,
   PROTOCOL_VERSION,
+  VOICE_MAX_AUDIO_CHARS,
   cleanName,
   normalizeCode,
   parseClientMessage,
@@ -83,6 +84,47 @@ describe("parseClientMessage", () => {
     for (const value of bad) expect(msg(value), JSON.stringify(value)).toBeNull();
     expect(parseClientMessage("{bozuk")).toBeNull();
     expect(parseClientMessage(JSON.stringify(create({ name: "x".repeat(MAX_CLIENT_MESSAGE_BYTES) })))).toBeNull();
+  });
+});
+
+describe("sesli mesaj", () => {
+  const voice = (patch: Record<string, unknown> = {}) => ({ type: "voice", audio: "AAAA", mime: "audio/mp4", ms: 1234.4, extra: 1, ...patch });
+
+  it("geçerli sesli mesajı okur, süreyi yuvarlar, fazla alanı atar", () => {
+    expect(msg(voice())).toEqual({ type: "voice", audio: "AAAA", mime: "audio/mp4", ms: 1234 });
+    expect(msg(voice({ mime: "audio/webm;codecs=opus" }))?.type).toBe("voice");
+    expect(msg(voice({ mime: 'audio/ogg; codecs="opus"' }))?.type).toBe("voice");
+  });
+
+  it("büyük ses yalnız sesli mesajda kabul edilir, sınırı aşan reddedilir", () => {
+    const big = "A".repeat(VOICE_MAX_AUDIO_CHARS);
+    expect(msg(voice({ audio: big }))?.type).toBe("voice");
+    expect(msg(voice({ audio: big + "AAAA" }))).toBeNull();
+    // Büyük mesajda `type` başta değilse ayrıştırılmadan reddedilir.
+    expect(parseClientMessage(JSON.stringify({ audio: big, type: "voice", mime: "audio/mp4", ms: 900 }))).toBeNull();
+    expect(parseClientMessage(JSON.stringify({ type: "start", pad: "x".repeat(MAX_CLIENT_MESSAGE_BYTES) }))).toBeNull();
+  });
+
+  it("bozuk sesli mesajları reddeder", () => {
+    const bad = [
+      voice({ audio: "" }),
+      voice({ audio: "AAA" }),
+      voice({ audio: "<script>" }),
+      voice({ audio: 12 }),
+      voice({ mime: "text/html" }),
+      voice({ mime: "audio/mp4;codecs=" + "x".repeat(40) }),
+      voice({ ms: 0 }),
+      voice({ ms: 60_000 }),
+      voice({ ms: Number.NaN }),
+      voice({ ms: "5" }),
+    ];
+    for (const value of bad) expect(msg(value), JSON.stringify(value).slice(0, 80)).toBeNull();
+  });
+
+  it("sunucunun sesli mesajını istemci okur", () => {
+    const m = { type: "voice", seat: 2, audio: "AAAA", mime: "audio/mp4", ms: 900 };
+    expect(parseServerMessage(JSON.stringify(m))).toEqual(m);
+    expect(parseServerMessage(JSON.stringify({ type: "voice", seat: 2 }))).toBeNull();
   });
 });
 

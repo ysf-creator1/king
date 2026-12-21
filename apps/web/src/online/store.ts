@@ -63,6 +63,15 @@ export interface OnlineModuleTable {
   readonly deadline: number | null;
 }
 
+/** Odadaki başka bir oyuncudan gelen sesli mesaj (`seat` mutlak). `id` her mesajda artar. */
+export interface VoiceClip {
+  readonly id: number;
+  readonly seat: number;
+  readonly audio: string;
+  readonly mime: string;
+  readonly ms: number;
+}
+
 export interface OnlineSession {
   readonly code: string;
   readonly token: string;
@@ -100,6 +109,10 @@ export interface OnlineState {
   readonly name: string;
   /** Bu partinin başladığı an (paylaşım görseli için). */
   readonly startedAt: number;
+  /** Son gelen sesli mesaj (çalınmak üzere; sesli sohbet bileşeni sıraya alır). */
+  readonly voiceIn: VoiceClip | null;
+  /** Sunucu son sesli mesajı çok sık diye reddetti: her retle artar. */
+  readonly voiceRejected: number;
 
   create(options: CreateOptions): void;
   join(code: string, name: string): void;
@@ -116,6 +129,8 @@ export interface OnlineState {
   keepHand(): void;
   ready(): void;
   rematch(): void;
+  /** Bas-konuş sesli mesajı (base64 ses). */
+  sendVoice(audio: string, mime: string, ms: number): void;
   /** Odadan kesin çıkış (koltuk yapay zekâya kalır). */
   leave(): void;
   /** Bağlantıyı kapatır ama odadan çıkmaz (sonra `resume` ile dönülür). */
@@ -177,6 +192,7 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
   let holdTimer: ReturnType<typeof setTimeout> | null = null;
   let attempts = 0;
   let flashId = 0;
+  let voiceId = 0;
 
   return createStore<OnlineState>()((set, get) => {
     const save = (session: SavedSession | null) => {
@@ -210,7 +226,7 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
       if (holdTimer !== null) clearTimeout(holdTimer);
       holdTimer = null;
       save(null);
-      set({ status: "idle", session: null, room: null, game: null, table: null, heldTrick: null, flash: null, problem });
+      set({ status: "idle", session: null, room: null, game: null, table: null, heldTrick: null, flash: null, voiceIn: null, problem });
     };
 
     const send = (message: ClientMessage) => {
@@ -342,7 +358,15 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
             },
           });
           return;
+        case "voice":
+          if (get().session === null) return;
+          set({ voiceIn: { id: ++voiceId, seat: message.seat, audio: message.audio, mime: message.mime, ms: message.ms } });
+          return;
         case "error":
+          if (message.code === "voiceLimited") {
+            set({ voiceRejected: get().voiceRejected + 1 });
+            return;
+          }
           // Odaya girerken gelen hata girişi bitirir; oyundaki "notAllowed" gibi hatalar yarış
           // sonucudur (görüş zaten güncel gelir) ve yok sayılır.
           if (get().session === null) {
@@ -398,6 +422,8 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
       inviteCode: null,
       name: savedName,
       startedAt: now(),
+      voiceIn: null,
+      voiceRejected: 0,
 
       create(options) {
         rememberName(options.name);
@@ -424,6 +450,7 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
       move: (move) => send({ type: "move", move: move as Readonly<Record<string, unknown>> }),
       ready: () => send({ type: "ready" }),
       rematch: () => send({ type: "rematch" }),
+      sendVoice: (audio, mime, ms) => send({ type: "voice", audio, mime, ms }),
 
       leave() {
         send({ type: "leave" });
@@ -435,7 +462,7 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
         entry = null;
         if (holdTimer !== null) clearTimeout(holdTimer);
         holdTimer = null;
-        set({ status: "idle", session: null, room: null, game: null, table: null, heldTrick: null, flash: null, saved: loadSaved(storage, now()) });
+        set({ status: "idle", session: null, room: null, game: null, table: null, heldTrick: null, flash: null, voiceIn: null, saved: loadSaved(storage, now()) });
       },
 
       setInvite(code) {

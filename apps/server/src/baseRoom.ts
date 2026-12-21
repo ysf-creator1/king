@@ -33,6 +33,10 @@ export interface RoomTiming {
   readonly announceMs: number;
 }
 
+/** Sesli mesaj sınırı: koltuk başına iki mesaj arası en az, ve bir dakikada en çok. */
+export const VOICE_MIN_GAP_MS = 1_500;
+export const VOICE_PER_MINUTE = 15;
+
 export const DEFAULT_TIMING: RoomTiming = {
   botMinMs: 850,
   botMaxMs: 1150,
@@ -96,6 +100,8 @@ export abstract class BaseRoom {
   private stepTimer: ReturnType<typeof setTimeout> | null = null;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
   protected closed = false;
+  /** Koltuk başına son sesli mesajların zamanı (hız sınırı). */
+  private readonly voiceTimes = new Map<number, number[]>();
 
   constructor(options: BaseRoomOptions, players: number) {
     this.code = options.code;
@@ -286,9 +292,29 @@ export abstract class BaseRoom {
       case "leave":
         this.leave(seat);
         return null;
+      case "voice":
+        return this.voice(seat, message);
       default:
         return this.gameMessage(seat, message);
     }
+  }
+
+  /** Sesli mesajı odadaki öbür bağlı insanlara iletir (saklanmaz). Yapay zekâ koltuklarına gitmez. */
+  private voice(seat: number, message: Extract<ClientMessage, { type: "voice" }>): ErrorCode | null {
+    const now = this.now();
+    const recent = (this.voiceTimes.get(seat) ?? []).filter((at) => now - at < 60_000);
+    const last = recent[recent.length - 1];
+    if ((last !== undefined && now - last < VOICE_MIN_GAP_MS) || recent.length >= VOICE_PER_MINUTE) {
+      this.voiceTimes.set(seat, recent);
+      return "voiceLimited";
+    }
+    recent.push(now);
+    this.voiceTimes.set(seat, recent);
+    const out: ServerMessage = { type: "voice", seat, audio: message.audio, mime: message.mime, ms: message.ms };
+    this.seats.forEach((slot, other) => {
+      if (other !== seat && slot.kind === "human" && !slot.left) slot.conn?.send(out);
+    });
+    return null;
   }
 
   private start(seat: number): ErrorCode | null {

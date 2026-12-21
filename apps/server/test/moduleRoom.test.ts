@@ -122,6 +122,45 @@ describe("modül odası", () => {
     manager.closeAll();
   });
 
+  it("sesli mesaj odadaki öbür insanlara gider, gönderene ve botlara gitmez; hız sınırı var", () => {
+    const { manager, send } = setup();
+    const ali = new FakeConn();
+    const banu = new FakeConn();
+    const outsider = new FakeConn();
+    send(ali, create("okey"));
+    const { code } = ali.last("welcome")!;
+    send(banu, { type: "join", v: PROTOCOL_VERSION, code, name: "Banu" });
+    send(outsider, create("okey"));
+    const voice = { type: "voice", audio: "AAAA", mime: "audio/mp4", ms: 1500 } as const;
+    // Lobide de konuşulur.
+    send(ali, voice);
+    expect(banu.last("voice")).toEqual({ type: "voice", seat: 0, audio: "AAAA", mime: "audio/mp4", ms: 1500 });
+    expect(ali.last("voice")).toBeUndefined();
+    expect(outsider.last("voice")).toBeUndefined();
+    // Çok sık gönderilen iletilmez.
+    send(ali, { ...voice, audio: "BBBB" });
+    expect(ali.last("error")!.code).toBe("voiceLimited");
+    expect(banu.last("voice")!.audio).toBe("AAAA");
+    vi.advanceTimersByTime(2_000);
+    send(ali, { ...voice, audio: "CCCC" });
+    expect(banu.last("voice")!.audio).toBe("CCCC");
+    // Dakikada en çok 15.
+    for (let i = 0; i < 20; i++) {
+      vi.advanceTimersByTime(1_600);
+      send(banu, voice);
+    }
+    expect(ali.messages.filter((m) => m.type === "voice")).toHaveLength(15);
+    // Oyun sırasında da çalışır; odada olmayan bağlantı gönderemez.
+    send(ali, { type: "start" });
+    vi.advanceTimersByTime(61_000);
+    send(banu, { ...voice, audio: "DDDD" });
+    expect(ali.last("voice")!.audio).toBe("DDDD");
+    const stranger = new FakeConn();
+    send(stranger, voice);
+    expect(stranger.last("error")!.code).toBe("notInRoom");
+    manager.closeAll();
+  });
+
   it("geçersiz kural ya da kişi sayısıyla oda kurulmaz; süresi dolanın yerine oynanır", async () => {
     const { manager, send } = setup();
     const ali = new FakeConn();

@@ -31,6 +31,7 @@ import { COLLECT, TrickArea } from "./TrickArea";
 import { AnalysisSheet, CoachBalloon, MoveFeedbackToast, TrackerSheet, VoidBadge, WhySheet } from "./CoachViews";
 import cs from "./Coach.module.css";
 import { MailButton } from "../online/Presence";
+import { VoiceButton } from "../online/VoiceButton";
 import s from "./Table.module.css";
 
 const t = strings.table;
@@ -414,6 +415,7 @@ export function TableView({
             </span>
           </button>
           <span className={s.topButtons}>
+            {online !== null && online !== undefined && <VoiceButton className={[s.roundButton, s.barButton].join(" ")} />}
             <MailButton className={[s.roundButton, s.barButton].join(" ")} onlyWithMail />
             <button type="button" className={[s.roundButton, s.barButton].join(" ")} aria-label={t.menu} onClick={() => setMenuOpen(true)}>
               <MenuIcon size={20} />

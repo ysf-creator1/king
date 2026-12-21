@@ -11,6 +11,7 @@ import { playSound, vibrate } from "../../game/feedback";
 import { timingFor, type Settings } from "../../game/settings";
 import { format, formatScore, formatTotal, strings } from "../../i18n";
 import { MailButton } from "../online/Presence";
+import { VoiceButton } from "../online/VoiceButton";
 import ts from "../table/Table.module.css";
 import { GAME_UI } from "./registry";
 import { TileBack } from "./Tile";
@@ -120,6 +121,7 @@ export function ModuleTable({ game, view, seats, canAct, settings, act, onNext, 
             <span ref={setHeadSlot} className={s.headSlot} />
           </div>
           <span className={ts.topButtons}>
+            {online && <VoiceButton className={[ts.roundButton, ts.barButton].join(" ")} />}
             <MailButton className={[ts.roundButton, ts.barButton].join(" ")} onlyWithMail />
             <button type="button" className={[ts.roundButton, ts.barButton].join(" ")} aria-label={strings.table.menu} onClick={() => setMenuOpen(true)}>
               <MenuIcon size={20} />

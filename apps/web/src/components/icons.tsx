@@ -163,3 +163,19 @@ export const MailIcon = (p: IconProps) => (
     <path d="M3.5 7l8.5 6.5L20.5 7" />
   </Icon>
 );
+
+/** Mikrofon: sesli sohbet açık. */
+export const MicIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="9" y="3" width="6" height="11" rx="3" />
+    <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" />
+  </Icon>
+);
+
+/** Üstü çizili mikrofon: sesli sohbet kapalı. */
+export const MicOffIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M15 10V6a3 3 0 0 0-5.7-1.3M9 9v2a3 3 0 0 0 5.1 2.1" />
+    <path d="M18.5 11a6.5 6.5 0 0 1-1 3.4M5.5 11a6.5 6.5 0 0 0 10.3 5.3M12 17.5V21M8.5 21h7M3 3l18 18" />
+  </Icon>
+);

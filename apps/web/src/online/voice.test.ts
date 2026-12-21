@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_VOICE_PREFS, base64ToBytes, bytesToBase64, loadVoicePrefs, normalizeMime, pickMime, saveVoicePrefs } from "./voice";
+
+function memoryStorage(): Storage {
+  const map = new Map<string, string>();
+  return {
+    get length() {
+      return map.size;
+    },
+    clear: () => map.clear(),
+    getItem: (k) => map.get(k) ?? null,
+    key: (i) => [...map.keys()][i] ?? null,
+    removeItem: (k) => void map.delete(k),
+    setItem: (k, v) => void map.set(k, v),
+  };
+}
+
+describe("sesli mesaj yardımcıları", () => {
+  it("her tarayıcının çalabildiği mp4'ü önce seçer, yoksa webm/opus", () => {
+    expect(pickMime(() => true)).toBe("audio/mp4;codecs=mp4a.40.2");
+    expect(pickMime((m) => m.startsWith("audio/webm"))).toBe("audio/webm;codecs=opus");
+    expect(pickMime(() => false)).toBeNull();
+  });
+
+  it("biçim yazımını protokolün beklediği hâle getirir", () => {
+    expect(normalizeMime("audio/webm; codecs=opus")).toBe("audio/webm;codecs=opus");
+    expect(normalizeMime("Audio/MP4")).toBe("audio/mp4");
+  });
+
+  it("base64 gidiş-dönüş bozulmaz (büyük veri dahil)", () => {
+    const bytes = new Uint8Array(100_000).map((_, i) => (i * 37) % 256);
+    const back = base64ToBytes(bytesToBase64(bytes));
+    expect(back).toEqual(bytes);
+  });
+
+  it("ayar varsayılanda kapalı; kaydedilir ve bozuk kayıt varsayılana döner", () => {
+    const storage = memoryStorage();
+    expect(loadVoicePrefs(storage)).toEqual(DEFAULT_VOICE_PREFS);
+    expect(DEFAULT_VOICE_PREFS.on).toBe(false);
+    saveVoicePrefs({ on: true, mic: false }, storage);
+    expect(loadVoicePrefs(storage)).toEqual({ on: true, mic: false });
+    storage.setItem("king.voice", "{bozuk");
+    expect(loadVoicePrefs(storage)).toEqual(DEFAULT_VOICE_PREFS);
+  });
+});

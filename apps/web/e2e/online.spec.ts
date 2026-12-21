@@ -90,6 +90,15 @@ test("iki cihaz aynı odada oynar; sayfasını yenileyen oyuncu koltuğuna döne
   await expect(host.locator("[data-seat]").filter({ hasText: "Barış" })).toBeVisible();
   await expect(guest.locator("[data-seat]").filter({ hasText: "Ayla" })).toBeVisible();
 
+  // Sesli sohbet: masada başka insan varken mikrofon düğmesi var, varsayılanda kapalı; açılınca
+  // mikrofon izni yoksa (test tarayıcısı) yalnız dinler.
+  const mic = host.getByTestId("voice-button");
+  await expect(mic).toHaveAttribute("data-mode", "off");
+  await expect(guest.getByTestId("voice-button")).toBeVisible();
+  await mic.click();
+  await host.getByRole("button", { name: "Sesli sohbeti aç" }).click();
+  await expect(mic).not.toHaveAttribute("data-mode", "off");
+
   // El ortasında misafir sayfayı yeniler ve ana menüden odaya döner.
   await playHand([host, guest], {
     after: 6,
