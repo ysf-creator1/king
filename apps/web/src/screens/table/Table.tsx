@@ -451,7 +451,8 @@ export function TableView({
             collectDelay={Math.max(0, timing.trickHold - COLLECT * motionScale(settings))}
             flying
           >
-            {announcement && <p className={s.announce}>{announcement}</p>}
+            {/* Liste içinde: paragraf değil (liste yalnız kart öğesi taşır, erişilebilirlik). */}
+            {announcement && <span className={s.announce}>{announcement}</span>}
           </TrickArea>
           {showAnnounce && (
             <ContractAnnounce

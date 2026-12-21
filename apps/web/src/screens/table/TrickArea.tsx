@@ -39,7 +39,13 @@ export interface TrickAreaProps {
 
 export function TrickArea({ plays, names, collectTo, collectDelay, children, flying = false }: TrickAreaProps) {
   return (
-    <div className={s.trick} role="list" aria-label={strings.table.tableCards} aria-live="polite" data-zone="trick">
+    <div
+      className={s.trick}
+      // Boş liste erişilebilirlik kuralına aykırı (kontrat duyurusu sırasında yerde kart yok): rol yalnız kart varken.
+      {...(plays.length > 0 ? { role: "list", "aria-label": strings.table.tableCards } : {})}
+      aria-live="polite"
+      data-zone="trick"
+    >
       {children}
       {plays.map((p) => {
         const place = PLACE[p.seat];
