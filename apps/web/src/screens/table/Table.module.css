@@ -47,11 +47,13 @@
 .exitButton {
   grid-area: exit;
   justify-self: start;
+  align-self: start;
 }
 
 .topBar > .topButtons {
   grid-area: menu;
   justify-self: end;
+  align-self: start;
 }
 
 .sheetText {

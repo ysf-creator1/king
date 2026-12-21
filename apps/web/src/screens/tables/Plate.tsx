@@ -29,13 +29,13 @@ export function MeChip({ view, seats, label, children, testId }: { view: BaseVie
   );
 }
 
-/** Oyuncu plakası: adı, puanı, sıra çerçevesi, kalan süre ve bağlantı notu. `compact`: küçük, iki satır (kendi plakam). */
-export function Plate({ view, seats, seat, score, compact = false, children }: { view: BaseView; seats: SeatsInfo; seat: number; score?: ReactNode; compact?: boolean; children?: ReactNode }) {
+/** Oyuncu plakası: adı, puanı, sıra çerçevesi, kalan süre ve bağlantı notu. `size`: "compact" küçük, iki satır (ad; puan ve not); "line" küçük, tek satır (yatay ekran). */
+export function Plate({ view, seats, seat, score, size, children }: { view: BaseView; seats: SeatsInfo; seat: number; score?: ReactNode; size?: "compact" | "line"; children?: ReactNode }) {
   const name = seats.names[seat]!;
   const note = seats.note(seat);
   const turn = view.turn === seat;
   return (
-    <div className={[s.plate, turn ? s.plateTurn : "", compact ? s.plateCompact : ""].join(" ")} data-seat={seat} aria-current={turn || undefined}>
+    <div className={[s.plate, turn ? s.plateTurn : "", size === "compact" ? s.plateCompact : size === "line" ? s.plateLine : ""].join(" ")} data-seat={seat} aria-current={turn || undefined}>
       <span className={s.avatar} aria-hidden="true">
         {name.charAt(0)}
       </span>

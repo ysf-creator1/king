@@ -44,16 +44,18 @@
 .left,
 .right {
   top: 34%;
-  width: 92px;
+  width: max-content;
+  min-width: 72px;
+  max-width: 30%;
   transform: translateY(-50%);
 }
 
 .left {
-  left: 6px;
+  left: 2px;
 }
 
 .right {
-  right: 6px;
+  right: 2px;
 }
 
 /* Yandaki plakalar dik: simge üstte, yazı altta. */
@@ -62,9 +64,10 @@
   flex-direction: column;
   gap: 2px;
   width: 100%;
-  padding: 6px 4px;
-  border-radius: 16px;
+  padding: 4px 3px;
+  border-radius: 14px;
   text-align: center;
+  --plate-justify: center;
 }
 
 .left > div > span,
@@ -151,9 +154,28 @@
 }
 
 /* Dikey ekranda yerdeki kartlar üstteki oyuncunun kapalı elinin altına girmesin: ortalarını, üstteki
-   oyuncunun kapladığı yerle (~125 px) alanın altı arasının ortasına koy; alçak alanda alttan taşmasın. */
+   oyuncunun kapladığı yerle (~85 px) alanın altı arasının ortasına koy; alçak alanda alttan taşmasın. */
 .middle[data-portrait] > [data-zone="trick"] {
-  top: min(calc(50% + 42px + 20px * var(--card-k, 1)), calc(100% - 112px));
+  top: min(calc(50% + 22px + 20px * var(--card-k, 1)), calc(100% - 112px));
+}
+
+/* Kendi plakam elin hemen üstünde: satır elin üst boşluğuna (seçilen kartın kalktığı yer) biner. */
+.middle + .meRow {
+  min-height: 44px;
+  margin-bottom: -24px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* Dikeyde 7 ve daha az kart tek sırada, elin ortasında durur: üstünde boşluk var, plaka oraya iner. */
+.middle + .meRow[data-single] {
+  transform: translateY(30px);
+}
+
+/* Altında düğmeler varsa (Kart çek, Pas) plaka yerinde kalır: düğmeler elin üstünde. */
+.middle + .meRow[data-actions] {
+  margin-bottom: 0;
+  transform: none;
 }
 
 /* Karar paneli */
@@ -359,6 +381,13 @@
   .left,
   .right {
     top: 42%;
+    width: 92px;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .middle + .meRow {
+    margin-bottom: 0;
   }
 
   .center {
@@ -368,6 +397,33 @@
 
 /* Yan dönük telefon: seçim paneli tek sıra, elin hemen üstünde; yandaki plakaları örtmez. */
 @media (orientation: landscape) and (max-height: 560px) {
+  /* Plakalar tek satır (CardTable size="line"): yandakiler de yatık. */
+  .left,
+  .right {
+    width: auto;
+    max-width: 46%;
+  }
+
+  .left > div,
+  .right > div {
+    flex-direction: row;
+    width: auto;
+    padding: 3px 10px 3px 3px;
+    border-radius: var(--radius-chip);
+    text-align: start;
+  }
+
+  /* Üstteki oyuncunun kapalı eli plakanın yanında: yerdeki kartlara yer kalsın. */
+  .top {
+    flex-direction: row;
+    gap: 14px;
+    max-width: 80%;
+  }
+
+  .middle > [data-zone="trick"] {
+    top: min(calc(50% + 24px), calc(100% - 88px));
+  }
+
   .panel {
     width: min(560px, calc(100% - 16px));
   }

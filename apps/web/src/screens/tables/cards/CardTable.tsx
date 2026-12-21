@@ -15,6 +15,7 @@ import { format, strings } from "../../../i18n";
 import { motionScale } from "../../../game/motion";
 import { useGame } from "../../../game/useGame";
 import { useLandscape } from "../../../game/useLandscape";
+import { useCardScale } from "../../../game/cardScale";
 import { COLLECT, TrickArea } from "../../table/TrickArea";
 import { Plate, placeOf } from "../Plate";
 import s from "../Tables.module.css";
@@ -162,6 +163,10 @@ export function CardTable({
   const opponents = Array.from({ length: view.players - 1 }, (_, i) => absolute(view, i + 1));
   const handCounts = (view as { readonly handCounts?: readonly number[] }).handCounts;
   const landscape = useLandscape();
+  // Plakalar küçük: dikeyde iki satır, yan dönük telefonda tek satır (orta alan geniş kalsın).
+  // Bilgisayarda (ölçek > 1) kartlar büyük, plakalar olağan boyda.
+  const k = useCardScale();
+  const plateSize = !landscape ? "compact" : k === 1 ? "line" : undefined;
 
   // Kart nereden geldi, nereye gitti: rakibin attığı onun kutusundan gelir, toplanan el
   // kazananın kutusuna kapanarak gider, dağıtımda kartlar ortadan kapalı gelir.
@@ -209,7 +214,7 @@ export function CardTable({
         {badge && (head ? createPortal(<span className={c.headBadge}>{badge}</span>, head) : badge)}
         {opponents.map((seat) => (
           <div key={seat} className={[c.seat, c[placeOf(view, seat)]].join(" ")}>
-            <Plate view={view} seats={seats} seat={seat} score={view.scores[seat]}>
+            <Plate view={view} seats={seats} seat={seat} score={view.scores[seat]} size={plateSize}>
               <span className={c.line}>{plateLine(seat)}</span>
             </Plate>
             {handCounts && handCounts[seat]! > 0 && <BackFan seat={seat} count={handCounts[seat]!} />}
@@ -238,8 +243,8 @@ export function CardTable({
           </button>
         )}
       </div>
-      <div className={s.status}>
-        <Plate view={view} seats={seats} seat={view.me} score={view.scores[view.me]} compact>
+      <div className={[s.status, c.meRow].join(" ")} data-single={(!landscape && cards.length <= 7) || undefined} data-actions={actions ? true : undefined}>
+        <Plate view={view} seats={seats} seat={view.me} score={view.scores[view.me]} size={plateSize}>
           <span className={c.line}>{plateLine(view.me)}</span>
         </Plate>
         <p className={[s.statusText, mine ? s.statusMine : ""].join(" ")} role="status">
