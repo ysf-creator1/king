@@ -8,20 +8,28 @@
 .players {
   flex: none;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  padding: 4px 10px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+}
+
+/* Karşıdakinin iki yanında atılan taşlar (masanın üst köşeleri). */
+.corner {
+  display: flex;
+  justify-content: center;
+  --tile: 24px;
 }
 
 /* Üç plaka yan yana, alçak: üstte ad ve puan, altta durum (per alanına yer kalsın). */
-.players > * {
+.players > :not(.corner) {
   justify-content: center;
   padding: 2px 8px;
   border-radius: 12px;
   text-align: center;
 }
 
-.players > * > span:not([aria-hidden]) {
+.players > :not(.corner) > span:not([aria-hidden]) {
   flex-direction: row;
   flex-wrap: wrap;
   justify-content: center;
@@ -30,7 +38,7 @@
   line-height: 1.2;
 }
 
-.players > * > span[aria-hidden] {
+.players > :not(.corner) > span[aria-hidden] {
   display: none;
 }
 
@@ -211,7 +219,7 @@
     padding: 4px 8px 0;
   }
 
-  .players > * {
+  .players > :not(.corner) {
     padding: 3px 8px;
   }
 
@@ -237,9 +245,24 @@
 
   .side .players {
     align-self: stretch;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 5px;
     padding: 0;
+  }
+
+  /* Plakalar alt alta; atılan taşlar sahibinin plakasının sağında. */
+  .side .players > :not(.corner) {
+    grid-column: 1;
+  }
+
+  .side .cornerAcross {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .side .cornerRight {
+    grid-column: 2;
+    grid-row: 3;
   }
 
   .side .deck {
@@ -273,7 +296,12 @@
     gap: 3px;
   }
 
-  .side .players > * {
+  /* Plaka alçak: taş da küçük, satır büyümesin. */
+  .side .corner {
+    --tile: 17px;
+  }
+
+  .side .players > :not(.corner) {
     padding: 0 8px;
   }
 
@@ -293,6 +321,10 @@
     --tile: calc(32px * var(--card-k, 1.2));
   }
 
+  .corner {
+    --tile: calc(21px * var(--card-k, 1.2));
+  }
+
   /* Sağ sütunda dört taş yan yana sığsın. */
   .side .deck {
     --tile: calc(26px * var(--card-k, 1.2));
@@ -306,7 +338,7 @@
     padding: 2px 6px 0;
   }
 
-  .players > * {
+  .players > :not(.corner) {
     padding: 2px 8px;
     border-radius: 10px;
   }
@@ -316,7 +348,7 @@
     flex-basis: auto;
   }
 
-  .players > * > span:not([aria-hidden]) {
+  .players > :not(.corner) > span:not([aria-hidden]) {
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: center;

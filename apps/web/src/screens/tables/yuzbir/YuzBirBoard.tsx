@@ -205,7 +205,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
   const leftSeat = (view.me + view.players - 1) % view.players;
   useFlightHints(tileFlights(view));
   const tableBox = useRevealChanged(view.table);
-  const opponents = [absolute(view, 3), absolute(view, 2), absolute(view, 1)];
+  const [right, across] = [absolute(view, 1), absolute(view, 2)];
 
   const pick = (tile: number | null) => {
     setPicked(tile);
@@ -358,16 +358,28 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
   );
 
   // Rakip plakaları ve deste sırası: dikeyde per alanının üstünde ve altında; yatayda sağ sütunda (per alanı büyük kalsın).
+  const plate = (seat: number) => (
+    <Plate view={view} seats={seats} seat={seat} score={view.scores[seat]}>
+      <span className={y.state}>
+        {view.opened[seat] && `${view.opened[seat] === "pairs" ? t.openedPairs : t.opened} · `}
+        {format(t.tiles, { n: view.handCounts[seat]! })}
+      </span>
+    </Plate>
+  );
+  // Karşıdakinin iki yanında masanın üst köşeleri (taş takibi): solunda onun attığı, sağında sağımdakinin attığı.
+  // Solumdakinin attığı deste sırasında ("Solun"), benimki "Buraya at"ta.
+  const corner = (seat: number, className: string | undefined) => (
+    <div className={[y.corner, className].join(" ")} role="group" aria-label={format(strings.tiles.discardOf, { name: seats.names[seat]! })}>
+      <DiscardStack tiles={view.discards[seat]!} okey={view.okey} zone={`corner-${seat}`} />
+    </div>
+  );
   const plates = (
     <div className={y.players}>
-      {opponents.map((seat) => (
-        <Plate key={seat} view={view} seats={seats} seat={seat} score={view.scores[seat]}>
-          <span className={y.state}>
-            {view.opened[seat] && `${view.opened[seat] === "pairs" ? t.openedPairs : t.opened} · `}
-            {format(t.tiles, { n: view.handCounts[seat]! })}
-          </span>
-        </Plate>
-      ))}
+      {plate(leftSeat)}
+      {corner(across, y.cornerAcross)}
+      {plate(across)}
+      {corner(right, y.cornerRight)}
+      {plate(right)}
     </div>
   );
   const deck = (
