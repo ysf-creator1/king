@@ -74,7 +74,7 @@ export const CLASSIC_RULES: TableRules = {
   naturelOrder: DEFAULT_NATUREL_ORDER,
   maxPerPenalty: 2,
   firstSelector: "twoOfDiamonds",
-  firstHandsPenaltyOnly: 1,
+  firstHandsPenaltyOnly: 4,
   trumpMustRuff: true,
   trumpMustOvertake: true,
   overtakeScope: "trumpLed",

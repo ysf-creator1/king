@@ -51,7 +51,7 @@ Seçim sırası:
 
 Seçim kısıtları:
 
-- `firstHandsPenaltyOnly: number` (varsayılan **1**): İlk N elde koz seçilemez. Bazı masalar 5 kullanır.
+- `firstHandsPenaltyOnly: number` (varsayılan **4**): İlk N elde koz seçilemez. Bazı masalar 5 kullanır.
 - Oyuncunun kalan hakkı yoksa o türü seçemez (örn. 2 koz hakkını kullandıysa yalnız ceza).
 - Bir ceza 2 kez oynandıysa artık seçilemez.
 - Son ellerde bir oyuncunun yalnızca belli seçenekleri kalabilir; motor her zaman geçerli seçenekleri listeler.

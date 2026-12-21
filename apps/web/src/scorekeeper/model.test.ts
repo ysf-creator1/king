@@ -1,4 +1,4 @@
-import { CLASSIC_RULES, createRandom, handUnits, type PerSeat, type Seat, type TableRules } from "@king/engine";
+import { CLASSIC_RULES as ENGINE_CLASSIC, createRandom, handUnits, type PerSeat, type Seat, type TableRules } from "@king/engine";
 import { describe, expect, it } from "vitest";
 import {
   bumpCount,
@@ -30,6 +30,9 @@ import {
 } from "./model";
 
 const PLAYERS: PerSeat<string> = ["Ali", "Burak", "Ceren", "Deniz"];
+
+/** Bu testler kozun 2. elden açık olduğunu varsayar (Klasik: ilk 4 el yalnız ceza). */
+const CLASSIC_RULES: TableRules = { ...ENGINE_CLASSIC, firstHandsPenaltyOnly: 1 };
 
 function session(rules: TableRules = CLASSIC_RULES, firstSelector: Seat = 0): CalcSession {
   return createSession({ id: "s1", name: "Cuma King gecesi", players: PLAYERS, rules, firstSelector, now: 1 });

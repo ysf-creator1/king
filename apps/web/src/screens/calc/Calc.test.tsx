@@ -76,9 +76,9 @@ describe("Hesaplayıcı ekranı", () => {
     const calc = await setup();
     await startSession();
     expect(screen.getByRole("heading", { name: /El 1\/20 · Seçen:/ })).toHaveTextContent("Ali");
-    // İlk elde koz seçilemez.
+    // İlk 4 elde koz seçilemez.
     expect(chip(/^Koz/)).toBeDisabled();
-    expect(screen.getByText(format(t.blocked.penaltyOnly, { n: 1 }))).toBeInTheDocument();
+    expect(screen.getByText(format(t.blocked.penaltyOnly, { n: 4 }))).toBeInTheDocument();
     expect(saveButton()).toBeDisabled();
 
     fireEvent.click(chip(/^Kız 0\/2/));
@@ -115,7 +115,9 @@ describe("Hesaplayıcı ekranı", () => {
   });
 
   it("koz: renk sorulmaz; düzenle, geri al", async () => {
-    const calc = await setup();
+    // Koz 2. elden açık olsun (Klasik'te ilk 4 el yalnız ceza).
+    const early: RuleProfiles = { custom: [{ id: "p1", name: "Erken koz", rules: { ...CLASSIC_RULES, firstHandsPenaltyOnly: 1 } }], selectedId: "p1" };
+    const calc = await setup(makeStore(), early);
     await startSession();
     fireEvent.click(chip(/^Kupa/));
     plus("Ali", 13);
@@ -259,6 +261,6 @@ describe("Hesaplayıcı kaydı", () => {
     fireEvent.click(within(screen.getByRole("radiogroup", { name: strings.newGame.tableRules })).getByRole("radio", { name: strings.rules.classicName }));
     fireEvent.click(screen.getByRole("button", { name: t.start }));
     await screen.findByRole("heading", { name: t.title });
-    expect(currentSession(calc.getState())!.rules.firstHandsPenaltyOnly).toBe(1);
+    expect(currentSession(calc.getState())!.rules.firstHandsPenaltyOnly).toBe(4);
   });
 });

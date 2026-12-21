@@ -26,7 +26,7 @@ describe("Klasik King profili (KURALLAR §3, §5, §6, §7)", () => {
       selectionMode: "secmeli",
       maxPerPenalty: 2,
       firstSelector: "twoOfDiamonds",
-      firstHandsPenaltyOnly: 1,
+      firstHandsPenaltyOnly: 4,
       trumpMustRuff: true,
       trumpMustOvertake: true,
       overtakeScope: "trumpLed",
@@ -131,9 +131,11 @@ const hist = (pairs: [Seat, ContractKind][]): HandRecord[] =>
   }));
 
 describe("seçim hakları (KURALLAR §3)", () => {
-  it("ilk elde yalnız ceza (firstHandsPenaltyOnly 1)", () => {
+  it("ilk 4 elde yalnız ceza (Klasik: firstHandsPenaltyOnly 4)", () => {
     expect(contractOptions(CLASSIC_RULES, [], 0, 0)).toEqual([...PENALTY_KINDS]);
-    expect(contractOptions(CLASSIC_RULES, hist([[0, "kupa"]]), 1, 1)).toContain("koz");
+    expect(contractOptions(CLASSIC_RULES, hist([[0, "kupa"]]), 1, 1)).not.toContain("koz");
+    expect(contractOptions(CLASSIC_RULES, hist([[0, "kupa"], [1, "kiz"], [2, "erkek"]]), 3, 3)).not.toContain("koz");
+    expect(contractOptions(CLASSIC_RULES, hist([[0, "kupa"], [1, "kiz"], [2, "erkek"], [3, "elAlmaz"]]), 4, 0)).toContain("koz");
   });
 
   it("firstHandsPenaltyOnly 5: ilk 5 elde koz yok", () => {
