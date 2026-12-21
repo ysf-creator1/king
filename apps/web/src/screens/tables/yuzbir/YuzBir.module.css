@@ -13,12 +13,21 @@
   padding: 4px 10px;
 }
 
-/* Üç plaka yan yana: resim yerine ada yer kalsın. */
+/* Üç plaka yan yana, alçak: üstte ad ve puan, altta durum (per alanına yer kalsın). */
 .players > * {
   justify-content: center;
-  padding: 5px 8px;
-  border-radius: 14px;
+  padding: 2px 8px;
+  border-radius: 12px;
   text-align: center;
+}
+
+.players > * > span:not([aria-hidden]) {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0 6px;
+  line-height: 1.2;
 }
 
 .players > * > span[aria-hidden] {
@@ -26,7 +35,8 @@
 }
 
 .state {
-  font-size: calc(13px * var(--table-text));
+  flex-basis: 100%;
+  font-size: calc(12px * var(--table-text));
   color: var(--color-text-muted);
   white-space: nowrap;
 }
@@ -128,17 +138,55 @@
   color: var(--color-text-muted);
 }
 
+/* Dikeyde tek satır: soldaki taş, deste, gösterge, ortada sayaç (ya da Aç), sağda atılan. */
 .deck {
   flex: none;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 2px;
+  padding: 0 8px;
+  --tile: 28px;
+}
+
+
+/* Sayaç ve altında (varsa) Aç / Geri koy düğmesi. */
+.slot {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.slot > .slotButton {
+  position: relative;
+  min-height: 36px;
+  max-width: 100%;
+  padding: 0 12px;
+  font-size: calc(15px * var(--table-text));
+}
+
+/* Dokunma alanı 44 px (görünen düğme alçak, deste satırı büyümesin). */
+.slot > .slotButton::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+
+.slot:has(.slotButton) > :first-child {
   padding: 2px 10px;
-  --tile: 32px;
+  font-size: calc(13px * var(--table-text));
 }
 
 .mine {
-  min-width: 64px;
+  min-width: 60px;
+}
+
+/* Durum satırı dikeyde yalnız bilgi yazısı içindir; yazılar kapalıyken yer tutmaz. */
+.statusLine.statusLine {
+  min-height: 0;
+  padding: 0 12px;
 }
 
 @media (min-height: 780px) {
@@ -147,7 +195,7 @@
   }
 
   .deck {
-    --tile: 40px;
+    --tile: 32px;
   }
 }
 
@@ -172,8 +220,66 @@
   }
 
   .deck {
+    justify-content: space-between;
     padding: 0 8px;
     --tile: 26px;
+  }
+}
+
+/* Yatay düzen: sağ sütunda üstte rakip plakaları alt alta, altında deste sırası ve sayaç;
+   solda per alanı ıstakaya kadar uzanır. */
+@media (orientation: landscape) and (max-height: 560px), (min-width: 960px) and (min-aspect-ratio: 5/4) {
+  .side.side {
+    align-items: center;
+    justify-content: safe flex-start;
+    gap: 8px;
+  }
+
+  .side .players {
+    align-self: stretch;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+    padding: 0;
+  }
+
+  .side .deck {
+    align-self: stretch;
+    justify-content: space-between;
+    gap: 0;
+    padding: 0;
+  }
+
+  .side .mine {
+    min-width: 0;
+  }
+
+  .table {
+    margin-top: 6px;
+  }
+}
+
+/* Yan dönük telefonda oyunun adı çıkış ile menünün arasında; sağ sütun sıkı: plakalar, deste ve sayaç sığsın. */
+@media (orientation: landscape) and (max-height: 560px) {
+  :global([data-game="yuzBir"]) > header {
+    grid-template-areas: "exit chip menu";
+  }
+
+  .side.side {
+    gap: 4px;
+    padding-top: 0;
+  }
+
+  .side .players {
+    gap: 3px;
+  }
+
+  .side .players > * {
+    padding: 0 8px;
+  }
+
+  .side .deck > * > span:last-child {
+    margin-top: 1px;
+    font-size: calc(11px * var(--table-text));
   }
 }
 
@@ -185,6 +291,11 @@
 
   .deck {
     --tile: calc(32px * var(--card-k, 1.2));
+  }
+
+  /* Sağ sütunda dört taş yan yana sığsın. */
+  .side .deck {
+    --tile: calc(26px * var(--card-k, 1.2));
   }
 }
 
@@ -198,6 +309,11 @@
   .players > * {
     padding: 2px 8px;
     border-radius: 10px;
+  }
+
+  /* Yan dönük telefonda plaka tek satır: ad, puan, durum yan yana. */
+  .state {
+    flex-basis: auto;
   }
 
   .players > * > span:not([aria-hidden]) {

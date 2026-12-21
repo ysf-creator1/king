@@ -29,9 +29,19 @@ test("menü, ayarlar, kurallar, eğitici mod, dersler ve istatistik", async ({ p
 
   await page.getByRole("button", { name: "Ayarlar" }).click();
   await audit(page, "ayarlar", problems);
+  await page.goto("/");
+  // Oyuna özel ayarlar (kart deseni) masadaki menüden; masa kuralları King'in masa ayarlarından.
+  await openKing(page);
+  await page.getByRole("button", { name: "Masa ayarları" }).click();
+  await page.getByRole("button", { name: "Oyunu başlat" }).click();
+  await page.getByRole("button", { name: "Menü" }).click();
+  await page.getByRole("button", { name: /Ayarlar/ }).click();
+  await audit(page, "ayarlar (King masasından)", problems);
   await page.getByRole("button", { name: /Kart desenleri/ }).click();
   await audit(page, "kart desenleri", problems);
-  await page.getByRole("button", { name: "Geri" }).click();
+  await page.goto("/");
+  await openKing(page);
+  await page.getByRole("button", { name: "Masa ayarları" }).click();
   await page.getByRole("button", { name: /Masa kuralları/ }).click();
   await audit(page, "masa kuralları", problems);
   await page.getByRole("button", { name: /Düzenle|Yeni profil|Klasik King/ }).first().click();

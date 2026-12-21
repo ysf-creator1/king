@@ -50,7 +50,7 @@ export function OnlineModuleTable({ room, table, mySeat }: { room: ModuleRoomInf
           }}
           onSettings={() => {
             close();
-            gameStore.getState().openScreen("settings");
+            gameStore.getState().openSettings(room.game);
           }}
           onToMenu={() => {
             online.getState().suspend();

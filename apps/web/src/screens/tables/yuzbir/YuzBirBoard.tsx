@@ -21,7 +21,7 @@ import {
   type YuzBirMove,
   type YuzBirView,
 } from "@king/games";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { paceOf } from "../../../game/motion";
 import { format, strings } from "../../../i18n";
 import { MeChip, Plate } from "../Plate";
@@ -111,6 +111,31 @@ function MeldItem({
   );
 }
 
+/**
+ * Yerde yeni inen ya da taş işlenen per kaydırılan listede görünmüyorsa liste onu gösterecek kadar kayar
+ * (yeni çiftler en altta görünür). Uçuşlar DOM değişikliğinden sonra ölçüldüğü için (Flights), taş
+ * görünen yerine uçar; yoksa liste dışında, ıstakanın üstüne iner.
+ */
+function useRevealChanged(table: readonly TableMeld[]) {
+  const box = useRef<HTMLDivElement>(null);
+  const seen = useRef<ReadonlyMap<number, number> | null>(null);
+  useLayoutEffect(() => {
+    const before = seen.current;
+    seen.current = new Map(table.map((m) => [m.id, m.tiles.length]));
+    if (before === null || box.current === null) return;
+    for (const meld of table) {
+      if (before.get(meld.id) === meld.tiles.length) continue;
+      const item = box.current.querySelector<HTMLElement>(`[data-drop="meld:${meld.id}"]`);
+      const list = item?.closest("ul");
+      if (!item || !list) continue;
+      const [a, b] = [item.getBoundingClientRect(), list.getBoundingClientRect()];
+      if (a.bottom > b.bottom) list.scrollTop += a.bottom - b.bottom + 6;
+      else if (a.top < b.top) list.scrollTop -= b.top - a.top + 6;
+    }
+  }, [table]);
+  return box;
+}
+
 /** Yerdeki perler; çift açan olunca çiftler sağda ayrı sütunda. */
 function Melds({
   view,
@@ -179,6 +204,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
   const left = leftDiscard(view);
   const leftSeat = (view.me + view.players - 1) % view.players;
   useFlightHints(tileFlights(view));
+  const tableBox = useRevealChanged(view.table);
   const opponents = [absolute(view, 3), absolute(view, 2), absolute(view, 1)];
 
   const pick = (tile: number | null) => {
@@ -301,97 +327,106 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
         ? t.openedPairsMe
         : t.openedMe;
 
+  // Sayaç (hep görünür; çevrimiçinde süre de onda) ve altında varsa "Aç"/"Yere indir" ya da "Geri koy":
+  // dikeyde destenin satırında (per alanına yer kalsın), yatayda sağ sütunda.
+  const meChip = (
+    <MeChip view={view} seats={seats} label={t.counterLabel} testId="counter">
+      {counter}
+    </MeChip>
+  );
+  const slotAction =
+    lay !== null ? (
+      <button type="button" className={[s.special, y.slotButton].join(" ")} onClick={() => act({ type: "lay", groups: lay })}>
+        {open !== null
+          ? t.lay
+          : layIsPairs
+            ? format(t.openPairs, { n: lay.length })
+            : ready.points >= view.need.points
+              ? format(t.open, { n: ready.points })
+              : t.openAll}
+      </button>
+    ) : view.must !== null && playing ? (
+      <button type="button" className={[s.special, y.slotButton].join(" ")} onClick={() => act({ type: "putBack" })}>
+        {t.putBack}
+      </button>
+    ) : null;
+  const slot = (
+    <>
+      {meChip}
+      {slotAction}
+    </>
+  );
+
+  // Rakip plakaları ve deste sırası: dikeyde per alanının üstünde ve altında; yatayda sağ sütunda (per alanı büyük kalsın).
+  const plates = (
+    <div className={y.players}>
+      {opponents.map((seat) => (
+        <Plate key={seat} view={view} seats={seats} seat={seat} score={view.scores[seat]}>
+          <span className={y.state}>
+            {view.opened[seat] && `${view.opened[seat] === "pairs" ? t.openedPairs : t.opened} · `}
+            {format(t.tiles, { n: view.handCounts[seat]! })}
+          </span>
+        </Plate>
+      ))}
+    </div>
+  );
+  const deck = (
+    <div className={y.deck}>
+      <button
+        type="button"
+        className={[ti.take, drawing && left !== null ? ti.callout : ""].join(" ")}
+        disabled={!drawing || left === null}
+        aria-label={
+          left === null
+            ? t.leftEmpty
+            : drawing
+              ? format(strings.okey.take, {
+                  tile: tileName(left, view.okey),
+                })
+              : `${tileName(left, view.okey)} ${t.left}`
+        }
+        onClick={() => act({ type: "draw", from: "left" })}
+      >
+        <DiscardStack tiles={left === null ? [] : view.discards[leftSeat]!} okey={view.okey} label={false} depth={false} zone={`corner-${leftSeat}`} />{" "}
+        <span className={ti.caption}>{drawing && left !== null ? strings.okey.takeShort : t.left}</span>
+      </button>
+      <button
+        type="button"
+        data-anchor="deck"
+        className={[ti.pile, drawing ? ti.callout : ""].join(" ")}
+        disabled={!drawing}
+        aria-label={format(strings.okey.pile, { n: view.pileCount })}
+        onClick={() => act({ type: "draw", from: "pile" })}
+      >
+        <TileBack />
+        <span className={ti.caption}>{format(strings.okey.pileCount, { n: view.pileCount })}</span>
+      </button>
+      <Indicator view={view} />
+      {!landscape && <div className={y.slot}>{slot}</div>}
+      <div className={[ti.indicator, y.mine].join(" ")} data-drop="discard">
+        <DiscardStack tiles={view.discards[view.me]!} okey={view.okey} zone={`corner-${view.me}`} />
+        <span className={ti.caption}>{playing ? strings.okey.dropHere : t.mine}</span>
+      </div>
+    </div>
+  );
+
   return (
     <>
       <div className={y.play}>
-        <div className={y.players}>
-          {opponents.map((seat) => (
-            <Plate key={seat} view={view} seats={seats} seat={seat} score={view.scores[seat]}>
-              <span className={y.state}>
-                {view.opened[seat] && `${view.opened[seat] === "pairs" ? t.openedPairs : t.opened} · `}
-                {format(t.tiles, { n: view.handCounts[seat]! })}
-              </span>
-            </Plate>
-          ))}
+        {!landscape && plates}
+        <div className={y.table} ref={tableBox}>
+          <Melds helps={settings.infoTexts} view={view} names={seats.names} target={playing && open !== null ? selected : null} onTarget={onTarget} />
         </div>
-
-        <div className={y.table}>
-          <Melds
-            helps={settings.infoTexts}
-            view={view}
-            names={seats.names}
-            target={playing && open !== null ? selected : null}
-            onTarget={onTarget}
-          />
-        </div>
-
-        <div className={y.deck}>
-          <button
-            type="button"
-            className={[ti.take, drawing && left !== null ? ti.callout : ""].join(" ")}
-            disabled={!drawing || left === null}
-            aria-label={
-              left === null
-                ? t.leftEmpty
-                : drawing
-                  ? format(strings.okey.take, {
-                      tile: tileName(left, view.okey),
-                    })
-                  : `${tileName(left, view.okey)} ${t.left}`
-            }
-            onClick={() => act({ type: "draw", from: "left" })}
-          >
-            <DiscardStack tiles={left === null ? [] : view.discards[leftSeat]!} okey={view.okey} label={false} depth={false} zone={`corner-${leftSeat}`} />{" "}
-            <span className={ti.caption}>{drawing && left !== null ? strings.okey.takeShort : t.left}</span>
-          </button>
-          <button
-            type="button"
-            data-anchor="deck"
-            className={[ti.pile, drawing ? ti.callout : ""].join(" ")}
-            disabled={!drawing}
-            aria-label={format(strings.okey.pile, { n: view.pileCount })}
-            onClick={() => act({ type: "draw", from: "pile" })}
-          >
-            <TileBack />
-            <span className={ti.caption}>{format(strings.okey.pileCount, { n: view.pileCount })}</span>
-          </button>
-          <Indicator view={view} />
-          <div className={[ti.indicator, y.mine].join(" ")} data-drop="discard">
-            <DiscardStack tiles={view.discards[view.me]!} okey={view.okey} zone={`corner-${view.me}`} />
-            <span className={ti.caption}>{playing ? strings.okey.dropHere : t.mine}</span>
-          </div>
-        </div>
+        {!landscape && deck}
       </div>
 
-      <div className={s.status}>
-        {/* Kendi plakam yerine küçük bir sayaç: elin anlık değeri ("72 / 101"); per alanına yer kalsın. */}
-        <MeChip view={view} seats={seats} label={t.counterLabel} testId="counter">
-          {counter}
-        </MeChip>
-        {lay !== null ? (
-          <button type="button" className={s.special} onClick={() => act({ type: "lay", groups: lay })}>
-            {open !== null
-              ? t.lay
-              : layIsPairs
-                ? format(t.openPairs, { n: lay.length })
-                : ready.points >= view.need.points
-                  ? format(t.open, { n: ready.points })
-                  : t.openAll}
-          </button>
-        ) : view.must !== null && playing ? (
-          <>
-            <p className={[s.statusText, s.statusMine].join(" ")} role="status">
-              {status}
-            </p>
-            <button type="button" className={s.special} onClick={() => act({ type: "putBack" })}>
-              {t.putBack}
-            </button>
-          </>
-        ) : (
-          <p className={[s.statusText, canAct ? s.statusMine : ""].join(" ")} role="status">
-            {status}
-          </p>
-        )}
+      <div className={[s.status, landscape ? y.side : y.statusLine].join(" ")}>
+        {landscape && plates}
+        {landscape && deck}
+        {landscape && slot}
+        <p className={[s.statusText, canAct ? s.statusMine : ""].join(" ")} role="status">
+          {status}
+        </p>
       </div>
 
       <Rack

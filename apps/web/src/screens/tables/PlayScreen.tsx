@@ -61,7 +61,7 @@ export function PlayScreen() {
           }}
           onSettings={() => {
             close();
-            store.getState().openScreen("settings");
+            store.getState().openSettings(table.game);
           }}
           onLeave={() => {
             close();

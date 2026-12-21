@@ -32,7 +32,7 @@ describe("Ayarlar", () => {
 
   it("anahtarlar ve seçimler ayarı değiştirir ve kaydeder", () => {
     const store = setup();
-    act(() => store.getState().openScreen("settings"));
+    act(() => store.getState().openSettings("king"));
     for (const [name, key] of [
       [t.sound, "sound"],
       [t.vibration, "vibration"],
@@ -58,6 +58,31 @@ describe("Ayarlar", () => {
     expect(JSON.parse(localStorage.getItem("king.settings")!)).toMatchObject({ playStyle: "drag", speed: "instant" });
   });
 
+  it("ana menüden yalnız ortak ayarlar; oyunun içinden o oyunun ayarları da görünür", () => {
+    const store = setup();
+    const visible = (name: string) => screen.queryByText(name) !== null;
+    act(() => store.getState().openSettings(null));
+    expect(screen.getByText(t.commonOnly)).toBeInTheDocument();
+    expect([t.sound, t.speed, t.textSize, t.infoTexts, t.training].every(visible)).toBe(true);
+    expect([t.decks, t.bigIndices, t.tileShapes, t.suitOrder, t.playStyle, t.yuzBirWarn, t.tavlaConfirm, t.tableRules, t.hand].some(visible)).toBe(false);
+    act(() => store.getState().closeScreen());
+
+    act(() => store.getState().openSettings("yuzBir"));
+    expect(screen.queryByText(t.commonOnly)).toBeNull();
+    expect([t.tileShapes, t.playStyle, t.yuzBirWarn, t.sound].every(visible)).toBe(true);
+    expect([t.decks, t.bigIndices, t.suitOrder, t.rankOrder, t.tavlaConfirm, t.tableRules].some(visible)).toBe(false);
+    act(() => store.getState().closeScreen());
+
+    act(() => store.getState().openSettings("tavla"));
+    expect(visible(t.tavlaConfirm)).toBe(true);
+    expect([t.hand, t.decks, t.tileShapes, t.playStyle, t.yuzBirWarn].some(visible)).toBe(false);
+    act(() => store.getState().closeScreen());
+
+    act(() => store.getState().openSettings("pisti"));
+    expect([t.decks, t.bigIndices, t.suitOrder, t.rankOrder, t.playStyle].every(visible)).toBe(true);
+    expect([t.tileShapes, t.yuzBirWarn, t.tavlaConfirm, t.tableRules].some(visible)).toBe(false);
+  });
+
   it("Hareketi azalt sayfaya işlenir", () => {
     const store = setup();
     act(() => store.getState().updateSettings({ reduceMotion: true }));
@@ -68,7 +93,7 @@ describe("Ayarlar", () => {
 
   it("Kart desenleri: seçim uygulanınca kaydedilir ve CSS değişkenlerine yazılır; geri dönmek seçimi atar", () => {
     const store = setup();
-    act(() => store.getState().openScreen("settings"));
+    act(() => store.getState().openSettings("king"));
     fireEvent.click(screen.getByRole("button", { name: new RegExp(t.decks) }));
     expect(store.getState().screen).toBe("decks");
 

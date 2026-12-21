@@ -119,7 +119,7 @@ export function OnlineTable({ room, game, mySeat }: { room: RoomInfo; game: Onli
           onClose={close}
           onSettings={() => {
             close();
-            gameStore.getState().openScreen("settings");
+            gameStore.getState().openSettings("king");
           }}
           onToMenu={toMenu}
           onLeave={leave}

@@ -109,6 +109,8 @@ export interface GameStoreState {
   /** Açık bölüm (Kart, Taş, Tavla) ve oyun sayfası. */
   readonly sectionId: SectionId;
   readonly gameId: GameId;
+  /** Ayarlar hangi oyunun içinden açıldı (o oyunun ayarları görünür); null: ana menüden, yalnız ortak ayarlar. */
+  readonly settingsGame: GameId | null;
   /** Son oynanan rakip seviyeleri. */
   readonly levels: OpponentLevels;
   /** Kayıt okundu mu (ana menüdeki "devam et" kartı bundan sonra görünür). */
@@ -170,6 +172,8 @@ export interface GameStoreState {
   closeTraining(): void;
   /** Ekranı mevcut ekranın üstüne açar (geri düğmesi `closeScreen`). Masadaysa botlar bekler. */
   openScreen(screen: Screen): void;
+  /** Ayarlar: oyunun içinden açılınca ortak ayarlar ve o oyunun ayarları, ana menüden (null) yalnız ortaklar. */
+  openSettings(game: GameId | null): void;
   closeScreen(): void;
   /** İnsanın son kartını (ve ardından oynanan bot kartlarını) geri alır. */
   undoMove(): void;
@@ -433,6 +437,7 @@ export function createGameStore(deps: StoreDeps): GameStore {
       screen: "menu",
       sectionId: "cards",
       gameId: "king",
+      settingsGame: null,
       levels: loadLevels(storage),
       loaded: false,
       saved: null,
@@ -603,6 +608,11 @@ export function createGameStore(deps: StoreDeps): GameStore {
         if (screen === next) return;
         clearTimer();
         set({ screenStack: [...screenStack, screen], screen: next });
+      },
+
+      openSettings(game) {
+        set({ settingsGame: game });
+        get().openScreen("settings");
       },
 
       closeScreen() {

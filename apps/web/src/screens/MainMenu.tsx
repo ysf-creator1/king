@@ -118,7 +118,7 @@ export function MainMenu() {
         </div>
         <PresenceChip />
         <MailButton className={s.iconButton} />
-        <button type="button" className={s.iconButton} aria-label={t.app.settings} onClick={() => store.getState().openScreen("settings")}>
+        <button type="button" className={s.iconButton} aria-label={t.app.settings} onClick={() => store.getState().openSettings(null)}>
           <SettingsIcon size={24} />
         </button>
       </header>

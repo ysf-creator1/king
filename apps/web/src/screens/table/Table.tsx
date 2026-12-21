@@ -220,7 +220,7 @@ export function Table() {
           }}
           onSettings={() => {
             close();
-            actions.openScreen("settings");
+            actions.openSettings("king");
           }}
           onLeave={() => {
             close();

@@ -47,7 +47,7 @@ beforeEach(() => localStorage.clear());
 describe("Masa kuralları", () => {
   it("Ayarlar ve Yeni oyun ekranından açılır; seçili profil adı görünür", () => {
     const store = setup();
-    act(() => store.getState().openScreen("settings"));
+    act(() => store.getState().openSettings("king"));
     fireEvent.click(screen.getByRole("button", { name: new RegExp(strings.settings.tableRules) }));
     expect(store.getState().screen).toBe("rules");
     expect(screen.getByRole("radio", { name: new RegExp(t.classicName) })).toHaveAttribute("aria-checked", "true");

@@ -125,8 +125,16 @@ test("internetsiz: oyun (bot ve koç Worker'ı), hesaplayıcı, dersler, bulmaca
   await expect(page.getByRole("heading", { name: /Altında kal/ })).toBeVisible();
   await page.goto("/");
 
-  // Ayarlar: deste değişir ve yenileyince kalır.
-  await page.getByRole("button", { name: "Ayarlar" }).click();
+  // Ayarlar: deste (kart oyununun ayarı, masadaki menüden) değişir ve yenileyince kalır.
+  // (King'in masasında el özeti açık kaldığı için Pişti masası kullanılır.)
+  const openTableSettings = async () => {
+    await page.getByRole("button", { name: "Kart oyunları" }).click();
+    await page.getByRole("button", { name: /^Pişti/ }).click();
+    await page.getByRole("button", { name: /^(Oyna|Devam)/ }).first().click();
+    await page.getByRole("button", { name: "Menü" }).click();
+    await page.getByRole("button", { name: /Ayarlar/ }).click();
+  };
+  await openTableSettings();
   await page.getByRole("button", { name: /Kart desenleri/ }).click();
   await page.getByRole("radio", { name: /Çini/ }).click();
   await page.getByRole("button", { name: "Desteyi uygula" }).click();
@@ -134,7 +142,7 @@ test("internetsiz: oyun (bot ve koç Worker'ı), hesaplayıcı, dersler, bulmaca
   await expect(page.getByRole("button", { name: /Kart desenleri/ })).toBeVisible();
   await page.waitForTimeout(300);
   await reload(page);
-  await page.getByRole("button", { name: "Ayarlar" }).click();
+  await openTableSettings();
   await page.getByRole("button", { name: /Kart desenleri/ }).click();
   await expect(page.getByRole("radio", { name: /Çini/ })).toHaveAttribute("aria-checked", "true");
   await page.goto("/");
