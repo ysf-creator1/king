@@ -124,6 +124,7 @@ export class Room extends BaseRoom {
         this.redealWanted.clear();
       }
       if (event.type === "trickWon") this.holdUntil = this.now() + this.timing.trickHoldMs;
+      if (event.type === "contractSelected") this.holdUntil = this.now() + this.timing.announceMs;
     }
     if (this.game.phase === "gameOver") {
       this.phase = "over";

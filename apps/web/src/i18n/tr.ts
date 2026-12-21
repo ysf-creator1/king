@@ -840,9 +840,22 @@ export const tr = {
     rifki: "Kupa papazı {n}",
     koz: "El başına {n}",
   },
+  /** King: kontrat duyurusundaki tek satırlık hatırlatma. */
+  contractShort: {
+    elAlmaz: "El alma",
+    kupa: "Kupa alma",
+    erkek: "Papaz ve vale alma",
+    kiz: "Kız alma",
+    sonIki: "Son iki eli alma",
+    rifki: "Kupa papazını alma",
+    koz: "En çok eli al",
+  },
   table: {
     menu: "Menü",
     choosingTitle: "Kontrat seçiliyor",
+    announceBy: "{name} seçti · El {hand}/{total}",
+    announceYou: "Sen seçtin · El {hand}/{total}",
+    announceClose: "Duyuruyu kapat",
     handOf: "El {hand}/{total} · {round}. tur",
     tricks: "{n} el",
     you: "Sen",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { autoPassDelay, motionScale, paceOf } from "./motion";
-import { timingFor } from "./settings";
+import { announceFor, timingFor } from "./settings";
 
 describe("hareket hızı 1–10", () => {
   it("yavaştan hızlıya kat azalır; 5,5 eski Normal (2)", () => {
@@ -21,5 +21,15 @@ describe("hareket hızı 1–10", () => {
     const quick = timingFor({ speed: "normal", animSpeed: 9 });
     expect(slow.trickHold).toBeGreaterThan(quick.trickHold);
     expect(slow.botMax).toBeGreaterThan(quick.botMax);
+  });
+});
+
+describe("King kontrat duyurusu süresi", () => {
+  it("anında hızda yok; kendi seçimin daha kısa; hızla birlikte değişir", () => {
+    expect(announceFor({ speed: "instant", animSpeed: 4 }, false)).toBe(0);
+    const other = announceFor({ speed: "normal", animSpeed: 5.5 }, false);
+    expect(other).toBe(1600);
+    expect(announceFor({ speed: "normal", animSpeed: 5.5 }, true)).toBeLessThan(other);
+    expect(announceFor({ speed: "normal", animSpeed: 9 }, false)).toBeLessThan(other);
   });
 });

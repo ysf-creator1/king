@@ -140,6 +140,14 @@ export interface Timing {
 }
 
 /**
+ * King: kontrat seçilince ortada duyurunun görünme süresi (ms). Rakipler bu süre bitmeden ilk kartı atmaz.
+ * Kendi seçtiğin kontrat daha kısa görünür. Hız 5,5'te 1,6 sn / 1 sn; "anında" hızda duyuru yok.
+ */
+export function announceFor(settings: Pick<Settings, "speed" | "animSpeed">, own: boolean): number {
+  return Math.round((own ? 500 : 800) * paceOf(settings));
+}
+
+/**
  * Rakip bekleme ve el toplama süreleri hareket hızıyla aynı katla değişir (game/motion.ts `paceOf`):
  * böylece hareketler ve beklemeler birbirine göre hep aynı oranda kalır.
  * Hız 5,5'te (kat 2): rakip 0,85–1,15 sn, tamamlanan el 1,3 sn yerde (toplanma dahil).

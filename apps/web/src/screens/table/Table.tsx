@@ -19,9 +19,10 @@ import type { CoachMove } from "../../game/coach";
 import type { Settings } from "../../game/settings";
 import { vibrate } from "../../game/feedback";
 import { motionScale } from "../../game/motion";
-import { suitOrderOf, timingFor } from "../../game/settings";
+import { announceFor, suitOrderOf, timingFor } from "../../game/settings";
 import { useGame, useGameStore } from "../../game/useGame";
 import { contractName, format, formatScore, strings } from "../../i18n";
+import { ContractAnnounce } from "./ContractAnnounce";
 import { ContractPanel } from "./ContractPanel";
 import { GameShare } from "./GameShare";
 import { HandSummary } from "./HandSummary";
@@ -268,6 +269,10 @@ export function TableView({
   const [hint, setHint] = useState<{ id: number; text: string } | null>(null);
   const [showRule, setShowRule] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
+  const chipRef = useRef<HTMLButtonElement>(null);
+  /** Kontrat duyurusu gösterilen el; seçim sırasında (kontrat yokken) sıfırlanır. */
+  const [announcedHand, setAnnouncedHand] = useState<number | null>(null);
+  if (view.contract === null && announcedHand !== null) setAnnouncedHand(null);
 
   useEffect(() => {
     if (hint === null) return;
@@ -340,12 +345,23 @@ export function TableView({
     showHint(strings.illegal[illegalReason(view, card, legal)]);
   };
 
+  // Kontrat belli olunca ortada büyük duyuru (ilk karttan önce, el başına bir kez).
+  const announceMs = view.contract !== null ? announceFor(settings, view.selector === HUMAN_SEAT) : 0;
+  const showAnnounce =
+    announceMs > 0 &&
+    view.phase === "play" &&
+    plays.length === 0 &&
+    view.trickHistory.length === 0 &&
+    announcedHand !== view.handIndex &&
+    !offerRedeal &&
+    !online?.waitNote;
+
   // Yerde kart yokken, elin başında kimin ne seçtiği.
   let announcement: string | null = null;
   if (plays.length === 0 && view.trickHistory.length === 0) {
     if (online?.waitNote) announcement = online.waitNote;
     else if (view.phase === "select" && view.selector !== HUMAN_SEAT) announcement = format(t.choosing, { name: names[view.selector]! });
-    else if (view.phase === "play" && view.contract !== null && view.selector !== HUMAN_SEAT) {
+    else if (view.phase === "play" && view.contract !== null && view.selector !== HUMAN_SEAT && announceMs === 0) {
       announcement = `${format(t.selected, { name: names[view.selector]! })} · ${contractName(view.contract, view.trump)}`;
     }
   }
@@ -384,7 +400,7 @@ export function TableView({
       <main ref={rootRef} className={[s.screen, s.kingScreen].join(" ")}>
         <div className={s.topBar}>
           <ExitButton className={[s.roundButton, s.exitButton].join(" ")} online={online !== null && online !== undefined} onExit={actions.toMenu} />
-          <button type="button" className={s.chip} onClick={() => setShowRule((v) => !v)} aria-expanded={showRule}>
+          <button ref={chipRef} type="button" className={s.chip} onClick={() => setShowRule((v) => !v)} aria-expanded={showRule}>
             <ContractIcon contract={view.contract} trump={view.trump} />
             <span className={s.chipText}>
               <span className={s.chipTitle}>{view.contract ? contractName(view.contract, view.trump) : t.choosingTitle}</span>
@@ -437,6 +453,16 @@ export function TableView({
           >
             {announcement && <p className={s.announce}>{announcement}</p>}
           </TrickArea>
+          {showAnnounce && (
+            <ContractAnnounce
+              key={view.handIndex}
+              view={view}
+              names={names}
+              durationMs={announceMs}
+              targetRef={chipRef}
+              onDone={() => setAnnouncedHand(view.handIndex)}
+            />
+          )}
           {selecting && <ContractPanel view={view} names={names} advice={wantSuggestion ? contractAdvice : null} onSelect={actions.selectContract} />}
           {offerRedeal && (
             <section className={s.redeal} role="alert">

@@ -29,6 +29,8 @@ export interface RoomTiming {
   readonly readyMs: number;
   /** Bağlı oyuncu kalmayan oda bu süreden sonra kapanır. */
   readonly idleMs: number;
+  /** King: kontrat seçilince ortadaki duyuru süresi; ilk kart ondan önce atılmaz (bot). */
+  readonly announceMs: number;
 }
 
 export const DEFAULT_TIMING: RoomTiming = {
@@ -39,6 +41,7 @@ export const DEFAULT_TIMING: RoomTiming = {
   lobbyGraceMs: 10 * 60_000,
   readyMs: 30_000,
   idleMs: 10 * 60_000,
+  announceMs: 1_600,
 };
 
 export interface BaseRoomOptions {

@@ -13,6 +13,7 @@ const TIMING: RoomTiming = {
   lobbyGraceMs: 30_000,
   readyMs: 5_000,
   idleMs: 60_000,
+  announceMs: 500,
 };
 
 function makeRoom(
@@ -177,7 +178,7 @@ describe("oyun", () => {
     const selector = game.view.selector;
     const other = ((selector + 1) % 4) as Seat;
     expect(room.handle(other, { type: "selectContract", contract: "kupa", trump: null })).toBe("notAllowed");
-    // İlk elde koz seçilemez (Klasik: firstHandsPenaltyOnly 1).
+    // İlk 4 elde koz seçilemez (Klasik: firstHandsPenaltyOnly 4).
     expect(room.handle(selector, { type: "selectContract", contract: "koz", trump: "S" })).toBe("notAllowed");
     expect(room.handle(selector, { type: "ready" })).toBe("notAllowed");
     expect(room.handle(selector, { type: "selectContract", contract: "kupa", trump: null })).toBeNull();
@@ -185,6 +186,27 @@ describe("oyun", () => {
     const illegal = turn.hand.find((c) => c.startsWith("H") && turn.hand.some((d) => !d.startsWith("H")));
     if (illegal) expect(room.handle(selector, { type: "playCard", card: illegal })).toBe("notAllowed");
     expect(room.handle(selector, { type: "playCard", card: "S14" }) === null || !turn.hand.includes("S14")).toBe(true);
+  });
+
+  it("kontrat seçilince yapay zekâ ilk kartı duyuru süresi bitmeden atmaz", async () => {
+    let checked = false;
+    for (let seed = 1; seed <= 30 && !checked; seed++) {
+      const room = makeRoom({ random: createRandom(seed) });
+      const conn = new FakeConn();
+      room.join(conn, "Ben");
+      room.handle(0, { type: "start" });
+      if (conn.game!.view.selector === 0) continue;
+      await drive(room, new Map(), () => conn.game!.view.phase === "play");
+      const view = conn.game!.view;
+      if (view.turn === 0) continue;
+      expect(view.currentTrick.plays).toHaveLength(0);
+      await vi.advanceTimersByTimeAsync(TIMING.announceMs - 50);
+      expect(conn.game!.view.currentTrick.plays).toHaveLength(0);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(conn.game!.view.currentTrick.plays.length).toBeGreaterThan(0);
+      checked = true;
+    }
+    expect(checked).toBe(true);
   });
 
   it("sıra süresi dolunca oyuncunun yerine yapay zekâ oynar", async () => {

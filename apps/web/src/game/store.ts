@@ -33,7 +33,7 @@ import {
 } from "./session";
 import type { SaveSlot } from "./saveSlot";
 import { loadLevels, saveLevels } from "./lastLevels";
-import { DEFAULT_SETTINGS, loadSettings, saveSettings, timingFor, type Settings } from "./settings";
+import { DEFAULT_SETTINGS, announceFor, loadSettings, saveSettings, timingFor, type Settings } from "./settings";
 import {
   adviceKey,
   adviceSeed,
@@ -260,6 +260,8 @@ export function createGameStore(deps: StoreDeps): GameStore {
   /** Bekleyen eşzamansız kararın anahtarı; durum değişince eski sonuç yok sayılır. */
   let pending = 0;
   let flashId = 0;
+  /** King: kontrat duyurusu bu ana dek ekranda; bot ilk kartı ondan önce atmaz. */
+  let announceUntil = 0;
 
   const store = createStore<GameStoreState>()((set, get) => {
     const clearTimer = () => {
@@ -288,6 +290,8 @@ export function createGameStore(deps: StoreDeps): GameStore {
 
     /** Yeni durumu yerleştirir, animasyon bilgisini çıkarır, kaydeder ve sıradakini planlar. */
     const commit = (prev: GameSession, result: StepResult) => {
+      const chosen = result.events.find((e): e is Extract<GameEvent, { type: "contractSelected" }> => e.type === "contractSelected");
+      if (chosen) announceUntil = now() + announceFor(get().settings, chosen.seat === HUMAN_SEAT);
       const won = result.events.find((e): e is Extract<GameEvent, { type: "trickWon" }> => e.type === "trickWon");
       let flash = get().flash;
       if (won) {
@@ -321,7 +325,7 @@ export function createGameStore(deps: StoreDeps): GameStore {
         return;
       }
       if (redealOffered(session, redealDeclined)) return;
-      const delay = timing.botMin + random() * (timing.botMax - timing.botMin);
+      const delay = Math.max(timing.botMin + random() * (timing.botMax - timing.botMin), announceUntil - now());
       const play = (decision: BotDecision | null, wait: number) => {
         if (decision === null) return;
         timer = setTimeout(() => {
