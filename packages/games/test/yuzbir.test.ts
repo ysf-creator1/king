@@ -114,7 +114,7 @@ describe("101 motoru", () => {
     expect(play(added, 0, { type: "add", tile: id(3, 9), meld: 2, end: "end" }).table[1]!.faces).toHaveLength(4);
   });
 
-  it("yerdeki okey: gerçek taşı koyan okeyi alır, okeyi koyana 100 ceza; kütte dört renk tamam olmalı", () => {
+  it("yerdeki okey: gerçek taşı koyan okeyi alır, okeyi koyana 100 ceza; kütte dört renk tamam olmalı; çiftteki okey de alınır", () => {
     // Okey mavi 6: sarı 5-[okey=sarı 6]-sarı 7 serisini 2. oyuncu koydu.
     const seq = { id: 1, seat: 2, type: "run" as const, tiles: [id(0, 5), OKEY, id(0, 7)], faces: run(0, 5, 3) };
     const set3 = { id: 2, seat: 2, type: "set" as const, tiles: [id(0, 9), id(2, 9), OKEY + KINDS], faces: [id(0, 9), id(2, 9), id(1, 9)] };
@@ -125,7 +125,8 @@ describe("101 motoru", () => {
     expect(swapFor(set3, id(1, 9), OKEY)).toBeNull();
     expect(swapFor(set4, id(1, 12), OKEY)).toBe(OKEY + KINDS);
     expect(swapFor(set4, id(0, 12, 1), OKEY)).toBeNull();
-    expect(swapFor(pair, id(0, 4, 1), OKEY)).toBeNull();
+    expect(swapFor(pair, id(0, 4, 1), OKEY)).toBe(OKEY + KINDS);
+    expect(swapFor(pair, id(0, 5), OKEY)).toBeNull();
 
     const hand = [id(0, 6), id(1, 12), ...JUNK];
     const base = rigged(hand, {}, { table: [seq, set4], okeyBy: { [OKEY]: 2, [OKEY + KINDS]: 3 } });
@@ -168,7 +169,7 @@ describe("101 motoru", () => {
     expect(done.declined).toBe(false);
   });
 
-  it("ceza: okey ya da işleyen taş atınca 101; ayar kapalıyken yok", () => {
+  it("ceza: okey ya da işleyen taş atınca 100; ayar kapalıyken yok", () => {
     const seq = { id: 1, seat: 1, type: "run" as const, tiles: run(0, 5, 3), faces: run(0, 5, 3) };
     const hand = [OKEY, id(0, 8), ...JUNK];
     for (const on of [true, false]) {
@@ -176,12 +177,12 @@ describe("101 motoru", () => {
       expect(discardFine(viewOf(state), OKEY)).toBe(on ? "okey" : null);
       expect(discardFine(viewOf(state), id(0, 8))).toBe(on ? "fits" : null);
       expect(discardFine(viewOf(state), JUNK[0]!)).toBeNull();
-      expect(play(state, 0, { type: "discard", tile: id(0, 8) }).fines[0]).toBe(on ? 101 : 0);
-      expect(play(state, 0, { type: "discard", tile: OKEY }).fines[0]).toBe(on ? 101 : 0);
+      expect(play(state, 0, { type: "discard", tile: id(0, 8) }).fines[0]).toBe(on ? 100 : 0);
+      expect(play(state, 0, { type: "discard", tile: OKEY }).fines[0]).toBe(on ? 100 : 0);
     }
   });
 
-  it("puanlama: biten −101; açmayan 202; açan elindeki, çift açan iki katı; okey elde 101", () => {
+  it("puanlama: biten −100; açmayan 200; açan elindeki, çift açan iki katı; okey elde 100", () => {
     const last = (tile: number, opened: YuzBirState["opened"], rules: Partial<YuzBirRules> = {}) => {
       const state = rigged([tile], rules, { opened });
       state.hands[1] = [id(0, 5), id(2, 7)];
@@ -189,13 +190,13 @@ describe("101 motoru", () => {
       return play(state, 0, { type: "discard", tile });
     };
     const done = last(id(3, 13), ["melds", "melds", "pairs", null]);
-    expect(done.result!.deltas).toEqual([-101, 12, 2 * (4 + 101), 202]);
+    expect(done.result!.deltas).toEqual([-100, 12, 2 * (4 + 100), 200]);
     expect(done.result!.winner).toBe(0);
     // Okey atarak ya da çiftle bitince herkes iki kat.
-    expect(last(OKEY, ["melds", "melds", "pairs", null]).result!.deltas).toEqual([-202, 24, 4 * 105, 404]);
-    expect(last(id(3, 13), ["pairs", "melds", "pairs", null]).result!.deltas).toEqual([-202, 24, 4 * 105, 404]);
+    expect(last(OKEY, ["melds", "melds", "pairs", null]).result!.deltas).toEqual([-200, 24, 4 * 104, 400]);
+    expect(last(id(3, 13), ["pairs", "melds", "pairs", null]).result!.deltas).toEqual([-200, 24, 4 * 104, 400]);
     // Eşli: bitenin eşine yazılmaz.
-    expect(last(id(3, 13), ["melds", "melds", "pairs", null], { partners: true }).result!.deltas).toEqual([-101, 12, 0, 202]);
+    expect(last(id(3, 13), ["melds", "melds", "pairs", null], { partners: true }).result!.deltas).toEqual([-100, 12, 0, 200]);
   });
 
   it("elden bitme: kimse açmadan bütün taşlar bir kerede inerse 101 aranmaz, puan iki katı", () => {
@@ -204,7 +205,7 @@ describe("101 motoru", () => {
     expect(readGroups(groups, OKEY)!.points).toBe(45 + 42);
     expect(layProblem(viewOf(state), groups)).toBeNull();
     const done = play(play(state, 0, { type: "lay", groups }), 0, { type: "discard", tile: id(1, 13) });
-    expect(done.result!.deltas).toEqual([-202, 404, 404, 404]);
+    expect(done.result!.deltas).toEqual([-200, 400, 400, 400]);
     expect(done.result!.notes.map((n) => n.code)).toContain("fromHand");
   });
 
@@ -219,7 +220,7 @@ describe("101 motoru", () => {
     const state = rigged([id(0, 3), id(2, 4)], {}, { pile: [], opened: ["melds", null, null, null] });
     const done = play(state, 0, { type: "discard", tile: id(0, 3) });
     expect(done.phase).toBe("roundOver");
-    expect(done.result).toMatchObject({ winner: null, deltas: [4, 202, 202, 202] });
+    expect(done.result).toMatchObject({ winner: null, deltas: [4, 200, 200, 200] });
   });
 
   it("el sayısı dolunca en az puanlı kazanır; eşlide takım toplamı", () => {

@@ -49,17 +49,14 @@ export function TileFace({
   label = true,
   as,
   fly = false,
-  flip = false,
 }: {
   tile: number;
   okey: number;
   label?: boolean;
-  /** Yerdeki perde okeyin tuttuğu taş: sayısı okeyin üstüne yazılır. */
+  /** Okeyin tuttuğu taş: sayısı okeyin üstüne yazılır. */
   as?: number;
   /** Masadaki gerçek taş: yer değiştirince uçar (components/flight). Gösterge kopyaları uçmaz. */
   fly?: boolean;
-  /** Yerdeki perde okey: gerçek masadaki gibi ters konur, kendi yüzüyle görünür. */
-  flip?: boolean;
 }) {
   const kind = kindOf(tile);
   const fake = kind === FAKE;
@@ -67,7 +64,7 @@ export function TileFace({
   const color = colorOfKind(shown);
   return (
     <span
-      className={[s.tile, kind === okey ? s.isOkey : "", fake ? s.isFake : "", flip ? s.flipped : ""].join(" ")}
+      className={[s.tile, kind === okey ? s.isOkey : "", fake ? s.isFake : ""].join(" ")}
       data-color={COLORS[color]}
       data-fly={fly ? `t:${tile}` : undefined}
       {...(label ? { role: "img", "aria-label": tileName(tile, okey) } : { "aria-hidden": true })}

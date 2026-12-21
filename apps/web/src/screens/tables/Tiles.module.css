@@ -205,26 +205,6 @@
   fill: #b07800;
 }
 
-/* Yerdeki perde ters konan okey: yüz baş aşağı, gölge yine altta (taşın kendisi dönmez). */
-.flipped {
-  flex-direction: column-reverse;
-}
-
-.flipped > * {
-  rotate: 180deg;
-}
-
-.flipped > .dot {
-  margin: 0 0 4cqw;
-}
-
-.flipped > .okeyMark {
-  top: auto;
-  right: auto;
-  bottom: 4cqw;
-  left: 4cqw;
-}
-
 /* Sahte okey: yeşil halka işareti, tuttuğu değer sağ altta küçük. */
 .isFake {
   color: #1f6b4a;

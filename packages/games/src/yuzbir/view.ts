@@ -9,7 +9,7 @@ export interface YuzBirRules {
   readonly rising: boolean;
   /** Karşılıklı iki eş. */
   readonly partners: boolean;
-  /** Okey ya da yerdeki pere işleyen taş atana 101 ceza. */
+  /** Okey ya da yerdeki pere işleyen taş atana 100 ceza. */
   readonly tilePenalty: boolean;
 }
 
@@ -22,10 +22,11 @@ export const YUZBIR_FIELDS: readonly RuleField<YuzBirRules>[] = [
 
 export const OPEN_POINTS = 101;
 export const OPEN_PAIRS = 5;
-export const FINE = 101;
-export const NOT_OPENED = 202;
-/** Yerdeki okeyini başkasına kaptırana yazılan ceza (masalarda 101 yerine pratikte 100). */
-export const OKEY_LOST = 100;
+/** Bütün cezalar ve bitiş ödülü düz 100 (masalarda 101 de denir; kullanıcı hesap kolay olsun diye 100 seçti). */
+export const FINE = 100;
+export const NOT_OPENED = 200;
+/** Yerdeki okeyini başkasına kaptırana yazılan ceza. */
+export const OKEY_LOST = FINE;
 
 export type OpenKind = "melds" | "pairs";
 
@@ -73,10 +74,10 @@ export interface YuzBirView extends BaseView<YuzBirRules> {
   readonly declined: boolean;
 }
 
-/** Taşın elde kalınca yazılan puanı: okey 101, sahte okey okeyin sayısı. */
+/** Taşın elde kalınca yazılan puanı: okey 100, sahte okey okeyin sayısı. */
 export function tilePoints(tile: number, okey: number): number {
   const face = faceOf(tile, okey);
-  return face === WILD ? 101 : numberOfKind(face);
+  return face === WILD ? FINE : numberOfKind(face);
 }
 
 export const handPoints = (hand: readonly number[], okey: number): number => hand.reduce((sum, t) => sum + tilePoints(t, okey), 0);
@@ -177,14 +178,14 @@ export function handPairs(view: LayView): number[][] | null {
 
 /**
  * Bu taş yerdeki perdeki bir okeyin yerine geçer mi; geçerse alınacak okey. Seride taş okeyin tuttuğu
- * taşın aynısı olmalı; kütte okey ancak dört renk tamamlanınca alınır (dört taşlık kütte eksik renk).
- * Çiftlerdeki okey alınmaz.
+ * taşın aynısı olmalı (çiftte eşinin aynısı); kütte okey ancak dört renk tamamlanınca alınır (dört taşlık kütte eksik renk).
  */
 export function swapFor(meld: TableMeld, tile: number, okey: number): number | null {
   const face = faceOf(tile, okey);
-  if (face === WILD || meld.type === "pair") return null;
+  if (face === WILD) return null;
   const wilds = meld.tiles.filter((t) => faceOf(t, okey) === WILD);
   if (wilds.length === 0) return null;
+  if (meld.type === "pair") return meld.faces[0] === face ? wilds[0]! : null;
   if (meld.type === "run") {
     const at = meld.tiles.findIndex((t, i) => faceOf(t, okey) === WILD && meld.faces[i] === face);
     return at === -1 ? null : meld.tiles[at]!;
@@ -197,7 +198,7 @@ export function swapFor(meld: TableMeld, tile: number, okey: number): number | n
 /** Okeyi gerçek taşla değiştirir (`swapFor` ile doğrulanmış olmalı). */
 export function swapMeld(meld: TableMeld, tile: number, wild: number, okey: number): TableMeld {
   const tiles = meld.tiles.map((t) => (t === wild ? tile : t));
-  if (meld.type === "run") return { ...meld, tiles };
+  if (meld.type !== "set") return { ...meld, tiles };
   // Kütte kalan okey(ler) eksik renkleri tutar.
   const used = new Set(tiles.map((t) => faceOf(t, okey)).filter((f) => f !== WILD).map(colorOfKind));
   const spare = [0, 1, 2, 3].filter((c) => !used.has(c));

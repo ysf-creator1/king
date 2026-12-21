@@ -72,12 +72,16 @@ function MeldItem({
 }) {
   const ends = target === null ? [] : placesFor(meld, target, view.okey);
   const swap = target !== null && swapFor(meld, target, view.okey) !== null;
-  // Okey gerçek masadaki gibi ters konur: tuttuğu taş değil, okeyin kendisi görünür.
+  // Okey gerçek masadaki gibi ters konur: ıstakadaki gibi rakamsız yüzü (arkası) görünür.
   const tiles = (
     <span className={ti.group}>
-      {meld.tiles.map((tile) => (
-        <TileFace key={tile} tile={tile} okey={view.okey} label={false} fly flip={faceOf(tile, view.okey) === WILD} />
-      ))}
+      {meld.tiles.map((tile) =>
+        faceOf(tile, view.okey) === WILD ? (
+          <TileBack key={tile} fly={tile} className={ti.turned} />
+        ) : (
+          <TileFace key={tile} tile={tile} okey={view.okey} label={false} fly />
+        ),
+      )}
     </span>
   );
   const label = format(t.meldOf, {
