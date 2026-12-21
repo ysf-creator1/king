@@ -113,15 +113,15 @@ export function ModuleTable({ game, view, seats, canAct, settings, act, onNext, 
     <FlightProvider rootRef={rootRef} scale={motionScale(settings)} templates={{ card: <CardBack />, tile: <TileBack /> }}>
       <main ref={rootRef} className={[ts.screen, s.moduleScreen].join(" ")} data-testid="module-table" data-game={game} data-info={settings.infoTexts ? "on" : "off"}>
         <header className={s.topBar}>
-          <ExitButton className={[ts.roundButton, s.exitButton].join(" ")} online={online} onExit={onExit} />
+          <ExitButton className={[ts.roundButton, ts.barButton, s.exitButton].join(" ")} online={online} onExit={onExit} />
           <div className={s.chip}>
             <h1 className={s.chipTitle}>{strings.games[game].name}</h1>
             <span className={s.chipSub}>{ui.subtitle(view)}</span>
             <span ref={setHeadSlot} className={s.headSlot} />
           </div>
           <span className={ts.topButtons}>
-            <MailButton className={ts.roundButton} onlyWithMail />
-            <button type="button" className={ts.roundButton} aria-label={strings.table.menu} onClick={() => setMenuOpen(true)}>
+            <MailButton className={[ts.roundButton, ts.barButton].join(" ")} onlyWithMail />
+            <button type="button" className={[ts.roundButton, ts.barButton].join(" ")} aria-label={strings.table.menu} onClick={() => setMenuOpen(true)}>
               <MenuIcon size={20} />
             </button>
           </span>

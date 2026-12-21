@@ -222,7 +222,7 @@ export const tr = {
   /** El almalı kart oyunlarının ortak yazıları. */
   cards: {
     trump: "Koz",
-    lastTrick: "Son el",
+    lastTrick: "Son eli göster",
     lastTrickBy: "Son eli {name} aldı",
     suitCount: "{n} kart",
     less: "Bir az",

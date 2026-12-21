@@ -399,7 +399,7 @@ export function TableView({
       <FlightHintsOf hints={flights} />
       <main ref={rootRef} className={[s.screen, s.kingScreen].join(" ")}>
         <div className={s.topBar}>
-          <ExitButton className={[s.roundButton, s.exitButton].join(" ")} online={online !== null && online !== undefined} onExit={actions.toMenu} />
+          <ExitButton className={[s.roundButton, s.barButton, s.exitButton].join(" ")} online={online !== null && online !== undefined} onExit={actions.toMenu} />
           <button ref={chipRef} type="button" className={s.chip} onClick={() => setShowRule((v) => !v)} aria-expanded={showRule}>
             <ContractIcon contract={view.contract} trump={view.trump} />
             <span className={s.chipText}>
@@ -414,8 +414,8 @@ export function TableView({
             </span>
           </button>
           <span className={s.topButtons}>
-            <MailButton className={s.roundButton} onlyWithMail />
-            <button type="button" className={s.roundButton} aria-label={t.menu} onClick={() => setMenuOpen(true)}>
+            <MailButton className={[s.roundButton, s.barButton].join(" ")} onlyWithMail />
+            <button type="button" className={[s.roundButton, s.barButton].join(" ")} aria-label={t.menu} onClick={() => setMenuOpen(true)}>
               <MenuIcon size={20} />
             </button>
           </span>

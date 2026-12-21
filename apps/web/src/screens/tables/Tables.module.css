@@ -207,6 +207,37 @@
   flex: none;
 }
 
+/* Kendi plakam (kart masaları): küçük, iki satır: ad üstte, puan ve el sayısı yan yana altta. */
+.plateCompact {
+  gap: 6px;
+  padding: 3px 10px 3px 3px;
+}
+
+.plateCompact .avatar {
+  width: 24px;
+  height: 24px;
+  font-size: 13px;
+}
+
+.plateCompact .plateText {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: auto auto;
+  column-gap: 6px;
+  justify-content: start;
+}
+
+.plateCompact .plateName {
+  grid-column: 1 / span 3;
+  grid-row: 1;
+}
+
+.plateCompact .plateName,
+.plateCompact .plateScore,
+.plateCompact .plateText > * {
+  font-size: calc(13px * var(--table-text));
+}
+
 .statusText {
   flex: 1;
   min-width: 0;

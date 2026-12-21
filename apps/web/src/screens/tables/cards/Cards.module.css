@@ -144,9 +144,16 @@
   box-shadow: 0 0 0 2px var(--color-accent);
 }
 
+/* Ekranın kendisi alt güvenli alanı bırakıyor (Table.module.css .screen); burada yeniden eklenmez. */
 .hand {
   flex: none;
-  padding-bottom: calc(4px + env(safe-area-inset-bottom));
+  padding-bottom: 4px;
+}
+
+/* Dikey ekranda yerdeki kartlar üstteki oyuncunun kapalı elinin altına girmesin: ortalarını, üstteki
+   oyuncunun kapladığı yerle (~125 px) alanın altı arasının ortasına koy; alçak alanda alttan taşmasın. */
+.middle[data-portrait] > [data-zone="trick"] {
+  top: min(calc(50% + 42px + 20px * var(--card-k, 1)), calc(100% - 112px));
 }
 
 /* Karar paneli */
@@ -346,7 +353,7 @@
 
   .hand {
     grid-area: hand;
-    padding-bottom: env(safe-area-inset-bottom);
+    padding-bottom: 0;
   }
 
   .left,

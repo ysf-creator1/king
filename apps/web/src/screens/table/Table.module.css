@@ -125,6 +125,27 @@
   background: rgba(0, 0, 0, 0.28);
 }
 
+/* Üst çubuktaki küçük yuvarlak düğmeler (çıkış, menü, mektup): görünüşte 30 px, dokunma alanı 44 px. */
+.roundButton.barButton {
+  width: 30px;
+  height: 30px;
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.roundButton.barButton::after {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  right: -7px;
+  bottom: -7px;
+}
+
+.roundButton.barButton > svg {
+  width: 16px;
+  height: 16px;
+}
+
 .badge {
   position: absolute;
   right: -4px;

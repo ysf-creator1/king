@@ -14,6 +14,7 @@ import { suitOrderOf, timingFor, type Settings } from "../../../game/settings";
 import { format, strings } from "../../../i18n";
 import { motionScale } from "../../../game/motion";
 import { useGame } from "../../../game/useGame";
+import { useLandscape } from "../../../game/useLandscape";
 import { COLLECT, TrickArea } from "../../table/TrickArea";
 import { Plate, placeOf } from "../Plate";
 import s from "../Tables.module.css";
@@ -160,6 +161,7 @@ export function CardTable({
   const names = [0, 1, 2, 3].map((at) => seats.names[seats.names.findIndex((_, seat) => seat < view.players && screenSeat(view, seat) === at)] ?? "");
   const opponents = Array.from({ length: view.players - 1 }, (_, i) => absolute(view, i + 1));
   const handCounts = (view as { readonly handCounts?: readonly number[] }).handCounts;
+  const landscape = useLandscape();
 
   // Kart nereden geldi, nereye gitti: rakibin attığı onun kutusundan gelir, toplanan el
   // kazananın kutusuna kapanarak gider, dağıtımda kartlar ortadan kapalı gelir.
@@ -203,7 +205,7 @@ export function CardTable({
 
   return (
     <>
-      <div className={c.middle} data-anchor="center" data-center={(center && !panel) || undefined}>
+      <div className={c.middle} data-anchor="center" data-center={(center && !panel) || undefined} data-portrait={!landscape || undefined}>
         {badge && (head ? createPortal(<span className={c.headBadge}>{badge}</span>, head) : badge)}
         {opponents.map((seat) => (
           <div key={seat} className={[c.seat, c[placeOf(view, seat)]].join(" ")}>
@@ -237,7 +239,7 @@ export function CardTable({
         )}
       </div>
       <div className={s.status}>
-        <Plate view={view} seats={seats} seat={view.me} score={view.scores[view.me]}>
+        <Plate view={view} seats={seats} seat={view.me} score={view.scores[view.me]} compact>
           <span className={c.line}>{plateLine(view.me)}</span>
         </Plate>
         <p className={[s.statusText, mine ? s.statusMine : ""].join(" ")} role="status">
