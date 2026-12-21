@@ -302,6 +302,17 @@ describe("101 masası", () => {
     expect(rack().getAllByRole("button")).toHaveLength(2);
     expect(screen.queryByRole("button", { name: tables.addAll })).toBeNull();
   });
+  it("elde yerdeki okeyi alan taş varsa Okeyi al seçim yapmadan da görünür ve okeyi alır", () => {
+    // Okey mavi 6; yerde Sarı 5 · okey (Sarı 6) · Sarı 7. Elde Sarı 6 var.
+    const okeyTile = kindFrom(1, 6);
+    const seq = { id: 4, seat: 1, type: "run" as const, tiles: [kindFrom(0, 5), okeyTile, kindFrom(0, 7)], faces: run(0, 5, 3) };
+    const made = seed([kindFrom(0, 6), kindFrom(2, 2), kindFrom(3, 12)], { table: [seq], nextMeld: 5, opened: ["melds", "melds", null, null] });
+    fireEvent.click(button(tables.swap));
+    const view = made.tables.getState().view as unknown as YuzBirView;
+    expect(view.table[0]!.tiles).toEqual(run(0, 5, 3));
+    expect(view.hand).toContain(okeyTile);
+  });
+
   it("yerde çift varken Hepsini işle elindeki çiftleri de indirir", async () => {
     const pairMeld = { id: 5, seat: 2, type: "pair" as const, tiles: [kindFrom(3, 4), kindFrom(3, 4) + KINDS], faces: [kindFrom(3, 4), kindFrom(3, 4)] };
     const base = opened();
@@ -347,7 +358,10 @@ describe("Okey masası", () => {
     const { tables, store } = open();
     act(() => store.getState().updateSettings({ playStyle: "tap" }));
     const discard = () => button(strings.okey.discard);
-    expect(discard()).toBeDisabled();
+    // Atma sırası bende: taş seçilmeden de düğme renkli (etkin); dokununca taş seçmesi söylenir, hamle olmaz.
+    expect(discard()).toBeEnabled();
+    fireEvent.click(discard());
+    expect(tables.getState().view).toMatchObject({ turn: 0 });
     fireEvent.click(rack().getByRole("button", { name: "Sarı 1" }));
     expect(rack().getByRole("button", { name: "Sarı 1" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(discard());

@@ -1,6 +1,7 @@
 import {
   absolute,
   arrangeRack,
+  rearrangeRack,
   WILD,
   discardFine,
   faceOf,
@@ -232,10 +233,19 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
     if (end === undefined) say(t.doesNotFit);
     else add(tile, meld, end);
   };
-  const arrange = (mode: "melds" | "pairs") => setSlots(arrangeRack(view.hand, view.okey, mode, ROWS, COLS, "points", false));
+  const arrange = (mode: "melds" | "pairs") => setSlots(rearrangeRack(slots, view.hand, view.okey, mode, ROWS, COLS, "points", false));
 
   const canAdd = playing && open !== null && selected !== null && view.hand.length > 1 ? fittingMeld(view.table, selected, view.okey) : null;
   const canSwap = playing && open !== null && selected !== null ? swappableMeld(view.table, selected, view.okey) : null;
+  // Seçim yokken de elde yerdeki okeyi alan taş varsa "Okeyi al" görünür (düğme fark edilsin).
+  const swapAny = (() => {
+    if (!playing || open === null || canSwap !== null) return null;
+    for (const tile of view.hand) {
+      const meld = swappableMeld(view.table, tile, view.okey);
+      if (meld) return { tile, meld };
+    }
+    return null;
+  })();
 
   // "Hepsini işle": önce eldeki çiftler iner (yerde çift varsa ya da çift açtıysa), sonra işleyen taşlar (okey hariç)
   // birer birer yerdeki perlere konur; son taş atılmak için kalır.
@@ -413,6 +423,10 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
           <button type="button" className={s.small} onClick={() => add(selected!, canAdd.meld, canAdd.end)}>
             {t.add}
           </button>
+        ) : swapAny !== null ? (
+          <button type="button" className={s.small} onClick={() => swap(swapAny.tile, swapAny.meld)}>
+            {t.swap}
+          </button>
         ) : (
           addable !== null &&
           auto === null && (
@@ -436,8 +450,8 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
           <button
             type="button"
             className={[s.main, playing ? "" : s.idle].join(" ")}
-            disabled={!playing || selected === null}
-            onClick={() => selected !== null && discard(selected)}
+            disabled={!playing}
+            onClick={() => (selected === null ? say(strings.okey.pickTile) : discard(selected))}
           >
             {warned !== null && warned === selected ? t.discardAnyway : strings.okey.discard}
           </button>

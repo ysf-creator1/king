@@ -31,8 +31,21 @@ interface Choice {
 
 const SKIP_VALUE = 0;
 
-/** `wrap`: 12-13-1 serisi olur mu (Okey'de olur, 101'de olmaz). */
-export function solve(tiles: readonly number[], okey: number, goal: Goal = "tiles", wrap = true): Solution {
+/** Bir durumda (kullanılan taşlar + kalan okey) en iyi seçim ve aynı değerdeki öteki seçimler (ilki en iyisi). */
+interface Entry {
+  readonly value: number;
+  readonly choices: readonly Choice[];
+}
+
+interface Search {
+  readonly value: number;
+  readonly startWilds: number;
+  readonly full: number;
+  readonly entry: (used: number, wilds: number) => Entry;
+  readonly build: (path: readonly Choice[]) => Solution;
+}
+
+function search(tiles: readonly number[], okey: number, goal: Goal, wrap: boolean): Search {
   const top = wrap ? 14 : 13;
   const wildTiles = tiles.filter((t) => faceOf(t, okey) === WILD);
   const real = tiles.filter((t) => faceOf(t, okey) !== WILD).sort((a, b) => faceOf(a, okey) - faceOf(b, okey) || a - b);
@@ -47,7 +60,7 @@ export function solve(tiles: readonly number[], okey: number, goal: Goal = "tile
   });
   const worth = (kind: number) => (goal === "tiles" ? 1 : numberOfKind(kind));
   const full = 2 ** n - 1;
-  const memo = new Map<number, Choice>();
+  const memo = new Map<number, Entry>();
 
   /** Türden kullanılmamış bir taş; yoksa −1. */
   const free = (used: number, kind: number): number => {
@@ -68,11 +81,15 @@ export function solve(tiles: readonly number[], okey: number, goal: Goal = "tile
     const color = colorOfKind(face);
     const number = numberOfKind(face);
     let best: Choice = { value: SKIP_VALUE + go(used | (1 << i), wilds), mask: 1 << i, wilds: 0, meld: null, run: false };
+    let ties: Choice[] = [best];
 
     const consider = (mask: number, w: number, meld: number[], run: boolean, gain: number) => {
       const value = gain + go(used | mask, wilds - w);
+      const choice = { value, mask, wilds: w, meld, run };
+      if (value > best.value) ties = [choice];
+      else if (value === best.value) ties.push(choice);
       // Eşitlikte okeyi elde tutan seçim (okey sonradan işe yarar).
-      if (value > best.value || (value === best.value && best.meld !== null && w < best.wilds)) best = { value, mask, wilds: w, meld, run };
+      if (value > best.value || (value === best.value && best.meld !== null && w < best.wilds)) best = choice;
     };
 
     // Küt: bu taş en düşük renkli olanı; diğer renkler ya taş ya okey.
@@ -116,23 +133,23 @@ export function solve(tiles: readonly number[], okey: number, goal: Goal = "tile
     for (let start = Math.max(1, number - wilds); start <= number; start++) tryRun(start, number);
     if (wrap && number === 1) for (let start = 10; start <= 12; start++) tryRun(start, 14);
 
-    memo.set(key, best);
+    memo.set(key, { value: best.value, choices: [best, ...ties.filter((c) => c !== best)] });
     return best.value;
   };
 
   const startWilds = Math.min(2, wildTiles.length);
   const value = go(0, startWilds);
 
-  const melds: Meld[] = [];
-  const rest: number[] = [];
-  const spareWilds = [...wildTiles];
-  let used = 0;
-  let wilds = startWilds;
-  while (used !== full) {
-    const choice = memo.get(used * 3 + wilds)!;
-    if (choice.meld === null) {
-      rest.push(...real.filter((_, i) => choice.mask & (1 << i)));
-    } else {
+  /** Seçimler sırasıyla uygulanınca çıkan çözüm. */
+  const build = (path: readonly Choice[]): Solution => {
+    const melds: Meld[] = [];
+    const rest: number[] = [];
+    const spareWilds = [...wildTiles];
+    for (const choice of path) {
+      if (choice.meld === null) {
+        rest.push(...real.filter((_, i) => choice.mask & (1 << i)));
+        continue;
+      }
       const own = real.filter((_, i) => choice.mask & (1 << i));
       const tilesOf: number[] = [];
       const facesOf: number[] = [];
@@ -147,10 +164,55 @@ export function solve(tiles: readonly number[], okey: number, goal: Goal = "tile
       }
       melds.push({ type: choice.run ? "run" : "set", tiles: tilesOf, faces: facesOf });
     }
+    return { melds, rest: [...rest, ...spareWilds], value };
+  };
+
+  return { value, startWilds, full, entry: (used, wilds) => memo.get(used * 3 + wilds)!, build };
+}
+
+/** `wrap`: 12-13-1 serisi olur mu (Okey'de olur, 101'de olmaz). */
+export function solve(tiles: readonly number[], okey: number, goal: Goal = "tiles", wrap = true): Solution {
+  const { startWilds, full, entry, build } = search(tiles, okey, goal, wrap);
+  const path: Choice[] = [];
+  let used = 0;
+  let wilds = startWilds;
+  while (used !== full) {
+    const choice = entry(used, wilds).choices[0]!;
+    path.push(choice);
     used |= choice.mask;
     wilds -= choice.wilds;
   }
-  return { melds, rest: [...rest, ...spareWilds], value };
+  return build(path);
+}
+
+/**
+ * Aynı değerdeki farklı dizilişler ("Seri diz"e her basışta sıradaki). İlki `solve` ile aynıdır.
+ * Yalnız taşların gruplanışı farklı olanlar sayılır: okeyin serinin başında ya da sonunda durması aynı diziliştir.
+ */
+export function solveAll(tiles: readonly number[], okey: number, goal: Goal = "tiles", wrap = true, limit = 8): Solution[] {
+  const { startWilds, full, entry, build } = search(tiles, okey, goal, wrap);
+  const found = new Map<string, Solution>();
+  let budget = 400;
+  const walk = (used: number, wilds: number, path: Choice[]) => {
+    if (found.size >= limit || budget <= 0) return;
+    if (used === full) {
+      budget--;
+      const solution = build(path);
+      const key = solution.melds
+        .map((m) => m.tiles.map((t) => faceOf(t, okey)).sort((a, b) => a - b).join("."))
+        .sort()
+        .join("|");
+      if (!found.has(key)) found.set(key, solution);
+      return;
+    }
+    for (const choice of entry(used, wilds).choices) {
+      path.push(choice);
+      walk(used | choice.mask, wilds - choice.wilds, path);
+      path.pop();
+    }
+  };
+  walk(0, startWilds, []);
+  return [...found.values()];
 }
 
 /** Çiftler: aynı taştan ikişer; okey tek kalan taşı tamamlar. */

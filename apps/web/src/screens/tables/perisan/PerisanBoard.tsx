@@ -1,6 +1,7 @@
 import {
   absolute,
   arrangeRack,
+  rearrangeRack,
   kindOf,
   leftTile,
   moveOnRack,
@@ -132,7 +133,7 @@ export function PerisanBoard({
     act({ type: "finish", tile: pick });
   };
   const arrange = (mode: "melds" | "pairs") =>
-    setSlots(arrangeRack(view.hand, view.okey, mode, ROWS, COLS));
+    setSlots(rearrangeRack(slots, view.hand, view.okey, mode, ROWS, COLS));
 
   let status: string;
   if (drawing) status = o.draw;
@@ -329,8 +330,10 @@ export function PerisanBoard({
           <button
             type="button"
             className={[s.main, discarding ? "" : s.idle].join(" ")}
-            disabled={!discarding || selected === null}
-            onClick={() => selected !== null && discard(selected)}
+            disabled={!discarding}
+            onClick={() =>
+              selected === null ? say(o.pickTile) : discard(selected)
+            }
           >
             {o.discard}
           </button>

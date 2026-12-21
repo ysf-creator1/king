@@ -2,21 +2,62 @@
  * Istaka düzeni: satır satır yuvalar (`null` boş). Arada boşluk bırakılan taşlar ayrı grup sayılır.
  * Ekran durumu burada hesaplanır ki sınanabilsin; motor düzeni bilmez.
  */
-import { solve, solvePairs } from "./solver.js";
+import { solve, solveAll, solvePairs } from "./solver.js";
 import { WILD, colorOfKind, faceOf, numberOfKind } from "./tiles.js";
 
 export type Slots = readonly (number | null)[];
 
+/** Pere girmeyen taşların sırası: önce renk renk, sonra (yeniden basınca) renkten bağımsız sayıya göre. */
+const REST_ORDERS = ["color", "number"] as const;
+
+function restOrder(okey: number, by: (typeof REST_ORDERS)[number]) {
+  return (t: number) => {
+    const face = faceOf(t, okey);
+    if (face === WILD) return 1000;
+    return by === "color" ? colorOfKind(face) * 20 + numberOfKind(face) : numberOfKind(face) * 4 + colorOfKind(face);
+  };
+}
+
 /** `melds`: "Seri diz"; `pairs`: "Çift diz". */
 export function arrangeRack(hand: readonly number[], okey: number, mode: "melds" | "pairs", rows: number, cols: number, goal: "tiles" | "points" = "tiles", wrap = true): (number | null)[] {
-  const order = (t: number) => {
-    const face = faceOf(t, okey);
-    return face === WILD ? 1000 : colorOfKind(face) * 20 + numberOfKind(face);
-  };
+  const order = restOrder(okey, "color");
   const solution = mode === "melds" ? solve(hand, okey, goal, wrap) : solvePairs(hand, okey);
   const groups = "melds" in solution ? solution.melds.map((m) => [...m.tiles]) : solution.pairs.map((p) => [...p]);
   const rest = [...solution.rest].sort((a, b) => order(a) - order(b));
   return placeGroups(groups, rest, rows, cols);
+}
+
+/**
+ * "Seri diz"in sırayla gösterdiği dizilişler: önce aynı değerdeki farklı per seçenekleri (kalanlar renk
+ * sırasıyla), sonra aynıları kalanlar sayı sırasıyla. İlki `arrangeRack` ile aynıdır; aynı görünenler bir kez.
+ */
+export function rackVariants(hand: readonly number[], okey: number, rows: number, cols: number, goal: "tiles" | "points" = "tiles", wrap = true): (number | null)[][] {
+  const solutions = solveAll(hand, okey, goal, wrap);
+  const variants: (number | null)[][] = [];
+  for (const by of REST_ORDERS) {
+    const order = restOrder(okey, by);
+    for (const solution of solutions) {
+      const rest = [...solution.rest].sort((a, b) => order(a) - order(b));
+      const slots = placeGroups(solution.melds.map((m) => [...m.tiles]), rest, rows, cols);
+      if (!variants.some((v) => sameSlots(v, slots))) variants.push(slots);
+    }
+  }
+  return variants;
+}
+
+/**
+ * Düğmeye basınca yeni diziliş. "Çift diz" hep aynıdır; "Seri diz" ıstaka zaten bir seçenekte duruyorsa
+ * sıradakine geçer (sonuncudan sonra başa döner), elle değiştirilmiş ıstakada ilk seçenekle başlar.
+ */
+export function rearrangeRack(current: Slots, hand: readonly number[], okey: number, mode: "melds" | "pairs", rows: number, cols: number, goal: "tiles" | "points" = "tiles", wrap = true): (number | null)[] {
+  if (mode === "pairs") return arrangeRack(hand, okey, mode, rows, cols, goal, wrap);
+  const variants = rackVariants(hand, okey, rows, cols, goal, wrap);
+  const at = variants.findIndex((v) => sameSlots(v, current));
+  return variants[(at + 1) % variants.length]!;
+}
+
+function sameSlots(a: Slots, b: Slots): boolean {
+  return a.length === b.length && a.every((t, i) => t === b[i]);
 }
 
 /**

@@ -1,7 +1,7 @@
 import { createRandom } from "@king/engine";
 import { describe, expect, it } from "vitest";
-import { arrangeRack, moveOnRack, rackGroups, reflowRack, syncRack } from "../src/tiles/rack";
-import { solve } from "../src/tiles/solver";
+import { arrangeRack, moveOnRack, rackGroups, rackVariants, rearrangeRack, reflowRack, syncRack } from "../src/tiles/rack";
+import { solve, solveAll } from "../src/tiles/solver";
 import { TILE_COUNT, kindFrom, toMeld } from "../src/tiles/tiles";
 
 const OKEY = kindFrom(3, 7);
@@ -71,5 +71,44 @@ describe("ıstaka", () => {
     [21, 22, 23, 24, 25].forEach((t, i) => (slots[15 + i] = t));
     const out = reflowRack(slots, 10, 2, 10);
     expect(rackGroups(out, 10)).toContainEqual([21, 22, 23, 24, 25]);
+  });
+
+  it("Seri diz tekrar basınca: önce öteki per seçenekleri, sonra kalanlar sayı sırasıyla; sonunda başa döner", () => {
+    const k = (color: number, n: number) => kindFrom(color, n);
+    // Mavi 4-5-6 serisi ya da 5'lerin kütü: iki seçenek.
+    const two = [k(1, 4), k(1, 5), k(1, 6), k(2, 5), k(3, 5)];
+    const solutions = solveAll(two, OKEY);
+    expect(solutions).toHaveLength(2);
+    expect(solutions[0]).toEqual(solve(two, OKEY));
+    expect(solutions.map((x) => x.value)).toEqual([3, 3]);
+    expect(rackVariants(two, OKEY, 2, 10)).toHaveLength(2);
+
+    // Tek seçenek: yalnız kalanların sırası değişir (renk sırası → sayı sırası).
+    const one = [k(1, 1), k(1, 2), k(1, 3), k(2, 9), k(3, 4)];
+    const first = arrangeRack(one, OKEY, "melds", 2, 10);
+    const second = rearrangeRack(first, one, OKEY, "melds", 2, 10);
+    const rest = (slots: (number | null)[]) => slots.filter((t) => t === k(2, 9) || t === k(3, 4));
+    expect(rest(first)).toEqual([k(2, 9), k(3, 4)]);
+    expect(rest(second)).toEqual([k(3, 4), k(2, 9)]);
+    expect(rearrangeRack(second, one, OKEY, "melds", 2, 10)).toEqual(first);
+    // Elle bozulmuş ıstaka ilk seçenekle başlar.
+    expect(rearrangeRack(moveOnRack(first, 0, 19, 10), one, OKEY, "melds", 2, 10)).toEqual(first);
+  });
+
+  it("bütün seçenekler aynı değerde, perler geçerli, taş kaybolmaz", () => {
+    const random = createRandom(21);
+    for (let i = 0; i < 150; i++) {
+      const hand = deal(i % 2 ? 15 : 22, random);
+      const [goal, wrap] = i % 2 ? (["tiles", true] as const) : (["points", false] as const);
+      const best = solve(hand, OKEY, goal, wrap).value;
+      for (const x of solveAll(hand, OKEY, goal, wrap)) {
+        expect(x.value).toBe(best);
+        for (const meld of x.melds) expect(toMeld(meld.tiles, OKEY, wrap)).not.toBeNull();
+        expect([...x.melds.flatMap((m) => m.tiles), ...x.rest].sort((a, b) => a - b)).toEqual([...hand].sort((a, b) => a - b));
+      }
+      for (const slots of rackVariants(hand, OKEY, 3, 10, goal, wrap)) {
+        expect(slots.filter((t) => t !== null).sort((a, b) => a! - b!)).toEqual([...hand].sort((a, b) => a - b));
+      }
+    }
   });
 });

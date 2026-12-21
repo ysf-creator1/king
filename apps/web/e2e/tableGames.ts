@@ -35,11 +35,11 @@ export const GAMES: readonly Game[] = [
       if (await tap(page, "Bitir")) return;
       if (await tap(page, "Taş çek")) return;
       // Taş seçili kaldıysa (önceki "At" dokunuşu sıra değişirken boşa gittiyse) yalnız atılır.
-      if (await page.getByText("Şimdi At düğmesine dokun").isVisible()) {
+      if (await page.getByText("Şimdi At düğmesine dokun").first().isVisible()) {
         await tap(page, "At");
         return;
       }
-      if (!(await page.getByText("Atacağın taşa dokun").isVisible())) return;
+      if (!(await page.getByText("Atacağın taşa dokun").first().isVisible())) return;
       try {
         await page.getByRole("group", { name: "Istakan" }).getByRole("button").last().click({ timeout: 1000 });
       } catch {
@@ -54,12 +54,12 @@ export const GAMES: readonly Game[] = [
     async step(page) {
       if (await tap(page, "Taş çek")) return;
       if (await tap(page, /ile aç$|çiftle aç$|^Hepsini aç$|^Yere indir$/)) return;
-      if (await page.getByText("Şimdi At düğmesine dokun").isVisible()) {
+      if (await page.getByText("Şimdi At düğmesine dokun").first().isVisible()) {
         await tap(page, "At");
         await tap(page, "Yine de at");
         return;
       }
-      if (!(await page.getByText("Atacağın taşa dokun").isVisible())) return;
+      if (!(await page.getByText("Atacağın taşa dokun").first().isVisible())) return;
       try {
         await page.getByRole("group", { name: "Istakan" }).getByRole("button").last().click({ timeout: 1000 });
       } catch {
@@ -178,11 +178,11 @@ export const GAMES: readonly Game[] = [
       if (await tap(page, /^Gösterge: eşini göster/)) return;
       if (await tap(page, "Bitir")) return;
       if (await tap(page, "Taş çek")) return;
-      if (await page.getByText("Şimdi At düğmesine dokun").isVisible()) {
+      if (await page.getByText("Şimdi At düğmesine dokun").first().isVisible()) {
         await tap(page, "At");
         return;
       }
-      if (!(await page.getByText("Atacağın taşa dokun").isVisible())) return;
+      if (!(await page.getByText("Atacağın taşa dokun").first().isVisible())) return;
       try {
         await page.getByRole("group", { name: "Istakan" }).getByRole("button").last().click({ timeout: 1000 });
       } catch {

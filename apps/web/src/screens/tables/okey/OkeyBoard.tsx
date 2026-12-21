@@ -1,4 +1,4 @@
-import { absolute, arrangeRack, finishingTiles, kindOf, leftTile, moveOnRack, type OkeyMove, type OkeyView } from "@king/games";
+import { absolute, arrangeRack, finishingTiles, kindOf, leftTile, moveOnRack, rearrangeRack, type OkeyMove, type OkeyView } from "@king/games";
 import { useMemo, useState } from "react";
 import { format, strings } from "../../../i18n";
 import { MeChip, Plate } from "../Plate";
@@ -58,7 +58,7 @@ export function OkeyBoard({ view, seats, canAct, act, say, settings }: BoardProp
     if (pick === undefined) return say(t.cannotFinish);
     act({ type: "finish", tile: pick });
   };
-  const arrange = (mode: "melds" | "pairs") => setSlots(arrangeRack(view.hand, view.okey, mode, ROWS, COLS));
+  const arrange = (mode: "melds" | "pairs") => setSlots(rearrangeRack(slots, view.hand, view.okey, mode, ROWS, COLS));
 
   let status: string;
   if (drawing) status = t.draw;
@@ -179,8 +179,9 @@ export function OkeyBoard({ view, seats, canAct, act, say, settings }: BoardProp
           <button
             type="button"
             className={[s.main, discarding ? "" : s.idle].join(" ")}
-            disabled={!discarding || selected === null}
-            onClick={() => selected !== null && discard(selected)}
+            // Atma sırası bende ama taş seçilmedi (ilk el gibi): düğme yine renkli, dokununca ne yapılacağını söyler.
+            disabled={!discarding}
+            onClick={() => (selected === null ? say(t.pickTile) : discard(selected))}
           >
             {t.discard}
           </button>
