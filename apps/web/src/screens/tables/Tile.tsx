@@ -1,6 +1,7 @@
 import { COLORS, FAKE, colorOfKind, kindOf, numberOfKind } from "@king/games";
+import { format, strings } from "../../i18n";
 import s from "./Tiles.module.css";
-import { tileName } from "./tiles";
+import { kindName, tileName } from "./tiles";
 
 /** Her rengin ayrı şekli var: renk seçemeyen de ayırt eder (Ayarlar → "Taşlarda şekil göster"). */
 const PIPS = [
@@ -48,6 +49,7 @@ export function TileFace({
   label = true,
   as,
   fly = false,
+  flip = false,
 }: {
   tile: number;
   okey: number;
@@ -56,6 +58,8 @@ export function TileFace({
   as?: number;
   /** Masadaki gerçek taş: yer değiştirince uçar (components/flight). Gösterge kopyaları uçmaz. */
   fly?: boolean;
+  /** Yerdeki perde okey: gerçek masadaki gibi ters konur, kendi yüzüyle görünür. */
+  flip?: boolean;
 }) {
   const kind = kindOf(tile);
   const fake = kind === FAKE;
@@ -63,7 +67,7 @@ export function TileFace({
   const color = colorOfKind(shown);
   return (
     <span
-      className={[s.tile, kind === okey ? s.isOkey : "", fake ? s.isFake : ""].join(" ")}
+      className={[s.tile, kind === okey ? s.isOkey : "", fake ? s.isFake : "", flip ? s.flipped : ""].join(" ")}
       data-color={COLORS[color]}
       data-fly={fly ? `t:${tile}` : undefined}
       {...(label ? { role: "img", "aria-label": tileName(tile, okey) } : { "aria-hidden": true })}
@@ -106,5 +110,22 @@ export function DiscardStack({ tiles, okey, label = true, zone, depth = true }: 
       {under !== undefined && <TileFace key={under} tile={under} okey={okey} label={false} fly />}
       <TileFace key={top} tile={top} okey={okey} label={label} fly />
     </span>
+  );
+}
+
+/**
+ * Ortadaki gösterge (Okey, 101, Perişan): gerçek masadaki gibi yalnız gösterge taşı, altında küçük "Gösterge".
+ * Okeyin ne olduğu ayrıca gösterilmez; ekran okuyucu için etikette söylenir.
+ */
+export function Indicator({ view }: { view: { readonly indicator: number; readonly okey: number } }) {
+  return (
+    <div
+      className={s.indicator}
+      role="img"
+      aria-label={format(strings.tiles.indicatorIs, { tile: kindName(kindOf(view.indicator)), okey: kindName(view.okey) })}
+    >
+      <TileFace tile={view.indicator} okey={view.okey} label={false} />
+      <span className={[s.caption, s.indicatorCaption].join(" ")}>{strings.tiles.indicator}</span>
+    </div>
   );
 }

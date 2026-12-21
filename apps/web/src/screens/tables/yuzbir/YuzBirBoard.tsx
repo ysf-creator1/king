@@ -13,6 +13,8 @@ import {
   placesFor,
   rackGroups,
   readGroups,
+  swapFor,
+  swappableMeld,
   type MeldEnd,
   type TableMeld,
   type YuzBirMove,
@@ -24,7 +26,7 @@ import { format, strings } from "../../../i18n";
 import { MeChip, Plate } from "../Plate";
 import { Rack } from "../Rack";
 import s from "../Tables.module.css";
-import { DiscardStack, TileBack, TileFace } from "../Tile";
+import { DiscardStack, Indicator, TileBack, TileFace } from "../Tile";
 import { useFlightHints } from "../../../components/flight/Flights";
 import { tileFlights } from "../tileFlights";
 import ti from "../Tiles.module.css";
@@ -54,17 +56,68 @@ export function layable(view: YuzBirView, slots: readonly (number | null)[], col
   };
 }
 
+/** Yerdeki bir per (ya da çift): seçili taş işliyorsa ya da okeyini alıyorsa parlar, dokununca işler/alır. */
+function MeldItem({
+  view,
+  meld,
+  names,
+  target,
+  onTarget,
+}: {
+  view: YuzBirView;
+  meld: TableMeld;
+  names: readonly string[];
+  target: number | null;
+  onTarget(meld: TableMeld): void;
+}) {
+  const ends = target === null ? [] : placesFor(meld, target, view.okey);
+  const swap = target !== null && swapFor(meld, target, view.okey) !== null;
+  // Okey gerçek masadaki gibi ters konur: tuttuğu taş değil, okeyin kendisi görünür.
+  const tiles = (
+    <span className={ti.group}>
+      {meld.tiles.map((tile) => (
+        <TileFace key={tile} tile={tile} okey={view.okey} label={false} fly flip={faceOf(tile, view.okey) === WILD} />
+      ))}
+    </span>
+  );
+  const label = format(t.meldOf, {
+    name: names[meld.seat]!,
+    tiles: meld.faces
+      .map((face, i) => (faceOf(meld.tiles[i]!, view.okey) === WILD ? format(strings.tiles.wildAs, { tile: kindName(face) }) : kindName(face)))
+      .join(", "),
+  });
+  return (
+    <li data-drop={`meld:${meld.id}`}>
+      {ends.length > 0 || swap ? (
+        <button
+          type="button"
+          className={[y.meld, y.target].join(" ")}
+          aria-label={format(swap ? t.swapAt : t.addTo, { meld: label })}
+          onClick={() => onTarget(meld)}
+        >
+          {tiles}
+        </button>
+      ) : (
+        <span className={y.meld} role="img" aria-label={label}>
+          {tiles}
+        </span>
+      )}
+    </li>
+  );
+}
+
+/** Yerdeki perler; çift açan olunca çiftler sağda ayrı sütunda. */
 function Melds({
   view,
   names,
   target,
-  onAdd,
+  onTarget,
   helps,
 }: {
   view: YuzBirView;
   names: readonly string[];
   target: number | null;
-  onAdd(meld: TableMeld, end: MeldEnd): void;
+  onTarget(meld: TableMeld): void;
   helps: boolean;
 }) {
   if (view.table.length === 0 && !helps) return <ul className={y.melds} aria-label={t.table} data-zone="table" />;
@@ -77,43 +130,23 @@ function Melds({
         })}
       </p>
     );
+  const melds = view.table.filter((m) => m.type !== "pair");
+  const pairs = view.table.filter((m) => m.type === "pair");
+  const item = (meld: TableMeld) => <MeldItem key={meld.id} view={view} meld={meld} names={names} target={target} onTarget={onTarget} />;
   return (
-    <ul className={y.melds} aria-label={t.table} tabIndex={0} data-zone="table">
-      {view.table.map((meld) => {
-        const ends = target === null ? [] : placesFor(meld, target, view.okey);
-        const tiles = (
-          <span className={ti.group}>
-            {meld.tiles.map((tile, i) => (
-              <TileFace key={tile} tile={tile} okey={view.okey} label={false} fly {...(meld.faces[i] === undefined ? {} : { as: meld.faces[i] })} />
-            ))}
-          </span>
-        );
-        const label = format(t.meldOf, {
-          name: names[meld.seat]!,
-          tiles: meld.faces
-            .map((face, i) => (faceOf(meld.tiles[i]!, view.okey) === WILD ? format(strings.tiles.wildAs, { tile: kindName(face) }) : kindName(face)))
-            .join(", "),
-        });
-        return (
-          <li key={meld.id} data-drop={`meld:${meld.id}`}>
-            {ends.length > 0 ? (
-              <button
-                type="button"
-                className={[y.meld, y.target].join(" ")}
-                aria-label={format(t.addTo, { meld: label })}
-                onClick={() => onAdd(meld, ends[0]!)}
-              >
-                {tiles}
-              </button>
-            ) : (
-              <span className={y.meld} role="img" aria-label={label}>
-                {tiles}
-              </span>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      <ul className={y.melds} aria-label={t.table} tabIndex={0} data-zone="table">
+        {melds.map(item)}
+      </ul>
+      {pairs.length > 0 && (
+        <section className={y.pairs} aria-label={t.pairsTable}>
+          <h3 className={y.pairsTitle} aria-hidden="true">
+            {t.pairsTitle}
+          </h3>
+          <ul tabIndex={0}>{pairs.map(item)}</ul>
+        </section>
+      )}
+    </>
   );
 }
 
@@ -173,10 +206,24 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
     pick(null);
     act({ type: "add", tile, meld: meld.id, end });
   };
+  const swap = (tile: number, meld: TableMeld) => {
+    if (!playing) return say(drawing ? strings.okey.drawFirst : strings.okey.notYourTurn);
+    if (open === null) return say(t.openFirst);
+    pick(null);
+    act({ type: "swap", tile, meld: meld.id });
+  };
+  /** Parlayan pere dokunuş: okeyini alabiliyorsa alır, yoksa işler. */
+  const onTarget = (meld: TableMeld) => {
+    if (selected === null) return;
+    if (swapFor(meld, selected, view.okey) !== null) return swap(selected, meld);
+    const [end] = placesFor(meld, selected, view.okey);
+    if (end !== undefined) add(selected, meld, end);
+  };
   const drop = (tile: number, target: string) => {
     if (target === "discard") return discard(tile);
     const meld = view.table.find((m) => `meld:${m.id}` === target);
     if (!meld) return;
+    if (swapFor(meld, tile, view.okey) !== null) return swap(tile, meld);
     const [end] = placesFor(meld, tile, view.okey);
     if (end === undefined) say(t.doesNotFit);
     else add(tile, meld, end);
@@ -184,6 +231,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
   const arrange = (mode: "melds" | "pairs") => setSlots(arrangeRack(view.hand, view.okey, mode, ROWS, COLS, "points", false));
 
   const canAdd = playing && open !== null && selected !== null && view.hand.length > 1 ? fittingMeld(view.table, selected, view.okey) : null;
+  const canSwap = playing && open !== null && selected !== null ? swappableMeld(view.table, selected, view.okey) : null;
 
   // "Hepsini işle": önce eldeki çiftler iner (yerde çift varsa ya da çift açtıysa), sonra işleyen taşlar (okey hariç)
   // birer birer yerdeki perlere konur; son taş atılmak için kalır.
@@ -224,7 +272,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
   if (drawing) status = strings.okey.draw;
   else if (playing && view.must !== null) status = format(t.useIt, { tile: tileName(view.must, view.okey) });
   else if (playing && selected !== null && warned === selected) status = discardFine(view, selected) === "okey" ? t.warnOkeyStatus : t.warnFitsStatus;
-  else if (playing && selected !== null) status = canAdd ? t.tapMeld : strings.okey.discardHint;
+  else if (playing && selected !== null) status = canSwap ? t.tapSwap : canAdd ? t.tapMeld : strings.okey.discardHint;
   else if (playing) status = strings.okey.pickTile;
   else if (view.phase === "play" && view.turn !== null) status = format(strings.tables.playing, { name: seats.names[view.turn]! });
   else status = "";
@@ -259,7 +307,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
             view={view}
             names={seats.names}
             target={playing && open !== null ? selected : null}
-            onAdd={(meld, end) => selected !== null && add(selected, meld, end)}
+            onTarget={onTarget}
           />
         </div>
 
@@ -293,17 +341,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
             <TileBack />
             <span className={ti.caption}>{format(strings.okey.pileCount, { n: view.pileCount })}</span>
           </button>
-          <div className={ti.indicator}>
-            <span
-              role="img"
-              aria-label={format(strings.okey.okeyIs, {
-                tile: kindName(view.okey),
-              })}
-            >
-              <TileFace tile={view.okey} okey={view.okey} label={false} />
-            </span>
-            <span className={ti.caption}>{strings.okey.okey}</span>
-          </div>
+          <Indicator view={view} />
           <div className={[ti.indicator, y.mine].join(" ")} data-drop="discard">
             <DiscardStack tiles={view.discards[view.me]!} okey={view.okey} zone={`corner-${view.me}`} />
             <span className={ti.caption}>{playing ? strings.okey.dropHere : t.mine}</span>
@@ -363,7 +401,11 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
         <button type="button" className={s.small} onClick={() => arrange("pairs")}>
           {strings.okey.arrangePairs}
         </button>
-        {canAdd !== null ? (
+        {canSwap !== null ? (
+          <button type="button" className={s.small} onClick={() => swap(selected!, canSwap)}>
+            {t.swap}
+          </button>
+        ) : canAdd !== null ? (
           <button type="button" className={s.small} onClick={() => add(selected!, canAdd.meld, canAdd.end)}>
             {t.add}
           </button>

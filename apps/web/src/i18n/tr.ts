@@ -111,6 +111,8 @@ export const tr = {
       hitMe: "Rakibin bir pulunu kırdın",
       penaltyOkeyMe: "Okey attın: 101 ceza",
       penaltyFitsMe: "İşleyen taş attın: 101 ceza",
+      okeyTakenMe: "Yerdeki okeyi aldın",
+      okeyLostMe: "Okeyini kaptırdın: {n} ceza",
       outMe: "Kartlarını bitirdin",
       double: "{name} katladı: ×{n}",
       doubleMe: "Katladın: ×{n}",
@@ -124,6 +126,8 @@ export const tr = {
       hit: "{name} pulunu kırdı",
       penaltyOkey: "{name} okey attı: 101 ceza",
       penaltyFits: "{name} işleyen taş attı: 101 ceza",
+      okeyTaken: "{name} yerdeki okeyi aldı",
+      okeyLost: "{name} okeyini kaptırdı: {n} ceza",
     },
     /** El özetindeki satırlar: önce "oyun_kod", yoksa "kod". */
     notes: {
@@ -211,6 +215,9 @@ export const tr = {
     rack: "Istakan",
     fresh: "{tile}, yeni çektin",
     discardOf: "{name}: attığı taş",
+    /** Ortadaki gösterge taşının altında küçük yazı. */
+    indicator: "Gösterge",
+    indicatorIs: "Gösterge {tile}, okey {okey}",
   },
   /** El almalı kart oyunlarının ortak yazıları. */
   cards: {
@@ -415,6 +422,12 @@ export const tr = {
     lay: "Yere indir",
     add: "İşle",
     addAll: "Hepsini işle",
+    /** Yerdeki perdeki okeyin yerine gerçek taşı koyup okeyi alır. */
+    swap: "Okeyi al",
+    swapAt: "Taşı koy, okeyi al. {meld}",
+    tapSwap: "Parlayan perdeki okeyi alabilirsin: pere dokun ya da Okeyi al de",
+    pairsTitle: "Çiftler",
+    pairsTable: "Açılan çiftler",
     putBack: "Geri koy",
     useIt: "Aldığın {tile} bu turda yere inmeli",
     openFirst: "Önce elini açmalısın",
@@ -709,7 +722,12 @@ export const tr = {
       },
       {
         title: "Okey ve sahte okey",
-        lines: ["Okey her taşın yerine geçer. Elinde kalırsa 101 puan yazar.", "Sahte okey (yıldızlı taş) joker değildir: o elde okey hangi taşsa o taş olarak oynanır."],
+        lines: [
+          "Okey her taşın yerine geçer. Elinde kalırsa 101 puan yazar.",
+          "Sahte okey (yıldızlı taş) joker değildir: o elde okey hangi taşsa o taş olarak oynanır.",
+          "Yere inen okey ters konur. Açtıysan, okeyin tuttuğu gerçek taşı onun yerine koyup okeyi eline alabilirsin. Kütte okey ancak dört renk tamamsa alınır; çiftteki okey alınmaz.",
+          "Okeyini kaptıran 100 ceza yazar (kendi okeyini ya da eşlide eşininkini almak cezasız).",
+        ],
       },
       {
         title: "Puan",

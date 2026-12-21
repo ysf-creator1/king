@@ -53,6 +53,49 @@
   list-style: none;
 }
 
+/* Çift açan olunca sağda ayrı sütun: perlerle karışmasın. */
+.pairs {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-width: 45%;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.pairsTitle {
+  margin: 0;
+  padding: 5px 8px 0;
+  font-size: calc(11px * var(--table-text));
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.pairs > ul {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  padding: 5px 6px 8px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+/* Bilgisayarda sütun iki çift genişliğinde. */
+@media (min-width: 960px) and (min-height: 561px) and (min-aspect-ratio: 5/4) {
+  .pairs > ul {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    justify-content: flex-start;
+    max-width: calc(var(--tile) * 4 + 36px);
+  }
+}
+
 .meld {
   display: block;
   padding: 2px;
@@ -174,6 +217,15 @@
   .melds {
     gap: 4px 6px;
     padding: 4px 6px;
+  }
+
+  .pairsTitle {
+    padding-top: 3px;
+  }
+
+  .pairs > ul {
+    gap: 3px;
+    padding: 3px 5px 5px;
   }
 
   .deck {

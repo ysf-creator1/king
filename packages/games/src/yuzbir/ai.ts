@@ -8,7 +8,7 @@
 import { pickRandom, type Level } from "../core.js";
 import { solve, solvePairs } from "../tiles/solver.js";
 import { KINDS, WILD, colorOfKind, faceOf, kindFrom, kindOf, numberOfKind } from "../tiles/tiles.js";
-import { discardFine, fittingMeld, handPairs, layProblem, leftDiscard, tilePoints, type YuzBirMove, type YuzBirView } from "./view.js";
+import { discardFine, fittingMeld, handPairs, swappableMeld, layProblem, leftDiscard, tilePoints, type YuzBirMove, type YuzBirView } from "./view.js";
 
 const groupsOf = (hand: readonly number[], okey: number, goal: "points" | "tiles" = "points") => solve(hand, okey, goal, false);
 
@@ -183,6 +183,12 @@ export function decideYuzBir(view: YuzBirView, level: Level, random: () => numbe
   // Per açtıysa ve yerde çift varsa elindeki çiftleri de indirir.
   const pairs = view.opened[view.me] === "melds" ? handPairs(view) : null;
   if (pairs && (view.must === null || pairs.flat().includes(view.must) || fittingMeld(view.table, view.must, view.okey) !== null)) return { type: "lay", groups: pairs };
+
+  // Yerdeki okeyi alabiliyorsa alır (Kolay bazen görmez).
+  for (const tile of view.hand) {
+    const meld = swappableMeld(view.table, tile, view.okey);
+    if (meld && !(level === "easy" && random() < 0.5)) return { type: "swap", tile, meld: meld.id };
+  }
 
   if (view.hand.length > 1) {
     // Soldan alınan taş önce; okey en sona kalır (okeyle bitmek puanı katlar).

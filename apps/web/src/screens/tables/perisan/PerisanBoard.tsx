@@ -1,7 +1,6 @@
 import {
   absolute,
   arrangeRack,
-  colorOfKind,
   kindOf,
   leftTile,
   moveOnRack,
@@ -18,10 +17,10 @@ import { format, strings } from "../../../i18n";
 import { MeChip, Plate } from "../Plate";
 import { Rack } from "../Rack";
 import s from "../Tables.module.css";
-import { DiscardStack, TileBack, TileFace } from "../Tile";
+import { DiscardStack, Indicator, TileBack, TileFace } from "../Tile";
 import { tileFlights } from "../tileFlights";
 import ti from "../Tiles.module.css";
-import { kindName, tileName } from "../tiles";
+import { tileName } from "../tiles";
 import type { BoardProps } from "../types";
 import { useRack } from "../useRack";
 import p from "./Perisan.module.css";
@@ -194,27 +193,7 @@ export function PerisanBoard({
                 {format(o.pileCount, { n: view.pileCount })}
               </span>
             </button>
-            <div className={ti.indicator}>
-              <TileFace tile={view.indicator} okey={view.okey} />
-              <span className={ti.caption}>{o.indicator}</span>
-            </div>
-            <div className={ti.indicator}>
-              <span
-                role="img"
-                aria-label={format(o.okeyIs, { tile: kindName(view.okey) })}
-              >
-                <TileFace tile={view.okey} okey={view.okey} label={false} />
-              </span>
-              <span
-                className={ti.caption}
-                aria-label={format(t.multiplierLabel, {
-                  n: view.multiplier,
-                  color: t.colors[colorOfKind(view.okey) as 0 | 1 | 2 | 3],
-                })}
-              >
-                {format(t.multiplier, { n: view.multiplier })}
-              </span>
-            </div>
+            <Indicator view={view} />
           </div>
           <div className={ti.right}>{plate(right)}</div>
 

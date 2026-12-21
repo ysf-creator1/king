@@ -24,6 +24,8 @@ export const OPEN_POINTS = 101;
 export const OPEN_PAIRS = 5;
 export const FINE = 101;
 export const NOT_OPENED = 202;
+/** Yerdeki okeyini başkasına kaptırana yazılan ceza (masalarda 101 yerine pratikte 100). */
+export const OKEY_LOST = 100;
 
 export type OpenKind = "melds" | "pairs";
 
@@ -45,6 +47,8 @@ export type YuzBirMove =
   | { readonly type: "lay"; readonly groups: readonly (readonly number[])[] }
   /** Yerdeki pere taş işler. */
   | { readonly type: "add"; readonly tile: number; readonly meld: number; readonly end: MeldEnd }
+  /** Yerdeki perde okeyin tuttuğu gerçek taşı koyup okeyi ele alır. */
+  | { readonly type: "swap"; readonly tile: number; readonly meld: number }
   | { readonly type: "discard"; readonly tile: number };
 
 export interface YuzBirView extends BaseView<YuzBirRules> {
@@ -171,6 +175,41 @@ export function handPairs(view: LayView): number[][] | null {
   return pairs.length > 0 && layProblem(view, pairs) === null ? pairs : null;
 }
 
+/**
+ * Bu taş yerdeki perdeki bir okeyin yerine geçer mi; geçerse alınacak okey. Seride taş okeyin tuttuğu
+ * taşın aynısı olmalı; kütte okey ancak dört renk tamamlanınca alınır (dört taşlık kütte eksik renk).
+ * Çiftlerdeki okey alınmaz.
+ */
+export function swapFor(meld: TableMeld, tile: number, okey: number): number | null {
+  const face = faceOf(tile, okey);
+  if (face === WILD || meld.type === "pair") return null;
+  const wilds = meld.tiles.filter((t) => faceOf(t, okey) === WILD);
+  if (wilds.length === 0) return null;
+  if (meld.type === "run") {
+    const at = meld.tiles.findIndex((t, i) => faceOf(t, okey) === WILD && meld.faces[i] === face);
+    return at === -1 ? null : meld.tiles[at]!;
+  }
+  if (meld.tiles.length < 4 || numberOfKind(face) !== numberOfKind(meld.faces[0]!)) return null;
+  const real = meld.tiles.map((t) => faceOf(t, okey)).filter((f) => f !== WILD);
+  return real.some((f) => colorOfKind(f) === colorOfKind(face)) ? null : wilds[0]!;
+}
+
+/** Okeyi gerçek taşla değiştirir (`swapFor` ile doğrulanmış olmalı). */
+export function swapMeld(meld: TableMeld, tile: number, wild: number, okey: number): TableMeld {
+  const tiles = meld.tiles.map((t) => (t === wild ? tile : t));
+  if (meld.type === "run") return { ...meld, tiles };
+  // Kütte kalan okey(ler) eksik renkleri tutar.
+  const used = new Set(tiles.map((t) => faceOf(t, okey)).filter((f) => f !== WILD).map(colorOfKind));
+  const spare = [0, 1, 2, 3].filter((c) => !used.has(c));
+  const number = numberOfKind(meld.faces[0]!);
+  return { ...meld, tiles, faces: tiles.map((t) => (faceOf(t, okey) === WILD ? spare.shift()! * 13 + number - 1 : faceOf(t, okey))) };
+}
+
+/** Yerde bu taşla okeyi alınabilen ilk per. */
+export function swappableMeld(table: readonly TableMeld[], tile: number, okey: number): TableMeld | null {
+  return table.find((meld) => swapFor(meld, tile, okey) !== null) ?? null;
+}
+
 /** Yerde bu taşın işlediği ilk per. */
 export function fittingMeld(table: readonly TableMeld[], tile: number, okey: number): { meld: TableMeld; end: MeldEnd } | null {
   for (const meld of table) {
@@ -211,6 +250,8 @@ export function parseYuzBirMove(raw: unknown): YuzBirMove | null {
     case "add":
       if (!isTile(raw.tile) || !isIndex(raw.meld, 1000) || (raw.end !== "start" && raw.end !== "end")) return null;
       return { type: "add", tile: raw.tile, meld: raw.meld, end: raw.end };
+    case "swap":
+      return isTile(raw.tile) && isIndex(raw.meld, 1000) ? { type: "swap", tile: raw.tile, meld: raw.meld } : null;
     case "discard":
       return isTile(raw.tile) ? { type: "discard", tile: raw.tile } : null;
     default:

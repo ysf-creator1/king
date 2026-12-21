@@ -5,6 +5,7 @@ import { decideYuzBir } from "./ai.js";
 import {
   FINE,
   NOT_OPENED,
+  OKEY_LOST,
   OPEN_PAIRS,
   OPEN_POINTS,
   YUZBIR_FIELDS,
@@ -16,6 +17,8 @@ import {
   partnerOf,
   placesFor,
   readGroups,
+  swapFor,
+  swapMeld,
   type OpenKind,
   type TableMeld,
   type YuzBirMove,
@@ -39,6 +42,8 @@ export interface YuzBirState {
   indicator: number;
   discards: number[][];
   table: TableMeld[];
+  /** Yerdeki okeyleri kim koydu (taş → koltuk): okeyi başkası alırsa ceza ona yazılır. */
+  okeyBy: Record<number, number>;
   nextMeld: number;
   opened: (OpenKind | null)[];
   need: { points: number; pairs: number };
@@ -67,6 +72,7 @@ function deal(state: YuzBirState): void {
   state.step = "play";
   state.discards = Array.from({ length: PLAYERS }, () => []);
   state.table = [];
+  state.okeyBy = {};
   state.nextMeld = 0;
   state.opened = Array.from({ length: PLAYERS }, () => null);
   state.need = { points: OPEN_POINTS, pairs: OPEN_PAIRS };
@@ -118,6 +124,8 @@ function endRound(state: YuzBirState, winner: number | null, factor: number, not
 function apply(input: YuzBirState, seat: number, move: YuzBirMove): YuzBirState {
   if (input.phase !== "play" || input.turn !== seat) throw new IllegalMove("turn");
   const state = clone(input);
+  // Bu alan eklenmeden önce kaydedilmiş oyunlar.
+  state.okeyBy ??= {};
   const hand = state.hands[seat]!;
   const okey = okeyFor(state.indicator);
   const left = (seat + PLAYERS - 1) % PLAYERS;
@@ -159,6 +167,7 @@ function apply(input: YuzBirState, seat: number, move: YuzBirMove): YuzBirState 
       state.hands[seat] = hand.filter((t) => !tiles.has(t));
       if (state.must !== null && tiles.has(state.must)) state.must = null;
       for (const meld of laying.melds) state.table.push({ ...meld, id: state.nextMeld++, seat });
+      for (const tile of tiles) if (faceOf(tile, okey) === WILD) state.okeyBy[tile] = seat;
       if (state.opened[seat] === null) {
         state.opened[seat] = laying.kind;
         state.openedThisTurn = true;
@@ -180,8 +189,28 @@ function apply(input: YuzBirState, seat: number, move: YuzBirMove): YuzBirState 
       if (!placesFor(meld, move.tile, okey).includes(move.end)) throw new IllegalMove("fit");
       hand.splice(hand.indexOf(move.tile), 1);
       state.table[at] = extendMeld(meld, move.tile, move.end);
+      if (faceOf(move.tile, okey) === WILD) state.okeyBy[move.tile] = seat;
       if (state.must === move.tile) state.must = null;
       emit(state, "add", seat, move.tile);
+      return state;
+    }
+    case "swap": {
+      const at = state.table.findIndex((m) => m.id === move.meld);
+      const meld = state.table[at];
+      if (meld === undefined || !hand.includes(move.tile) || state.opened[seat] === null) throw new IllegalMove("swap");
+      const wild = swapFor(meld, move.tile, okey);
+      if (wild === null) throw new IllegalMove("fit");
+      hand.splice(hand.indexOf(move.tile), 1, wild);
+      state.table[at] = swapMeld(meld, move.tile, wild, okey);
+      if (state.must === move.tile) state.must = null;
+      const owner = state.okeyBy[wild] ?? meld.seat;
+      delete state.okeyBy[wild];
+      emit(state, "okeyTaken", seat, move.tile);
+      // Okeyini kaptıran ceza yazar; kendi okeyini ya da eşininkini alınca ceza yok.
+      if (owner !== seat && !(state.rules.partners && owner === partnerOf(seat))) {
+        state.fines[owner]! += OKEY_LOST;
+        emit(state, "okeyLost", owner, OKEY_LOST);
+      }
       return state;
     }
     case "discard": {

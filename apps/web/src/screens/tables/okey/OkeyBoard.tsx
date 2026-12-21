@@ -4,11 +4,11 @@ import { format, strings } from "../../../i18n";
 import { MeChip, Plate } from "../Plate";
 import { Rack } from "../Rack";
 import s from "../Tables.module.css";
-import { DiscardStack, TileBack, TileFace } from "../Tile";
+import { DiscardStack, Indicator, TileBack, TileFace } from "../Tile";
 import { useFlightHints } from "../../../components/flight/Flights";
 import { tileFlights } from "../tileFlights";
 import ti from "../Tiles.module.css";
-import { kindName, tileName } from "../tiles";
+import { tileName } from "../tiles";
 import type { BoardProps } from "../types";
 import { useLandscape } from "../../../game/useLandscape";
 import { useRack } from "../useRack";
@@ -90,16 +90,7 @@ export function OkeyBoard({ view, seats, canAct, act, say, settings }: BoardProp
             <TileBack />
             <span className={ti.caption}>{format(t.pileCount, { n: view.pileCount })}</span>
           </button>
-          <div className={ti.indicator}>
-            <TileFace tile={view.indicator} okey={view.okey} />
-            <span className={ti.caption}>{t.indicator}</span>
-          </div>
-          <div className={ti.indicator}>
-            <span role="img" aria-label={format(t.okeyIs, { tile: kindName(view.okey) })}>
-              <TileFace tile={view.okey} okey={view.okey} label={false} />
-            </span>
-            <span className={ti.caption}>{t.okey}</span>
-          </div>
+          <Indicator view={view} />
         </div>
         <div className={ti.right}>
           <Plate view={view} seats={seats} seat={right} score={view.scores[right]} />
