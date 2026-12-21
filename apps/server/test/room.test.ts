@@ -10,6 +10,7 @@ const TIMING: RoomTiming = {
   botMaxMs: 10,
   trickHoldMs: 0,
   graceMs: 1_000,
+  lobbyGraceMs: 30_000,
   readyMs: 5_000,
   idleMs: 60_000,
 };
@@ -97,7 +98,7 @@ describe("lobi", () => {
     expect(room.isClosed).toBe(true);
   });
 
-  it("lobide bağlantısı kopan oyuncu bekleme süresinde dönebilir, sonra koltuğu boşalır", async () => {
+  it("lobide bağlantısı kopan oyuncu lobi bekleme süresinde dönebilir, sonra koltuğu boşalır", async () => {
     const room = makeRoom();
     const [a, b] = [new FakeConn(), new FakeConn()];
     room.join(a, "A");
@@ -109,9 +110,25 @@ describe("lobi", () => {
     expect(room.resume(b2, token)).toBe(1);
     expect(a.room!.seats[1]).toMatchObject({ connected: true });
     room.disconnect(1, b2);
+    // Oyundaki kısa bekleme lobide geçerli değil: koltuk hâlâ tutulur.
     await vi.advanceTimersByTimeAsync(TIMING.graceMs + 1);
+    expect(a.room!.seats[1]).toMatchObject({ kind: "human", connected: false });
+    await vi.advanceTimersByTimeAsync(TIMING.lobbyGraceMs);
     expect(a.room!.seats[1]).toEqual({ kind: "empty" });
     expect(room.resume(new FakeConn(), token)).toBe("badToken");
+  });
+
+  it("lobide tek başına bekleyen kurucunun bağlantısı kopunca oda hemen kapanmaz, dönebilir", async () => {
+    const onClose = vi.fn();
+    const room = makeRoom({ onClose });
+    const a = new FakeConn();
+    room.join(a, "A");
+    const token = a.last("welcome")!.token;
+    room.disconnect(0, a);
+    await vi.advanceTimersByTimeAsync(TIMING.graceMs * 10);
+    expect(room.isClosed).toBe(false);
+    expect(room.resume(new FakeConn(), token)).toBe(0);
+    expect(onClose).not.toHaveBeenCalled();
   });
 });
 

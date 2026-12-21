@@ -3,6 +3,7 @@
  * zamanlayıcılar. Oyun durumu alt sınıftadır (`room.ts` King, `moduleRoom.ts` diğer oyunlar).
  *
  * - Bağlantısı kopan oyuncu `graceMs` sonra "uzakta" sayılır: dönene kadar yerine yapay zekâ oynar.
+ * - Lobide kopan oyuncunun koltuğu `lobbyGraceMs` bekler (telefonda uygulamadan çıkınca oda kapanmasın).
  * - Bağlı oyuncu kalmayınca oyun durur; oda `idleMs` sonra kapanır.
  */
 import type { BotLevel, GameClientMessage as ClientMessage, ErrorCode, RoomInfo, RoomPhase, SeatStatus, ServerMessage, TurnSeconds } from "@king/protocol";
@@ -22,6 +23,8 @@ export interface RoomTiming {
   readonly trickHoldMs: number;
   /** Bağlantısı kopan oyuncunun yerine yapay zekâ bu süreden sonra geçer. */
   readonly graceMs: number;
+  /** Lobide (oyun başlamadan) bağlantısı kopan oyuncunun koltuğu bu kadar bekler. */
+  readonly lobbyGraceMs: number;
   /** El özetinde "hazır" beklemesi (sıra süresi açıksa); dolunca sonraki el başlar. */
   readonly readyMs: number;
   /** Bağlı oyuncu kalmayan oda bu süreden sonra kapanır. */
@@ -33,6 +36,7 @@ export const DEFAULT_TIMING: RoomTiming = {
   botMaxMs: 1150,
   trickHoldMs: 1300,
   graceMs: 15_000,
+  lobbyGraceMs: 10 * 60_000,
   readyMs: 30_000,
   idleMs: 10 * 60_000,
 };
@@ -186,8 +190,8 @@ export abstract class BaseRoom {
     if (this.closed || slot?.kind !== "human" || slot.conn !== conn) return;
     slot.conn = null;
     if (this.phase === "lobby") {
-      // Lobide beklemeye gerek yok, ama sayfa yenilenirse aynı koltuğa dönebilsin.
-      slot.graceTimer = setTimeout(() => this.leave(seat), this.timing.graceMs);
+      // Davet edilenler gelene dek oda açık kalsın: telefonda uygulamadan çıkınca bağlantı kopar.
+      slot.graceTimer = setTimeout(() => this.leave(seat), this.timing.lobbyGraceMs);
     } else {
       slot.graceTimer = setTimeout(() => {
         slot.graceTimer = null;
