@@ -19,7 +19,6 @@ import s from "./Tables.module.css";
 import type { SeatsInfo } from "./types";
 import { GUIDED_GAMES, GuideContext } from "./guide";
 import { Celebration } from "./Celebration";
-import { TileShapesAsk } from "./TileShapesAsk";
 import { useTables } from "../../tables/useTables";
 
 const t = strings.tables;
@@ -52,8 +51,6 @@ export interface ModuleTableProps {
 
 /** Büyük anlar: olay (Pişti) ya da el sonucu notu (okeyle/çiftle bitirme, mars, ihale batması). Balon büyür, özel ses çalar. */
 const BIG_EVENTS = new Set(["pisti"]);
-/** Taş oyunları: ilk girişte bir kez taş şekilleri sorulur. */
-const TILE_GAMES = new Set<ModuleId>(["okey", "yuzBir", "perisan"]);
 const BIG_NOTES = new Set(["okeyDiscard", "pairs", "fromHand", "mars", "backgammon", "failed", "double"]);
 
 /** Yeni olayların sesi ve sıra bana gelince çan (Ayarlar → Ses, Titreşim). */
@@ -180,7 +177,6 @@ export function ModuleTable({
             </span>
           </header>
           {banner}
-          {TILE_GAMES.has(game) && <TileShapesAsk shapes={settings.tileShapes} />}
           <div className={s.board}>
             <HeadSlot.Provider value={headSlot}>
               <Suspense fallback={null}>

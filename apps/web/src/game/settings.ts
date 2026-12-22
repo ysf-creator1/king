@@ -61,7 +61,7 @@ export const DEFAULT_SETTINGS: Settings = {
   vibration: true,
   reduceMotion: false,
   showOnline: true,
-  tileShapes: false,
+  tileShapes: true,
   tavlaConfirm: false,
   animSpeed: DEFAULT_ANIM_SPEED,
   infoTexts: false,
@@ -83,6 +83,9 @@ function bool(value: unknown, fallback: boolean): boolean {
  * Tasarım turu 4'ten (18.12.2026) önce kaydedilmiş ayarlarda eski varsayılan "Dokun-seç" yeni varsayılana
  * ("Tek dokunuş") geçer; o turla gelen `tileShapes` alanı yoksa ayar o turdan öncedir.
  */
+/** Kayıtta bu işaret varsa taş şekli ayarı yeni varsayılandan (açık) sonra kaydedilmiştir. */
+const SHAPES_MARK = "shapesDefaultOn";
+
 export function normalizeSettings(raw: unknown): Settings {
   const p = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
   const d = DEFAULT_SETTINGS;
@@ -100,7 +103,8 @@ export function normalizeSettings(raw: unknown): Settings {
     vibration: bool(p.vibration, d.vibration),
     reduceMotion: bool(p.reduceMotion, d.reduceMotion),
     showOnline: bool(p.showOnline, d.showOnline),
-    tileShapes: bool(p.tileShapes, d.tileShapes),
+    // 22.12.2026'dan beri şekiller varsayılan açık (kullanıcı kararı): o günden önce kaydedilen "kapalı" bir kez açılır.
+    tileShapes: p[SHAPES_MARK] === true ? bool(p.tileShapes, d.tileShapes) : true,
     tavlaConfirm: bool(p.tavlaConfirm, d.tavlaConfirm),
     // Eski "Hızlı" seçimi hız 7 olur.
     animSpeed: typeof p.animSpeed === "number" && Number.isInteger(p.animSpeed) && p.animSpeed >= 1 && p.animSpeed <= 10 ? p.animSpeed : p.speed === "fast" ? 7 : d.animSpeed,
@@ -120,7 +124,7 @@ export function loadSettings(storage: Storage | undefined = globalThis.localStor
 
 export function saveSettings(settings: Settings, storage: Storage | undefined = globalThis.localStorage): void {
   try {
-    storage?.setItem(KEY, JSON.stringify(settings));
+    storage?.setItem(KEY, JSON.stringify({ ...settings, [SHAPES_MARK]: true }));
   } catch {
     // Depolama kapalıysa ayar yalnız bu oturumda geçerli kalır.
   }

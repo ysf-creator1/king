@@ -37,8 +37,17 @@ describe("ayarlar", () => {
 
   it("taş şekli ve tavla onayı: açık ve kapalı korunur, bozuk değer varsayılana döner", () => {
     expect(normalizeSettings({ tileShapes: true, tavlaConfirm: true })).toMatchObject({ tileShapes: true, tavlaConfirm: true });
-    expect(normalizeSettings({ tileShapes: false, tavlaConfirm: false })).toMatchObject({ tileShapes: false, tavlaConfirm: false });
-    expect(normalizeSettings({ tileShapes: "x" })).toMatchObject({ tileShapes: false, tavlaConfirm: false });
+    expect(normalizeSettings({ tileShapes: false, tavlaConfirm: false, shapesDefaultOn: true })).toMatchObject({ tileShapes: false, tavlaConfirm: false });
+    expect(normalizeSettings({ tileShapes: "x" })).toMatchObject({ tileShapes: true, tavlaConfirm: false });
+  });
+
+  it("taş şekli varsayılan açık: eski kayıttaki 'kapalı' bir kez açılır, sonra seçim korunur", () => {
+    expect(DEFAULT_SETTINGS.tileShapes).toBe(true);
+    expect(normalizeSettings({ tileShapes: false }).tileShapes).toBe(true);
+    const storage = new Map<string, string>();
+    const fake = { getItem: (k: string) => storage.get(k) ?? null, setItem: (k: string, v: string) => void storage.set(k, v) } as unknown as Storage;
+    saveSettings({ ...DEFAULT_SETTINGS, tileShapes: false }, fake);
+    expect(loadSettings(fake).tileShapes).toBe(false);
   });
 
   it("M2–M5 kaydındaki oneTapPlay, playStyle'a çevrilir", () => {

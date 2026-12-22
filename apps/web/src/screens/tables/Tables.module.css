@@ -124,54 +124,6 @@
   animation: notePop calc(140ms * var(--motion, 2)) ease-out;
 }
 
-/* Bir kez sorulan şerit (taş şekilleri): masayı kapatmaz. */
-.askBanner {
-  position: absolute;
-  left: 50%;
-  top: 72px;
-  z-index: 30;
-  transform: translateX(-50%);
-  width: min(100% - 24px, 520px);
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px 12px;
-  flex-wrap: wrap;
-  padding: 10px 14px;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
-  border-radius: 12px;
-  background: var(--color-felt-deep);
-  border: 1.5px solid var(--color-accent);
-  color: var(--color-text);
-  font-size: 15px;
-  font-weight: 600;
-  text-align: center;
-}
-
-.askButtons {
-  display: inline-flex;
-  gap: 8px;
-}
-
-.askButtons button {
-  min-height: 44px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.askButtons button + button {
-  background: transparent;
-  color: var(--color-text);
-  box-shadow: inset 0 0 0 1.5px var(--color-text-muted);
-}
-
 /* Büyük an: balon büyür, altın kenar, ortaya yakın. */
 .noteBig {
   top: 30%;
