@@ -1,4 +1,7 @@
 import { CardBack } from "../../components/CardBack";
+import type { CharacterId } from "../../bots/characters";
+import { characterByName } from "../../bots/characterNames";
+import { useCharacterPlate } from "../characters/CharacterCard";
 import { ExitButton } from "../../components/ExitButton";
 import { FlightHintsOf, FlightProvider } from "../../components/flight/Flights";
 import type { FlightHints } from "../../components/flight/plan";
@@ -82,10 +85,12 @@ function OpponentPlate({
   voids,
   note,
   timer,
+  character,
 }: {
   view: PlayerView;
   seat: Exclude<Seat, 0>;
   name: string;
+  character: CharacterId | null;
   flash: ScoreFlash | null;
   voids: readonly Suit[] | null;
   /** Çevrimiçi: bağlantı durumu ("Bağlantı koptu", "Yapay zekâ oynuyor"). */
@@ -94,8 +99,9 @@ function OpponentPlate({
 }) {
   const turn = view.turn === seat && view.phase === "play";
   const choosing = view.phase === "select" && view.selector === seat;
+  const card = useCharacterPlate(character);
   return (
-    <div className={[s.plate, PLATE_CLASS[seat], turn || choosing ? s.active : ""].join(" ")} data-seat={seat}>
+    <div className={[s.plate, PLATE_CLASS[seat], turn || choosing ? s.active : ""].join(" ")} data-seat={seat} {...card.props}>
       <span className={s.avatar} aria-hidden="true">
         {name.charAt(0)}
       </span>
@@ -111,6 +117,7 @@ function OpponentPlate({
       </span>
       {timer}
       <Flash flash={flash} seat={seat} />
+      {card.sheet}
     </div>
   );
 }
@@ -187,6 +194,8 @@ export interface TableViewProps {
   readonly coach: TableCoach | null;
   readonly online?: TableOnline;
   readonly reactions?: KingReactions;
+  /** Koltuk sırasıyla (`names` gibi) bilgisayar karakterleri: plakaya dokununca karakter kartı. */
+  readonly characters?: readonly (CharacterId | null)[];
   renderMenu(close: () => void): ReactNode;
 }
 
@@ -226,6 +235,7 @@ export function Table() {
     <TableView
       view={view}
       names={session.seats.map((seat) => seat.name)}
+      characters={session.seats.map((seat) => (seat.kind === "bot" ? (characterByName(seat.name)?.id ?? null) : null))}
       heldTrick={heldTrick}
       flash={flash}
       settings={settings}
@@ -291,6 +301,7 @@ export function TableView({
   coach,
   online,
   reactions,
+  characters,
   renderMenu,
 }: TableViewProps) {
   const training = coach?.training ?? TRAINING_OFF;
@@ -487,6 +498,7 @@ export function TableView({
               view={view}
               seat={seat}
               name={names[seat]!}
+              character={characters?.[seat] ?? null}
               flash={flash}
               voids={voids ? voids[seat] : null}
               note={online?.seatNote(seat) ?? null}

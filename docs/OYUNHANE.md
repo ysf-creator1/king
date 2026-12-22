@@ -93,6 +93,24 @@ Komuttan sonra:
 4. Hazır olunca: katalogda `ready: true`; `apps/web/e2e/tableGames.ts` → `GAMES`'e satır (`step`). Erişilebilirlik, internetsiz ve çevrimiçi testler (`tables.spec.ts`) ve vitrin resimleri kendiliğinden çalışır.
 5. Sunucuda `GAME_KINDS` değiştiği için yayında `sh deploy/yayinla.sh`.
 
+## Bot karakterleri, kademeler ve rozetler (23.12.2026)
+
+- **Karakterler** (`apps/web/src/bots/characters.ts`, metinler `tr.ts` → `characters`): her seviyede üç uydurma
+  kahvehane karakteri (Kolay: Neşeli Cemile, Çaylak Kâzım, Dalgın Fehmi; Orta: Temkinli Rıza, Laf ebesi Nezih,
+  Hesapçı Sevim; Zor: Atak Sabri, Sessiz Gül, Emektar Haşmet). Maç başlarken masaya seçilen seviyenin karakterleri
+  oturur (dağıtımın tohumundan; kayıtta `cast`). Karakter yalnız tepki tonunu/sıklığını ve hamle temposunu belirler;
+  oyun gücü seviyeden gelir. Plakaya dokununca karakter kartı (lakap, tavır, onunla maçların). Çevrimiçi yapay zekâ
+  adları da karakter adlarıdır. King'de rakip seviyesi satırları "Sağdaki/Karşıdaki/Soldaki rakip".
+- **Kademe** (her oyunda ayrı, `progress/progress.ts`): Çırak → Kalfa (Orta ya da Zor'a karşı 5 galibiyet) →
+  Usta (Zor'a karşı 15) → Pir (Zor'a karşı 40); şans oyunlarında bütün galibiyetler. King'de seviye en zayıf rakip.
+- **Rozetler** (17, cihazda, `king.progress`): İlk çay, Müdavim, Kibar oyuncu, Seri başı, Durdurulamaz, Zor lokma,
+  Çok yönlü, Ocakçı, Kâğıtçı, Taşçı, Zarcı, Rövanşçı, Gece kuşu, Usta eli, Pir, Masa sahibi, Sohbet ehli.
+  Kumar çağrışımı, satın alma, şans kutusu yok. Sayılar sonuç listelerinden ayrı birikir (listeler 500/300 ile
+  sınırlı); ilk açılışta eski sonuçlardan sessizce doldurulur. Yeni rozet/kademe maç bitince üstte kısa bildirim.
+- Nerede: ana ekranda madalya düğmesi, oyun sayfasında kademe satırı. Vitrin `13_Kademe` bunları çeker.
+- Sonra (yapılmadı): oyuna özgü rozetler (Pişti ustası, Mars, Çifte okey), çevrimiçi maçların sayılması, rakibin
+  kademesini çevrimiçinde göstermek.
+
 ## Üç test oyuncusu
 
 Her biri ayrı bir yardımcı ajan. Kodu görmez; derlenmiş uygulamayı Playwright ile telefon boyutunda kullanır, ekran görüntüsüyle rapor verir.

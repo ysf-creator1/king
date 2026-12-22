@@ -1,4 +1,5 @@
 import { timingFor } from "./settings";
+import { characterByName } from "../bots/characterNames";
 import { easyPolicy } from "@king/ai";
 import { createRandom, legalCards, legalContracts, viewFor } from "@king/engine";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -137,7 +138,11 @@ describe("oyun deposu", () => {
     store.getState().startGame({ selectionMode: "secmeli", levels: ["medium", "expert", "hard"] });
     const seats = store.getState().session!.seats;
     expect(seats.map((s) => s.difficulty)).toEqual([null, "medium", "expert", "hard"]);
-    expect(seats.map((s) => s.name)).toEqual(["Sen", "Ayşe", "Mert", "Zeynep"]);
+    // Adlar seviyeye uyan kahvehane karakterleri ("expert" Zor karakterlerinden).
+    expect(seats[0]!.name).toBe("Sen");
+    const levels = seats.slice(1).map((s) => characterByName(s.name)?.level);
+    expect(levels).toEqual(["medium", "hard", "hard"]);
+    expect(new Set(seats.map((s) => s.name)).size).toBe(4);
   });
 
   it("eşzamansız karar (Web Worker): hesap süresi görsel gecikmeden düşülür, botlar oynar", async () => {

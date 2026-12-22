@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Sheet } from "../../components/Sheet";
 import { useGame, useGameStore } from "../../game/useGame";
 import { strings } from "../../i18n";
-import { HUMAN, isModuleId, moduleOf } from "../../tables/store";
+import { HUMAN, isModuleId, moduleOf, type LocalTable } from "../../tables/store";
+import { characterName } from "../../bots/characterNames";
 import { useTables, useTablesStore } from "../../tables/useTables";
 import ts from "../table/Table.module.css";
 import { ModuleTable } from "./ModuleTable";
@@ -10,8 +11,9 @@ import { ModuleTable } from "./ModuleTable";
 const t = strings.tables;
 const m = strings.tableMenu;
 
-/** Bilgisayara karşı adlar: oyuncu 0. koltukta, sonraki koltuklar rakipler. */
-export function localNames(players: number): string[] {
+/** Bilgisayara karşı adlar: oyuncu 0. koltukta, sonraki koltuklar rakipler (karakter adları; eski kayıtta eski adlar). */
+export function localNames(players: number, cast?: LocalTable["cast"]): string[] {
+  if (cast && cast.length === players - 1) return [strings.table.you, ...cast.map(characterName)];
   const [right, top, left] = strings.players.opponents;
   const bots = players === 2 ? [top] : players === 3 ? [right, left] : [right, top, left];
   return [strings.table.you, ...bots];
@@ -37,13 +39,14 @@ export function PlayScreen() {
 
   if (view === null || table === null || table.game !== game) return null;
   const { act, nextRound, start, abandon } = tables.getState();
-  const names = localNames(table.players);
+  const names = localNames(table.players, table.cast);
+  const cast = table.cast;
   const exit = () => store.getState().closeScreen();
   return (
     <ModuleTable
       game={table.game}
       view={view}
-      seats={{ names, note: () => null, timer: null }}
+      seats={{ names, note: () => null, timer: null, character: (seat) => cast?.[seat - 1] ?? null }}
       // Karar bekleyenler `acting`ten: sıra rakipteyken de karar bizden beklenebilir (tavlada katlamaya cevap).
       canAct={view.phase === "play" && moduleOf(table.game).acting(table.state).includes(HUMAN)}
       settings={settings}

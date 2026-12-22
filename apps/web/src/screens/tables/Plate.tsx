@@ -2,6 +2,7 @@ import { relative, type BaseView } from "@king/games";
 import type { ReactNode } from "react";
 import { formatTotal, strings } from "../../i18n";
 import { Countdown } from "../table/Table";
+import { useCharacterPlate } from "../characters/CharacterCard";
 import s from "./Tables.module.css";
 import type { SeatsInfo } from "./types";
 
@@ -35,8 +36,9 @@ export function Plate({ view, seats, seat, score, size, children }: { view: Base
   const name = seats.names[seat]!;
   const note = seats.note(seat);
   const turn = view.turn === seat;
+  const character = useCharacterPlate(seat === view.me ? null : seats.character?.(seat));
   return (
-    <div className={[s.plate, turn ? s.plateTurn : "", size === "compact" ? s.plateCompact : size === "line" ? s.plateLine : ""].join(" ")} data-seat={seat} aria-current={turn || undefined}>
+    <div className={[s.plate, turn ? s.plateTurn : "", size === "compact" ? s.plateCompact : size === "line" ? s.plateLine : ""].join(" ")} data-seat={seat} aria-current={turn || undefined} {...character.props}>
       <span className={s.avatar} aria-hidden="true">
         {name.charAt(0)}
       </span>
@@ -48,6 +50,7 @@ export function Plate({ view, seats, seat, score, size, children }: { view: Base
         {note && <span className={s.plateNote}>{note}</span>}
       </span>
       {seats.timer?.seats.includes(seat) && <Countdown deadline={seats.timer.deadline} />}
+      {character.sheet}
     </div>
   );
 }

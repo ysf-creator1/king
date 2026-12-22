@@ -5,6 +5,8 @@ import type { GameId } from "../../games/catalog";
 import { format, strings } from "../../i18n";
 import { useBackLayer } from "../../nav/layers";
 import { botReaction, type Moment } from "../../reactions/bots";
+import { characterByName } from "../../bots/characterNames";
+import { useProgressStore } from "../../progress/useProgress";
 import { reactionDef, reactionsOf, reactionText } from "../../reactions/catalog";
 import { loadPrefs, pushRecent, savePrefs, type ReactionPrefs } from "../../reactions/recent";
 import s from "./Reactions.module.css";
@@ -72,6 +74,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 const same = (seat: number) => seat;
 
 export function Reactions({ rootRef, game, me, place = same, names, bots, incoming = null, send, moment, stamp, myTurn, teaseSlow, still }: ReactionsProps) {
+  const progress = useProgressStore();
   const [bubbles, setBubbles] = useState<readonly Bubble[]>([]);
   const [panel, setPanel] = useState<Panel>(null);
   const [prefs, setPrefs] = useState<ReactionPrefs>(loadPrefs);
@@ -84,9 +87,9 @@ export function Reactions({ rootRef, game, me, place = same, names, bots, incomi
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   const seen = useRef(new Set<string>());
   const lastBot = useRef(-Infinity);
-  const live = useRef({ prefs, bots, me, stamp });
+  const live = useRef({ prefs, bots, me, stamp, names });
   useLayoutEffect(() => {
-    live.current = { prefs, bots, me, stamp };
+    live.current = { prefs, bots, me, stamp, names };
   });
   /** Masa açılırken zaten olan an (ör. el özetine dönüş) tepki almaz. */
   const opening = useRef(moment?.key);
@@ -117,7 +120,7 @@ export function Reactions({ rootRef, game, me, place = same, names, bots, incomi
     (m: Moment) => {
       if (seen.current.has(m.key)) return;
       seen.current.add(m.key);
-      const out = botReaction(m, live.current.bots);
+      const out = botReaction(m, live.current.bots, (seat) => characterByName(live.current.names[seat]));
       if (out === null) return;
       const now = Date.now();
       if (now - lastBot.current < BOT_GAP_MS) return;
@@ -192,6 +195,7 @@ export function Reactions({ rootRef, game, me, place = same, names, bots, incomi
     show(me, r);
     send?.(r);
     track("tepki", { g: game, r, cevrimici: send !== undefined });
+    progress.getState().count("reacted");
     const next = { ...prefs, recent: pushRecent(prefs.recent, r) };
     setPrefs(next);
     savePrefs(next);

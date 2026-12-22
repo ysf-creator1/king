@@ -3,6 +3,9 @@
  * Oyun kuralları motorda, kararlar `session.ts` içinde; burada yalnız "ne zaman" var.
  */
 import type { Advice, Difficulty } from "@king/ai";
+import type { Level } from "@king/games";
+import { castFor } from "../bots/characters";
+import { characterName } from "../bots/characterNames";
 import {
   viewFor,
   type Action,
@@ -235,13 +238,15 @@ function randomSeed(): number {
   return buf[0]!;
 }
 
+const CAST_LEVEL: Record<OpponentLevels[number], Level> = { easy: "easy", medium: "medium", hard: "hard", expert: "hard" };
+
+/** Rakipler: seviyelerine göre kahvehane karakterleri (1. koltuk sağda, 2. üstte, 3. solda). */
 function defaultOpponents(levels: OpponentLevels): readonly [SeatInfo, SeatInfo, SeatInfo] {
-  // 1. koltuk sağda, 2. üstte, 3. solda (ccw yönünde sıradaki oyuncu sağdaki).
-  const [right, top, left] = strings.players.opponents;
+  const [right, top, left] = castFor(levels.map((l) => CAST_LEVEL[l]), randomSeed()).map(characterName);
   return [
-    { name: right, kind: "bot", difficulty: levels[0] },
-    { name: top, kind: "bot", difficulty: levels[1] },
-    { name: left, kind: "bot", difficulty: levels[2] },
+    { name: right!, kind: "bot", difficulty: levels[0] },
+    { name: top!, kind: "bot", difficulty: levels[1] },
+    { name: left!, kind: "bot", difficulty: levels[2] },
   ];
 }
 

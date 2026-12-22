@@ -5,6 +5,8 @@
 import { AVAILABLE_DIFFICULTIES, type Difficulty } from "@king/ai";
 import { CONTRACT_KINDS, SEATS, type ContractKind, type SelectionMode } from "@king/engine";
 import { HUMAN_SEAT, type GameSession } from "./session";
+import type { CharacterId } from "../bots/characters";
+import { characterByName } from "../bots/characterNames";
 
 export const STATS_VERSION = 1;
 /** En çok bu kadar oyun saklanır (en eskiler düşer). Bir kayıt ≈ 1 KB. */
@@ -35,6 +37,9 @@ export interface GameResult {
   readonly won: boolean;
   readonly kingBy: "me" | "other" | null;
   readonly hands: readonly HandResult[];
+  /** Masadaki karakterler ve (kazanamadıysam) birinci olanlar: kademe, rozet ve karakter kartı için. */
+  readonly cast?: readonly CharacterId[];
+  readonly beatBy?: readonly CharacterId[];
 }
 
 export interface StatsData {
@@ -54,6 +59,11 @@ export function resultOf(session: GameSession, coached: boolean): GameResult | n
   // King yapılan oyunda King yapan birinci, diğerleri puana göre arkasından gelir.
   const ahead = SEATS.filter((s) => s !== HUMAN_SEAT && s !== king && state.totals[s] > me).length;
   const place = king === HUMAN_SEAT ? 1 : king !== null ? 2 + ahead : 1 + ahead;
+  const characterOf = (seat: number) => characterByName(seats[seat]?.kind === "bot" ? seats[seat].name : undefined)?.id;
+  const best = Math.max(...SEATS.map((s) => state.totals[s]));
+  const firsts = king !== null ? [king] : SEATS.filter((s) => state.totals[s] === best);
+  const cast = SEATS.filter((s) => s !== HUMAN_SEAT).flatMap((s) => characterOf(s) ?? []);
+  const beatBy = place === 1 ? [] : firsts.flatMap((s) => (s === HUMAN_SEAT ? [] : (characterOf(s) ?? [])));
   return {
     id: session.id,
     endedAt: session.updatedAt,
@@ -65,6 +75,7 @@ export function resultOf(session: GameSession, coached: boolean): GameResult | n
     won: place === 1,
     kingBy: king === null ? null : king === HUMAN_SEAT ? "me" : "other",
     hands: state.history.map((h) => ({ contract: h.contract, mine: h.selector === HUMAN_SEAT, score: h.scores[HUMAN_SEAT] })),
+    ...(cast.length > 0 ? { cast, beatBy } : {}),
   };
 }
 

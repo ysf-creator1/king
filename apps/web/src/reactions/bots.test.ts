@@ -84,3 +84,24 @@ describe("tepki tercihleri", () => {
     expect(loadPrefs()).toEqual({ recent: [], hide: false });
   });
 });
+
+describe("karakterli bot tepkileri", () => {
+  const moments = Array.from({ length: 400 }, (_, i) => ({ key: `k${i}`, kind: "round" as const, seat: 0, winners: [0] }));
+
+  it("ton karakterden gelir; laf ebesi sessizden çok daha sık konuşur", () => {
+    const persona = (seat: number) => (seat === 1 ? { tone: "tease" as const, chatty: 1.6 } : { tone: "sweet" as const, chatty: 0.4 });
+    const out = moments.map((m) => botReaction(m, [1, 2], persona)).filter((r) => r !== null);
+    const loud = out.filter((r) => r.seat === 1).length;
+    const quiet = out.filter((r) => r.seat === 2).length;
+    expect(loud).toBeGreaterThan(quiet * 2.5);
+    const teasePool = ["p-acemi", "p-sans", "e-dusun", "p-hesapta-yok"];
+    expect(out.filter((r) => r.seat === 1).every((r) => teasePool.includes(r.r))).toBe(true);
+  });
+
+  it("hep sessiz masada tepki seyrekleşir", () => {
+    const quiet = () => ({ tone: "sweet" as const, chatty: 0.4 });
+    const base = moments.filter((m) => botReaction(m, [1, 2, 3]) !== null).length;
+    const calm = moments.filter((m) => botReaction(m, [1, 2, 3], quiet) !== null).length;
+    expect(calm).toBeLessThan(base * 0.6);
+  });
+});

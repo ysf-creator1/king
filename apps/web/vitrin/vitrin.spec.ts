@@ -83,3 +83,27 @@ GAMES.forEach((game, i) => {
     await shoot(page, info.project.name, `${id}_${game.name}_oyunda`);
   });
 });
+
+test("13_Kademe", async ({ page }, info) => {
+  test.setTimeout(60_000);
+  // Okey'de 6 Zor galibiyet (Kalfa, Usta'ya 6/15) ve birkaç rozet: eski sonuçlar ilk açılışta sessizce sayılır.
+  await page.addInitScript(() => {
+    if (localStorage.getItem("king.games.results")) return;
+    const at = new Date(2026, 11, 1, 12).getTime();
+    const results = Array.from({ length: 6 }, (_, i) => ({ game: "okey", endedAt: at + i * 864e5, level: "hard", players: 4, won: i !== 2, cast: ["sabri", "gul", "hasmet"], beatBy: i === 2 ? ["sabri"] : [] }));
+    localStorage.setItem("king.games.results", JSON.stringify(results));
+  });
+  await page.goto("/");
+  await openGame(page, GAMES[0]!);
+  await expect(page.getByTestId("rank-row")).toBeVisible();
+  await shoot(page, info.project.name, "13_Kademe_oyun sayfası");
+  await page.getByTestId("rank-row").click();
+  await expect(page.getByRole("heading", { name: "Kademeler ve rozetler" })).toBeVisible();
+  await shoot(page, info.project.name, "13_Kademe_rozetler");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /^Oyna/ }).click();
+  await expect(table(page)).toBeVisible();
+  await page.locator("[data-character]").first().click();
+  await expect(page.getByTestId("character-record")).toBeVisible();
+  await shoot(page, info.project.name, "13_Kademe_karakter kartı");
+});

@@ -8,6 +8,7 @@ import { createRandom } from "@king/engine";
 import { GAME_MODULES, IllegalMove, LEVELS, holdFactor, MODULE_IDS, normalizeRules, type BaseView, type GameModule, type Level, type ModuleId, type Rules } from "@king/games";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { Timing } from "../game/settings";
+import { CHARACTERS, castFor, isCharacterId, type CharacterId } from "../bots/characters";
 
 export type AnyModule = GameModule<unknown, BaseView<Rules>, unknown, Rules>;
 export const moduleOf = (id: ModuleId): AnyModule => GAME_MODULES[id] as unknown as AnyModule;
@@ -30,6 +31,8 @@ export interface LocalTable {
   readonly savedAt: number;
   /** Oyuncu en az bir hamle yaptı: bırakırsa "yarım" yazılır. */
   readonly moved?: true;
+  /** Rakip koltuklarındaki karakterler (1. koltuktan başlayarak); eski kayıtlarda yok. */
+  readonly cast?: readonly CharacterId[];
 }
 
 export interface BotJob {
@@ -54,6 +57,9 @@ export interface ModuleResult {
   readonly won: boolean;
   /** Bitmeden bırakıldı ("Yeni oyun" ya da "Oyunu bırak"): kayıp sayılır, ayrıca gösterilir. */
   readonly abandoned?: true;
+  /** Masadaki karakterler ve (kazanamadıysam) birinci olanlar: rozet ve karakter kartı için. */
+  readonly cast?: readonly CharacterId[];
+  readonly beatBy?: readonly CharacterId[];
 }
 
 /** En çok bu kadar sonuç saklanır (en eskiler düşer). */
@@ -146,8 +152,13 @@ function loadOptions(storage: Storage | undefined, id: ModuleId): TableOptions {
 
 /** Kayıt okunabiliyor mu: eski sürümün durumu görüş üretemiyorsa atılır. */
 function loadTable(storage: Storage | undefined, id: ModuleId): LocalTable | null {
-  const raw = read(storage, SAVE_KEY(id)) as LocalTable | null;
+  let raw = read(storage, SAVE_KEY(id)) as LocalTable | null;
   if (raw === null || raw.game !== id || !LEVELS.includes(raw.level)) return null;
+  if (raw.cast !== undefined && !(Array.isArray(raw.cast) && raw.cast.every(isCharacterId))) {
+    // Bozuk karakter listesi: masa sürer, adlar varsayılana döner.
+    const { cast: _bad, ...rest } = raw;
+    raw = rest;
+  }
   try {
     const view = moduleOf(id).viewFor(raw.state, HUMAN);
     return view.phase === "over" ? null : raw;
@@ -186,7 +197,7 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
       const table = get().saved[game];
       if (table === undefined) return;
       if (!table.moved || moduleOf(game).phase(table.state) === "over") return;
-      addResult({ game, endedAt: now(), level: table.level, players: table.players, won: false, abandoned: true });
+      addResult({ game, endedAt: now(), level: table.level, players: table.players, won: false, abandoned: true, ...(table.cast ? { cast: table.cast } : {}) });
     };
 
     const put = (table: LocalTable, pause: number) => {
@@ -195,7 +206,9 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
       // Maç bu hamleyle bittiyse bir kez kaydedilir (bitmiş masa yeniden açılmaz: kaydı silinir).
       if (over && get().saved[table.game] !== undefined) {
         const winners = module.viewFor(table.state, HUMAN).winners ?? [];
-        addResult({ game: table.game, endedAt: now(), level: table.level, players: table.players, won: winners.includes(HUMAN) });
+        const won = winners.includes(HUMAN);
+        const beatBy = won ? [] : winners.flatMap((seat) => (table.cast?.[seat - 1] ? [table.cast[seat - 1]!] : []));
+        addResult({ game: table.game, endedAt: now(), level: table.level, players: table.players, won, ...(table.cast ? { cast: table.cast, beatBy } : {}) });
       }
       const { [table.game]: _old, ...others } = get().saved;
       set({ table, view: module.viewFor(table.state, HUMAN), saved: over ? others : { ...others, [table.game]: table } });
@@ -212,7 +225,9 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
       const seat = module.acting(table.state).find((s) => s !== HUMAN);
       if (module.acting(table.state).length === 0 || seat === undefined) return;
       const { botMin, botMax } = deps.timing();
-      const pace = module.pace ?? 1;
+      // Karakterin temposu: atak olan çabuk, temkinli olan ağır oynar.
+      const character = table.cast?.[seat - 1];
+      const pace = (module.pace ?? 1) * (character ? CHARACTERS[character].tempo : 1);
       const mine = step;
       timer = setTimeout(() => {
         timer = null;
@@ -259,7 +274,9 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
       start(game) {
         recordAbandoned(game);
         const { players, level, rules } = get().options[game];
-        put({ game, players, level, state: moduleOf(game).create(rules, players, seed()), savedAt: now() }, 0);
+        const gameSeed = seed();
+        const cast = castFor(Array.from({ length: players - 1 }, () => level), gameSeed);
+        put({ game, players, level, cast, state: moduleOf(game).create(rules, players, gameSeed), savedAt: now() }, 0);
       },
 
       resume(game) {

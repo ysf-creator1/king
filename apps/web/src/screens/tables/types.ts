@@ -1,5 +1,6 @@
 import type { BaseView } from "@king/games";
 import type { Settings } from "../../game/settings";
+import type { CharacterId } from "../../bots/characters";
 
 /** Masadaki oyuncuların ekran bilgisi; koltuklar mutlak (`view.me` oyuncu). */
 export interface SeatsInfo {
@@ -7,6 +8,8 @@ export interface SeatsInfo {
   /** Çevrimiçi bağlantı notu. */
   note(seat: number): string | null;
   readonly timer: { readonly seats: readonly number[]; readonly deadline: number } | null;
+  /** Bilgisayar koltuğunun karakteri (plakaya dokununca karakter kartı); insanlarda yok. */
+  readonly character?: ((seat: number) => CharacterId | null) | undefined;
 }
 
 /** Oyun tahtasının aldığı her şey: görüş, sıra bende mi, hamle gönderme. */

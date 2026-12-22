@@ -84,14 +84,38 @@ function pick<T>(items: readonly T[], rand: () => number): T {
   return items[Math.floor(rand() * items.length)]!;
 }
 
-/** Anın bot tepkisi; `bots` tepki verebilecek koltuklar. Çoğu anda tepki yoktur (`CHANCE`). */
-export function botReaction(moment: Moment, bots: readonly number[]): BotReaction | null {
+/** Botun karakteri: tepki tonu ve sıklığı (bots/characters.ts). */
+export interface Persona {
+  readonly tone: Tone;
+  /** 1 ortalama; laf ebesi 1,6, sessiz 0,4. */
+  readonly chatty: number;
+}
+
+/** Ağırlıklı seçim (sıklık katsayısıyla). */
+function pickWeighted(items: readonly number[], weight: (item: number) => number, rand: () => number): number {
+  const total = items.reduce((n, item) => n + weight(item), 0);
+  let r = rand() * total;
+  for (const item of items) {
+    r -= weight(item);
+    if (r < 0) return item;
+  }
+  return items[items.length - 1]!;
+}
+
+/**
+ * Anın bot tepkisi; `bots` tepki verebilecek koltuklar. Çoğu anda tepki yoktur (`CHANCE`).
+ * `persona` verilirse (karakterli bot) ton karakterden gelir; konuşkan karakterler daha sık, sessizler seyrek
+ * tepki verir. Verilmezse ton koltuğa göre (`toneOf`).
+ */
+export function botReaction(moment: Moment, bots: readonly number[], persona?: (seat: number) => Persona | null): BotReaction | null {
   const rand = seeded(moment.key);
-  if (rand() >= CHANCE[moment.kind]) return null;
   const eligible = moment.kind === "slow" || moment.kind === "reply" ? bots.filter((b) => b !== moment.seat) : bots;
+  const chatty = (seat: number) => persona?.(seat)?.chatty ?? 1;
+  const mood = eligible.length === 0 ? 1 : eligible.reduce((n, b) => n + chatty(b), 0) / eligible.length;
+  if (rand() >= Math.min(0.95, CHANCE[moment.kind] * mood)) return null;
   if (eligible.length === 0) return null;
-  const seat = pick(eligible, rand);
-  const tone = toneOf(seat);
+  const seat = persona ? pickWeighted(eligible, chatty, rand) : pick(eligible, rand);
+  const tone = persona?.(seat)?.tone ?? toneOf(seat);
   let pool: readonly ReactionId[];
   switch (moment.kind) {
     case "slow":

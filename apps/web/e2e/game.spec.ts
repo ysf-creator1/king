@@ -50,8 +50,8 @@ test("rakipler ayrı seviyelerde; Ekstra zor botlar Web Worker'da düşünür ve
   await page.getByRole("button", { name: "Masa ayarları" }).click();
   await page.getByRole("radio", { name: /Ekstra zor/ }).click();
   await page.getByRole("button", { name: "Rakipleri ayrı ayrı ayarla" }).click();
-  await page.getByRole("radiogroup", { name: "Mert (karşıda) seviyesi" }).getByRole("radio", { name: "Orta" }).click();
-  await expect(page.getByRole("radiogroup", { name: "Ayşe (sağda) seviyesi" }).getByRole("radio", { name: "Ekstra zor" })).toHaveAttribute(
+  await page.getByRole("radiogroup", { name: "Karşıdaki rakip seviyesi" }).getByRole("radio", { name: "Orta" }).click();
+  await expect(page.getByRole("radiogroup", { name: "Sağdaki rakip seviyesi" }).getByRole("radio", { name: "Ekstra zor" })).toHaveAttribute(
     "aria-checked",
     "true",
   );

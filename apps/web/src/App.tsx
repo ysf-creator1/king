@@ -1,4 +1,6 @@
 import { useEffect } from "react";
+import { ProgressRecorder } from "./progress/useProgress";
+import { ProgressToast } from "./screens/progress/ProgressSheet";
 import { useCardScaleVar } from "./game/cardScale";
 import { unlockAudio } from "./game/feedback";
 import { attachFeedback } from "./game/feedbackCues";
@@ -113,6 +115,8 @@ export function App() {
     <>
       <CurrentScreen screen={screen} />
       <InviteBanner />
+      <ProgressRecorder />
+      <ProgressToast />
     </>
   );
 }

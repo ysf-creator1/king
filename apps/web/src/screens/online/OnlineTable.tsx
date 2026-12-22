@@ -7,6 +7,8 @@ import { format, strings } from "../../i18n";
 import type { OnlineGame } from "../../online/store";
 import { useOnline, useOnlineStore } from "../../online/useOnline";
 import { TableView } from "../table/Table";
+import type { CharacterId } from "../../bots/characters";
+import { characterByName } from "../../bots/characterNames";
 import ts from "../table/Table.module.css";
 import { LeaveSheet } from "./LeaveSheet";
 import { IdleBanner, RematchExtra } from "./OnlineExtras";
@@ -25,6 +27,12 @@ export function botSeats(seats: readonly SeatStatus[]): number[] {
 }
 
 /** Her koltuğun yapay zekâ adı: masadaki insanların adları kullanılmaz, yoksa iki "Deniz" olur. */
+/** Koltukların bilgisayar karakteri (mutlak sıra): yalnız yapay zekâ koltuklarında. */
+export function seatCharacters(seats: readonly SeatStatus[]): (CharacterId | null)[] {
+  const bots = botNamesFor(seats);
+  return seats.map((slot, seat) => (slot.kind === "bot" ? (characterByName(bots[seat]) ?? null)?.id ?? null : null));
+}
+
 export function botNamesFor(seats: readonly SeatStatus[]): string[] {
   const fold = (name: string) => name.toLocaleLowerCase("tr");
   const humans = new Set(seats.flatMap((x) => (x.kind === "human" ? [fold(x.name)] : [])));
@@ -74,6 +82,8 @@ export function OnlineTable({ room, game, mySeat }: { room: RoomInfo; game: Onli
   const slotOf = (seat: Seat) => room.seats[unrotateSeat(seat, mySeat)];
   const allNames = seatNames(room.seats);
   const names = ([0, 1, 2, 3] as const).map((seat) => allNames[unrotateSeat(seat, mySeat)]!);
+  const allCharacters = seatCharacters(room.seats);
+  const characters = ([0, 1, 2, 3] as const).map((seat) => allCharacters[unrotateSeat(seat, mySeat)] ?? null);
   const mine = pending.includes(0) && !heldTrick;
   const toMenu = () => {
     online.getState().suspend();
@@ -94,6 +104,7 @@ export function OnlineTable({ room, game, mySeat }: { room: RoomInfo; game: Onli
     <TableView
       view={view}
       names={names}
+      characters={characters}
       heldTrick={heldTrick}
       flash={flash}
       settings={settings}

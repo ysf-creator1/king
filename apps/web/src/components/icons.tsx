@@ -179,3 +179,12 @@ export const MicOffIcon = (p: IconProps) => (
     <path d="M18.5 11a6.5 6.5 0 0 1-1 3.4M5.5 11a6.5 6.5 0 0 0 10.3 5.3M12 17.5V21M8.5 21h7M3 3l18 18" />
   </Icon>
 );
+
+/** Rozet: kurdeleli madalya (kademeler ve rozetler). */
+export const MedalIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M8 2h8l-2.5 6h-3z" />
+    <circle cx="12" cy="15" r="6" />
+    <path d="m12 12 1 2h2l-1.6 1.3.6 2.2-2-1.3-2 1.3.6-2.2L9 14h2z" />
+  </Icon>
+);

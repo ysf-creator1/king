@@ -23,7 +23,7 @@ function setup(): GameStore {
 
 const levelGroup = () => screen.getByRole("radiogroup", { name: t.difficulty });
 const opponentGroup = (i: number) =>
-  screen.getByRole("radiogroup", { name: format(t.opponentLevel, { name: strings.players.opponents[i]!, place: strings.players.places[i]! }) });
+  screen.getByRole("radiogroup", { name: format(t.opponentLevel, { name: strings.players.seatNames[i]!, place: strings.players.places[i]! }) });
 
 beforeEach(() => localStorage.clear());
 

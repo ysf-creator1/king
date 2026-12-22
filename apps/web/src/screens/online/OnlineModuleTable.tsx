@@ -5,7 +5,7 @@ import type { OnlineModuleTable as TableState } from "../../online/store";
 import { useOnline, useOnlineStore } from "../../online/useOnline";
 import { ModuleTable } from "../tables/ModuleTable";
 import { IdleBanner, RematchExtra, useRejectNotice } from "./OnlineExtras";
-import { botSeats, OnlineMenu, seatNames } from "./OnlineTable";
+import { botSeats, OnlineMenu, seatCharacters, seatNames } from "./OnlineTable";
 
 const t = strings.online;
 
@@ -20,6 +20,7 @@ export function OnlineModuleTable({ room, table, mySeat }: { room: ModuleRoomInf
   const reactIn = useOnline((st) => st.reactIn);
   const names = seatNames(room.seats);
   const bots = botSeats(room.seats);
+  const characters = seatCharacters(room.seats);
   const leave = () => {
     online.getState().leave();
     gameStore.getState().goTo("menu");
@@ -36,6 +37,7 @@ export function OnlineModuleTable({ room, table, mySeat }: { room: ModuleRoomInf
           return slot.away ? t.away : slot.connected ? null : t.disconnected;
         },
         timer: deadline !== null && wait === "turn" ? { seats: pending, deadline } : null,
+        character: (seat) => characters[seat] ?? null,
       }}
       canAct={wait === "turn" && pending.includes(mySeat)}
       settings={settings}

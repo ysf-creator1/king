@@ -15,6 +15,7 @@ import { useTables, useTablesStore } from "../../tables/useTables";
 import ts from "../table/Table.module.css";
 import s from "./Games.module.css";
 import { preloadGame } from "../tables/registry";
+import { RankRow } from "../progress/ProgressSheet";
 
 const t = strings.gameMenu;
 
@@ -65,6 +66,7 @@ function GamePageLayout({
         <FriendsIcon size={24} />
         {t.online}
       </button>
+      <RankRow game={game} />
 
       <div className={s.actions}>
         {actions.map((action) => (

@@ -102,13 +102,11 @@ export function NewGame() {
       {mixed && !perOpponent && <p className={s.mixed}>{t.mixedLevels}</p>}
       {perOpponent && (
         <div className={s.opponents}>
-          {strings.players.opponents.map((name, i) => {
+          {strings.players.seatNames.map((name, i) => {
             const label = format(t.opponentLevel, { name, place: strings.players.places[i]! });
             return (
               <div key={name} className={s.opponent}>
-                <span className={s.opponentName}>
-                  {name} <span className={s.opponentPlace}>{strings.players.places[i]}</span>
-                </span>
+                <span className={s.opponentName}>{name}</span>
                 <div className={s.miniSegment} role="radiogroup" aria-label={label}>
                   {DIFFICULTIES.filter((d) => AVAILABLE_DIFFICULTIES.includes(d)).map((d) => (
                     <button

@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { viewFor } from "@king/engine";
-import { FriendsIcon, PlayIcon, SettingsIcon } from "../components/icons";
+import { FriendsIcon, MedalIcon, PlayIcon, SettingsIcon } from "../components/icons";
+import { ProgressSheet } from "./progress/ProgressSheet";
 import { HUMAN_SEAT } from "../game/session";
 import { useGame, useGameStore } from "../game/useGame";
 import { SECTION_ART } from "../games/art";
@@ -122,6 +124,7 @@ function SectionCard({ section }: { section: SectionId }) {
 /** Ana ekran (docs/OYUNHANE.md): yarım oyun, sonra üç bölüm. */
 export function MainMenu() {
   const store = useGameStore();
+  const [progressOpen, setProgressOpen] = useState(false);
   return (
     <main className={s.screen}>
       <header className={s.topBar}>
@@ -131,6 +134,9 @@ export function MainMenu() {
         </div>
         <PresenceChip />
         <MailButton className={s.iconButton} />
+        <button type="button" className={s.iconButton} aria-label={t.progress.button} onClick={() => setProgressOpen(true)} data-testid="progress-button">
+          <MedalIcon size={24} />
+        </button>
         <button type="button" className={s.iconButton} aria-label={t.app.settings} onClick={() => store.getState().openSettings(null)}>
           <SettingsIcon size={24} />
         </button>
@@ -145,6 +151,7 @@ export function MainMenu() {
           <SectionCard key={section} section={section} />
         ))}
       </nav>
+      {progressOpen && <ProgressSheet onClose={() => setProgressOpen(false)} />}
     </main>
   );
 }
