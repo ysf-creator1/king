@@ -18,6 +18,14 @@ için yeniden başlatma odaları kapatır: süren oyun varsa betik durur (`ZORLA
 
 Geri dönüş: `ssh oracle 'sudo rsync -a --delete /opt/oyunhane.onceki/ /opt/oyunhane/ && sudo systemctl restart oyunhane'`
 
+## Kullanım kayıtları ve rapor
+
+Uygulama isimsiz kullanım olaylarını `POST /api/olay`'a gönderir (apps/web/src/usage/). Sunucu bunları
+`/var/lib/oyunhane/olaylar/YYYY-MM-DD.jsonl` dosyalarına yazar (400 gün; yayın bu klasöre dokunmaz).
+Canlı rapor: https://oyunhane.gulyabanikoyu.duckdns.org/api/rapor (anahtar: `sudo cat /var/lib/oyunhane/rapor-anahtar.txt`;
+bağlantı `…/api/rapor#k=ANAHTAR`). Haftalık (cumartesi 10:00) ve aylık (ayın 1'i) PDF e-postası
+`ysf-creator1/top-rallisi-rapor` gizli deposundaki `oyunhane.mjs` ile gider (GitHub Actions, gizli ayar `OYUNHANE_RAPOR_ANAHTAR`).
+
 Durum: `ssh oracle curl -s http://127.0.0.1:8792/status` · Günlük: `ssh oracle journalctl -u oyunhane -n 50`
 
 ## Aynı makinedeki diğer oyunlar

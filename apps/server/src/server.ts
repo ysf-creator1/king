@@ -1,6 +1,6 @@
 /**
  * HTTP + WebSocket sunucusu. `GET /health` → "ok"; `GET /status` → oda sayıları (yayın betiği süren oyunu
- * kesmesin diye bakar; Caddy dışarı açmaz); WebSocket yolu `/ws`.
+ * kesmesin diye bakar; Caddy dışarı açmaz); WebSocket yolu `/ws`; kullanım kayıtları `/api/...` (usage.ts).
  * Güvenlik: mesaj boyu sınırı (sesli mesaj ayrı, daha büyük), şema doğrulaması (`@king/protocol`), bağlantı başına hız sınırı,
  * izinli kaynaklar (Origin), ölü bağlantıların ping ile ayıklanması.
  */
@@ -13,6 +13,7 @@ import type { BotDecider } from "./bots.js";
 import { Lobby } from "./lobby.js";
 import type { Conn, RoomTiming } from "./baseRoom.js";
 import { RoomManager } from "./rooms.js";
+import { createUsage, type Usage, type UsageOptions } from "./usage.js";
 
 export interface ServerOptions {
   readonly port: number;
@@ -34,6 +35,8 @@ export interface ServerOptions {
   readonly rateLimit?: { readonly burst: number; readonly perSecond: number };
   /** Lobi zamanlaması (testler için). */
   readonly lobby?: { readonly inviteTtlMs?: number; readonly broadcastMs?: number };
+  /** Kullanım kayıtları ve rapor (`/api/...`, usage.ts); verilmezse kapalı. İzinli kaynaklar `allowedOrigins`'ten. */
+  readonly usage?: Omit<UsageOptions, "allowedOrigins">;
 }
 
 export interface KingServer {
@@ -41,6 +44,7 @@ export interface KingServer {
   readonly manager: RoomManager;
   readonly lobby: Lobby;
   readonly port: number;
+  readonly usage: Usage | null;
   close(): Promise<void>;
 }
 
@@ -90,7 +94,10 @@ export async function startServer(options: ServerOptions): Promise<KingServer> {
   const refillPerMs = (options.rateLimit?.perSecond ?? 10) / 1000;
   const origins = options.allowedOrigins?.filter((o) => o.length > 0) ?? [];
 
+  const usage = options.usage ? createUsage({ ...options.usage, allowedOrigins: origins }) : null;
+
   const http = createServer((req, res) => {
+    if (usage?.handle(req, res, clientIp(req.socket.remoteAddress, req.headers["x-forwarded-for"]))) return;
     if (req.method === "GET" && req.url === "/health") {
       res.writeHead(200, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
       res.end("ok");
@@ -207,8 +214,10 @@ export async function startServer(options: ServerOptions): Promise<KingServer> {
     manager,
     lobby,
     port,
+    usage,
     async close() {
       clearInterval(heartbeat);
+      usage?.close();
       lobby.close();
       manager.closeAll();
       for (const ws of wss.clients) ws.terminate();

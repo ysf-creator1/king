@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Oyunhane Kullanım Raporu</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
+  --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10); --wash: rgba(11,11,11,0.05);
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1f9d74; --s4: #8a5cd6; --good: #006300; --bad: #d03b3b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --wash: rgba(255,255,255,0.06);
+    --s1: #3987e5; --s2: #d95926; --s3: #2bb58a; --s4: #9d74e6; --good: #0ca30c; --bad: #e66767;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--page); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 22px; font-weight: 650; margin: 0; letter-spacing: -0.01em; }
+h2 { font-size: 15px; font-weight: 600; margin: 0 0 2px; }
+.sub { color: var(--ink-2); font-size: 13px; margin: 4px 0 0; }
+.muted { color: var(--muted); }
+header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; margin-bottom: 16px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.seg { display: inline-flex; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
+.seg button { border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 6px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--wash); color: var(--ink); font-weight: 600; }
+.btn { border: 1px solid var(--border); background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 8px; cursor: pointer; }
+.btn:hover, .seg button:hover { background: var(--wash); }
+.grid { display: grid; gap: 12px; }
+.g2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.tiles { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-bottom: 12px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; min-width: 0; }
+.card > .sub:first-of-type { margin-bottom: 12px; }
+.tile .lbl { font-size: 12px; color: var(--ink-2); }
+.tile .val { font-size: 26px; font-weight: 600; margin: 2px 0; }
+.tile .note { font-size: 12px; color: var(--muted); }
+.up { color: var(--good); } .dn { color: var(--bad); }
+section { margin-top: 12px; }
+.insights { margin: 0; padding-left: 18px; }
+.insights li { margin: 4px 0; }
+/* sütun grafiği */
+.cc { display: grid; grid-template-columns: 34px 1fr; }
+.cc-y { position: relative; }
+.cc-y span { position: absolute; right: 6px; transform: translateY(50%); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cc-plot { position: relative; border-bottom: 1px solid var(--axis); }
+.cc-plot .gl { position: absolute; left: 0; right: 0; height: 1px; background: var(--grid); }
+.cc-cols { position: absolute; inset: 0; display: flex; align-items: stretch; }
+.cc-col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; }
+.cc-col:hover { background: var(--wash); }
+.cc-col i { display: block; width: min(24px, 72%); }
+.cc-col i + i { margin-top: 2px; }
+.cc-col i:first-child { border-radius: 4px 4px 0 0; }
+.cc-x { grid-column: 2; display: flex; height: 18px; }
+.cc-x span { flex: 1; min-width: 0; text-align: center; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--ink-2); margin: -4px 0 10px; flex-wrap: wrap; }
+.legend b { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+/* yatay çubuk */
+.hb { display: grid; grid-template-columns: minmax(80px, max-content) 1fr auto; gap: 6px 10px; align-items: center; font-size: 13px; }
+.hb .l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.hb .t { height: 12px; }
+.hb .t i { display: block; height: 100%; background: var(--s1); border-radius: 0 4px 4px 0; min-width: 2px; }
+.hb .v { color: var(--ink-2); font-variant-numeric: tabular-nums; text-align: right; }
+/* tablolar */
+.tw { overflow-x: auto; margin: 0 -4px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th { font-weight: 600; color: var(--ink-2); font-size: 12px; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.empty { color: var(--muted); font-size: 13px; padding: 12px 0; }
+.keybox { max-width: 420px; margin: 15vh auto 0; }
+.keybox input { width: 100%; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--page); color: var(--ink); margin: 10px 0; }
+.foot { margin-top: 20px; font-size: 12px; color: var(--muted); }
+.foot a { color: inherit; }
+@media (max-width: 520px) { .tile .val { font-size: 22px; } h1 { font-size: 19px; } }
+@media print {
+  :root {
+    color-scheme: light;
+    --page: #ffffff; --surface: #ffffff; --ink: #0b0b0b; --ink-2: #52514e; --muted: #6f6d68;
+    --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.14); --wash: transparent;
+    --s1: #2a78d6; --s2: #eb6834; --s3: #1f9d74; --s4: #8a5cd6; --good: #006300; --bad: #d03b3b;
+  }
+  @page { size: A4; margin: 12mm; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-size: 12px; }
+  .wrap { max-width: none; padding: 0; }
+  .controls { display: none !important; }
+  .card { break-inside: avoid; page-break-inside: avoid; }
+  .card.wide { break-inside: auto; page-break-inside: auto; }
+  tr { break-inside: avoid; }
+  .tw { overflow: visible; }
+  th, td { padding: 4px 6px; }
+  .g2 { align-items: start; }
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="muted">Yükleniyor…</p></div>
+<script>
+'use strict';
+const TZ = 'Europe/Istanbul';
+const UYGULAMA = 'https://ysf-creator1.github.io/king/';
+const fDay = new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+const fHour = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hour12: false });
+const fDT = new Intl.DateTimeFormat('tr-TR', { timeZone: TZ, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const fDayShort = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'short' });
+const HG = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+const OYUN = { king: 'King', batak: 'Batak', pisti: 'Pişti', pisYedili: 'Pis Yedili', papazKimde: 'Papaz Kimde', ucBesSekiz: '3-5-8', okey: 'Okey', yuzBir: '101', perisan: 'Perişan', tavla: 'Tavla', turnuvaTavla: 'Turnuva tavlası', kizTavlasi: 'Kız tavlası' };
+const SEVIYE = { easy: 'Kolay', medium: 'Orta', hard: 'Zor' };
+const EKRAN = { section: 'Bölüm (Kart/Taş/Tavla)', game: 'Oyun sayfası', newGame: 'King: yeni oyun', training: 'Eğitici mod', calc: 'Puan hesabı', settings: 'Ayarlar', decks: 'Desteler', rules: 'King kuralları', ruleEditor: 'King kural düzenleme', lessons: 'King dersleri', lesson: 'King dersi', puzzles: 'King bulmacaları', puzzle: 'King bulmacası', stats: 'İstatistik', online: 'Çevrimiçi', gameSettings: 'Masa ayarları', gameRules: 'Kurallar' };
+const AYAR = { speed: 'Oyun hızı', textSize: 'Yazı boyu', playStyle: 'Kart oynama', deck: 'Deste', bigIndices: 'Büyük kart köşesi', suitOrder: 'Renk sırası', rankOrder: 'Kart sırası', sound: 'Ses', vibration: 'Titreşim', reduceMotion: 'Hareketi azalt', showOnline: 'Çevrimiçi görün', tileShapes: 'Taşlarda şekil', tavlaConfirm: 'Tavla onayı', animSpeed: 'Animasyon hızı', infoTexts: 'Bilgi yazıları', yuzBirWarn: '101 uyarısı' };
+const DEGER = { true: 'açık', false: 'kapalı', normal: 'normal', instant: 'anında', large: 'büyük', xlarge: 'çok büyük', tap: 'dokun', oneTap: 'tek dokunuş', drag: 'sürükle' };
+const MIK = { ok: 'İzin verildi', denied: 'Reddedildi', blocked: 'Engelli', missing: 'Mikrofon yok', unsupported: 'Desteklenmiyor', failed: 'Kayıt hatası' };
+const ACT = new Set(['acilis', 'basla', 'bitti', 'birakti', 'sure', 'ekran', 'oda']);
+
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = n => Math.round(n).toLocaleString('tr-TR');
+const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '–';
+const sure = s => s >= 3600 ? (s / 3600).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' sa' : s >= 60 ? Math.round(s / 60) + ' dk' : s > 0 ? Math.round(s) + ' sn' : '–';
+const dayMs = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
+const dayAdd = (s, n) => new Date(dayMs(s) + n * 864e5).toISOString().slice(0, 10);
+const short = s => fDayShort.format(dayMs(s));
+const oyun = g => OYUN[g] || g || '?';
+const count = (A, f) => { const m = new Map(); for (const e of A) { const k = f(e); if (k != null && k !== '') m.set(k, (m.get(k) || 0) + 1); } return m; };
+const enCok = (m, n = 10) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }, del(k) { try { localStorage.removeItem(k); } catch (e) { } } };
+const IPHONE = { '375x667': 'iPhone SE (2./3.) / 6–8', '414x736': 'iPhone 6–8 Plus', '375x812': 'iPhone X / XS / 11 Pro / mini', '414x896': 'iPhone XR / 11 / 11 Pro Max', '390x844': 'iPhone 12 / 13 / 14 / 16e', '428x926': 'iPhone 12–13 Pro Max / 14 Plus', '393x852': 'iPhone 14 Pro / 15 / 16', '430x932': 'iPhone 15 Plus / 15 Pro Max / 16 Plus', '402x874': 'iPhone 16 Pro / 17', '440x956': 'iPhone 16 Pro Max / 17 Pro Max' };
+function cihazAd(e) {
+  const [w, h] = String(e.ekran || '').split('x').map(Number);
+  if (e.os === 'iPhone') return (w && h && IPHONE[`${Math.min(w, h)}x${Math.max(w, h)}`]) || 'iPhone';
+  if (e.os === 'Android') return w && h ? `Android ${Math.min(w, h)}×${Math.max(w, h)}` : 'Android';
+  return e.os || '?';
+}
+
+let RAW = null, M = null;
+const state = { donem: store.get('oyunhane.donem') || '30' };
+
+// ---------- anahtar ----------
+function getKey() {
+  const m = /(?:^|[#&])k=([^&]+)/.exec(location.hash);
+  if (m) { store.set('oyunhane.anahtar', decodeURIComponent(m[1])); history.replaceState(null, '', location.pathname); }
+  return store.get('oyunhane.anahtar') || window.__key || '';
+}
+function askKey(msg) {
+  document.getElementById('app').innerHTML = `<div class="card keybox"><h1>Oyunhane · Kullanım raporu</h1>
+    <p class="sub">${esc(msg || 'Raporu görmek için anahtarı gir.')}</p>
+    <form id="kf"><input id="ki" type="password" autocomplete="off" placeholder="Rapor anahtarı" aria-label="Rapor anahtarı"><button class="btn" type="submit">Aç</button></form></div>`;
+  document.getElementById('kf').onsubmit = ev => { ev.preventDefault(); const k = document.getElementById('ki').value.trim(); if (!k) return; window.__key = k; store.set('oyunhane.anahtar', k); load(); };
+}
+async function load() {
+  const key = getKey();
+  if (!key) return askKey();
+  try {
+    const r = await fetch(location.pathname.replace(/\/?$/, '/') + 'veri', { headers: { 'X-Anahtar': key }, cache: 'no-store' });
+    if (r.status === 401) { store.del('oyunhane.anahtar'); window.__key = ''; return askKey('Anahtar yanlış, tekrar dene.'); }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    RAW = await r.json();
+    prepare();
+    render();
+  } catch (e) {
+    document.getElementById('app').innerHTML = `<div class="card"><h2>Veri alınamadı</h2><p class="sub">${esc(e.message)}</p><button class="btn" onclick="load()">Tekrar dene</button></div>`;
+  }
+}
+
+// ---------- hazırlık ----------
+function prepare() {
+  const E = RAW.olaylar;
+  for (const e of E) {
+    const t = new Date(e.z); e.gun = fDay.format(t); e.saat = +fHour.format(t) % 24;
+    e.hg = (new Date(dayMs(e.gun)).getUTCDay() + 6) % 7; e.k = e.cihaz || null;
+  }
+  E.sort((a, b) => a.z < b.z ? -1 : 1);
+  const first = new Map();
+  for (const e of E) if (e.k && ACT.has(e.tur) && !first.has(e.k)) first.set(e.k, e.gun);
+  M = { E, first, firstDay: E.length ? E[0].gun : fDay.format(new Date()) };
+}
+function range(d) {
+  const today = fDay.format(new Date());
+  if (d === 'bugun') return [today, today, 'Bugün'];
+  if (d === 'tumu') return [M.firstDay, today, 'Tüm zamanlar'];
+  const n = Math.max(1, +d || 30), a = dayAdd(today, -(n - 1));
+  return [a, today, `Son ${n} gün`];
+}
+const pick = (a, b) => M.E.filter(e => e.gun >= a && e.gun <= b);
+function devices(E) { return new Set(E.filter(e => e.k && ACT.has(e.tur)).map(e => e.k)); }
+
+// ---------- grafik parçaları ----------
+function nice(max) {
+  if (max <= 0) return { top: 1, step: 1 };
+  const raw = max / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  const step = Math.max(1, (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p);
+  return { top: Math.ceil(max / step) * step, step };
+}
+function columns(items, series, h = 160) {
+  if (!items.length) return '<p class="empty">Veri yok</p>';
+  const max = Math.max(0, ...items.map(it => it.v.reduce((a, b) => a + b, 0)));
+  const { top: t, step } = nice(max);
+  let y = '', gl = '';
+  for (let v = 0; v <= t + 1e-9; v += step) { const b = (v / t) * 100; y += `<span style="bottom:${b}%">${num(v)}</span>`; if (v > 0) gl += `<div class="gl" style="bottom:${b}%"></div>`; }
+  const every = Math.max(1, Math.ceil(items.length / 12));
+  const cols = items.map(it => `<div class="cc-col" title="${esc(it.tip)}">${it.v.map((v, s) => v > 0 ? `<i style="height:${Math.max(2, v / t * h - 2)}px;background:${series[s].renk}"></i>` : '').reverse().join('')}</div>`).join('');
+  const xs = items.map((it, i) => `<span>${i % every === 0 ? esc(it.x) : ''}</span>`).join('');
+  const legend = series.length > 1 ? `<div class="legend">${series.map(s => `<span><b style="background:${s.renk}"></b>${esc(s.ad)}</span>`).join('')}</div>` : '';
+  return `${legend}<div class="cc"><div class="cc-y" style="height:${h}px">${y}</div><div class="cc-plot" style="height:${h}px">${gl}<div class="cc-cols">${cols}</div></div><div class="cc-x">${xs}</div></div>`;
+}
+function hbars(rows, fmt = num) {
+  if (!rows.length) return '<p class="empty">Veri yok</p>';
+  const max = Math.max(...rows.map(r => r[1]));
+  return `<div class="hb">${rows.map(([l, v, note]) => `<div class="l" title="${esc(l)}">${esc(l)}</div><div class="t"><i style="width:${max ? v / max * 100 : 0}%"></i></div><div class="v">${fmt(v)}${note ? ` <span class="muted">${esc(note)}</span>` : ''}</div>`).join('')}</div>`;
+}
+function table(head, rows) {
+  if (!rows.length) return '<p class="empty">Veri yok</p>';
+  return `<div class="tw"><table><thead><tr>${head.map(h => `<th${h.n ? ' class="n"' : ''}>${esc(h.t)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${head[i].n ? ' class="n"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function tile(lbl, val, note, prev) {
+  let d = '';
+  if (prev != null && typeof val === 'number') { const diff = val - prev; d = diff === 0 ? ' · aynı' : ` · <span class="${diff > 0 ? 'up' : 'dn'}">${diff > 0 ? '+' : ''}${num(diff)}</span> önceki döneme göre`; }
+  return `<div class="card tile"><div class="lbl">${esc(lbl)}</div><div class="val">${typeof val === 'number' ? num(val) : esc(val)}</div><div class="note">${note || ''}${d}</div></div>`;
+}
+
+// ---------- hesap ----------
+function stats(E) {
+  const T = t => E.filter(e => e.tur === t);
+  const bas = T('basla'), bit = T('bitti'), bir = T('birakti'), sur = T('sure'), otur = T('oturum');
+  return { E, T, bas, bit, bir, sur, otur, ac: T('acilis'), dev: devices(E), masaSn: sur.reduce((a, e) => a + (e.sn || 0), 0), oturSn: otur.reduce((a, e) => a + (e.sn || 0), 0) };
+}
+
+function oyunTablosu(S) {
+  const G = new Map();
+  const g = id => { let r = G.get(id); if (!r) G.set(id, r = { bas: 0, devam: 0, bit: 0, kaz: 0, kazN: 0, bir: 0, cev: 0, sn: 0, dev: new Set() }); return r; };
+  for (const e of S.bas) { const r = g(e.g); if (e.devam) r.devam++; else r.bas++; if (e.cevrimici) r.cev++; if (e.k) r.dev.add(e.k); }
+  for (const e of S.bit) { const r = g(e.g); r.bit++; if (typeof e.kazandi === 'boolean') { r.kazN++; if (e.kazandi) r.kaz++; } }
+  for (const e of S.bir) g(e.g).bir++;
+  for (const e of S.sur) g(e.g).sn += e.sn || 0;
+  return [...G.entries()].sort((a, b) => b[1].sn - a[1].sn || b[1].bas - a[1].bas);
+}
+
+function geriGelme(A, B) {
+  const today = fDay.format(new Date()), days = new Map();
+  for (const e of M.E) if (e.k && ACT.has(e.tur)) { if (!days.has(e.k)) days.set(e.k, new Set()); days.get(e.k).add(e.gun); }
+  const yeni = [...M.first.entries()].filter(([, d]) => d >= A && d <= B);
+  let d1 = 0, d1n = 0, d7 = 0, d7n = 0;
+  for (const [k, f] of yeni) {
+    const D = days.get(k);
+    if (dayAdd(f, 1) <= today) { d1n++; if (D.has(dayAdd(f, 1))) d1++; }
+    if (dayAdd(f, 7) <= today) { d7n++; for (let i = 1; i <= 7; i++) if (D.has(dayAdd(f, i))) { d7++; break; } }
+  }
+  return { n: yeni.length, d1, d1n, d7, d7n };
+}
+
+function oyuncular(S) {
+  const P = new Map();
+  for (const e of S.E) {
+    if (!e.k) continue;
+    let p = P.get(e.k);
+    if (!p) P.set(e.k, p = { k: e.k, days: new Set(), oyun: 0, bit: 0, kaz: 0, sn: 0, cev: 0, son: '', yer: '', cihaz: '', oyunlar: new Map() });
+    if (ACT.has(e.tur)) { p.days.add(e.gun); if (e.z > p.son) p.son = e.z; }
+    if (e.tur === 'acilis') p.cihaz = cihazAd(e);
+    if (e.sh) p.yer = e.il && e.il !== e.sh ? `${e.sh}, ${e.il}` : e.sh;
+    if (e.tur === 'basla' && !e.devam) { p.oyun++; if (e.cevrimici) p.cev++; }
+    if (e.tur === 'bitti') { p.bit++; if (e.kazandi) p.kaz++; }
+    if (e.tur === 'sure') { p.sn += e.sn || 0; p.oyunlar.set(e.g, (p.oyunlar.get(e.g) || 0) + (e.sn || 0)); }
+  }
+  return [...P.values()].filter(p => p.days.size).sort((a, b) => b.sn - a.sn || b.oyun - a.oyun);
+}
+
+// ---------- çizim ----------
+function render() {
+  const [A, B, label] = range(state.donem);
+  const S = stats(pick(A, B));
+  const n = Math.round((dayMs(B) - dayMs(A)) / 864e5) + 1;
+  const P = state.donem === 'tumu' ? null : stats(pick(dayAdd(A, -n), dayAdd(A, -1)));
+  const Y = geriGelme(A, B);
+  const G = oyunTablosu(S);
+  const yeniBas = S.bas.filter(e => !e.devam);
+  const cevBas = yeniBas.filter(e => e.cevrimici);
+
+  // günlük
+  const gunler = []; for (let d = A; d <= B; d = dayAdd(d, 1)) gunler.push(d);
+  const devGun = gunler.map(d => { const c = devices(S.E.filter(e => e.gun === d)).size; return { x: short(d), v: [c], tip: `${short(d)}: ${c} cihaz` }; });
+  const oyunGun = gunler.map(d => { const g = yeniBas.filter(e => e.gun === d); const c = g.filter(e => e.cevrimici).length; return { x: short(d), v: [g.length - c, c], tip: `${short(d)}: ${g.length - c} çevrimdışı, ${c} çevrimiçi oyun` }; });
+  const saat = Array.from({ length: 24 }, (_, h) => { const c = S.E.filter(e => ACT.has(e.tur) && e.saat === h).length; return { x: String(h), v: [c], tip: `${h}:00–${h + 1}:00: ${c} olay` }; });
+  const hg = HG.map((d, i) => { const c = S.E.filter(e => ACT.has(e.tur) && e.hg === i).length; return { x: d, v: [c], tip: `${d}: ${c} olay` }; });
+
+  // son açılışa göre cihaz bilgisi
+  const sonAcilis = new Map(); for (const e of S.ac) if (e.k) sonAcilis.set(e.k, e);
+  const AC = [...sonAcilis.values()];
+  const yerDev = new Map(), sehirDev = new Map();
+  for (const e of S.E) if (e.k && e.ul) { yerDev.set(e.k, e.ul); if (e.sh) sehirDev.set(e.k, e.il && e.il !== e.sh ? `${e.sh}, ${e.il}` : e.sh); }
+
+  // seviyeler ve masa ayarları
+  const sev = new Map();
+  for (const e of yeniBas.filter(e => !e.cevrimici && e.seviye)) { const r = sev.get(e.seviye) || { n: 0 }; r.n++; sev.set(e.seviye, r); }
+  const sevKaz = new Map();
+  for (const e of S.bit.filter(e => !e.cevrimici && e.seviye && typeof e.kazandi === 'boolean')) { const r = sevKaz.get(e.seviye) || [0, 0]; r[1]++; if (e.kazandi) r[0]++; sevKaz.set(e.seviye, r); }
+  const ayarlar = new Map();
+  for (const e of yeniBas) {
+    const kv = Object.keys(e).filter(k => k.startsWith('r_')).sort().map(k => `${k.slice(2)}=${e[k]}`).join(', ');
+    if (!kv) continue;
+    const key = `${oyun(e.g)}|${kv}`; ayarlar.set(key, (ayarlar.get(key) || 0) + 1);
+  }
+
+  // öne çıkanlar
+  const ins = [];
+  if (G.length) ins.push(`En çok oynanan: <b>${esc(oyun(G[0][0]))}</b> (${sure(G[0][1].sn)} masada, ${num(G[0][1].bas)} yeni oyun).`);
+  if (yeniBas.length) ins.push(`Oyunların ${pct(cevBas.length, yeniBas.length)}'i çevrimiçi oynandı.`);
+  const enSaat = saat.reduce((a, b) => b.v[0] > a.v[0] ? b : a, saat[0]);
+  if (enSaat.v[0]) ins.push(`En yoğun saat: <b>${enSaat.x}:00–${+enSaat.x + 1}:00</b>.`);
+  if (AC.length) ins.push(`Cihazların ${pct(AC.filter(e => e.kaynak === 'anaekran').length, AC.length)}'i uygulamayı ana ekrandan açtı.`);
+  if (Y.d1n) ins.push(`Yeni gelenlerin ${pct(Y.d1, Y.d1n)}'i ertesi gün geri geldi.`);
+  const hata = S.T('hata_js');
+  if (hata.length) ins.push(`<span class="dn">${num(hata.length)} oyun hatası</span> kaydedildi (en altta).`);
+
+  const P_ = oyuncular(S);
+  const hataG = new Map();
+  for (const e of hata) { const k = `${e.mesaj}|${e.yer}`; const r = hataG.get(k) || { e, n: 0, dev: new Set(), surum: new Set() }; r.n++; if (e.k) r.dev.add(e.k); if (e.surum) r.surum.add(e.surum); hataG.set(k, r); }
+
+  document.getElementById('app').innerHTML = `
+  <header>
+    <div><h1>Oyunhane · Kullanım raporu</h1>
+      <p class="sub">${esc(label)} (${short(A)} – ${short(B)}) · ${num(S.E.length)} olay · ${num(S.dev.size)} cihaz · ${fDT.format(new Date(RAW.uretildi))}</p></div>
+    <div class="controls">
+      <div class="seg">${[['bugun', 'Bugün'], ['7', '7 gün'], ['30', '30 gün'], ['90', '90 gün'], ['tumu', 'Tümü']].map(([v, t]) => `<button data-d="${v}" aria-pressed="${state.donem === v}">${t}</button>`).join('')}</div>
+      <button class="btn" id="yenile">↻ Yenile</button>
+      <button class="btn" id="pdf" title="Yazdır penceresinde 'PDF olarak kaydet'i seç">⤓ PDF</button>
+    </div>
+  </header>
+  <div class="grid tiles">
+    ${tile('Farklı cihaz', S.dev.size, '', P && P.dev.size)}
+    ${tile('Yeni cihaz', Y.n, 'ilk kez bu dönemde')}
+    ${tile('Uygulama açılışı', S.ac.length, '', P && P.ac.length)}
+    ${tile('Yeni oyun', yeniBas.length, `${num(S.bas.length - yeniBas.length)} yarım oyuna dönüş`, P && P.bas.filter(e => !e.devam).length)}
+    ${tile('Biten oyun', S.bit.length, `${num(S.bir.length)} bırakılan`, P && P.bit.length)}
+    ${tile('Masada geçen süre', sure(S.masaSn), S.dev.size ? `cihaz başına ${sure(S.masaSn / S.dev.size)}` : '')}
+    ${tile('Çevrimiçi oyun', cevBas.length, `${num(S.T('oda').length)} odaya giriş`, P && P.bas.filter(e => !e.devam && e.cevrimici).length)}
+    ${tile('Ortalama oturum', sure(S.otur.length ? S.oturSn / S.otur.length : 0), `${num(S.otur.length)} oturum`)}
+  </div>
+  <div class="card"><h2>Öne çıkanlar</h2>${ins.length ? `<ul class="insights">${ins.map(s => `<li>${s}</li>`).join('')}</ul>` : '<p class="empty">Bu dönemde veri yok</p>'}</div>
+  <section class="grid g2">
+    <div class="card"><h2>Günlük farklı cihaz</h2><p class="sub">O gün uygulamayı açan ya da oynayan</p>${columns(devGun, [{ ad: 'Cihaz', renk: 'var(--s1)' }])}</div>
+    <div class="card"><h2>Günlük yeni oyun</h2><p class="sub">Başlatılan oyunlar</p>${columns(oyunGun, [{ ad: 'Çevrimdışı', renk: 'var(--s1)' }, { ad: 'Çevrimiçi', renk: 'var(--s2)' }])}</div>
+  </section>
+  <section class="card wide"><h2>Oyunlar</h2><p class="sub">Masada geçen süreye göre · kazanma: biten oyunlarda birinci olma</p>
+    ${table([{ t: 'Oyun' }, { t: 'Yeni oyun', n: 1 }, { t: 'Devam', n: 1 }, { t: 'Biten', n: 1 }, { t: 'Bırakılan', n: 1 }, { t: 'Kazanma', n: 1 }, { t: 'Çevrimiçi', n: 1 }, { t: 'Masada', n: 1 }, { t: 'Cihaz', n: 1 }],
+      G.map(([g, r]) => [esc(oyun(g)), num(r.bas), num(r.devam), num(r.bit), num(r.bir), pct(r.kaz, r.kazN), num(r.cev), sure(r.sn), num(r.dev.size)]))}</section>
+  <section class="grid g2">
+    <div class="card"><h2>Rakip zorluğu</h2><p class="sub">Bilgisayara karşı yeni oyunlar · kazanma oranı yanında</p>
+      ${hbars([...sev.entries()].sort((a, b) => b[1].n - a[1].n).map(([k, r]) => [SEVIYE[k] || k, r.n, sevKaz.has(k) ? `kazanma ${pct(sevKaz.get(k)[0], sevKaz.get(k)[1])}` : '']))}</div>
+    <div class="card"><h2>Masa ayarları</h2><p class="sub">Yeni oyunlarda en sık seçilen ayar birleşimleri</p>
+      ${table([{ t: 'Oyun' }, { t: 'Ayarlar' }, { t: 'Kez', n: 1 }], enCok(ayarlar, 15).map(([k, v]) => { const [g, a] = k.split('|'); return [esc(g), `<span class="muted">${esc(a)}</span>`, num(v)]; }))}</div>
+  </section>
+  <section class="card"><h2>Ne zaman oynanıyor?</h2><p class="sub">Türkiye saati</p>
+    <div class="grid g2"><div><div class="sub" style="margin:0 0 6px">Saatlere göre</div>${columns(saat, [{ ad: 'Olay', renk: 'var(--s1)' }], 130)}</div>
+    <div><div class="sub" style="margin:0 0 6px">Haftanın günlerine göre</div>${columns(hg, [{ ad: 'Olay', renk: 'var(--s3)' }], 130)}</div></div></section>
+  <section class="grid g2">
+    <div class="card"><h2>Nerelerden?</h2><p class="sub">Farklı cihaz · IP'den yaklaşık konum${RAW.konum ? '' : ' (konum veritabanı yok)'}</p>${hbars(enCok(count([...yerDev.values()], x => x), 10))}</div>
+    <div class="card"><h2>Şehir</h2><p class="sub">İnternet sağlayıcısının merkezi görünebilir</p>${hbars(enCok(count([...sehirDev.values()], x => x), 14))}</div>
+  </section>
+  <section class="grid g2">
+    <div class="card"><h2>Cihaz ve ortam</h2><p class="sub">Cihaz başına son açılış</p>
+      ${hbars(enCok(count(AC, e => e.os), 8))}<div style="height:10px"></div>${hbars(enCok(count(AC, e => e.tarayici), 8))}<div style="height:10px"></div>
+      ${hbars(enCok(count(AC, e => e.kaynak === 'anaekran' ? 'Ana ekrandan (kurulu)' : 'Tarayıcıdan'), 2))}</div>
+    <div class="card"><h2>Telefonlar</h2><p class="sub">iPhone modeli ekran boyundan tahmin edilir</p>${hbars(enCok(count(AC, cihazAd), 12))}</div>
+  </section>
+  <section class="grid g2">
+    <div class="card"><h2>Ekranlar</h2><p class="sub">Açılan menü ekranları</p>${hbars(enCok(count(S.T('ekran'), e => EKRAN[e.s] || e.s), 14))}</div>
+    <div class="card"><h2>Ayar değişiklikleri</h2><p class="sub">Hangi ayar neye çevrildi</p>
+      ${table([{ t: 'Ayar' }, { t: 'Yeni değer' }, { t: 'Kez', n: 1 }], enCok(count(S.T('ayar'), e => `${AYAR[e.ayar] || e.ayar}|${DEGER[e.deger] || e.deger}`), 15).map(([k, v]) => { const [a, d] = k.split('|'); return [esc(a), esc(d), num(v)]; }))}</div>
+  </section>
+  <section class="grid g2">
+    <div class="card"><h2>Tepkiler ve sesli mesaj</h2><p class="sub">${num(S.T('tepki').length)} tepki · ${num(S.T('ses').length)} sesli mesaj (${sure(S.T('ses').reduce((a, e) => a + (e.sn || 0), 0))})</p>${hbars(enCok(count(S.T('tepki'), e => e.r), 10))}</div>
+    <div class="card"><h2>Mikrofon izni</h2><p class="sub">Sesli sohbet için izin isteme sonucu</p>${hbars(enCok(count(S.T('mikrofon'), e => (MIK[e.sonuc] || e.sonuc) + (e.hata ? ` (${e.hata})` : '')), 8))}</div>
+  </section>
+  <section class="grid g2">
+    <div class="card"><h2>Geri gelme</h2><p class="sub">İlk kez bu dönemde gelen ${num(Y.n)} cihaz</p>
+      ${hbars([['Ertesi gün geldi', Y.d1, `/ ${num(Y.d1n)} · ${pct(Y.d1, Y.d1n)}`], ['7 gün içinde geldi', Y.d7, `/ ${num(Y.d7n)} · ${pct(Y.d7, Y.d7n)}`]])}</div>
+    <div class="card"><h2>Kaç gün geldi?</h2><p class="sub">Bu dönemde cihaz başına farklı gün</p>
+      ${hbars(['1 gün', '2–3 gün', '4–7 gün', '8+ gün'].map((l, i) => [l, P_.filter(p => { const d = p.days.size; return i === 0 ? d === 1 : i === 1 ? d <= 3 && d > 1 : i === 2 ? d <= 7 && d > 3 : d > 7; }).length]))}</div>
+  </section>
+  <section class="card wide"><h2>Kimler oynadı?</h2><p class="sub">Cihaz başına (ad yok; rastgele cihaz kodu) · masada geçen süreye göre ilk 20</p>
+    ${table([{ t: 'Cihaz' }, { t: 'Yer' }, { t: 'Telefon' }, { t: 'Gün', n: 1 }, { t: 'Yeni oyun', n: 1 }, { t: 'Kazanma', n: 1 }, { t: 'Çevrimiçi', n: 1 }, { t: 'Masada', n: 1 }, { t: 'En çok' }, { t: 'Son' }],
+      P_.slice(0, 20).map(p => [`<span class="muted">${esc(p.k.slice(0, 6))}</span>`, esc(p.yer || '–'), esc(p.cihaz || '–'), num(p.days.size), num(p.oyun), pct(p.kaz, p.bit), num(p.cev), sure(p.sn), esc(enCok(p.oyunlar, 1).map(([g]) => oyun(g))[0] || '–'), p.son ? fDT.format(new Date(p.son)) : '–']))}</section>
+  <section class="card wide"><h2>Oyun hataları</h2><p class="sub">Telefonlarda yakalanmamış betik hataları</p>
+    ${table([{ t: 'İleti' }, { t: 'Yer' }, { t: 'Sürüm' }, { t: 'Kez', n: 1 }, { t: 'Cihaz', n: 1 }], [...hataG.values()].sort((a, b) => b.n - a.n).slice(0, 20).map(r => [esc(r.e.mesaj), `<span class="muted">${esc(r.e.yer)}</span>`, esc([...r.surum].slice(-2).join(', ')), num(r.n), num(r.dev.size)]))}</section>
+  <ul class="foot"><li>Uygulama: <a href="${UYGULAMA}">${UYGULAMA}</a></li><li>Konum: <a href="https://db-ip.com">IP Geolocation by DB-IP</a> (CC BY 4.0). Ad, hesap ya da tam IP saklanmaz.</li></ul>`;
+
+  document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { state.donem = b.dataset.d; store.set('oyunhane.donem', state.donem); render(); });
+  document.getElementById('yenile').onclick = load;
+  document.getElementById('pdf').onclick = () => print();
+}
+
+// Otomatik PDF (rapor e-postası) dönemi localStorage'dan verir: "oyunhane.donem" = gün sayısı.
+load();
+</script>
+</body>
+</html>

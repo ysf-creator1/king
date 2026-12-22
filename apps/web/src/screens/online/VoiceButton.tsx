@@ -11,6 +11,7 @@ import type { VoiceClip } from "../../online/store";
 import { useOnline, useOnlineStore } from "../../online/useOnline";
 import { VoicePlayer, VoiceRecorder, canRecord, loadVoicePrefs, micErrorName, micFailure, micHelpPlatform, requestMicrophone, saveVoicePrefs, type MicResult, type PlayableClip, type VoicePrefs } from "../../online/voice";
 import s from "./VoiceButton.module.css";
+import { track } from "../../usage/track";
 
 /** "Mikrofon hazır" yazısı bu kadar görünür, sonra panel kapanır (ms). */
 const READY_CLOSE_MS = 1200;
@@ -148,6 +149,7 @@ export function VoiceButton({ className }: { className: string }) {
     void requestMicrophone().then((result) => {
       setPerm(result);
       setErrName(micErrorName());
+      track("mikrofon", { sonuc: result, hata: micErrorName() ?? undefined });
       // İzin verildiyse "Mikrofon hazır" kısa süre görünür, pencere kendiliğinden kapanır; sorun varsa
       // ne yapılacağı yazılı kalır.
       if (result === "ok") setTimeout(() => setSheet(false), READY_CLOSE_MS);
@@ -194,8 +196,10 @@ export function VoiceButton({ className }: { className: string }) {
       return;
     }
     void rec.finish().then((result) => {
-      if (typeof result === "object") online.getState().sendVoice(result.audio, result.mime, result.ms);
-      else if (result === "short") showNote(t.tooShort);
+      if (typeof result === "object") {
+        online.getState().sendVoice(result.audio, result.mime, result.ms);
+        track("ses", { sn: Math.round(result.ms / 1000) });
+      } else if (result === "short") showNote(t.tooShort);
       else if (result === "tooBig") showNote(t.tooLong);
     });
   };

@@ -10,6 +10,7 @@ import { loadPrefs, pushRecent, savePrefs, type ReactionPrefs } from "../../reac
 import s from "./Reactions.module.css";
 import { buttonSize, chooseSpot, EDGE, obstaclesIn, type Spot } from "./spot";
 import { Sticker } from "./Stickers";
+import { track } from "../../usage/track";
 
 const t = strings.reactions;
 
@@ -190,6 +191,7 @@ export function Reactions({ rootRef, game, me, place = same, names, bots, incomi
     close();
     show(me, r);
     send?.(r);
+    track("tepki", { g: game, r, cevrimici: send !== undefined });
     const next = { ...prefs, recent: pushRecent(prefs.recent, r) };
     setPrefs(next);
     savePrefs(next);

@@ -17,9 +17,14 @@ Environment=PORT=8792
 Environment=BOT_THREADS=2
 # Yalnız bu sayfalardan bağlanılabilir (virgülle ayrılır, sonda / yok).
 Environment=ALLOWED_ORIGINS=https://ysf-creator1.github.io
+# Kullanım kayıtları ve rapor anahtarı (apps/server/src/usage.ts). systemd klasörü oluşturur ve yazılabilir
+# bırakır; /opt/oyunhane yayında silinip yeniden kurulduğu için kayıtlar orada tutulmaz.
+StateDirectory=oyunhane
+StateDirectoryMode=0700
+Environment=USAGE_DIR=/var/lib/oyunhane
 Restart=always
 RestartSec=2
-# Sertleştirme: sunucu diske yazmaz, oda durumu bellekte.
+# Sertleştirme: oda durumu bellekte; sunucu yalnız StateDirectory'ye (kullanım kayıtları) yazar.
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true

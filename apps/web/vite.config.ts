@@ -16,6 +16,8 @@ const https =
 
 export default defineConfig({
   base,
+  // Kullanım kayıtlarındaki sürüm (src/usage/start.ts): derleme anı, UTC.
+  define: { __BUILD__: JSON.stringify(new Date().toISOString().slice(0, 16).replace("T", " ")) },
   server: { https },
   plugins: [
     react(),

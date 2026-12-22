@@ -5,6 +5,7 @@
  * - BOT_THREADS: bot iş parçacığı sayısı (varsayılan: çekirdek sayısı − 1, en az 1)
  * - MAX_ROOMS (500), MAX_ROOMS_PER_IP (16), MAX_CONNECTIONS_PER_IP (48)
  * - Zamanlama (ms; testler için): BOT_MIN_MS, BOT_MAX_MS, TRICK_HOLD_MS, GRACE_MS
+ * - USAGE_DIR: kullanım kayıtlarının klasörü (yayında /var/lib/oyunhane); verilmezse kayıt ve rapor kapalı
  */
 import { availableParallelism } from "node:os";
 import { createWorkerPool } from "./botPool.js";
@@ -38,6 +39,7 @@ const server = await startServer({
   ...(Number(env.MAX_ROOMS_PER_IP) > 0 ? { maxRoomsPerIp: Number(env.MAX_ROOMS_PER_IP) } : {}),
   ...(Number(env.MAX_CONNECTIONS_PER_IP) > 0 ? { maxConnectionsPerIp: Number(env.MAX_CONNECTIONS_PER_IP) } : {}),
   timing,
+  ...(env.USAGE_DIR ? { usage: { dir: env.USAGE_DIR, page: new URL("./rapor.html", import.meta.url), geo: true } } : {}),
 });
 console.log(`King sunucusu hazır: port ${server.port}, ${threads} bot iş parçacığı`);
 

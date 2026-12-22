@@ -9,6 +9,10 @@ oyunhane.gulyabanikoyu.duckdns.org {
 	handle /health {
 		reverse_proxy 127.0.0.1:8792
 	}
+	# Kullanım kayıtları (POST /api/olay) ve rapor sayfası (/api/rapor, anahtarla).
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8792
+	}
 	handle {
 		respond "Oyunhane sunucusu çalışıyor. Oyun: https://ysf-creator1.github.io/king/" 200
 	}
