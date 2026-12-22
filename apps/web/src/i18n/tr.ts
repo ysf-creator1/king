@@ -1758,8 +1758,13 @@ export const tr = {
     blockedHelp: {
       ios: "Açmak için: iPhone Ayarlar → Safari → Mikrofon → “Sor” seç, sonra “Tekrar dene”.",
       android: "Açmak için: adres çubuğunun solundaki simgeye dokun → İzinler → Mikrofon → İzin ver. Ana ekrana kurduysan uygulama simgesine basılı tut → Uygulama bilgisi → İzinler → Mikrofon. Sonra “Tekrar dene”.",
+      safariMac: "Açmak için: Safari menüsü → Ayarlar → Web Siteleri → Mikrofon → bu site için “İzin ver” ya da “Sor”. Sistem Ayarları → Gizlilik ve Güvenlik → Mikrofon → Safari açık olmalı. Sonra sayfayı yenile.",
       desktop: "Açmak için: adres çubuğunun solundaki kilit simgesine tıkla → Mikrofon → İzin ver, sonra “Tekrar dene”.",
     },
+    /** Safari reddi sayfa açık kaldıkça hatırlar: "denied"da da cihaz adımları gösterilir. */
+    safariDeniedHelp: "Pencere hiç gelmediyse Safari izni hatırlıyor olabilir:",
+    failed: "Mikrofon izni var ama kayıt başlatılamadı. Sayfayı yenileyip tekrar dene; olmazsa aşağıdaki hata adını bize ilet.",
+    errorName: "Hata: {name}",
     retry: "Tekrar dene",
     unsupported: "Bu tarayıcı ses kaydedemiyor: yalnız dinliyorsun.",
     tooFast: "Biraz bekle: çok sık sesli mesaj gönderiyorsun.",

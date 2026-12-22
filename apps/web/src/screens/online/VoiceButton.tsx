@@ -9,7 +9,7 @@ import { vibrate } from "../../game/feedback";
 import { format, strings } from "../../i18n";
 import type { VoiceClip } from "../../online/store";
 import { useOnline, useOnlineStore } from "../../online/useOnline";
-import { VoicePlayer, VoiceRecorder, canRecord, loadVoicePrefs, micHelpPlatform, requestMicrophone, saveVoicePrefs, type MicResult, type PlayableClip, type VoicePrefs } from "../../online/voice";
+import { VoicePlayer, VoiceRecorder, canRecord, loadVoicePrefs, micErrorName, micFailure, micHelpPlatform, requestMicrophone, saveVoicePrefs, type MicResult, type PlayableClip, type VoicePrefs } from "../../online/voice";
 import s from "./VoiceButton.module.css";
 
 /** "Mikrofon hazır" yazısı bu kadar görünür, sonra panel kapanır (ms). */
@@ -29,8 +29,12 @@ function permText(perm: "asking" | MicResult): string {
       return t.asking;
     case "ok":
       return t.ready;
-    case "denied":
-      return t.denied;
+    case "denied": {
+      const platform = micHelpPlatform();
+      return platform === "ios" || platform === "safariMac" ? `${t.denied} ${t.safariDeniedHelp} ${t.blockedHelp[platform]}` : t.denied;
+    }
+    case "failed":
+      return t.failed;
     case "missing":
       return t.missing;
     case "unsupported":
@@ -74,6 +78,8 @@ export function VoiceButton({ className }: { className: string }) {
   const [recordMs, setRecordMs] = useState<number | null>(null);
   /** Paneldeki izin durumu: sorulurken panel açık kalır ve sonucu söyler. */
   const [perm, setPerm] = useState<"asking" | MicResult | null>(null);
+  /** Son hatanın adı (teşhis için panelde küçük yazı). */
+  const [errName, setErrName] = useState<string | null>(null);
 
   const recorder = useRef<VoiceRecorder | null>(null);
   const press = useRef<{ x: number; y: number; at: number } | null>(null);
@@ -141,6 +147,7 @@ export function VoiceButton({ className }: { className: string }) {
     setSheet(true);
     void requestMicrophone().then((result) => {
       setPerm(result);
+      setErrName(micErrorName());
       // İzin verildiyse "Mikrofon hazır" kısa süre görünür, pencere kendiliğinden kapanır; sorun varsa
       // ne yapılacağı yazılı kalır.
       if (result === "ok") setTimeout(() => setSheet(false), READY_CLOSE_MS);
@@ -203,13 +210,19 @@ export function VoiceButton({ className }: { className: string }) {
     recorder.current = rec;
     setRecordMs(0);
     vibrate(15);
-    rec.start().catch(() => {
+    rec.start().catch((e: unknown) => {
       if (recorder.current !== rec) return;
       recorder.current = null;
       setRecordMs(null);
-      setPrefs({ on: true, mic: false });
-      showNote(t.noMic);
-      setPerm("denied");
+      const name = e instanceof Error || (typeof e === "object" && e !== null && "name" in e) ? String((e as { name: unknown }).name) : String(e);
+      setErrName(name);
+      const kind = micFailure(name);
+      // Yalnız gerçek izin reddinde mikrofon kapanır; kaydedici sorununda izin durur, yeniden denenebilir.
+      if (kind === "denied") {
+        setPrefs({ on: true, mic: false });
+        showNote(t.noMic);
+      }
+      setPerm(kind);
       setSheet(true);
     });
   };
@@ -319,7 +332,8 @@ export function VoiceButton({ className }: { className: string }) {
           {prefs.on && perm !== null && (
             <div className={s.perm} role="status" data-testid="voice-perm" data-state={perm}>
               <p>{permText(perm)}</p>
-              {(perm === "denied" || perm === "blocked" || perm === "missing") && (
+              {perm !== "ok" && perm !== "asking" && errName && <p className={s.errName}>{format(t.errorName, { name: errName })}</p>}
+              {(perm === "denied" || perm === "blocked" || perm === "missing" || perm === "failed") && (
                 <button type="button" className={f.primary} onClick={askMic}>
                   {t.retry}
                 </button>

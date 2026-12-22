@@ -157,6 +157,11 @@
   line-height: 1.45;
 }
 
+.perm .errName {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
 .perm[data-state="ok"] p {
   color: var(--color-positive);
 }

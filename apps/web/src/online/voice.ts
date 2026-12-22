@@ -100,8 +100,21 @@ export class VoiceRecorder {
       return;
     }
     this.stream = stream;
-    const mime = pickMime((m) => MediaRecorder.isTypeSupported(m));
-    const recorder = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 32_000 });
+    const supported = (m: string) => typeof MediaRecorder.isTypeSupported === "function" && MediaRecorder.isTypeSupported(m);
+    let mime = pickMime(supported);
+    let recorder: MediaRecorder;
+    try {
+      recorder = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 32_000 });
+    } catch {
+      // Bazı Safari sürümleri biçim ya da hız seçeneğini kabul etmez: seçeneksiz dene.
+      try {
+        mime = null;
+        recorder = new MediaRecorder(stream);
+      } catch (e) {
+        this.release();
+        throw e;
+      }
+    }
     this.recorder = recorder;
     recorder.ondataavailable = (e) => {
       if (e.data.size > 0) this.chunks.push(e.data);
@@ -128,7 +141,12 @@ export class VoiceRecorder {
       };
     });
     this.startedAt = performance.now();
-    recorder.start();
+    try {
+      recorder.start();
+    } catch (e) {
+      this.release();
+      throw e;
+    }
     this.stopTimer = setTimeout(() => {
       this.stopTimer = null;
       this.onAutoStop();
@@ -165,7 +183,20 @@ export class VoiceRecorder {
 }
 
 /** İzin isteğinin sonucu. `blocked`: tarayıcı bu site için bir daha sormuyor. */
-export type MicResult = "ok" | "denied" | "blocked" | "missing" | "unsupported";
+export type MicResult = "ok" | "denied" | "blocked" | "missing" | "unsupported" | "failed";
+
+/** Son mikrofon hatasının adı (NotAllowedError, NotSupportedError...): panelde küçük yazıyla gösterilir (teşhis). */
+let lastMicError: string | null = null;
+export const micErrorName = (): string | null => lastMicError;
+
+/** Hata adından sonuç: yalnız gerçek izin reddi "denied"; kaydedici kurulamadıysa "failed" (izin sorunu değil). */
+export function micFailure(name: string): "denied" | "missing" | "failed" {
+  if (name === "NotAllowedError" || name === "SecurityError" || name === "PermissionDeniedError") return "denied";
+  if (name === "NotFoundError" || name === "NotReadableError" || name === "OverconstrainedError" || name === "AbortError") return "missing";
+  return "failed";
+}
+
+const errorName = (e: unknown): string => (e instanceof Error || (typeof e === "object" && e !== null && "name" in e) ? String((e as { name: unknown }).name) : String(e));
 
 async function micPermissionState(): Promise<PermissionState | null> {
   try {
@@ -185,19 +216,23 @@ export async function requestMicrophone(): Promise<MicResult> {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     stream.getTracks().forEach((t) => t.stop());
+    lastMicError = null;
     return "ok";
   } catch (e) {
-    const name = e instanceof Error ? e.name : "";
-    if (name === "NotFoundError" || name === "NotReadableError" || name === "OverconstrainedError") return "missing";
+    const name = errorName(e);
+    lastMicError = name;
+    const kind = micFailure(name);
+    if (kind !== "denied") return kind;
     // Pencere kapatıldıysa yeniden sorulabilir; tarayıcı kalıcı reddettiyse durum "denied" olur.
     return (await micPermissionState()) === "denied" ? "blocked" : "denied";
   }
 }
 
 /** Kalıcı engelde gösterilecek yol tarifi hangi cihaz için. */
-export function micHelpPlatform(ua: string = typeof navigator === "undefined" ? "" : navigator.userAgent): "ios" | "android" | "desktop" {
+export function micHelpPlatform(ua: string = typeof navigator === "undefined" ? "" : navigator.userAgent): "ios" | "android" | "safariMac" | "desktop" {
   if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && typeof navigator !== "undefined" && navigator.maxTouchPoints > 1)) return "ios";
   if (/Android/.test(ua)) return "android";
+  if (/Macintosh/.test(ua) && /Safari\//.test(ua) && !/Chrome|Chromium|CriOS|Edg|Firefox|OPR/.test(ua)) return "safariMac";
   return "desktop";
 }
 
