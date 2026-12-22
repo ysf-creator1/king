@@ -13,5 +13,5 @@ export const GAME_VERSIONS: Readonly<Record<GameKind, string>> = {
   ucBesSekiz: "760aa5b0",
   turnuvaTavla: "40cb49a9",
   kizTavlasi: "b4e41f38",
-  perisan: "63a3dce2",
+  perisan: "7fb6f9d9",
 };

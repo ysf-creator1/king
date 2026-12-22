@@ -10,7 +10,7 @@ import { handStrength, outlook, unseen } from "../okey/ai.js";
 import { leftTile } from "../okey/view.js";
 import { solve } from "../tiles/solver.js";
 import { WILD, colorOfKind, faceOf, kindOf, numberOfKind } from "../tiles/tiles.js";
-import { penaltyOf, perisanFinishingTiles, type PerisanMove, type PerisanView } from "./view.js";
+import { penaltyOf, perisanFinishingTiles, weightedSum, type PerisanMove, type PerisanView } from "./view.js";
 
 /** Aynı renkte yan yana / bir boşluklu ya da aynı sayı farklı renk: yarım per. */
 function related(a: number, b: number): boolean {
@@ -51,7 +51,7 @@ function bestDiscard(view: PerisanView, level: Level, random: () => number): num
   const weight = level === "medium" ? 0.35 : 0.35 + 0.4 * lateness(view);
   const scored = candidates.map((tile) => {
     const rest = hand.filter((t) => t !== tile);
-    let score = handStrength(rest, view.okey, true) - weight * penaltyOf(rest, view.okey).sum + random() * 0.01;
+    let score = handStrength(rest, view.okey, true) - weight * weightedSum(penaltyOf(rest, view.okey)) + random() * 0.01;
     if (level !== "medium") score -= 0.2 * danger(tile, view);
     return { tile, score };
   });

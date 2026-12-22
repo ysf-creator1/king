@@ -1,4 +1,4 @@
-import { useEffect, useId, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { strings } from "../i18n";
 import { useBackLayer } from "../nav/layers";
@@ -18,11 +18,17 @@ export interface SheetProps {
    * böylece sayfanın neresinde açılırsa açılsın görünür ve sonraki öğelerin altında kalmaz.
    */
   readonly fixed?: boolean;
+  /**
+   * `fixed` ile: panel ekranın altına değil, bu öğenin üst kenarına oturur; öğe ve altı açık kalır
+   * (ör. atılan taşlar açıkken ıstaka görünsün). Öğe yoksa her zamanki gibi alttan açılır.
+   */
+  readonly above?: string;
 }
 
 /** Alttan açılan panel (TASARIM §5: "gerektiğinde açılma"). */
-export function Sheet({ title, leading, subtitle, children, onClose, tone = "dark", fixed = false }: SheetProps) {
+export function Sheet({ title, leading, subtitle, children, onClose, tone = "dark", fixed = false, above }: SheetProps) {
   const titleId = useId();
+  const lift = useLift(fixed ? above : undefined);
   useBackLayer(onClose);
   useEffect(() => {
     if (!onClose) return;
@@ -34,7 +40,7 @@ export function Sheet({ title, leading, subtitle, children, onClose, tone = "dar
   }, [onClose]);
 
   const layer = (
-    <div className={[s.layer, fixed ? s.fixed : ""].join(" ")}>
+    <div className={[s.layer, fixed ? s.fixed : "", lift > 0 ? s.lifted : ""].join(" ")} style={lift > 0 ? { bottom: lift } : undefined}>
       {onClose ? (
         <button type="button" className={s.backdrop} aria-label={strings.app.close} onClick={onClose} tabIndex={-1} />
       ) : (
@@ -61,4 +67,22 @@ export function Sheet({ title, leading, subtitle, children, onClose, tone = "dar
     </div>
   );
   return fixed ? createPortal(layer, document.body) : layer;
+}
+
+/** `selector` öğesinin üst kenarından ekranın altına uzaklık (px); öğe yoksa ya da görünmüyorsa 0. */
+function useLift(selector: string | undefined): number {
+  const [lift, setLift] = useState(0);
+  useLayoutEffect(() => {
+    if (!selector) return;
+    const measure = () => {
+      const el = document.querySelector(selector);
+      const top = el?.getBoundingClientRect().top ?? 0;
+      // Öğe ekranın üst yarısındaysa panele yer kalmaz: alttan açıl.
+      setLift(el && top > window.innerHeight * 0.4 ? Math.max(0, Math.round(window.innerHeight - top)) : 0);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [selector]);
+  return lift;
 }

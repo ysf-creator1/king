@@ -5,6 +5,7 @@ import { partnerOf } from "../yuzbir/view.js";
 import { decidePerisan } from "./ai.js";
 import {
   FINISH_BONUS,
+  PAIRS_FACTOR,
   READY_PENALTY,
   PERISAN_FIELDS,
   finishWith,
@@ -86,7 +87,8 @@ function create(rules: PerisanRules, _players: number, seed: number): PerisanSta
  * Eli kapatır. `winner` null: ortadaki taşlar bitti, kimse açamadı; el pat olur, kimse ceza
  * almaz, gösterge ödülü geri alınır ve el tekrar oynanır. `doubled`: okey atarak ya da çiftle
  * bitiş; biten −200 alır, rakiplerin cezası iki katıdır. Eli bitmiş ama açamamış oyuncu düz
- * 1000 yazar (o da katlanır). Gösterge ödülü gösterildiği an yazılmıştı; burada yalnız el
+ * 1000 yazar (o da katlanır). Çifte giden (en az kalan dizilişi çiftlerle) bitmeyenin cezası ayrıca
+ * iki katıdır; bitişin katıyla üst üste biner (4 kat). Gösterge ödülü gösterildiği an yazılmıştı; burada yalnız el
  * özetine eklenir.
  */
 function endRound(state: PerisanState, winner: number | null, doubled: boolean, notes: RoundNote[]): void {
@@ -110,11 +112,11 @@ function endRound(state: PerisanState, winner: number | null, doubled: boolean, 
   const gained = state.penalties.map((penalty, seat) => {
     if (seat === winner) return -FINISH_BONUS * factor;
     if (!penalty) return 0;
-    return (penalty.ready ? READY_PENALTY : penalty.sum * multiplier) * factor;
+    return (penalty.ready ? READY_PENALTY : penalty.sum * multiplier) * factor * (penalty.pairs ? PAIRS_FACTOR : 1);
   });
   state.penalties.forEach((penalty, seat) => {
-    if (penalty?.ready) notes.push({ code: "ready", seat, n: gained[seat]! });
-    else if (penalty && penalty.sum > 0) notes.push({ code: "penalty", seat, n: gained[seat]! });
+    if (penalty?.ready) notes.push({ code: penalty.pairs ? "readyPairs" : "ready", seat, n: gained[seat]! });
+    else if (penalty && penalty.sum > 0) notes.push({ code: penalty.pairs ? "penaltyPairs" : "penalty", seat, n: gained[seat]! });
   });
   if (state.shown !== null) notes.push({ code: "indicator", seat: state.shown, n: state.showBonus });
   state.scores = state.scores.map((s, seat) => s + gained[seat]!);

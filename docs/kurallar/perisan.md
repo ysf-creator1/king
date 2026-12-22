@@ -17,9 +17,11 @@ Motorun doğru kaynağı. Kod: `packages/games/src/perisan/`. Taşlar, okey, per
 | Eli bitiren | −100 |
 | Bitmeyenler | Pere girmemiş taşların sayı toplamı × çarpan |
 | Okey atarak ya da yedi çiftle bitiş (ikisi birden de) | Biten −200, rakip cezaları 2 kat |
+| Bitmeyen çifte gidiyordu | Cezası ayrıca 2 kat (renk çarpanından ayrı; okey/çift bitişinde 4 kat) |
 | Göstergenin eşini gösteren | Siyah/kırmızı okeyde −100, sarı/mavide −50 (hemen) |
 
 - **Pere girmemiş taş:** elin en az ceza yazan dizilişi otomatik bulunur: perlere göre kalanlar ile çiftlere göre kalanlardan toplamı küçük olan yazılır. Oyuncunun ıstakayı nasıl dizdiğine bakılmaz.
+- **Çifte gitmek** (kullanıcı, 22.12.2026): çiftlere göre dizilişte dışarıda kalanların toplamı perlere göre dizilişten açıkça küçükse (eşitlikte per) oyuncu çifte gidiyor sayılır ve cezası iki katı yazılır. Bitişin katıyla üst üste biner. Yedi çifti tamam ama açamamış oyuncu 2000 (bitiş katlıysa 4000). Masada kendi plakamda "çift ×2" yazar; botlar bunu hesaba katar.
 - Elde kalan okey ve sahte okey, okeyin sayısı kadar yazılır.
 - Eli bitmiş ama açamamış oyuncu (okey atmak ya da taş çekmek için bekliyor) düz 1000 yazar; okeyle ya da çiftle bitişte o da 2 kat (2000).
 - **Gösterge:** göstergenin eşi elinde olan, kendi sırasında, elin herhangi bir anında (yalnız ilk turda değil) bir kez gösterir.

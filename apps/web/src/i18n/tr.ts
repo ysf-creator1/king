@@ -155,6 +155,8 @@ export const tr = {
       perisan_pileEmpty: "Ortadaki taşlar bitti, kimse açamadı: el pat, tekrar oynanacak",
       perisan_penalty: "{name}: +{n} ceza",
       perisan_ready: "{name} eli bitmişken açamadı: +{n} ceza",
+      perisan_penaltyPairs: "{name} çifte gidiyordu: +{n} ceza (2 kat)",
+      perisan_readyPairs: "{name} çiftleri tamamken açamadı: +{n} ceza (2 kat)",
       perisan_indicator: "{name} göstergeyi gösterdi: −{n}",
       okey_indicator: "{name} göstergeyi gösterdi",
       pisti_points: "{name} tarafı: {n} puan",
@@ -176,6 +178,8 @@ export const tr = {
       perisan_finishedMe: "Bitirdin: −{n}",
       perisan_penaltyMe: "Cezan: +{n}",
       perisan_readyMe: "Elin bitmişti, açamadın: +{n} ceza",
+      perisan_penaltyPairsMe: "Çifte gidiyordun: +{n} ceza (2 kat)",
+      perisan_readyPairsMe: "Çiftlerin tamamdı, açamadın: +{n} ceza (2 kat)",
       perisan_indicatorMe: "Göstergeyi gösterdin: −{n}",
       yuzBir_finishedMe: "Bitirdin: −{n}",
       yuzBir_notOpenedMe: "Açamadın: +{n}",
@@ -476,12 +480,15 @@ export const tr = {
     showLabel: "Gösterge: eşini göster, {n} puan kazan",
     /** Kendi hapımda: şimdi el bitse yazılacak ceza. */
     livePenalty: " · elde {n} ceza",
+    /** Çifte gidiyorsa: ceza iki katı yazılacak. */
+    livePenaltyPairs: " · elde {n} ceza, çift ×2",
     /** Eşlide plakada takım toplamı. */
     teamScore: "{n} (takım {team})",
     partner: "Eşin",
     /** El özeti: bitenin perleri ve herkesin cezalı taşları. */
     finishedOf: "{name}: bitirdiği taşlar",
     penaltyOf: "{name}: cezalı taşlar, toplam {sum}",
+    penaltyPairsOf: "{name}: çifte gidiyordu, toplam {sum} (2 kat)",
     noPenalty: "{name}: hepsi perde, ceza yok",
     readyOf: "{name}: eli bitmişti, açamadı",
     handOf: "{name}: eli",

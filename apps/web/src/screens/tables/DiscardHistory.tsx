@@ -9,12 +9,13 @@ const t = strings.tiles;
 
 /**
  * Atılan taşların hepsi (gerçek masada köşedeki yığına bakılır): köşeye dokununca açılır.
+ * Istakanın üstünde açılır (el görünür kalsın).
  * Herkesin köşesi, benden başlayarak oyun sırasıyla; her sırada ilk atılan solda, son atılan sağda.
  */
 export function DiscardHistory({ discards, okey, names, me, onClose }: { discards: readonly (readonly number[])[]; okey: number; names: readonly string[]; me: number; onClose(): void }) {
   const order = discards.map((_, i) => (me + i) % discards.length);
   return (
-    <Sheet fixed title={t.historyTitle} subtitle={t.historyHint} onClose={onClose}>
+    <Sheet fixed above="[data-zone=rack]" title={t.historyTitle} subtitle={t.historyHint} onClose={onClose}>
       <div className={ti.history}>
         {order.map((seat) => (
           <section key={seat} className={ti.historyRow} aria-label={format(t.historyOf, { name: names[seat]!, n: discards[seat]!.length })}>

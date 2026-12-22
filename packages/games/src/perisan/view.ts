@@ -19,6 +19,9 @@ export const PERISAN_FIELDS: readonly RuleField<PerisanRules>[] = [
 /** Eli bitirenin aldığı (katlanmadan; okey atarak ya da çiftle bitince iki katı). */
 export const FINISH_BONUS = 100;
 
+/** Çifte giden oyuncunun cezası, renk çarpanından ve bitişin katından ayrı olarak bu kadar katlanır. */
+export const PAIRS_FACTOR = 2;
+
 /** Eli bitmiş (okey atmak ya da taş çekmek için dönen) oyuncunun cezası, çarpansız. */
 export const READY_PENALTY = 1000;
 
@@ -42,6 +45,8 @@ export interface PerisanPenalty {
   readonly sum: number;
   /** Eli bitmişti ama açamadı: düz 1000 ceza. */
   readonly ready?: boolean;
+  /** Çifte gidiyordu (en az kalan diziliş çiftlerle): cezası iki katı (`PAIRS_FACTOR`). */
+  readonly pairs?: boolean;
 }
 
 export interface PerisanView extends BaseView<PerisanRules> {
@@ -91,17 +96,21 @@ const sumOf = (tiles: readonly number[], okey: number) => tiles.reduce((s, t) =>
 
 /**
  * Pere girmemiş taşlar: elin en az ceza yazan dizilişi. Perlere göre (en çok sayı ya da en çok taş
- * pere girsin) ve çiftlere göre kalanlar denenir, toplamı en küçük olan alınır.
+ * pere girsin) ve çiftlere göre kalanlar denenir, toplamı en küçük olan alınır. Çiftlere göre
+ * dizilişte açıkça daha az kalıyorsa oyuncu çifte gidiyor sayılır (`pairs`; eşitlikte per).
  */
 export function penaltyOf(hand: readonly number[], okey: number): PerisanPenalty {
   const options = [solve(hand, okey, "penalty").rest, solve(hand, okey, "points").rest, solvePairs(hand, okey).rest];
   let best: PerisanPenalty | null = null;
-  for (const tiles of options) {
+  options.forEach((tiles, i) => {
     const sum = sumOf(tiles, okey);
-    if (best === null || sum < best.sum) best = { tiles: [...tiles], sum };
-  }
+    if (best === null || sum < best.sum) best = i === 2 ? { tiles: [...tiles], sum, pairs: true } : { tiles: [...tiles], sum };
+  });
   return best!;
 }
+
+/** Cezanın sayı değeri, çifte gitme katıyla (renk çarpanı ve bitişin katı hariç). */
+export const weightedSum = (penalty: PerisanPenalty): number => penalty.sum * (penalty.pairs ? PAIRS_FACTOR : 1);
 
 /** Elden `tile` atılınca biter mi (perler ya da yedi çift). */
 export const finishWith = (hand: readonly number[], tile: number, okey: number) => finishGroups(hand, tile, okey, true);

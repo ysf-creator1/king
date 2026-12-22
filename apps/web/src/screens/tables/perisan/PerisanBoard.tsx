@@ -100,7 +100,7 @@ export function PerisanBoard({
   const livePenalty = useMemo(
     () =>
       view.phase === "play" && view.hand.length > 0
-        ? penaltyOf(view.hand, view.okey).sum
+        ? penaltyOf(view.hand, view.okey)
         : null,
     [view.phase, view.hand, view.okey],
   );
@@ -261,7 +261,7 @@ export function PerisanBoard({
             : format(t.myScore, { n: view.scores[view.me]! })}
           {livePenalty !== null && (
             <span className={s.liveCount}>
-              {format(t.livePenalty, { n: livePenalty })}
+              {format(livePenalty.pairs ? t.livePenaltyPairs : t.livePenalty, { n: livePenalty.sum })}
             </span>
           )}
         </MeChip>
@@ -491,7 +491,9 @@ export function PerisanReveal({
                 penalty.ready
                   ? t.readyOf
                   : penalty.sum > 0
-                    ? t.penaltyOf
+                    ? penalty.pairs
+                      ? t.penaltyPairsOf
+                      : t.penaltyOf
                     : t.noPenalty,
                 { name: names[seat]!, sum: penalty.sum },
               )}

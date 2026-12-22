@@ -140,6 +140,28 @@ describe("perişan motoru", () => {
     expect(both.scores).toEqual([-200, ...sums.map((n) => n * 2)]);
   });
 
+  it("çifte giden bitmeyenin cezası iki katı; okey ya da çiftle bitişte dört katı", () => {
+    const okey = okeyFor(BLACK5);
+    // Beş çift (mavi 1, 3, 5; kırmızı 5, 7) ve dört tek taş; hiç per yok: çiftlerle 37, perlerle 79 kalır.
+    const goingPairs = [...[[1, 1], [1, 3], [1, 5], [3, 5], [3, 7]].flatMap(([c, n]) => [id(c!, n!), id(c!, n!, 1)]), id(0, 11), id(3, 10), id(1, 9), id(0, 7)];
+    expect(penaltyOf(goingPairs, okey)).toMatchObject({ sum: 37, pairs: true });
+    // Perle diziliş eşit ya da daha azsa çifte gitmiyor sayılır.
+    expect(penaltyOf(OTHERS[0]!, okey).pairs).toBeUndefined();
+    const plain = perisanGame.apply(rigged([...MELDS, id(1, 13)], { others: [goingPairs] }), 0, { type: "finish", tile: id(1, 13) });
+    expect(plain.scores[1]).toBe(37 * 10 * 2);
+    expect(plain.result!.notes).toContainEqual({ code: "penaltyPairs", seat: 1, n: 740 });
+    expect(perisanGame.viewFor(plain, 2).penalties![1]).toMatchObject({ sum: 37, pairs: true });
+    const wild = id(2, 6);
+    const byOkey = perisanGame.apply(rigged([...MELDS, wild], { others: [goingPairs] }), 0, { type: "finish", tile: wild });
+    expect(byOkey.scores[1]).toBe(37 * 10 * 4);
+    // Yedi çifti tamam ama açamamış: 1000 × 2.
+    const sevenPairs = [[1, 1], [1, 3], [1, 5], [3, 5], [3, 7], [3, 9], [2, 13]].flatMap(([c, n]) => [id(c!, n!), id(c!, n!, 1)]);
+    const readyPairs = perisanGame.apply(rigged([...MELDS, id(1, 13)], { others: [sevenPairs] }), 0, { type: "finish", tile: id(1, 13) });
+    [plain, byOkey, readyPairs].forEach(checkTiles);
+    expect(readyPairs.scores[1]).toBe(2000);
+    expect(readyPairs.result!.notes).toContainEqual({ code: "readyPairs", seat: 1, n: 2000 });
+  });
+
   it("gösterge: kendi sırasında her an, elde bir kez; siyahta −100, mavide −50", () => {
     const twin = id(2, 5, 1);
     const hand = [twin, ...MELDS];
