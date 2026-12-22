@@ -33,6 +33,7 @@ import {
   type LobbyServerMessage,
   type ModuleGameKind,
 } from "./lobby.js";
+import { isReactionId, type ReactionId } from "./reactions.js";
 
 /** İstemci ile sunucu aynı sürümü konuşmazsa sunucu `version` hatası verir (sayfa yenilenmeli). */
 export const PROTOCOL_VERSION = 3;
@@ -110,7 +111,9 @@ export type GameClientMessage =
    * Bas-konuş sesli mesajı: sunucu odadaki öbür bağlı oyunculara iletir, saklamaz.
    * `audio` base64 (en çok `VOICE_MAX_AUDIO_CHARS`), `ms` kaydın süresi.
    */
-  | { readonly type: "voice"; readonly audio: string; readonly mime: string; readonly ms: number };
+  | { readonly type: "voice"; readonly audio: string; readonly mime: string; readonly ms: number }
+  /** Masada tepki (çıkartma, emoji ya da hazır laf): sunucu öbür bağlı oyunculara iletir. */
+  | { readonly type: "react"; readonly r: ReactionId };
 
 // ---------------------------------------------------------------- sunucu → istemci
 
@@ -220,6 +223,8 @@ export type GameServerMessage =
   | { readonly type: "error"; readonly code: ErrorCode }
   /** Odadaki başka bir oyuncunun sesli mesajı (`seat` mutlak koltuk). */
   | { readonly type: "voice"; readonly seat: number; readonly audio: string; readonly mime: string; readonly ms: number }
+  /** Odadaki başka bir oyuncunun tepkisi (`seat` mutlak koltuk). */
+  | { readonly type: "react"; readonly seat: number; readonly r: ReactionId }
   /**
    * Sunucu bu bağlantıyı kapatıyor. `replaced`: aynı koltuk başka bir bağlantıdan alındı;
    * `kicked`: kurucu masadan çıkardı; `error`: masada beklenmeyen bir sorun çıktı, oda kapandı.
@@ -398,6 +403,8 @@ export function parseClientMessage(data: string): ClientMessage | null {
       if (typeof ms !== "number" || !Number.isFinite(ms) || ms <= 0 || ms > VOICE_MAX_MS + 500) return null;
       return { type: "voice", audio, mime, ms: Math.round(ms) };
     }
+    case "react":
+      return isReactionId(raw.r) ? { type: "react", r: raw.r } : null;
     case "start":
     case "requestRedeal":
     case "keepHand":
@@ -412,7 +419,7 @@ export function parseClientMessage(data: string): ClientMessage | null {
   }
 }
 
-const SERVER_TYPES = ["welcome", "room", "game", "table", "error", "closed", "voice", ...LOBBY_SERVER_TYPES] as const;
+const SERVER_TYPES = ["welcome", "room", "game", "table", "error", "closed", "voice", "react", ...LOBBY_SERVER_TYPES] as const;
 
 /**
  * Sunucudan gelen mesajı okur (istemci tarafı). Sunucu kendi kodumuz olduğu için yalnız kaba
@@ -442,6 +449,8 @@ export function parseServerMessage(data: unknown): ServerMessage | null {
       return typeof raw.reason === "string" ? (raw as ServerMessage) : null;
     case "voice":
       return typeof raw.seat === "number" && typeof raw.audio === "string" && typeof raw.mime === "string" && typeof raw.ms === "number" ? (raw as ServerMessage) : null;
+    case "react":
+      return typeof raw.seat === "number" && isReactionId(raw.r) ? (raw as ServerMessage) : null;
     case "lobbyWelcome":
       return isObject(raw.me) ? (raw as ServerMessage) : null;
     case "lobbyCount":
@@ -457,5 +466,6 @@ export function parseServerMessage(data: unknown): ServerMessage | null {
   }
 }
 export * from "./rotate.js";
+export * from "./reactions.js";
 export * from "./gameVersions.js";
 export * from "./lobby.js";

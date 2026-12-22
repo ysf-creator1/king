@@ -8,6 +8,7 @@ import {
   normalizeCode,
   parseClientMessage,
   parseServerMessage,
+  REACTION_IDS,
   sanitizeRules,
 } from "../src/index.js";
 
@@ -125,6 +126,25 @@ describe("sesli mesaj", () => {
     const m = { type: "voice", seat: 2, audio: "AAAA", mime: "audio/mp4", ms: 900 };
     expect(parseServerMessage(JSON.stringify(m))).toEqual(m);
     expect(parseServerMessage(JSON.stringify({ type: "voice", seat: 2 }))).toBeNull();
+  });
+});
+
+describe("tepki", () => {
+  it("yalnız listedeki tepki kimliğini kabul eder, fazla alanı atar", () => {
+    expect(msg({ type: "react", r: "s-cay", text: "küfür" })).toEqual({ type: "react", r: "s-cay" });
+    for (const r of REACTION_IDS) expect(msg({ type: "react", r })?.type).toBe("react");
+    for (const r of ["", "serbest yazı", "s-yok", 5, null, "__proto__", "toString"]) expect(msg({ type: "react", r })).toBeNull();
+  });
+
+  it("kimlikler tek ve kısa", () => {
+    expect(new Set(REACTION_IDS).size).toBe(REACTION_IDS.length);
+    for (const r of REACTION_IDS) expect(r).toMatch(/^[spe]-[a-z-]{2,20}$/);
+  });
+
+  it("sunucunun tepkisini istemci okur; bilinmeyen kimlik yok sayılır", () => {
+    const m = { type: "react", seat: 1, r: "e-gul" };
+    expect(parseServerMessage(JSON.stringify(m))).toEqual(m);
+    expect(parseServerMessage(JSON.stringify({ type: "react", seat: 1, r: "yeni-tepki" }))).toBeNull();
   });
 });
 

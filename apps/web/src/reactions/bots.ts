@@ -1,0 +1,113 @@
+import type { ReactionId } from "@king/protocol";
+import { reactionDef, type Tone } from "./catalog";
+
+/**
+ * Bot tepkileri: masadaki bir an (büyük olay, el sonu, oyun sonu, yavaş oyuncu, insanın tepkisi)
+ * için tek bot tepkisi ya da hiçbiri. Saf: rastgelelik anın anahtarından türer, böylece çevrimiçi
+ * masada her istemci aynı botun aynı tepkisini görür.
+ */
+export type MomentKind = "big" | "round" | "over" | "slow" | "reply";
+
+export interface Moment {
+  /** Ana özgü anahtar (aynı an iki kez tetiklenmez, tohum da budur). */
+  readonly key: string;
+  readonly kind: MomentKind;
+  /** Anın sahibi: büyük olayı yapan, yavaş kalan ya da tepki gönderen. El ve oyun sonunda kullanılmaz. */
+  readonly seat: number;
+  /** El ve oyun sonunda kazananlar. */
+  readonly winners?: readonly number[];
+  /** "reply": insanın gönderdiği tepki. */
+  readonly r?: ReactionId;
+}
+
+export interface BotReaction {
+  readonly seat: number;
+  readonly r: ReactionId;
+  /** Andan sonra bekleme (ms): bot "düşünüp" cevap verir. */
+  readonly delay: number;
+}
+
+/** Bir anın tepki alma olasılığı. El sonunda düşük: botların ortalama 3-4 elde bir tepkisi olur. */
+export const CHANCE: Record<MomentKind, number> = { big: 0.5, round: 0.3, over: 0.7, slow: 0.5, reply: 0.35 };
+export const MIN_DELAY = 600;
+export const MAX_DELAY = 1400;
+
+const TONES: readonly Tone[] = ["sweet", "hype", "tease"];
+
+/** Botun tavrı koltuğuna göre sabit: biri tatlı, biri gaz veren, biri hafif iğneleyici. */
+export function toneOf(seat: number): Tone {
+  return TONES[seat % TONES.length]!;
+}
+
+type Pools = Record<Tone, readonly ReactionId[]>;
+
+/** "self": an botun kendisiyle ilgili (büyük olayı o yaptı, eli o kazandı); "other": başkasıyla. */
+const POOLS: Record<"big" | "round" | "over", { self: Pools; other: Pools }> & { slow: Pools; reply: Record<Tone, Pools> } = {
+  big: {
+    self: { sweet: ["e-ter", "e-parti"], hype: ["s-bomba", "s-ates", "e-ates", "p-benim"], tease: ["e-rahat", "e-sus"] },
+    other: { sweet: ["s-alkis", "e-alkis", "p-eline-saglik", "e-sok"], hype: ["p-usta", "p-atak", "e-sok"], tease: ["p-acemi", "p-hesapta-yok", "e-sok"] },
+  },
+  round: {
+    self: { sweet: ["e-ter", "e-ok", "e-gul"], hype: ["p-benim", "p-form", "s-ates", "p-bugun-benimle"], tease: ["e-rahat", "e-sus", "p-bugun-benimle"] },
+    other: { sweet: ["p-eline-saglik", "e-ok", "p-sans", "e-agla"], hype: ["p-atak", "e-dusun"], tease: ["p-acemi", "p-sans", "e-dusun", "p-hesapta-yok"] },
+  },
+  over: {
+    self: { sweet: ["p-iyi-oyun", "e-parti", "e-kalp"], hype: ["s-kupa", "e-parti", "p-form"], tease: ["s-kupa", "e-rahat", "p-bugun-benimle"] },
+    other: { sweet: ["p-iyi-oyun", "p-bir-el", "e-ok"], hype: ["p-rovans", "p-bir-el"], tease: ["p-rovans", "p-sans", "p-acemi"] },
+  },
+  slow: { sweet: ["s-cay", "e-cay", "e-dusun"], hype: ["s-saat", "e-kaplumbaga"], tease: ["s-uyuma", "s-tespih", "p-uyuma", "p-cay-soyle", "p-sabir", "e-uyku"] },
+  /** Gelen tepkinin tonuna göre, botun tavrıyla cevap. */
+  reply: {
+    sweet: { sweet: ["e-kalp", "e-ok", "e-cay", "e-gul"], hype: ["e-ok", "e-rahat"], tease: ["e-gul", "e-rahat"] },
+    hype: { sweet: ["e-gul", "e-sok", "e-dua"], hype: ["p-atak", "e-ates", "e-rahat"], tease: ["p-acemi", "p-sabir", "e-sus", "e-gul"] },
+    tease: { sweet: ["e-ter", "e-gul", "p-caylar"], hype: ["p-atak", "e-rahat", "p-benim"], tease: ["p-sabir", "e-sus", "e-rahat"] },
+  },
+};
+
+/** Anahtardan tohumlu rastgele sayı üreteci (mulberry32). */
+export function seeded(key: string): () => number {
+  let h = 1779033703 ^ key.length;
+  for (let i = 0; i < key.length; i++) {
+    h = Math.imul(h ^ key.charCodeAt(i), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  let a = h >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function pick<T>(items: readonly T[], rand: () => number): T {
+  return items[Math.floor(rand() * items.length)]!;
+}
+
+/** Anın bot tepkisi; `bots` tepki verebilecek koltuklar. Çoğu anda tepki yoktur (`CHANCE`). */
+export function botReaction(moment: Moment, bots: readonly number[]): BotReaction | null {
+  const rand = seeded(moment.key);
+  if (rand() >= CHANCE[moment.kind]) return null;
+  const eligible = moment.kind === "slow" || moment.kind === "reply" ? bots.filter((b) => b !== moment.seat) : bots;
+  if (eligible.length === 0) return null;
+  const seat = pick(eligible, rand);
+  const tone = toneOf(seat);
+  let pool: readonly ReactionId[];
+  switch (moment.kind) {
+    case "slow":
+      pool = POOLS.slow[tone];
+      break;
+    case "reply":
+      if (moment.r === undefined) return null;
+      pool = POOLS.reply[reactionDef(moment.r).tone][tone];
+      break;
+    case "big":
+      pool = POOLS.big[seat === moment.seat ? "self" : "other"][tone];
+      break;
+    default:
+      pool = POOLS[moment.kind][(moment.winners ?? []).includes(seat) ? "self" : "other"][tone];
+  }
+  const r = pick(pool, rand);
+  const delay = Math.round(MIN_DELAY + rand() * (MAX_DELAY - MIN_DELAY));
+  return { seat, r, delay };
+}

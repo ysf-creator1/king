@@ -296,6 +296,7 @@
 .status {
   flex: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   min-height: 54px;
@@ -362,8 +363,9 @@
   font-size: calc(13px * var(--table-text));
 }
 
+/* Yazı plaka ve tepki düğmelerinin yanına tek satır sığmazsa alttaki kendi satırına geçer (dikey; yatayda zaten sütun). */
 .statusText {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
   margin: 0;
   font-size: calc(16px * var(--table-text));
@@ -520,6 +522,7 @@
   .status {
     grid-area: status;
     flex-direction: column;
+    flex-wrap: nowrap;
     align-items: flex-start;
     justify-content: safe flex-end;
     gap: 6px;
@@ -600,9 +603,26 @@
     font-size: calc(16px * var(--table-text));
   }
 
+  /* Dar sütunda tepki düğmeleri ayrı satır tutunca yazı sütundan taşıyordu: düğmeler ve yazı aynı satırda. */
   .status {
+    flex-flow: row wrap;
+    align-items: center;
+    align-content: safe flex-end;
+    justify-content: flex-start;
     gap: 4px;
     padding: 2px 8px;
+  }
+
+  .status > * {
+    flex: 1 1 100%;
+  }
+
+  .status > [data-reaction-slot] {
+    flex: none;
+  }
+
+  .status > [data-reaction-slot] + .statusText {
+    flex: 1 1 0;
   }
 }
 

@@ -161,6 +161,33 @@ describe("modül odası", () => {
     manager.closeAll();
   });
 
+  it("tepki odadaki öbür insanlara gider; çok sık gönderilen sessizce düşer", () => {
+    const { manager, send } = setup();
+    const ali = new FakeConn();
+    const banu = new FakeConn();
+    send(ali, create("okey"));
+    const { code } = ali.last("welcome")!;
+    send(banu, { type: "join", v: PROTOCOL_VERSION, code, name: "Banu" });
+    send(ali, { type: "start" });
+    send(ali, { type: "react", r: "s-cay" });
+    expect(banu.last("react")).toEqual({ type: "react", seat: 0, r: "s-cay" });
+    expect(ali.last("react")).toBeUndefined();
+    // Bir saniye dolmadan ikincisi iletilmez, hata da gelmez.
+    send(ali, { type: "react", r: "e-gul" });
+    expect(banu.last("react")!.r).toBe("s-cay");
+    expect(ali.last("error")).toBeUndefined();
+    vi.advanceTimersByTime(1_100);
+    send(ali, { type: "react", r: "e-gul" });
+    expect(banu.last("react")!.r).toBe("e-gul");
+    // Dakikada en çok 20.
+    for (let i = 0; i < 30; i++) {
+      vi.advanceTimersByTime(1_100);
+      send(banu, { type: "react", r: "p-bir-el" });
+    }
+    expect(ali.messages.filter((m) => m.type === "react")).toHaveLength(20);
+    manager.closeAll();
+  });
+
   it("geçersiz kural ya da kişi sayısıyla oda kurulmaz; süresi dolanın yerine oynanır", async () => {
     const { manager, send } = setup();
     const ali = new FakeConn();

@@ -13,6 +13,7 @@ import type { BoardProps } from "../types";
 import { useLandscape } from "../../../game/useLandscape";
 import { useRack } from "../useRack";
 import { DiscardHistory, PeekButton } from "../DiscardHistory";
+import { ReactionSlot } from "../../reactions/ReactionSlot";
 
 const t = strings.okey;
 
@@ -142,6 +143,7 @@ export function OkeyBoard({ view, seats, canAct, act, say, settings }: BoardProp
         <MeChip view={view} seats={seats} label={t.myScoreLabel}>
           {format(t.myScore, { n: view.scores[view.me]! })}
         </MeChip>
+        <ReactionSlot />
         {finishing.length > 0 ? (
           <button type="button" className={s.special} onClick={() => finish(selected !== null && finishing.some((x) => kindOf(x) === kindOf(selected)) ? selected : null)}>
             {t.finish}

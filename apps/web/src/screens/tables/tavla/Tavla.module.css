@@ -343,3 +343,36 @@
     height: calc(100dvh - 72px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   }
 }
+
+/* Tepki düğmelerinin yeri: plakamın yanı; yan dönük telefonda sütun iki plakayla dolu, düğmeler alt düğmelerin ilkinin yanında. */
+.actionSlot.actionSlot {
+  display: none;
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .statusSlot.statusSlot {
+    display: none;
+  }
+
+  .actionSlot.actionSlot {
+    display: flex;
+  }
+
+  .actions.actions {
+    flex-flow: row wrap;
+    align-items: center;
+    align-content: flex-end;
+  }
+
+  .actions > * {
+    flex: 1 1 100%;
+  }
+
+  .actions > .actionSlot {
+    flex: none;
+  }
+
+  .actions > .actionSlot + * {
+    flex: 1 1 0;
+  }
+}

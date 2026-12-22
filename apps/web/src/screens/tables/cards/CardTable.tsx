@@ -23,6 +23,7 @@ import { Plate, placeOf } from "../Plate";
 import s from "../Tables.module.css";
 import type { SeatsInfo } from "../types";
 import c from "./Cards.module.css";
+import { ReactionSlot } from "../../reactions/ReactionSlot";
 
 const t = strings.cards;
 
@@ -268,6 +269,7 @@ export function CardTable({
         <Plate view={view} seats={seats} seat={view.me} score={view.scores[view.me]} size={plateSize}>
           <span className={c.line}>{plateLine(view.me)}</span>
         </Plate>
+        <ReactionSlot />
         <p className={[s.statusText, mine ? s.statusMine : ""].join(" ")} role="status">
           {chosen && legal.length > 0 ? (settings.playStyle === "drag" ? strings.table.dragHint : (tapAgain ?? strings.table.tapAgainHint)) : status}
         </p>

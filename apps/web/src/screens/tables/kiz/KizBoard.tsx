@@ -8,6 +8,7 @@ import { Die } from "../tavla/TavlaBoard";
 import b from "../tavla/Tavla.module.css";
 import type { BoardProps } from "../types";
 import k from "./Kiz.module.css";
+import { ReactionSlot } from "../../reactions/ReactionSlot";
 
 const t = strings.kiz;
 const POINTS = [1, 2, 3, 4, 5, 6];
@@ -153,6 +154,7 @@ export function KizBoard({ view, seats, canAct, act, settings }: BoardProps<KizV
         >
           <span className={b.line}>{line(mine)}</span>
         </Plate>
+        <ReactionSlot />
         <p className={[s.statusText, canAct ? s.statusMine : ""].join(" ")} role="status">
           {status}
         </p>

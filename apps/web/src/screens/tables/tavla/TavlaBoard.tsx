@@ -9,6 +9,7 @@ import s from "../Tables.module.css";
 import type { BoardProps } from "../types";
 import b from "./Tavla.module.css";
 import { chainSteps, motionDuration, useCheckerMotion, type CheckerPath } from "./useCheckerMotion";
+import { ReactionSlot } from "../../reactions/ReactionSlot";
 
 const t = strings.tavla;
 type AnyTavlaView = TavlaView<{ readonly matchTo: number }>;
@@ -315,13 +316,15 @@ export function TavlaBoard({ view, seats, canAct, act, settings }: BoardProps<An
             {cubeLine(view.me, side.me[OFF]!, side.me)}
           </span>
         </Plate>
+        <ReactionSlot className={b.statusSlot} />
         <p className={[s.statusText, canAct ? s.statusMine : ""].join(" ")} role="status">
           {status}
         </p>
       </div>
 
 
-      <div className={s.actions}>
+      <div className={[s.actions, b.actions].join(" ")}>
+        <ReactionSlot className={b.actionSlot} />
         {moving && done.length > 0 && (
           <button type="button" className={s.small} onClick={undo}>
             {t.undo}

@@ -20,6 +20,9 @@ import type { SeatsInfo } from "./types";
 import { GUIDED_GAMES, GuideContext } from "./guide";
 import { Celebration } from "./Celebration";
 import { useTables } from "../../tables/useTables";
+import type { ReactionId } from "@king/protocol";
+import { BIG_EVENTS, BIG_NOTES, moduleMoment } from "../../reactions/moments";
+import { Reactions } from "../reactions/Reactions";
 
 const t = strings.tables;
 
@@ -46,12 +49,17 @@ export interface ModuleTableProps {
   readonly banner?: ReactNode;
   /** Dışarıdan gelen kısa not (ör. "Hamle kabul edilmedi"): `id` değişince gösterilir. */
   readonly notice?: { readonly id: number; readonly text: string } | null;
+  /** Çevrimiçi tepki bağlantısı. Yoksa (bilgisayara karşı) benden başka herkes bot, tepkiler yalnız bu cihazda. */
+  readonly reactions?: TableReactions;
   renderMenu(close: () => void): ReactNode;
 }
 
-/** Büyük anlar: olay (Pişti) ya da el sonucu notu (okeyle/çiftle bitirme, mars, ihale batması). Balon büyür, özel ses çalar. */
-const BIG_EVENTS = new Set(["pisti"]);
-const BIG_NOTES = new Set(["okeyDiscard", "pairs", "fromHand", "mars", "backgammon", "failed", "double"]);
+/** Çevrimiçi masada tepkiler: bot koltukları (yapay zekâ ya da uzaktaki insan), gelen tepki, gönderme. */
+export interface TableReactions {
+  readonly bots: readonly number[];
+  readonly incoming: { readonly id: number; readonly seat: number; readonly r: ReactionId } | null;
+  send(r: ReactionId): void;
+}
 
 /** Yeni olayların sesi ve sıra bana gelince çan (Ayarlar → Ses, Titreşim). */
 function useCues(view: BaseView, canAct: boolean, { sound, vibration }: Settings): void {
@@ -106,6 +114,7 @@ export function ModuleTable({
   overExtra,
   banner,
   notice,
+  reactions,
   renderMenu,
 }: ModuleTableProps) {
   const [headSlot, setHeadSlot] = useState<HTMLElement | null>(null);
@@ -156,6 +165,9 @@ export function ModuleTable({
       });
   }
 
+  const moment = useMemo(() => moduleMoment(view, ui.lowWins), [view, ui.lowWins]);
+  const localBots = useMemo(() => Array.from({ length: view.players }, (_, seat) => seat).filter((seat) => seat !== view.me), [view.players, view.me]);
+
   const Board = ui.Board;
   return (
     <FlightProvider rootRef={rootRef} scale={motionScale(settings)} templates={{ card: <CardBack />, tile: <TileBack /> }}>
@@ -190,6 +202,20 @@ export function ModuleTable({
               </p>
             )}
           </div>
+          <Reactions
+            rootRef={rootRef}
+            game={game}
+            me={view.me}
+            names={seats.names}
+            bots={reactions?.bots ?? localBots}
+            incoming={reactions?.incoming ?? null}
+            send={reactions?.send}
+            moment={moment}
+            stamp={`${view.round}-${lastId}`}
+            myTurn={canAct}
+            teaseSlow={!guided}
+            still={motionScale(settings) === 0}
+          />
           {summary && view.phase === "over" && (view.winners ?? []).includes(view.me) && motionScale(settings) > 0 && <Celebration />}
           {summary && view.result !== null && (
             <RoundSummary

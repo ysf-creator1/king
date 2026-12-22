@@ -102,6 +102,13 @@ test("iki cihaz aynı odada oynar; sayfasını yenileyen oyuncu koltuğuna döne
   await expect(host.getByTestId("voice-perm")).toBeVisible();
   await host.getByRole("button", { name: "Kapat" }).last().click();
 
+  // Tepkiler: misafirin seçtiği laf kurucunun masasında misafirin plakasından çıkar.
+  await guest.getByRole("button", { name: "Laf gönder" }).click();
+  const phrase = guest.getByTestId("reaction-panel").locator("[data-reaction^=p-]").first();
+  const id = (await phrase.getAttribute("data-reaction"))!;
+  await phrase.click();
+  await expect(host.locator(`[data-testid=reaction-bubble][data-reaction="${id}"]`)).toBeVisible();
+
   // El ortasında misafir sayfayı yeniler ve ana menüden odaya döner.
   await playHand([host, guest], {
     after: 6,

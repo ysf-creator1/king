@@ -4,7 +4,7 @@ import { FlightHintsOf, FlightProvider } from "../../components/flight/Flights";
 import type { FlightHints } from "../../components/flight/plan";
 import { infer, voidFacts } from "@king/ai";
 import { legalCardsFromView, viewFor, type CardId, type ContractKind, type PlayerView, type Seat, type Suit } from "@king/engine";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ContractIcon } from "../../components/ContractIcon";
 import { FanHand } from "../../components/FanHand";
 import { BulbIcon, GridIcon, MenuIcon } from "../../components/icons";
@@ -33,6 +33,9 @@ import cs from "./Coach.module.css";
 import { MailButton } from "../online/Presence";
 import { VoiceButton } from "../online/VoiceButton";
 import s from "./Table.module.css";
+import { rotateSeat, unrotateSeat, type ReactionId } from "@king/protocol";
+import { kingMoment } from "../../reactions/moments";
+import { Reactions } from "../reactions/Reactions";
 
 const t = strings.table;
 
@@ -137,6 +140,18 @@ export interface TableOnline {
   readonly overExtra?: ReactNode;
 }
 
+/** Masada tepkiler (koltuklar mutlak: çevrimiçinde her istemci aynı bot tepkisini görsün). Yoksa bilgisayara karşı: ben 0, öbürleri bot. */
+export interface KingReactions {
+  readonly mySeat: Seat;
+  /** Mutlak koltuk sırasıyla adlar. */
+  readonly names: readonly string[];
+  readonly bots: readonly number[];
+  readonly incoming: { readonly id: number; readonly seat: number; readonly r: ReactionId } | null;
+  send(r: ReactionId): void;
+}
+
+const LOCAL_BOTS = [1, 2, 3] as const;
+
 export interface TableViewProps {
   /** Oyuncunun görüşü; oyuncu her zaman 0. koltukta (ekranın altı). */
   readonly view: PlayerView;
@@ -153,6 +168,7 @@ export interface TableViewProps {
   readonly actions: TableActions;
   readonly coach: TableCoach | null;
   readonly online?: TableOnline;
+  readonly reactions?: KingReactions;
   renderMenu(close: () => void): ReactNode;
 }
 
@@ -256,6 +272,7 @@ export function TableView({
   actions,
   coach,
   online,
+  reactions,
   renderMenu,
 }: TableViewProps) {
   const training = coach?.training ?? TRAINING_OFF;
@@ -398,6 +415,13 @@ export function TableView({
           }))
         : [],
   };
+
+  const mySeat = reactions?.mySeat ?? 0;
+  const moment = useMemo(() => {
+    const m = kingMoment(view);
+    return m && { ...m, winners: (m.winners ?? []).map((seat) => unrotateSeat(seat as Seat, mySeat)) };
+  }, [view, mySeat]);
+  const place = useCallback((seat: number) => rotateSeat(seat as Seat, mySeat), [mySeat]);
 
   return (
     <FlightProvider rootRef={rootRef} scale={motionScale(settings)} templates={{ card: <CardBack />, tile: null }}>
@@ -603,6 +627,21 @@ export function TableView({
             onClose={() => setPanel(null)}
           />
         )}
+        <Reactions
+          rootRef={rootRef}
+          game="king"
+          me={mySeat}
+          place={place}
+          names={reactions?.names ?? names}
+          bots={reactions?.bots ?? LOCAL_BOTS}
+          incoming={reactions?.incoming ?? null}
+          send={reactions?.send}
+          moment={moment}
+          stamp={`${view.handIndex}-${view.trickHistory.length}-${view.currentTrick.plays.length}`}
+          myTurn={myTurn || selecting}
+          teaseSlow
+          still={motionScale(settings) === 0}
+        />
         {menuOpen && renderMenu(() => setMenuOpen(false))}
       </main>
     </FlightProvider>

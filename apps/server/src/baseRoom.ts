@@ -38,6 +38,9 @@ export interface RoomTiming {
 /** Sesli mesaj sınırı: koltuk başına iki mesaj arası en az, ve bir dakikada en çok. */
 export const VOICE_MIN_GAP_MS = 1_500;
 export const VOICE_PER_MINUTE = 15;
+/** Tepki sınırı (koltuk başına): istemci kendisi 3 sn bekletir; sunucu gecikmeye pay bırakır. */
+export const REACT_MIN_GAP_MS = 1_000;
+export const REACT_PER_MINUTE = 20;
 /** Sıra süresi "Yok" seçiliyken bile en çok bu kadar beklenir (saniye); sonra yerine yapay zekâ oynar. */
 export const NO_LIMIT_CAP_SECONDS = 120;
 /** Üst üste bu kadar süre aşımında oyuncu "uzakta" sayılır: dönene dek yerine yapay zekâ oynar. */
@@ -113,6 +116,8 @@ export abstract class BaseRoom {
   protected closed = false;
   /** Koltuk başına son sesli mesajların zamanı (hız sınırı). */
   private readonly voiceTimes = new Map<number, number[]>();
+  /** Koltuk başına son tepkilerin zamanı (hız sınırı). */
+  private readonly reactTimes = new Map<number, number[]>();
   /** Koltuk başına üst üste süre aşımı. */
   private readonly strikes = new Map<number, number>();
   /** Süren sıranın sahibi ve bitiş zamanı: sıra birkaç adımsa (çek + at) süre her adımda yeniden başlamaz. */
@@ -373,6 +378,9 @@ export abstract class BaseRoom {
         return null;
       case "voice":
         return this.voice(seat, message);
+      case "react":
+        this.react(seat, message);
+        return null;
       default:
         return this.gameMessage(seat, message);
     }
@@ -394,6 +402,23 @@ export abstract class BaseRoom {
       if (other !== seat && slot.kind === "human" && !slot.left) slot.conn?.send(out);
     });
     return null;
+  }
+
+  /** Tepkiyi öbür bağlı insanlara iletir. Çok sık gönderilen tepki sessizce düşer (hata gösterilmez). */
+  private react(seat: number, message: Extract<ClientMessage, { type: "react" }>): void {
+    const now = this.now();
+    const recent = (this.reactTimes.get(seat) ?? []).filter((at) => now - at < 60_000);
+    const last = recent[recent.length - 1];
+    if ((last !== undefined && now - last < REACT_MIN_GAP_MS) || recent.length >= REACT_PER_MINUTE) {
+      this.reactTimes.set(seat, recent);
+      return;
+    }
+    recent.push(now);
+    this.reactTimes.set(seat, recent);
+    const out: ServerMessage = { type: "react", seat, r: message.r };
+    this.seats.forEach((slot, other) => {
+      if (other !== seat && slot.kind === "human" && !slot.left) slot.conn?.send(out);
+    });
   }
 
   private start(seat: number): ErrorCode | null {

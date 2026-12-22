@@ -19,6 +19,11 @@ export function seatNames(seats: readonly SeatStatus[]): string[] {
   return seats.map((slot, seat) => (slot.kind === "human" ? slot.name : slot.kind === "bot" ? format(t.botName, { name: bots[seat]! }) : "—"));
 }
 
+/** Tepki verebilecek bot koltukları (mutlak): yapay zekâ ve yerine yapay zekâ oynayan uzaktaki insan. */
+export function botSeats(seats: readonly SeatStatus[]): number[] {
+  return seats.flatMap((slot, seat) => (slot.kind === "bot" || (slot.kind === "human" && slot.away) ? [seat] : []));
+}
+
 /** Her koltuğun yapay zekâ adı: masadaki insanların adları kullanılmaz, yoksa iki "Deniz" olur. */
 export function botNamesFor(seats: readonly SeatStatus[]): string[] {
   const fold = (name: string) => name.toLocaleLowerCase("tr");
@@ -62,6 +67,7 @@ export function OnlineTable({ room, game, mySeat }: { room: RoomInfo; game: Onli
   const heldTrick = useOnline((st) => st.heldTrick);
   const flash = useOnline((st) => st.flash);
   const startedAt = useOnline((st) => st.startedAt);
+  const reactIn = useOnline((st) => st.reactIn);
   const { view, pending, wait, deadline } = game;
 
   /** Göreli koltuğun odadaki durumu. */
@@ -105,6 +111,7 @@ export function OnlineTable({ room, game, mySeat }: { room: RoomInfo; game: Onli
         toMenu: leave,
       }}
       coach={null}
+      reactions={{ mySeat, names: allNames, bots: botSeats(room.seats), incoming: reactIn, send: actions.sendReact }}
       online={{
         seatNote: (seat) => {
           const slot = slotOf(seat);

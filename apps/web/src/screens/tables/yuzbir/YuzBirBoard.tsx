@@ -37,6 +37,7 @@ import { useLandscape } from "../../../game/useLandscape";
 import { useRack } from "../useRack";
 import { DiscardHistory, PeekButton } from "../DiscardHistory";
 import y from "./YuzBir.module.css";
+import { ReactionSlot } from "../../reactions/ReactionSlot";
 
 const t = strings.yuzBir;
 
@@ -444,6 +445,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
         <p className={[s.statusText, canAct ? s.statusMine : ""].join(" ")} role="status">
           {status}
         </p>
+        <ReactionSlot />
       </div>
 
       <Rack

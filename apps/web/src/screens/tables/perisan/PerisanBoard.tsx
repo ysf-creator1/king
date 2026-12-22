@@ -27,6 +27,7 @@ import type { BoardProps } from "../types";
 import { useRack } from "../useRack";
 import { DiscardHistory, PeekButton } from "../DiscardHistory";
 import p from "./Perisan.module.css";
+import { ReactionSlot } from "../../reactions/ReactionSlot";
 
 /** Okey ile ortak yazılar (taş çek, at, Seri diz...). */
 const o = strings.okey;
@@ -264,6 +265,7 @@ export function PerisanBoard({
             </span>
           )}
         </MeChip>
+        <ReactionSlot />
         {finishing.length > 0 ? (
           <>
             <button

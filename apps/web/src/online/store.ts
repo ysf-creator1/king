@@ -20,6 +20,7 @@ import {
   type ErrorCode,
   type ModuleGameKind,
   type ModuleRules,
+  type ReactionId,
   type RoomInfo,
   type ServerMessage,
   type TurnSeconds,
@@ -77,6 +78,13 @@ export interface VoiceClip {
   readonly ms: number;
 }
 
+/** Odadaki başka bir oyuncudan gelen tepki (`seat` mutlak). `id` her tepkide artar. */
+export interface ReactionIn {
+  readonly id: number;
+  readonly seat: number;
+  readonly r: ReactionId;
+}
+
 export interface OnlineSession {
   readonly code: string;
   readonly token: string;
@@ -116,6 +124,8 @@ export interface OnlineState {
   readonly startedAt: number;
   /** Son gelen sesli mesaj (çalınmak üzere; sesli sohbet bileşeni sıraya alır). */
   readonly voiceIn: VoiceClip | null;
+  /** Son gelen tepki (masadaki tepki katmanı gösterir). */
+  readonly reactIn: ReactionIn | null;
   /** Sunucu son sesli mesajı çok sık diye reddetti: her retle artar. */
   readonly voiceRejected: number;
   /** Oyunda hamle reddedildi (güncel masa yeniden istendi): her retle artar, masa kısa not gösterir. */
@@ -143,6 +153,8 @@ export interface OnlineState {
   back(): void;
   /** Bas-konuş sesli mesajı (base64 ses). */
   sendVoice(audio: string, mime: string, ms: number): void;
+  /** Masada tepki (çıkartma, emoji, hazır laf). */
+  sendReact(r: ReactionId): void;
   /** Odadan kesin çıkış (koltuk yapay zekâya kalır). */
   leave(): void;
   /** Bağlantıyı kapatır ama odadan çıkmaz (sonra `resume` ile dönülür). */
@@ -205,6 +217,7 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
   let attempts = 0;
   let flashId = 0;
   let voiceId = 0;
+  let reactId = 0;
 
   return createStore<OnlineState>()((set, get) => {
     const save = (session: SavedSession | null) => {
@@ -238,7 +251,7 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
       if (holdTimer !== null) clearTimeout(holdTimer);
       holdTimer = null;
       save(null);
-      set({ status: "idle", session: null, room: null, game: null, table: null, heldTrick: null, flash: null, voiceIn: null, problem });
+      set({ status: "idle", session: null, room: null, game: null, table: null, heldTrick: null, flash: null, voiceIn: null, reactIn: null, problem });
     };
 
     const send = (message: ClientMessage) => {
@@ -388,6 +401,10 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
           if (get().session === null) return;
           set({ voiceIn: { id: ++voiceId, seat: message.seat, audio: message.audio, mime: message.mime, ms: message.ms } });
           return;
+        case "react":
+          if (get().session === null) return;
+          set({ reactIn: { id: ++reactId, seat: message.seat, r: message.r } });
+          return;
         case "error":
           if (message.code === "voiceLimited") {
             set({ voiceRejected: get().voiceRejected + 1 });
@@ -455,6 +472,7 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
       name: savedName,
       startedAt: now(),
       voiceIn: null,
+      reactIn: null,
       voiceRejected: 0,
       moveRejected: 0,
 
@@ -486,6 +504,7 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
       kick: (seat) => send({ type: "kick", seat }),
       back: () => send({ type: "back" }),
       sendVoice: (audio, mime, ms) => send({ type: "voice", audio, mime, ms }),
+      sendReact: (r) => send({ type: "react", r }),
 
       leave() {
         send({ type: "leave" });
@@ -497,7 +516,7 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
         entry = null;
         if (holdTimer !== null) clearTimeout(holdTimer);
         holdTimer = null;
-        set({ status: "idle", session: null, room: null, game: null, table: null, heldTrick: null, flash: null, voiceIn: null, saved: loadSaved(storage, now()) });
+        set({ status: "idle", session: null, room: null, game: null, table: null, heldTrick: null, flash: null, voiceIn: null, reactIn: null, saved: loadSaved(storage, now()) });
       },
 
       setInvite(code) {

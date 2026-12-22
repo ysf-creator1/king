@@ -1,0 +1,500 @@
+/* Masada tepkiler: düğmeler, panel ve balonlar ekrana sabit (position: fixed); yerleri JS ile ölçülür.
+   Katman: notların (20) üstünde, uçuşların (40) ve pencerelerin (50+) altında. */
+.layer {
+  display: contents;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* İki küçük, yarı saydam yuvarlak düğme. Görünüş 32 px (bilgisayarda 42); dokunma alanı ::after ile en az 44 px. */
+.buttons {
+  display: flex;
+  gap: 6px;
+}
+
+/* Yuvası olmayan masada (King) plakanın yanına ölçülür. */
+.floating {
+  position: fixed;
+  z-index: 30;
+}
+
+/* Tahtada ayrılmış yer (ReactionSlot): düğmeler gelmeden de yer tutar, yazı kaymaz. */
+.slot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-width: 70px;
+  min-height: 32px;
+}
+
+.button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.26);
+  font-size: 17px;
+  line-height: 1;
+  opacity: 0.88;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.button::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.button:hover,
+.button[aria-expanded="true"] {
+  opacity: 1;
+}
+
+@media (min-width: 960px) and (pointer: fine) {
+  .slot {
+    min-width: 90px;
+    min-height: 42px;
+  }
+
+  .button {
+    width: 42px;
+    height: 42px;
+    font-size: 22px;
+  }
+}
+
+.button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Panel: küçük, oyun görünür kalır. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 31;
+}
+
+.panel {
+  position: fixed;
+  z-index: 32;
+  width: min(296px, calc(100vw - 12px));
+  max-height: min(340px, calc(100dvh - 12px));
+  overflow-y: auto;
+  padding: 8px;
+  border-radius: 14px;
+  border: 1px solid var(--wood-edge);
+  background: rgba(20, 12, 4, 0.94);
+  color: #fdf3dc;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  animation: panelIn calc(120ms * var(--motion, 2)) ease-out;
+}
+
+.panelPhrases {
+  width: min(320px, calc(100vw - 12px));
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.tab {
+  flex: 1 1 0;
+  min-height: 32px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #e7dcc4;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab[aria-selected="true"] {
+  background: rgba(232, 180, 60, 0.22);
+  color: #fdf3dc;
+}
+
+.panelTitle {
+  margin: 2px 4px 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #e7dcc4;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.cell {
+  display: grid;
+  place-items: center;
+  height: 52px;
+  padding: 4px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+}
+
+.cell:hover,
+.cell:focus-visible {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.cell svg {
+  width: 40px;
+  height: 40px;
+  overflow: visible;
+}
+
+/* Panelde çıkartmalar durur (göz yormasın); balonda oynar. */
+.cell svg * {
+  animation: none !important;
+}
+
+.emojiSmall {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.phraseList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.phraseItem {
+  min-height: 34px;
+  padding: 6px 11px;
+  border: 0;
+  border-radius: 14px 14px 14px 4px;
+  background: #f6f1e4;
+  color: #1c1c1c;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.phraseItem:hover,
+.phraseItem:focus-visible {
+  background: #fff;
+}
+
+.hide {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 2px 0;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 13px;
+  color: #e7dcc4;
+  cursor: pointer;
+}
+
+.hide input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-accent);
+}
+
+/* Balonlar: gönderenin plakasından çıkar, dokunmayı engellemez. */
+.bubble {
+  position: fixed;
+  z-index: 35;
+  pointer-events: none;
+  animation: bubble 2.5s ease-out forwards;
+}
+
+.phrase {
+  max-width: min(220px, calc(100vw - 12px));
+  padding: 7px 12px;
+  border-radius: 14px 14px 14px 4px;
+  background: #f6f1e4;
+  color: #1c1c1c;
+  font-size: calc(14px * var(--table-text, 1));
+  font-weight: 700;
+  line-height: 1.25;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  animation-duration: 3.2s;
+}
+
+.picture {
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45));
+}
+
+.emoji {
+  display: block;
+  font-size: 40px;
+  line-height: 1;
+}
+
+.sticker {
+  display: block;
+}
+
+.sticker svg {
+  display: block;
+  width: 64px;
+  height: 64px;
+  overflow: visible;
+}
+
+@keyframes bubble {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  12% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  22% {
+    transform: scale(1);
+  }
+  85% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
+/* --- Çıkartma animasyonları --- */
+.steam path {
+  stroke: #e9e4d6;
+  stroke-width: 3;
+  fill: none;
+  stroke-linecap: round;
+  opacity: 0;
+  animation: steam 2.2s ease-in-out infinite;
+}
+
+.steam path:nth-child(2) {
+  animation-delay: 0.5s;
+}
+
+.steam path:nth-child(3) {
+  animation-delay: 1s;
+}
+
+@keyframes steam {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  40% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
+.zzz text {
+  font: 700 18px Georgia, serif;
+  fill: #cfe3d8;
+  opacity: 0;
+  animation: zzz 2.4s ease-in infinite;
+}
+
+.zzz text:nth-child(2) {
+  animation-delay: 0.6s;
+}
+
+.zzz text:nth-child(3) {
+  animation-delay: 1.2s;
+}
+
+@keyframes zzz {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(16px, -26px) scale(1.2);
+  }
+}
+
+.flame {
+  transform-origin: 50% 90%;
+  animation: flame 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes flame {
+  from {
+    transform: scaleY(1) skewX(-3deg);
+  }
+  to {
+    transform: scaleY(1.12) skewX(4deg);
+  }
+}
+
+.clapL {
+  transform-origin: 60% 80%;
+  animation: clapL 0.45s ease-in-out infinite alternate;
+}
+
+.clapR {
+  transform-origin: 40% 80%;
+  animation: clapR 0.45s ease-in-out infinite alternate;
+}
+
+@keyframes clapL {
+  from {
+    transform: rotate(-18deg);
+  }
+  to {
+    transform: rotate(0);
+  }
+}
+
+@keyframes clapR {
+  from {
+    transform: rotate(18deg);
+  }
+  to {
+    transform: rotate(0);
+  }
+}
+
+.swing {
+  transform-origin: 50% 8%;
+  animation: swing 1.6s ease-in-out infinite;
+}
+
+@keyframes swing {
+  0%,
+  100% {
+    transform: rotate(-16deg);
+  }
+  50% {
+    transform: rotate(16deg);
+  }
+}
+
+.tick {
+  transform-origin: 50% 52.5%;
+  animation: tick 1s steps(8) infinite;
+}
+
+@keyframes tick {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.slam {
+  animation: slam 1.2s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+@keyframes slam {
+  0% {
+    transform: translateY(-20px) scale(0.6);
+  }
+  35% {
+    transform: translateY(0) scale(1.15);
+  }
+  50% {
+    transform: scale(1);
+  }
+}
+
+.pop {
+  transform-origin: 50% 60%;
+  animation: pop 1.6s ease-in-out infinite;
+}
+
+@keyframes pop {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  15% {
+    transform: scale(1.18) rotate(-6deg);
+  }
+  30% {
+    transform: scale(0.96) rotate(4deg);
+  }
+  45% {
+    transform: scale(1.04);
+  }
+}
+
+.confetti rect {
+  animation: confetti 1.6s ease-out infinite;
+}
+
+.confetti rect:nth-child(2) {
+  animation-delay: 0.3s;
+}
+
+.confetti rect:nth-child(3) {
+  animation-delay: 0.6s;
+}
+
+.confetti rect:nth-child(4) {
+  animation-delay: 0.9s;
+}
+
+.confetti rect:nth-child(5) {
+  animation-delay: 1.2s;
+}
+
+@keyframes confetti {
+  0% {
+    opacity: 1;
+    transform: translateY(-6px) rotate(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(30px) rotate(300deg);
+  }
+}
+
+/* Hareket kapalıyken (Ayarlar ya da sistem): balon belirir ve kaybolur, çıkartmalar durur. */
+.still *,
+.still .bubble {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer *,
+  .bubble {
+    animation: none !important;
+  }
+}
