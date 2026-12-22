@@ -94,11 +94,12 @@ function create(rules: YuzBirRules, _players: number, seed: number): YuzBirState
 }
 
 /** Eli kapatır. `winner` null: ortadaki taşlar bitti, herkes elinde kalanı yazar. */
-function endRound(state: YuzBirState, winner: number | null, factor: number, notes: RoundNote[]): void {
+/** `winnerFactor`: bitenin katı (elden bitince yalnız onunki 2 katına çıkar; rakiplerin cezası `factor`). */
+function endRound(state: YuzBirState, winner: number | null, factor: number, notes: RoundNote[], winnerFactor = factor): void {
   const okey = okeyFor(state.indicator);
   const deltas = state.hands.map((hand, seat) => {
     const fine = state.fines[seat]!;
-    if (seat === winner) return fine - FINE * factor;
+    if (seat === winner) return fine - FINE * winnerFactor;
     if (winner !== null && state.rules.partners && seat === partnerOf(winner)) return fine;
     const open = state.opened[seat]!;
     if (open === null) return fine + NOT_OPENED * factor;
@@ -188,7 +189,7 @@ function apply(input: YuzBirState, seat: number, move: YuzBirMove): YuzBirState 
       if (hand.length < 2) throw new IllegalMove("last");
       if (!placesFor(meld, move.tile, okey).includes(move.end)) throw new IllegalMove("fit");
       hand.splice(hand.indexOf(move.tile), 1);
-      state.table[at] = extendMeld(meld, move.tile, move.end);
+      state.table[at] = extendMeld(meld, move.tile, move.end, okey);
       if (faceOf(move.tile, okey) === WILD) state.okeyBy[move.tile] = seat;
       if (state.must === move.tile) state.must = null;
       emit(state, "add", seat, move.tile);
@@ -225,13 +226,16 @@ function apply(input: YuzBirState, seat: number, move: YuzBirMove): YuzBirState 
       emit(state, "discard", seat, move.tile);
       if (hand.length === 0) {
         const open = state.opened[seat]!;
-        const fromHand = state.openedThisTurn && state.opened.every((o, i) => i === seat || o === null);
-        const factor = (withOkey ? 2 : 1) * (open === "pairs" ? 2 : 1) * (fromHand ? 2 : 1);
-        const notes: RoundNote[] = [{ code: "finished", seat, n: FINE * factor }];
+        // Elden bitme: bütün taşlar bu turda bir kerede indi (başkaları açmış olsa da). Bitenin kazancı
+        // 2 katına çıkar, rakiplerin cezası değişmez (kullanıcı kararı, 22.12.2026).
+        const fromHand = state.openedThisTurn;
+        const factor = (withOkey ? 2 : 1) * (open === "pairs" ? 2 : 1);
+        const winnerFactor = factor * (fromHand ? 2 : 1);
+        const notes: RoundNote[] = [{ code: "finished", seat, n: FINE * winnerFactor }];
         if (fromHand) notes.push({ code: "fromHand" });
         if (open === "pairs") notes.push({ code: "pairs" });
         if (withOkey) notes.push({ code: "okeyDiscard" });
-        endRound(state, seat, factor, notes);
+        endRound(state, seat, factor, notes, winnerFactor);
         return state;
       }
       if (fine !== null) {

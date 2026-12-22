@@ -6,13 +6,15 @@
  * - Lobide kopan oyuncunun koltuğu `lobbyGraceMs` bekler (telefonda uygulamadan çıkınca oda kapanmasın).
  * - Bağlı oyuncu kalmayınca oyun durur; oda `idleMs` sonra kapanır.
  */
-import type { BotLevel, GameClientMessage as ClientMessage, ErrorCode, RoomInfo, RoomPhase, SeatStatus, ServerMessage, TurnSeconds } from "@king/protocol";
+import type { BotLevel, GameClientMessage as ClientMessage, ErrorCode, GameKind, RoomInfo, RoomPhase, SeatStatus, ServerMessage, TurnSeconds } from "@king/protocol";
 import type { BotDecider } from "./bots.js";
 
 /** Bir istemci bağlantısı (WebSocket ya da testte sahte). */
 export interface Conn {
   send(message: ServerMessage): void;
   close(): void;
+  /** İstemcinin adresi (Caddy'nin `X-Forwarded-For` başlığından); kurucunun çıkardığı oyuncu geri giremesin. */
+  readonly ip?: string;
 }
 
 export interface RoomTiming {
@@ -36,6 +38,12 @@ export interface RoomTiming {
 /** Sesli mesaj sınırı: koltuk başına iki mesaj arası en az, ve bir dakikada en çok. */
 export const VOICE_MIN_GAP_MS = 1_500;
 export const VOICE_PER_MINUTE = 15;
+/** Sıra süresi "Yok" seçiliyken bile en çok bu kadar beklenir (saniye); sonra yerine yapay zekâ oynar. */
+export const NO_LIMIT_CAP_SECONDS = 120;
+/** Üst üste bu kadar süre aşımında oyuncu "uzakta" sayılır: dönene dek yerine yapay zekâ oynar. */
+export const IDLE_STRIKES = 2;
+/** Sırası süren oyuncunun ikinci adımı (taş çekip atmak gibi) için kalan en az süre. */
+const MIN_TURN_REST_MS = 10_000;
 
 export const DEFAULT_TIMING: RoomTiming = {
   botMinMs: 850,
@@ -80,6 +88,9 @@ export type SeatSlot = { readonly kind: "empty" } | { readonly kind: "bot" } | H
 
 const EMPTY: SeatSlot = { kind: "empty" };
 
+/** Oyuncunun kendi yaptığı eylemler: süre aşımı sayacını sıfırlar, "uzakta"dan döndürür. */
+const PLAYER_ACTIONS: ReadonlySet<string> = new Set(["move", "playCard", "selectContract", "ready", "requestRedeal", "keepHand", "back"]);
+
 export abstract class BaseRoom {
   readonly code: string;
   readonly botLevel: BotLevel;
@@ -102,6 +113,18 @@ export abstract class BaseRoom {
   protected closed = false;
   /** Koltuk başına son sesli mesajların zamanı (hız sınırı). */
   private readonly voiceTimes = new Map<number, number[]>();
+  /** Koltuk başına üst üste süre aşımı. */
+  private readonly strikes = new Map<number, number>();
+  /** Süren sıranın sahibi ve bitiş zamanı: sıra birkaç adımsa (çek + at) süre her adımda yeniden başlamaz. */
+  private turnOwner: number | null = null;
+  private turnEndsAt = 0;
+  private turnExpired = false;
+  /** Kurucunun çıkardığı oyuncuların adresleri ve jetonları: bu odaya yeniden giremez. */
+  private readonly kicked = new Set<string>();
+  /** Bu odada biten oyunlarda koltuk başına kazanma (rövanşlar dahil). */
+  protected series: number[];
+  /** Parti bitince rövanş isteyen koltuklar (kurucu başlatır). */
+  private rematchAsks = new Set<number>();
 
   constructor(options: BaseRoomOptions, players: number) {
     this.code = options.code;
@@ -115,10 +138,13 @@ export abstract class BaseRoom {
     this.onClose = options.onClose ?? (() => {});
     this.onStart = options.onStart ?? (() => {});
     this.seats = Array.from({ length: players }, () => EMPTY);
+    this.series = Array.from({ length: players }, () => 0);
   }
 
   // ------------------------------------------------------------ alt sınıfın oyunu
 
+  /** Odanın oyunu. */
+  abstract readonly kind: GameKind;
   /** Yeni parti: durumu kurar, `phase`i "playing" yapar ve gönderir. */
   protected abstract newGame(): void;
   protected abstract readonly hasGame: boolean;
@@ -138,6 +164,7 @@ export abstract class BaseRoom {
   join(conn: Conn, name: string): number | ErrorCode {
     if (this.closed) return "notFound";
     if (this.phase !== "lobby") return "notAllowed";
+    if (conn.ip !== undefined && this.kicked.has(conn.ip)) return "kicked";
     const seat = this.seats.findIndex((s) => s.kind === "empty");
     if (seat === -1) return "full";
     const token = this.token();
@@ -165,6 +192,26 @@ export abstract class BaseRoom {
     if (slot.conn !== null && slot.token !== null) slot.conn.send({ type: "welcome", code: this.code, seat: to, token: slot.token });
     this.sendRoom();
     return to;
+  }
+
+  /**
+   * Kurucu, oyun başlamadan bir oyuncuyu masadan çıkarır. Çıkarılan bağlantı kapanır; adresi bu odaya
+   * bir daha giremez. Çıkarılan koltuk ya da hata kodu.
+   */
+  kick(by: number, seat: number): number | ErrorCode {
+    if (this.closed) return "notFound";
+    if (by !== this.host) return "notHost";
+    const slot = this.seats[seat];
+    if (this.phase !== "lobby" || seat === by || slot?.kind !== "human") return "notAllowed";
+    if (slot.graceTimer !== null) clearTimeout(slot.graceTimer);
+    if (slot.conn?.ip !== undefined) this.kicked.add(slot.conn.ip);
+    if (slot.token !== null) this.kicked.add(slot.token);
+    this.seats[seat] = EMPTY;
+    slot.conn?.send({ type: "closed", reason: "kicked" });
+    slot.conn?.close();
+    this.connectionsChanged();
+    this.sendRoom();
+    return seat;
   }
 
   /** Jetonla koltuğa dönüş. Koltuk başka bağlantıdaysa o bağlantı kapatılır. */
@@ -200,15 +247,19 @@ export abstract class BaseRoom {
     slot.conn = null;
     if (this.phase === "lobby") {
       // Davet edilenler gelene dek oda açık kalsın: telefonda uygulamadan çıkınca bağlantı kopar.
-      slot.graceTimer = setTimeout(() => this.leave(seat), this.timing.lobbyGraceMs);
+      slot.graceTimer = setTimeout(() => this.guard(() => this.leave(seat)), this.timing.lobbyGraceMs);
     } else {
-      slot.graceTimer = setTimeout(() => {
-        slot.graceTimer = null;
-        slot.away = true;
-        this.sendRoom();
-        this.schedule();
-        this.sendGame();
-      }, this.timing.graceMs);
+      slot.graceTimer = setTimeout(
+        () =>
+          this.guard(() => {
+            slot.graceTimer = null;
+            slot.away = true;
+            this.sendRoom();
+            this.schedule();
+            this.sendGame();
+          }),
+        this.timing.graceMs,
+      );
     }
     this.connectionsChanged();
     this.sendRoom();
@@ -244,8 +295,29 @@ export abstract class BaseRoom {
     }
   }
 
+  /**
+   * Beklenmeyen hata: yalnız bu oda kapanır, sunucu ve öbür masalar sürer. Hata günlüğe yazılır.
+   */
+  protected fail(error: unknown): void {
+    console.error(`Oda ${this.code} hata yüzünden kapandı`, error);
+    try {
+      this.close("error");
+    } catch (again) {
+      console.error("Oda kapatılamadı", again);
+    }
+  }
+
+  /** Zamanlayıcıdan ya da bot sonucundan gelen işi korur: hata odayı kapatır, süreci düşürmez. */
+  protected guard(fn: () => void): void {
+    try {
+      fn();
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+
   /** Odayı kapatır: bağlı herkese haber verilir. */
-  close(): void {
+  close(reason: "expired" | "error" = "expired"): void {
     if (this.closed) return;
     this.closed = true;
     this.clearStep();
@@ -254,7 +326,7 @@ export abstract class BaseRoom {
       if (slot.kind !== "human") continue;
       if (slot.graceTimer !== null) clearTimeout(slot.graceTimer);
       if (slot.conn) {
-        slot.conn.send({ type: "closed", reason: "expired" });
+        slot.conn.send({ type: "closed", reason });
         slot.conn.close();
       }
     }
@@ -284,7 +356,14 @@ export abstract class BaseRoom {
     if (this.closed) return "notFound";
     const slot = this.seats[seat];
     if (slot?.kind !== "human" || slot.left) return "notInRoom";
+    if (PLAYER_ACTIONS.has(message.type)) this.active(seat, message.type === "back");
     switch (message.type) {
+      case "back":
+        return null;
+      case "sync":
+        slot.conn?.send({ type: "room", room: this.info() });
+        this.sendGameTo(seat);
+        return null;
       case "start":
         return this.start(seat);
       case "rematch":
@@ -327,8 +406,14 @@ export abstract class BaseRoom {
   }
 
   private rematch(seat: number): ErrorCode | null {
-    if (seat !== this.host) return "notHost";
     if (this.phase !== "over") return "notAllowed";
+    if (seat !== this.host) {
+      // Misafir rövanş ister: kurucuya görünür, başlatmak kurucuya kalır.
+      this.rematchAsks.add(seat);
+      this.sendRoom();
+      return null;
+    }
+    this.rematchAsks.clear();
     // Odadan çıkanların koltuğuna yapay zekâ oturur.
     this.seats = this.seats.map((s) => (s.kind === "human" && s.left ? { kind: "bot" } : s));
     this.newGame();
@@ -353,8 +438,73 @@ export abstract class BaseRoom {
     const step = this.step;
     this.stepTimer = setTimeout(() => {
       this.stepTimer = null;
-      if (step === this.step && !this.closed) fn();
+      if (step === this.step && !this.closed) this.guard(fn);
     }, Math.max(0, ms));
+  }
+
+  // ------------------------------------------------------------ sıra süresi ve oyalayan oyuncu
+
+  /**
+   * İnsanın sıra süresini belirler. Sıra aynı oyuncuda sürüyorsa (taş çekti, şimdi atacak) süre baştan
+   * başlamaz. "Yok" seçiliyse ekranda süre görünmez ama `NO_LIMIT_CAP_SECONDS` sonra yapay zekâ oynar.
+   * `expired`: bu sıranın süresi zaten doldu, kalan adımları da yapay zekâ hemen oynar.
+   */
+  protected turnWindow(actor: number, hold: number): { ms: number; shown: boolean; expired: boolean } {
+    const now = this.now();
+    const sameTurn = hold === 0 && this.turnOwner === actor;
+    if (sameTurn && this.turnExpired) return { ms: this.botDelay(), shown: false, expired: true };
+    const seconds = this.turnSeconds > 0 ? this.turnSeconds : NO_LIMIT_CAP_SECONDS;
+    const ms = sameTurn && this.turnEndsAt > now ? Math.max(this.turnEndsAt - now, MIN_TURN_REST_MS) : hold + seconds * 1000;
+    this.turnOwner = actor;
+    this.turnEndsAt = now + ms;
+    this.turnExpired = false;
+    return { ms, shown: this.turnSeconds > 0, expired: false };
+  }
+
+  /** Sıra bir yapay zekâya ya da ele geçti. */
+  protected endTurnWindow(): void {
+    this.turnOwner = null;
+    this.turnExpired = false;
+  }
+
+  /** El özetinde "hazır" beklemesi: süre "Yok" olsa da sınırlı. */
+  protected readyWindowMs(): number {
+    return this.turnSeconds > 0 ? this.timing.readyMs : NO_LIMIT_CAP_SECONDS * 1000;
+  }
+
+  /** İnsanın süresi doldu (yerine yapay zekâ oynayacak). Üst üste `IDLE_STRIKES` kez olursa uzakta sayılır. */
+  protected timedOut(seat: number): void {
+    const count = (this.strikes.get(seat) ?? 0) + 1;
+    this.strikes.set(seat, count);
+    this.turnExpired = this.turnOwner === seat;
+    const slot = this.seats[seat];
+    if (count >= IDLE_STRIKES && slot?.kind === "human" && !slot.away) {
+      slot.away = true;
+      this.sendRoom();
+    }
+  }
+
+  /** Oyuncu kendisi bir şey yaptı: süre aşımı sayacı sıfırlanır; süre aşımıyla uzaktaysa masaya döner. */
+  private active(seat: number, back: boolean): void {
+    this.strikes.delete(seat);
+    const slot = this.seats[seat];
+    if (slot?.kind === "human" && slot.away && !slot.left && slot.conn !== null && slot.graceTimer === null) {
+      slot.away = false;
+      this.sendRoom();
+      if (this.phase === "playing") this.update();
+    } else if (back && this.hasGame) {
+      this.sendGameTo(seat);
+    }
+  }
+
+  /** Parti bitti: kazananları seriye yazar (rövanş skoru). */
+  protected recordWinners(winners: readonly number[]): void {
+    for (const seat of winners) if (seat >= 0 && seat < this.series.length) this.series[seat]!++;
+  }
+
+  /** Oda bilgisinin oyundan bağımsız ek alanları. */
+  protected extraInfo(): { series: readonly number[]; rematchAsks: readonly number[] } {
+    return { series: [...this.series], rematchAsks: [...this.rematchAsks] };
   }
 
   /** Yerine yapay zekâ oynayan koltuk mu. */

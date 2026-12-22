@@ -104,13 +104,26 @@ function bidFor(view: BatakView, level: Level, random: () => number): number {
   if (lowest === null) return PASS;
   const { suit, tricks } = bestTrump(view.hand);
   // Eşin ortalama üç el getirir.
-  const partner = mode === "partners" ? 3 : 0;
-  if (level === "easy") return tricks + partner + (random() - 0.35) * 3.5 >= lowest ? lowest : PASS;
-  if (level === "medium" || tricks + partner < lowest - 2.5) return tricks + partner - 0.3 >= lowest ? lowest : PASS;
+  const partners = mode === "partners";
+  const partner = partners ? 3 : 0;
+  // Eşi en yüksek sözdeyse ancak açıkça güçlüyse üstüne çıkar (eşini yükseltmek takıma zarar).
+  const teams = teamsOf(view.rules);
+  const top = Math.max(PASS, ...view.bids.map((b) => b ?? PASS));
+  const partnerLeads = partners && top > PASS && view.bids.some((b, seat) => b === top && seat !== view.me && teams[seat] === teams[view.me]);
+  const margin = partnerLeads ? 2 : 0;
+  if (level === "easy") return tricks + partner + (random() - 0.35) * 3.5 >= lowest + margin ? lowest : PASS;
+  if (level === "medium" || tricks + partner < lowest - 2.5) return tricks + partner - 0.3 >= lowest + margin ? lowest : PASS;
   const second = SUITS.filter((s) => s !== suit).reduce((a, b) => (countTricks(view.hand, b) > countTricks(view.hand, a) ? b : a));
-  const chance = Math.max(...[suit, second].map((s) => atLeast(trickOdds(view, s, view.me, 300, random), lowest)));
-  // Geçmenin değeri: savunmada birkaç el, üstelik rakip batabilir.
-  return chance >= 0.62 ? lowest : PASS;
+  const odds = [suit, second].map((s) => trickOdds(view, s, view.me, 300, random));
+  const chanceAt = (n: number) => Math.max(...odds.map((o) => atLeast(o, n)));
+  // Geçmenin değeri: savunmada birkaç el, üstelik rakip batabilir. Eşlide eş de el getirir: biraz daha cesur.
+  const need = partnerLeads ? 0.8 : partners ? 0.55 : 0.62;
+  if (chanceAt(lowest) < need) return PASS;
+  // Güçlü elde ara sıra atlayarak söyler: rakip ihaleyi ucuza kapamaz, söz elin gücünü ele vermez.
+  let safe = lowest;
+  while (safe < MAX_BID && chanceAt(safe + 1) >= 0.7) safe++;
+  if (safe > lowest && !partnerLeads && random() < 0.4) return lowest + 1 + Math.floor(random() * (safe - lowest));
+  return lowest;
 }
 
 export function decideBatak(view: BatakView, level: Level, random: () => number): BatakMove {

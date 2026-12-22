@@ -98,6 +98,9 @@ test("iki cihaz aynı odada oynar; sayfasını yenileyen oyuncu koltuğuna döne
   await mic.click();
   await host.getByRole("button", { name: "Sesli sohbeti aç" }).click();
   await expect(mic).not.toHaveAttribute("data-mode", "off");
+  // İzin yoksa panel ne yapılacağını yazar ve açık kalır; oyuncu kapatır.
+  await expect(host.getByTestId("voice-perm")).toBeVisible();
+  await host.getByRole("button", { name: "Kapat" }).last().click();
 
   // El ortasında misafir sayfayı yeniler ve ana menüden odaya döner.
   await playHand([host, guest], {

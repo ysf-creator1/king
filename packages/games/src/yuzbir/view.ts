@@ -88,7 +88,9 @@ export function placesFor(meld: TableMeld, tile: number, okey: number): MeldEnd[
   const face = faceOf(tile, okey);
   if (meld.type === "set") {
     if (meld.faces.length >= 4) return [];
-    const fits = face === WILD || (numberOfKind(face) === numberOfKind(meld.faces[0]!) && !meld.faces.some((f) => colorOfKind(f) === colorOfKind(face)));
+    // Renk denetimi yalnız gerçek taşlara bakar: okey eksik renklerden hangisi gelirse onu bırakır.
+    const real = meld.tiles.map((t) => faceOf(t, okey)).filter((f) => f !== WILD);
+    const fits = face === WILD || (numberOfKind(face) === numberOfKind(meld.faces[0]!) && !real.some((f) => colorOfKind(f) === colorOfKind(face)));
     return fits ? ["end"] : [];
   }
   const [first, last] = [meld.faces[0]!, meld.faces.at(-1)!];
@@ -99,11 +101,17 @@ export function placesFor(meld: TableMeld, tile: number, okey: number): MeldEnd[
 }
 
 /** Pere taş ekler (yeri `placesFor` ile doğrulanmış olmalı). */
-export function extendMeld(meld: TableMeld, tile: number, end: MeldEnd): TableMeld {
+/** Kütün yüzleri: gerçek taş kendi rengini, okey(ler) kalan renkleri tutar. */
+function setFaces(tiles: readonly number[], number: number, okey: number): number[] {
+  const used = new Set(tiles.map((t) => faceOf(t, okey)).filter((f) => f !== WILD).map(colorOfKind));
+  const spare = [0, 1, 2, 3].filter((c) => !used.has(c));
+  return tiles.map((t) => (faceOf(t, okey) === WILD ? spare.shift()! * 13 + number - 1 : faceOf(t, okey)));
+}
+
+export function extendMeld(meld: TableMeld, tile: number, end: MeldEnd, okey: number): TableMeld {
   if (meld.type === "set") {
-    const spare = [0, 1, 2, 3].find((c) => !meld.faces.some((f) => colorOfKind(f) === c))!;
-    const number = numberOfKind(meld.faces[0]!);
-    return { ...meld, tiles: [...meld.tiles, tile], faces: [...meld.faces, spare * 13 + number - 1] };
+    const tiles = [...meld.tiles, tile];
+    return { ...meld, tiles, faces: setFaces(tiles, numberOfKind(meld.faces[0]!), okey) };
   }
   return end === "end"
     ? { ...meld, tiles: [...meld.tiles, tile], faces: [...meld.faces, meld.faces.at(-1)! + 1] }
@@ -200,10 +208,7 @@ export function swapMeld(meld: TableMeld, tile: number, wild: number, okey: numb
   const tiles = meld.tiles.map((t) => (t === wild ? tile : t));
   if (meld.type !== "set") return { ...meld, tiles };
   // Kütte kalan okey(ler) eksik renkleri tutar.
-  const used = new Set(tiles.map((t) => faceOf(t, okey)).filter((f) => f !== WILD).map(colorOfKind));
-  const spare = [0, 1, 2, 3].filter((c) => !used.has(c));
-  const number = numberOfKind(meld.faces[0]!);
-  return { ...meld, tiles, faces: tiles.map((t) => (faceOf(t, okey) === WILD ? spare.shift()! * 13 + number - 1 : faceOf(t, okey))) };
+  return { ...meld, tiles, faces: setFaces(tiles, numberOfKind(meld.faces[0]!), okey) };
 }
 
 /** Yerde bu taşla okeyi alınabilen ilk per. */

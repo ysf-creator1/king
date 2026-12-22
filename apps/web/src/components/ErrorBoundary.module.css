@@ -1,0 +1,38 @@
+.screen {
+  display: grid;
+  place-content: center;
+  gap: 16px;
+  min-height: 100dvh;
+  padding: 24px;
+  text-align: center;
+  background: var(--color-felt);
+  color: var(--color-text);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display, serif);
+  font-size: 26px;
+}
+
+.body {
+  margin: 0;
+  max-width: 32ch;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+
+.button {
+  justify-self: center;
+  min-height: 52px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}

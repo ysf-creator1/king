@@ -46,4 +46,4 @@ Kullanıcının tarifi dışında seçilen varsayılanlar (21.12.2026): ceza en 
 
 ## Yapay zekâ
 
-Yalnız `PerisanView` görür. Kolay: pere girmeyen taşlardan rastgele atar, göstergeyi unutabilir. Orta: Okey'in el değerlendirmesine ek olarak elde kalırsa çok ceza yazacak büyük tek taşları önce atar. Zor: cezayı ortadaki taş azaldıkça daha çok tartar ve sağındakinin topladığı taşlara yakın taşı atmaz. Ölçüm (11 el, iki iki): 300 oyunda Zor 185 el / ortalama 43 puan, Kolay 89 el / 195 puan; 400 oyunda Zor 75, Orta 85 puan.
+Yalnız `PerisanView` görür. Kolay: pere girmeyen taşlardan rastgele atar, göstergeyi unutabilir. Orta: Okey'in el değerlendirmesine ek olarak elde kalırsa çok ceza yazacak büyük tek taşları önce atar. Zor: cezayı ortadaki taş azaldıkça daha çok tartar, sağındakinin topladığı taşlara yakın taşı atmaz ve en iyi altı aday arasında sonraki çekişte elin ne kadar ilerleyeceğine bakar (Okey'deki gibi). 22.12.2026 ölçümü (150 maç, 3 el): Zor 71 080, Orta 74 815 ceza (%5 az); fark küçük, Perişan şansa çok bağlı. Ölçüm (11 el, iki iki): 300 oyunda Zor 185 el / ortalama 43 puan, Kolay 89 el / 195 puan; 400 oyunda Zor 75, Orta 85 puan.

@@ -1,11 +1,11 @@
 import type { BaseView, ModuleId } from "@king/games";
 import { ExitButton } from "../../components/ExitButton";
 import { HeadSlot } from "./headSlot";
-import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CardBack } from "../../components/CardBack";
 import { FlightProvider } from "../../components/flight/Flights";
 import { MenuIcon } from "../../components/icons";
-import { motionScale } from "../../game/motion";
+import { motionScale, paceOf } from "../../game/motion";
 import { Sheet } from "../../components/Sheet";
 import { playSound, vibrate } from "../../game/feedback";
 import { timingFor, type Settings } from "../../game/settings";
@@ -17,6 +17,10 @@ import { GAME_UI } from "./registry";
 import { TileBack } from "./Tile";
 import s from "./Tables.module.css";
 import type { SeatsInfo } from "./types";
+import { GUIDED_GAMES, GuideContext } from "./guide";
+import { Celebration } from "./Celebration";
+import { TileShapesAsk } from "./TileShapesAsk";
+import { useTables } from "../../tables/useTables";
 
 const t = strings.tables;
 
@@ -37,8 +41,20 @@ export interface ModuleTableProps {
   readonly waiting?: string | null;
   /** Çevrimiçi masa: çıkış onayında "yerine bilgisayar oynar" yazar. */
   readonly online?: boolean;
+  /** Oyun sonu penceresinin altına (rövanş isteği, seri skoru). */
+  readonly overExtra?: ReactNode;
+  /** Masanın üstünde duran şerit (ör. "Yerine yapay zekâ oynuyor · Masaya dön"). */
+  readonly banner?: ReactNode;
+  /** Dışarıdan gelen kısa not (ör. "Hamle kabul edilmedi"): `id` değişince gösterilir. */
+  readonly notice?: { readonly id: number; readonly text: string } | null;
   renderMenu(close: () => void): ReactNode;
 }
+
+/** Büyük anlar: olay (Pişti) ya da el sonucu notu (okeyle/çiftle bitirme, mars, ihale batması). Balon büyür, özel ses çalar. */
+const BIG_EVENTS = new Set(["pisti"]);
+/** Taş oyunları: ilk girişte bir kez taş şekilleri sorulur. */
+const TILE_GAMES = new Set<ModuleId>(["okey", "yuzBir", "perisan"]);
+const BIG_NOTES = new Set(["okeyDiscard", "pairs", "fromHand", "mars", "backgammon", "failed", "double"]);
 
 /** Yeni olayların sesi ve sıra bana gelince çan (Ayarlar → Ses, Titreşim). */
 function useCues(view: BaseView, canAct: boolean, { sound, vibration }: Settings): void {
@@ -52,7 +68,10 @@ function useCues(view: BaseView, canAct: boolean, { sound, vibration }: Settings
     acted.current = canAct;
     if (fresh.length === 0 && !turn) return;
     if (sound) {
-      if (fresh.some((e) => e.type === "finish" || e.type === "trick")) playSound("trick");
+      const won = view.phase === "over" && (view.winners ?? []).includes(view.me);
+      if (won && fresh.some((e) => e.type === "finish")) playSound("win");
+      else if (fresh.some((e) => BIG_EVENTS.has(e.type)) || (fresh.some((e) => e.type === "finish") && view.result?.notes.some((n) => BIG_NOTES.has(n.code)))) playSound("big");
+      else if (fresh.some((e) => e.type === "finish" || e.type === "trick")) playSound("trick");
       else if (fresh.some((e) => e.type.startsWith("penalty"))) playSound("penalty");
       else if (fresh.length > 0) playSound("card");
       if (turn) playSound("turn");
@@ -74,22 +93,50 @@ function useSummaryOpen(view: BaseView, delay: number): boolean {
 }
 
 /** Yeni oyunların ortak masası: üst çubuk, oyunun tahtası, not balonu, el özeti ve menü. */
-export function ModuleTable({ game, view, seats, canAct, settings, act, onNext, onNewGame, onExit, exitLabel, waiting = null, online = false, renderMenu }: ModuleTableProps) {
+export function ModuleTable({
+  game,
+  view,
+  seats,
+  canAct,
+  settings,
+  act,
+  onNext,
+  onNewGame,
+  onExit,
+  exitLabel,
+  waiting = null,
+  online = false,
+  overExtra,
+  banner,
+  notice,
+  renderMenu,
+}: ModuleTableProps) {
   const [headSlot, setHeadSlot] = useState<HTMLElement | null>(null);
   const ui = GAME_UI[game];
   const [menuOpen, setMenuOpen] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
-  const [note, setNote] = useState<{ id: number; text: string } | null>(null);
+  const [note, setNote] = useState<{ id: number; text: string; big?: boolean } | null>(null);
   const say = useCallback((text: string) => setNote({ id: Date.now(), text }), []);
   const hold = Math.max(700, ui.summaryHold ?? 0, timingFor(settings).trickHold);
   const summary = useSummaryOpen(view, hold);
   useCues(view, canAct, settings);
+  const finished = useTables((st) => st.results.filter((r) => r.game === game && !r.abandoned).length);
+  const guided = !online && finished < GUIDED_GAMES;
+  const guide = useMemo(() => ({ guided, online }), [guided, online]);
+
+  const [noticeId, setNoticeId] = useState(notice?.id ?? 0);
+  if (notice && notice.id !== noticeId) {
+    setNoticeId(notice.id);
+    setNote({ id: 1e9 + notice.id, text: notice.text });
+  }
 
   useEffect(() => {
     if (note === null) return;
-    const id = setTimeout(() => setNote(null), 2200);
+    // Yavaş hızda balon daha uzun kalır; uzun yazıya okuma payı eklenir.
+    const ms = Math.max(2200, Math.round(1300 * paceOf(settings))) + Math.max(0, note.text.length - 30) * 35;
+    const id = setTimeout(() => setNote(null), ms);
     return () => clearTimeout(id);
-  }, [note]);
+  }, [note, settings]);
 
   // Herkesi ilgilendiren olay ("Ayşe göstergeyi gösterdi") kısa süre yazılır.
   const lastId = view.events.at(-1)?.id ?? 0;
@@ -98,9 +145,12 @@ export function ModuleTable({ game, view, seats, canAct, settings, act, onNext, 
     setAnnounced(lastId);
     const texts = t.events as Record<string, string | undefined>;
     const event = view.events.findLast((e) => e.id > announced && texts[e.type] !== undefined);
-    if (event)
+    const big = view.result !== null && view.events.some((e) => e.id > announced && e.type === "finish") ? view.result.notes.find((n) => BIG_NOTES.has(n.code)) : undefined;
+    if (big) setNote({ id: -lastId, text: noteText(game, big, seats.names, view.me), big: true });
+    else if (event)
       setNote({
         id: -event.id,
+        big: BIG_EVENTS.has(event.type),
         text: format(textFor(texts, [event.type], event.seat === view.me)!, {
           name: seats.names[event.seat] ?? "",
           n: event.value ?? "",
@@ -112,49 +162,55 @@ export function ModuleTable({ game, view, seats, canAct, settings, act, onNext, 
   const Board = ui.Board;
   return (
     <FlightProvider rootRef={rootRef} scale={motionScale(settings)} templates={{ card: <CardBack />, tile: <TileBack /> }}>
-      <main ref={rootRef} className={[ts.screen, s.moduleScreen].join(" ")} data-testid="module-table" data-game={game} data-info={settings.infoTexts ? "on" : "off"}>
-        <header className={s.topBar}>
-          <ExitButton className={[ts.roundButton, ts.barButton, s.exitButton].join(" ")} online={online} onExit={onExit} />
-          <div className={s.chip}>
-            <h1 className={s.chipTitle}>{strings.games[game].name}</h1>
-            <span className={s.chipSub}>{ui.subtitle(view)}</span>
-            <span ref={setHeadSlot} className={s.headSlot} />
+      <GuideContext.Provider value={guide}>
+        <main ref={rootRef} className={[ts.screen, s.moduleScreen].join(" ")} data-testid="module-table" data-game={game} data-info={settings.infoTexts || guided ? "on" : "off"}>
+          <header className={s.topBar}>
+            <ExitButton className={[ts.roundButton, ts.barButton, s.exitButton].join(" ")} online={online} onExit={onExit} />
+            <div className={s.chip}>
+              <h1 className={s.chipTitle}>{strings.games[game].name}</h1>
+              <span className={s.chipSub}>{ui.subtitle(view)}</span>
+              <span ref={setHeadSlot} className={s.headSlot} />
+            </div>
+            <span className={ts.topButtons}>
+              {online && <VoiceButton className={[ts.roundButton, ts.barButton].join(" ")} />}
+              <MailButton className={[ts.roundButton, ts.barButton].join(" ")} onlyWithMail />
+              <button type="button" className={[ts.roundButton, ts.barButton].join(" ")} aria-label={strings.table.menu} onClick={() => setMenuOpen(true)}>
+                <MenuIcon size={20} />
+              </button>
+            </span>
+          </header>
+          {banner}
+          {TILE_GAMES.has(game) && <TileShapesAsk shapes={settings.tileShapes} />}
+          <div className={s.board}>
+            <HeadSlot.Provider value={headSlot}>
+              <Suspense fallback={null}>
+                <Board view={view} seats={seats} canAct={canAct} act={act} settings={settings} say={say} />
+              </Suspense>
+            </HeadSlot.Provider>
+            {/* Kritik bilgi ve uyarı: ortada, küçük, kısa süre (bilgi yazıları kapalıyken de çıkar). */}
+            {note && (
+              <p key={note.id} className={[s.note, note.big ? s.noteBig : ""].join(" ")} role="status">
+                {note.text}
+              </p>
+            )}
           </div>
-          <span className={ts.topButtons}>
-            {online && <VoiceButton className={[ts.roundButton, ts.barButton].join(" ")} />}
-            <MailButton className={[ts.roundButton, ts.barButton].join(" ")} onlyWithMail />
-            <button type="button" className={[ts.roundButton, ts.barButton].join(" ")} aria-label={strings.table.menu} onClick={() => setMenuOpen(true)}>
-              <MenuIcon size={20} />
-            </button>
-          </span>
-        </header>
-        <div className={s.board}>
-          <HeadSlot.Provider value={headSlot}>
-            <Suspense fallback={null}>
-              <Board view={view} seats={seats} canAct={canAct} act={act} settings={settings} say={say} />
-            </Suspense>
-          </HeadSlot.Provider>
-          {/* Kritik bilgi ve uyarı: ortada, küçük, kısa süre (bilgi yazıları kapalıyken de çıkar). */}
-          {note && (
-            <p key={note.id} className={s.note} role="status">
-              {note.text}
-            </p>
+          {summary && view.phase === "over" && (view.winners ?? []).includes(view.me) && motionScale(settings) > 0 && <Celebration />}
+          {summary && view.result !== null && (
+            <RoundSummary
+              game={game}
+              view={view}
+              names={seats.names}
+              onNext={onNext}
+              onNewGame={onNewGame}
+              onExit={onExit}
+              exitLabel={exitLabel}
+              waiting={waiting}
+              extra={overExtra}
+            />
           )}
-        </div>
-        {summary && view.result !== null && (
-          <RoundSummary
-            game={game}
-            view={view}
-            names={seats.names}
-            onNext={onNext}
-            onNewGame={onNewGame}
-            onExit={onExit}
-            exitLabel={exitLabel}
-            waiting={waiting}
-          />
-        )}
-        {menuOpen && renderMenu(() => setMenuOpen(false))}
-      </main>
+          {menuOpen && renderMenu(() => setMenuOpen(false))}
+        </main>
+      </GuideContext.Provider>
     </FlightProvider>
   );
 }
@@ -172,12 +228,7 @@ function textFor(texts: Record<string, string | undefined>, keys: readonly strin
   return undefined;
 }
 
-export function noteText(
-  game: ModuleId,
-  note: { readonly code: string; readonly seat?: number; readonly n?: number },
-  names: readonly string[],
-  me = -1,
-): string {
+export function noteText(game: ModuleId, note: { readonly code: string; readonly seat?: number; readonly n?: number }, names: readonly string[], me = -1): string {
   const text = textFor(t.notes as Record<string, string | undefined>, [`${game}_${note.code}`, note.code], note.seat === me) ?? note.code;
   return format(text, {
     name: note.seat === undefined ? "" : (names[note.seat] ?? ""),
@@ -195,10 +246,12 @@ function RoundSummary({
   onExit,
   exitLabel,
   waiting,
+  extra,
 }: Pick<ModuleTableProps, "game" | "view" | "onNext" | "onExit" | "exitLabel"> & {
   names: readonly string[];
   onNewGame: (() => void) | undefined;
   waiting: string | null;
+  extra?: ReactNode;
 }) {
   const ui = GAME_UI[game];
   const result = view.result!;
@@ -252,6 +305,7 @@ function RoundSummary({
           ))}
         </tbody>
       </table>
+      {over && extra}
       {over ? (
         <div className={ts.buttonRow}>
           <button type="button" className={ts.secondary} onClick={onExit}>

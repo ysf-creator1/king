@@ -2,11 +2,11 @@
  * Perişan yapay zekâsı: yalnız görüşe bakar (game.ts'i içeri alamaz).
  * - Kolay: pere girmeyen taşlardan birini atar, göstergeyi unutabilir.
  * - Orta: Okey'deki gibi elini ilerletir; ayrıca elde kalırsa ceza yazacak büyük tek taşları önce atar.
- * - Zor: cezayı ortadaki taş azaldıkça daha çok tartar ve sağındakinin (hep rakip) topladığı
- *   taşlara yakın taşı atmaktan kaçınır.
+ * - Zor: cezayı ortadaki taş azaldıkça daha çok tartar, sağındakinin (hep rakip) topladığı
+ *   taşlara yakın taşı atmaktan kaçınır ve sonraki çekişte elin ne kadar ilerleyeceğine bakar (Okey'deki gibi).
  */
 import { pickRandom, type Level } from "../core.js";
-import { handStrength } from "../okey/ai.js";
+import { handStrength, outlook, unseen } from "../okey/ai.js";
 import { leftTile } from "../okey/view.js";
 import { solve } from "../tiles/solver.js";
 import { WILD, colorOfKind, faceOf, kindOf, numberOfKind } from "../tiles/tiles.js";
@@ -48,14 +48,21 @@ function bestDiscard(view: PerisanView, level: Level, random: () => number): num
     return pickRandom(rest.length > 0 ? rest : candidates, random);
   }
   // Ceza ağırlığı: perdeki bir taş ~10 puan değerinde; sonlara doğru elde kalan her sayı daha pahalı.
-  const weight = level === "medium" ? 0.35 : 0.2 + 0.6 * lateness(view);
+  const weight = level === "medium" ? 0.35 : 0.35 + 0.4 * lateness(view);
   const scored = candidates.map((tile) => {
     const rest = hand.filter((t) => t !== tile);
     let score = handStrength(rest, view.okey, true) - weight * penaltyOf(rest, view.okey).sum + random() * 0.01;
-    if (level !== "medium") score -= 0.4 * danger(tile, view);
+    if (level !== "medium") score -= 0.2 * danger(tile, view);
     return { tile, score };
   });
-  return scored.reduce((a, b) => (b.score > a.score ? b : a)).tile;
+  if (level === "medium") return scored.reduce((a, b) => (b.score > a.score ? b : a)).tile;
+  // Zor: en iyi altı aday için sonraki çekişte elin ne kadar ilerleyeceği (görünmeyen taşlara göre).
+  const left = unseen(view);
+  const refined = [...scored]
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 6)
+    .map(({ tile, score }) => ({ tile, score: score + 1.0 * outlook(hand.filter((t) => t !== tile), view.okey, true, left) }));
+  return refined.reduce((a, b) => (b.score > a.score ? b : a)).tile;
 }
 
 export function decidePerisan(view: PerisanView, level: Level, random: () => number): PerisanMove {

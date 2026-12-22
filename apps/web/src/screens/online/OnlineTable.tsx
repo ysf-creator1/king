@@ -9,6 +9,7 @@ import { useOnline, useOnlineStore } from "../../online/useOnline";
 import { TableView } from "../table/Table";
 import ts from "../table/Table.module.css";
 import { LeaveSheet } from "./LeaveSheet";
+import { IdleBanner, RematchExtra } from "./OnlineExtras";
 
 const t = strings.online;
 
@@ -113,6 +114,8 @@ export function OnlineTable({ room, game, mySeat }: { room: RoomInfo; game: Onli
         timer: deadline !== null && timerSeats.length > 0 ? { seats: timerSeats, deadline } : null,
         waitNote,
         summaryWaiting,
+        banner: <IdleBanner room={room} mySeat={mySeat} />,
+        overExtra: <RematchExtra room={room} mySeat={mySeat} names={allNames} />,
       }}
       renderMenu={(close) => (
         <OnlineMenu

@@ -54,16 +54,19 @@ export interface OkeyView extends BaseView<OkeyRules> {
   readonly reveal: OkeyReveal | null;
 }
 
-/** Elden `tile` atılınca kalan 14 taş biter mi: perler, yoksa (izinliyse) yedi çift. */
+/**
+ * Elden `tile` atılınca kalan 14 taş biter mi: (izinliyse) yedi çift, yoksa perler. El iki türlü de
+ * bitiyorsa (çift seri: 1-2-3-4 ×2...) değeri yüksek olan çift bitiş sayılır; usta da öyle açar.
+ */
 export function finishGroups(hand: readonly number[], tile: number, okey: number, pairsAllowed: boolean): { pairs: boolean; groups: number[][] } | null {
   const rest = hand.filter((t) => t !== tile);
   if (rest.length !== 14 || rest.length === hand.length) return null;
-  const melds = solve(rest, okey);
-  if (melds.rest.length === 0) return { pairs: false, groups: melds.melds.map((m) => [...m.tiles]) };
   if (pairsAllowed) {
     const pairs = solvePairs(rest, okey);
     if (pairs.pairs.length === 7) return { pairs: true, groups: pairs.pairs.map((p) => [...p]) };
   }
+  const melds = solve(rest, okey);
+  if (melds.rest.length === 0) return { pairs: false, groups: melds.melds.map((m) => [...m.tiles]) };
   return null;
 }
 

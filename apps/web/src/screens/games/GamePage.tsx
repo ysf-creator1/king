@@ -136,7 +136,7 @@ function ModulePage({ game }: { game: ModuleId }) {
   const view = saved === null ? null : moduleOf(game).viewFor(saved.state, HUMAN);
   const primary =
     view === null
-      ? { title: t.play, hint: format(t.playHint, { level: strings.difficulty[level] }), onClick: start }
+      ? { title: t.play, hint: format(t.playHint, { level: gameInfo(game).chance ? t.chanceGame : strings.difficulty[level] }), onClick: start }
       : {
           title: strings.menu.continueTitle,
           hint: format(strings.tables.resumeHint, { n: view.round + 1, score: view.scores[HUMAN]! }),
@@ -179,6 +179,7 @@ function ModuleStats({ game, onClose }: { game: ModuleId; onClose(): void }) {
   const results = all.filter((r) => r.game === game);
   const [reset, setReset] = useState(false);
   const won = results.filter((r) => r.won).length;
+  const abandoned = results.filter((r) => r.abandoned).length;
   let streak = 0;
   let best = 0;
   for (const r of results) {
@@ -193,6 +194,7 @@ function ModuleStats({ game, onClose }: { game: ModuleId; onClose(): void }) {
       ) : (
         <>
           <p className={s.statsLine}>{format(st.moduleSummary, { played: results.length, won, rate: Math.round((100 * won) / results.length) })}</p>
+          {abandoned > 0 && <p className={s.statsLine}>{format(st.moduleAbandoned, { n: abandoned })}</p>}
           <p className={s.statsLine}>{format(st.moduleStreak, { best, now: streak })}</p>
           <table className={ts.scoreTable}>
             <caption className={s.statsCaption}>{st.byLevelModule}</caption>

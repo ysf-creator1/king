@@ -14,7 +14,7 @@ biri elde kalır.
 
 ## Oyun
 
-- Dağıtanın solundaki başlar.
+- Dağıtandan sonraki oyuncu (ekranda sağındaki; oyun saatin tersine döner) başlar.
 - Sırası gelen, **sonraki oyuncunun** (elinde kart olan ilk oyuncu) kapalı kartlarından birini çeker.
 - Çektiği kartın eşi elindeyse ikisini birlikte atar; yoksa kart eline geçer.
 - Sıra kartını çektiği oyuncuya geçer.

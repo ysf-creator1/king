@@ -37,6 +37,9 @@ export default defineConfig({
         BOT_MAX_MS: "120",
         TRICK_HOLD_MS: "300",
         GRACE_MS: "3000",
+        // Bütün test oyuncuları aynı adresten gelir.
+        MAX_ROOMS_PER_IP: "1000",
+        MAX_CONNECTIONS_PER_IP: "1000",
       },
     },
   ],

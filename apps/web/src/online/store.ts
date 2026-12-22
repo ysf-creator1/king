@@ -9,6 +9,7 @@
 import type { CardId, ContractKind, PerSeat, PlayerView, Seat, Suit, TableRules } from "@king/engine";
 import type { BaseView } from "@king/games";
 import {
+  GAME_VERSIONS,
   PROTOCOL_VERSION,
   parseServerMessage,
   rotateEvent,
@@ -26,6 +27,10 @@ import {
 } from "@king/protocol";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { HeldTrick, ScoreFlash } from "../game/store";
+import { checkForUpdateNow } from "../pwa/update";
+
+/** Uygulama bundan uzun süre arka planda kaldıysa öne gelince bağlantı yenilenir. */
+const RESUME_AFTER_HIDDEN_MS = 15_000;
 
 /** Tarayıcı WebSocket'inin kullanılan kısmı (testte sahtesi verilir). */
 export interface SocketLike {
@@ -43,7 +48,7 @@ const OPEN = 1;
 export type OnlineStatus = "idle" | "connecting" | "online" | "reconnecting";
 
 /** Ekranda gösterilen sorun: sunucu hata kodları + istemci tarafı durumlar. */
-export type OnlineProblem = ErrorCode | "noServer" | "unreachable" | "left" | "expired" | "replaced";
+export type OnlineProblem = ErrorCode | "noServer" | "unreachable" | "left" | "expired" | "replaced" | "error";
 
 export interface OnlineGame {
   /** Döndürülmüş görüş: oyuncu 0. koltukta. */
@@ -113,6 +118,8 @@ export interface OnlineState {
   readonly voiceIn: VoiceClip | null;
   /** Sunucu son sesli mesajı çok sık diye reddetti: her retle artar. */
   readonly voiceRejected: number;
+  /** Oyunda hamle reddedildi (güncel masa yeniden istendi): her retle artar, masa kısa not gösterir. */
+  readonly moveRejected: number;
 
   create(options: CreateOptions): void;
   join(code: string, name: string): void;
@@ -128,7 +135,12 @@ export interface OnlineState {
   move(move: unknown): void;
   keepHand(): void;
   ready(): void;
+  /** Kurucu başlatır; misafirde "rövanş isterim" olarak kurucuya görünür. */
   rematch(): void;
+  /** Kurucu, oyun başlamadan bir oyuncuyu masadan çıkarır. */
+  kick(seat: number): void;
+  /** Süre aşımı yüzünden yerine yapay zekâ oynuyorsa masaya döner. */
+  back(): void;
   /** Bas-konuş sesli mesajı (base64 ses). */
   sendVoice(audio: string, mime: string, ms: number): void;
   /** Odadan kesin çıkış (koltuk yapay zekâya kalır). */
@@ -280,7 +292,7 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
       clearRetry();
       retryTimer = setTimeout(() => {
         retryTimer = null;
-        open({ type: "resume", v: PROTOCOL_VERSION, code: session.code, token: session.token });
+        open({ type: "resume", v: PROTOCOL_VERSION, gv: GAME_VERSIONS, code: session.code, token: session.token });
       }, delay);
     };
 
@@ -289,6 +301,20 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
     if (typeof window !== "undefined" && deps.url !== null) {
       window.addEventListener("offline", () => {
         if (socket === null || get().session === null) return;
+        dropSocket();
+        lost();
+      });
+      // Telefon cepteyken soket "açık" görünüp ölmüş olabilir (Wi-Fi'den mobil veriye geçiş, uzun
+      // arka plan): uygulama bir süre sonra öne gelince bağlantı yenilenir, hamleler kaybolmaz.
+      let hiddenAt: number | null = null;
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") {
+          hiddenAt = now();
+          return;
+        }
+        const away = hiddenAt === null ? 0 : now() - hiddenAt;
+        hiddenAt = null;
+        if (away < RESUME_AFTER_HIDDEN_MS || get().session === null || socket === null) return;
         dropSocket();
         lost();
       });
@@ -336,7 +362,7 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
         case "welcome": {
           const session = { code: message.code, token: message.token, seat: message.seat };
           // Yeniden bağlanınca sunucu tam görüşü yeniden gönderir.
-          entry = { type: "resume", v: PROTOCOL_VERSION, code: message.code, token: message.token };
+          entry = { type: "resume", v: PROTOCOL_VERSION, gv: GAME_VERSIONS, code: message.code, token: message.token };
           set({ session, status: "online", problem: null, inviteCode: null });
           save({ ...session, name: get().name, savedAt: now() });
           return;
@@ -370,14 +396,20 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
           // Odaya girerken gelen hata girişi bitirir; oyundaki "notAllowed" gibi hatalar yarış
           // sonucudur (görüş zaten güncel gelir) ve yok sayılır.
           if (get().session === null) {
+            if (message.code === "version" || message.code === "gameVersion") checkForUpdateNow();
             dropSocket();
             entry = null;
             if (message.code === "badToken" || message.code === "notFound") save(null);
             set({ status: "idle", problem: message.code });
           } else if (message.code === "badToken" || message.code === "notFound") {
             endSession("expired");
-          } else if (message.code === "version" || message.code === "rateLimited") {
+          } else if (message.code === "version" || message.code === "rateLimited" || message.code === "gameVersion") {
+            if (message.code !== "rateLimited") checkForUpdateNow();
             set({ problem: message.code });
+          } else if (message.code === "notAllowed" && (get().table !== null || get().game !== null)) {
+            // Hamle reddedildi (yarış ya da sürüm farkı): oyuncuya söylenir, güncel masa yeniden istenir.
+            set({ moveRejected: get().moveRejected + 1 });
+            send({ type: "sync" });
           }
           return;
         case "closed":
@@ -424,21 +456,22 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
       startedAt: now(),
       voiceIn: null,
       voiceRejected: 0,
+      moveRejected: 0,
 
       create(options) {
         rememberName(options.name);
-        enter({ type: "create", v: PROTOCOL_VERSION, ...options });
+        enter({ type: "create", v: PROTOCOL_VERSION, gv: GAME_VERSIONS, ...options });
       },
 
       join(code, name) {
         rememberName(name);
-        enter({ type: "join", v: PROTOCOL_VERSION, code, name });
+        enter({ type: "join", v: PROTOCOL_VERSION, gv: GAME_VERSIONS, code, name });
       },
 
       resume() {
         const saved = get().saved;
         if (!saved) return;
-        enter({ type: "resume", v: PROTOCOL_VERSION, code: saved.code, token: saved.token });
+        enter({ type: "resume", v: PROTOCOL_VERSION, gv: GAME_VERSIONS, code: saved.code, token: saved.token });
       },
 
       start: () => send({ type: "start" }),
@@ -450,6 +483,8 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
       move: (move) => send({ type: "move", move: move as Readonly<Record<string, unknown>> }),
       ready: () => send({ type: "ready" }),
       rematch: () => send({ type: "rematch" }),
+      kick: (seat) => send({ type: "kick", seat }),
+      back: () => send({ type: "back" }),
       sendVoice: (audio, mime, ms) => send({ type: "voice", audio, mime, ms }),
 
       leave() {

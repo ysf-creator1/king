@@ -121,7 +121,7 @@ describe("tavla oyunu", () => {
     expect(end({ mars: false }, 0).scores).toEqual([1, 0]);
     expect(end({ matchTo: 1 }, 1)).toMatchObject({ phase: "over", winners: [0] });
     const again = tavlaGame.next(end({}, 1));
-    expect(again).toMatchObject({ phase: "play", round: 1, step: "move" });
+    expect(again).toMatchObject({ phase: "play", round: 1, step: "roll", turn: 0 });
     expect(total(again.sides[0]!)).toBe(15);
   });
 

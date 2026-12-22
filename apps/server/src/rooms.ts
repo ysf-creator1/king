@@ -2,7 +2,7 @@
  * Odaları ve bağlantı → koltuk eşlemesini tutar; doğrulanmış istemci mesajlarını yönlendirir.
  * Oda durumu yalnız bellekte (SPEC §11: ilk sürüm, kalıcı veri yok).
  */
-import { PROTOCOL_VERSION, ROOM_CODE_LENGTH, type GameClientMessage as ClientMessage, type ErrorCode } from "@king/protocol";
+import { GAME_VERSIONS, PROTOCOL_VERSION, ROOM_CODE_LENGTH, type GameClientMessage as ClientMessage, type ErrorCode, type GameKind } from "@king/protocol";
 import { parseRules } from "@king/games";
 import type { BaseRoom, BaseRoomOptions, Conn, RoomTiming } from "./baseRoom.js";
 import { moduleOf, type BotDecider } from "./bots.js";
@@ -18,7 +18,15 @@ export interface ManagerOptions {
   readonly now?: () => number;
   /** Oda artık yeni oyuncu almıyor (kapandı ya da oyun başladı): lobideki çağrılar düşer. */
   readonly onRoomClosedToJoin?: (code: string) => void;
+  /** Bir adresin aynı anda açık tutabileceği en çok oda (tek kişi sunucuyu "dolu" göstermesin). */
+  readonly maxRoomsPerIp?: number;
+  /** Sunucunun oyun sürümleri (testte değiştirilebilir). */
+  readonly gameVersions?: Readonly<Record<GameKind, string>>;
 }
+
+/** Bir adresin varsayılan oda sınırı. */
+/** Bir adresten aynı anda kurulabilecek oda (kahvehane gibi ortak ağda birçok kişi olabilir). */
+export const MAX_ROOMS_PER_IP = 16;
 
 interface Binding {
   readonly room: BaseRoom;
@@ -28,6 +36,8 @@ interface Binding {
 export class RoomManager {
   private readonly rooms = new Map<string, BaseRoom>();
   private readonly bindings = new Map<Conn, Binding>();
+  /** Odayı kuran adres (adres başına oda sınırı için). */
+  private readonly creators = new Map<BaseRoom, string>();
   private readonly options: ManagerOptions;
 
   constructor(options: ManagerOptions) {
@@ -52,10 +62,11 @@ export class RoomManager {
     return this.rooms.get(code)?.acceptsInviteFrom(token) ?? false;
   }
 
-  /** Doğrulanmış mesajı işler; hata olursa bağlantıya `error` gönderir. */
-  message(conn: Conn, message: ClientMessage): void {
+  /** Doğrulanmış mesajı işler; hata olursa bağlantıya `error` gönderir ve kodu döner. */
+  message(conn: Conn, message: ClientMessage): ErrorCode | null {
     const error = this.route(conn, message);
     if (error !== null) conn.send({ type: "error", code: error });
+    return error;
   }
 
   /** Bağlantı kapandı. */
@@ -78,10 +89,22 @@ export class RoomManager {
       case "join":
       case "resume": {
         if (message.v !== PROTOCOL_VERSION) return "version";
+        // Uygulama ile sunucu oyunun kuralında anlaşamıyorsa hamleler sessizce reddedilmesin: baştan söylenir.
+        // (Uygulama `gv`yi hep gönderir; göndermeyen yalnız testteki sahte istemcidir.)
+        const game: GameKind | undefined = message.type === "create" ? message.game : this.rooms.get(message.code)?.kind;
+        const versions = this.options.gameVersions ?? GAME_VERSIONS;
+        if (game !== undefined && message.gv !== undefined && message.gv[game] !== versions[game]) return "gameVersion";
         // Bir bağlantı tek koltukta oturur; başka odaya geçmek için önce çıkılır.
         if (binding && !binding.room.isClosed) return "notAllowed";
         if (binding) this.bindings.delete(conn);
         return this.enter(conn, message);
+      }
+      case "kick": {
+        if (!binding) return "notInRoom";
+        const seat = binding.room.kick(binding.seat, message.seat);
+        if (typeof seat === "string") return seat;
+        for (const [other, b] of this.bindings) if (b.room === binding.room && b.seat === seat) this.bindings.delete(other);
+        return null;
       }
       case "sit": {
         if (!binding) return "notInRoom";
@@ -103,8 +126,10 @@ export class RoomManager {
     let result: number | ErrorCode;
     if (message.type === "create") {
       if (this.rooms.size >= (this.options.maxRooms ?? 500)) return "serverFull";
+      if (conn.ip !== undefined && [...this.creators.values()].filter((ip) => ip === conn.ip).length >= (this.options.maxRoomsPerIp ?? MAX_ROOMS_PER_IP)) return "tooMany";
       room = this.createRoom(message);
       if (room === null) return "badMessage";
+      if (conn.ip !== undefined) this.creators.set(room, conn.ip);
       result = room.join(conn, message.name);
     } else {
       room = this.rooms.get(message.code);
@@ -133,6 +158,7 @@ export class RoomManager {
       onClose: (closed) => {
         this.options.onRoomClosedToJoin?.(closed.code);
         this.rooms.delete(closed.code);
+        this.creators.delete(closed);
         for (const [conn, b] of this.bindings) if (b.room === closed) this.bindings.delete(conn);
       },
     };

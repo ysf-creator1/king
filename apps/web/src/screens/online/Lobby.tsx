@@ -4,6 +4,7 @@ import { ScreenHeader, formStyles as f } from "../../components/Form";
 import { ShareIcon } from "../../components/icons";
 import { differingKeys } from "../../game/ruleProfiles";
 import { useGameStore } from "../../game/useGame";
+import { gameInfo } from "../../games/catalog";
 import { format, strings } from "../../i18n";
 import { leaveOnlineScreen } from "../../nav/appNav";
 import { inviteLink } from "../../online/config";
@@ -23,11 +24,25 @@ const t = strings.online;
 function seatLine(seat: SeatStatus, index: number, room: RoomInfo): { name: string; note: string | null } {
   switch (seat.kind) {
     case "human":
-      return { name: seat.name, note: seat.away ? t.away : seat.connected ? null : t.disconnected };
+      return {
+        name: seat.name,
+        note: seat.away ? t.away : seat.connected ? null : t.disconnected,
+      };
     case "bot":
-      return { name: format(t.botLevelName, { name: botNamesFor(room.seats)[index]!, level: strings.difficulty[seat.level] }), note: null };
+      return room.game !== "king" && gameInfo(room.game).chance
+        ? { name: botNamesFor(room.seats)[index]!, note: null }
+        : {
+            name: format(t.botLevelName, {
+              name: botNamesFor(room.seats)[index]!,
+              level: strings.difficulty[seat.level],
+            }),
+            note: null,
+          };
     case "empty":
-      return { name: format(t.emptySeat, { level: strings.difficulty[room.botLevel] }), note: null };
+      return {
+        name: format(t.emptySeat, { level: strings.difficulty[room.botLevel] }),
+        note: null,
+      };
   }
 }
 
@@ -68,7 +83,10 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
 
   const invite = async () => {
     const url = inviteLink(room.code, room.game);
-    const text = format(t.inviteText, { game: gameName, code: formatCode(room.code) });
+    const text = format(t.inviteText, {
+      game: gameName,
+      code: formatCode(room.code),
+    });
     try {
       if (navigator.share) {
         await navigator.share({ title: strings.app.name, text, url });
@@ -132,13 +150,25 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
                 </span>
                 {(side || line.note) && (
                   <span className={s.seatNote}>
-                    {[side, partnered && seat !== mySeat ? (seat === (mySeat + 2) % 4 ? t.partnerTag : t.rivalTag) : null, line.note].filter(Boolean).join(" · ")}
+                    {[side, partnered && seat !== mySeat ? (seat === (mySeat + 2) % 4 ? t.partnerTag : t.rivalTag) : null, line.note]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </span>
                 )}
               </span>
               {slot.kind === "empty" && (
                 <button type="button" className={f.secondary} onClick={() => online.getState().sit(seat)}>
                   {t.sitHere}
+                </button>
+              )}
+              {isHost && slot.kind === "human" && seat !== mySeat && (
+                <button
+                  type="button"
+                  className={f.secondary}
+                  aria-label={format(t.kickLabel, { name: slot.name })}
+                  onClick={() => online.getState().kick(seat)}
+                >
+                  {t.kick}
                 </button>
               )}
             </li>
@@ -163,7 +193,12 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
         {isHost ? (
           <button type="button" className={f.primary} onClick={() => online.getState().start()}>
             {t.start}
-            <span className={s.buttonHint}>{format(t.startHint, { humans, bots: room.seats.length - humans })}</span>
+            <span className={s.buttonHint}>
+              {format(t.startHint, {
+                humans,
+                bots: room.seats.length - humans,
+              })}
+            </span>
           </button>
         ) : (
           <p className={s.status} role="status">

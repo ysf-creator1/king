@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_VOICE_PREFS, base64ToBytes, bytesToBase64, loadVoicePrefs, normalizeMime, pickMime, saveVoicePrefs } from "./voice";
+import { DEFAULT_VOICE_PREFS, base64ToBytes, bytesToBase64, loadVoicePrefs, micHelpPlatform, normalizeMime, pickMime, saveVoicePrefs } from "./voice";
 
 function memoryStorage(): Storage {
   const map = new Map<string, string>();
@@ -41,5 +41,11 @@ describe("sesli mesaj yardımcıları", () => {
     expect(loadVoicePrefs(storage)).toEqual({ on: true, mic: false });
     storage.setItem("king.voice", "{bozuk");
     expect(loadVoicePrefs(storage)).toEqual(DEFAULT_VOICE_PREFS);
+  });
+
+  it("kalıcı mikrofon engelinde cihaza göre yol tarifi seçer", () => {
+    expect(micHelpPlatform("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)")).toBe("ios");
+    expect(micHelpPlatform("Mozilla/5.0 (Linux; Android 14; Pixel 8)")).toBe("android");
+    expect(micHelpPlatform("Mozilla/5.0 (Windows NT 10.0; Win64; x64)")).toBe("desktop");
   });
 });

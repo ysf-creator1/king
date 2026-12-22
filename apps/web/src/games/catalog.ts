@@ -29,6 +29,8 @@ export interface GameInfo {
   readonly ready: boolean;
   /** Masadaki kişi sayısı: en az ve en çok. */
   readonly players: readonly [min: number, max: number];
+  /** Şans oyunu: oyuncunun gerçek seçimi yok, seviye seçimi gösterilmez. */
+  readonly chance?: true;
 }
 
 /** Bölüm içindeki sıra: en çok oynanan üstte. */
@@ -37,13 +39,13 @@ export const GAMES: readonly GameInfo[] = [
   { id: "king", section: "cards", ready: true, players: [4, 4] },
   { id: "pisti", section: "cards", ready: true, players: [2, 4] },
   { id: "pisYedili", section: "cards", ready: true, players: [2, 4] },
-  { id: "papazKimde", section: "cards", ready: true, players: [2, 4] },
+  { id: "papazKimde", section: "cards", ready: true, players: [2, 4], chance: true },
   { id: "ucBesSekiz", section: "cards", ready: true, players: [3, 3] },
   { id: "okey", section: "tiles", ready: true, players: [4, 4] },
   { id: "yuzBir", section: "tiles", ready: true, players: [4, 4] },
   { id: "tavla", section: "tavla", ready: true, players: [2, 2] },
   { id: "turnuvaTavla", section: "tavla", ready: true, players: [2, 2] },
-  { id: "kizTavlasi", section: "tavla", ready: true, players: [2, 2] },
+  { id: "kizTavlasi", section: "tavla", ready: true, players: [2, 2], chance: true },
   { id: "perisan", section: "tiles", ready: true, players: [4, 4] },
   // yeni-oyun: katalog
 ];

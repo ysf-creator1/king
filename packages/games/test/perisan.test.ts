@@ -58,6 +58,8 @@ describe("perişan: ceza hesabı", () => {
     // Çiftler: perde hiçbiri yok, çiftlere göre yalnız sarı 1 kalır.
     expect(penaltyOf([id(0, 5), id(0, 5, 1), id(1, 9), id(1, 9, 1), id(3, 13), id(3, 13, 1), id(0, 1)], okey).sum).toBe(1);
     expect(penaltyOf(MELDS, okey).sum).toBe(0);
+    // 11, 12, başka renk 12 ve okey: seri (11-12-[13]) 12 bırakır, küt (12-12-[okey]) 11 bırakır: az olan.
+    expect(penaltyOf([id(0, 11), id(0, 12), id(1, 12), okey], okey).sum).toBe(11);
   });
 
   it("elde kalan okey ve sahte okey okeyin sayısı kadar", () => {

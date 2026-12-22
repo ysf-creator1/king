@@ -11,6 +11,8 @@ import { cardName, format, strings } from "../../i18n";
 import { createTablesStore, moduleOf, type TablesStore } from "../../tables/store";
 import { TablesStoreProvider } from "../../tables/useTables";
 import { fieldText } from "./fieldText";
+import { gameInfo } from "../../games/catalog";
+import { ruleLines } from "./GameRules";
 
 const t = strings.gameMenu;
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
@@ -72,8 +74,11 @@ describe("yeni oyunların ekranları", () => {
       expect(text.name).not.toBe(field.key);
       expect(screen.getByText(text.name)).toBeInTheDocument();
     }
-    fireEvent.click(screen.getByRole("radio", { name: strings.difficulty.hard }));
-    expect(tables.getState().options[game].level).toBe("hard");
+    if (gameInfo(game).chance) expect(screen.queryByRole("radio", { name: strings.difficulty.hard })).toBeNull();
+    else {
+      fireEvent.click(screen.getByRole("radio", { name: strings.difficulty.hard }));
+      expect(tables.getState().options[game].level).toBe("hard");
+    }
     fireEvent.click(button(strings.app.back));
 
     fireEvent.click(button(new RegExp(`^${t.play}`)));
@@ -422,5 +427,23 @@ describe("Okey masası", () => {
     expect(slotOf("Kırmızı 13")).toBe(Number(empty.getAttribute("data-slot")));
     fireEvent.click(button(strings.okey.arrangeMelds));
     expect(slotOf("Kırmızı 13")).toBe(from);
+  });
+});
+
+describe("kurallar sayfası masa ayarına uyar", () => {
+  it("sayılar ayardan gelir, kapalı ayarın satırı çıkmaz", () => {
+    const lines = strings.gameRules.pisYedili.flatMap((section) => section.lines);
+    const on = ruleLines(lines, { handSize: 7, sevenDraw: 2, stackSevens: true, eightSkips: false, target: 51 });
+    expect(on).toContain("7: sıradaki 2 kart çeker.");
+    expect(on.some((l) => l.includes("51 cezaya"))).toBe(true);
+    expect(on.some((l) => l.startsWith("8:"))).toBe(false);
+    expect(on.some((l) => l.includes("{") || l.startsWith("?"))).toBe(false);
+    const batak = ruleLines(
+      strings.gameRules.batak.flatMap((section) => section.lines),
+      { mode: "partners", minBid: 8, rounds: 13, mustBeat: false, trumpBreak: true, zeroPenalty: true },
+    );
+    expect(batak).toContain("Herkes geçerse ihale ilk konuşana 7 ile kalır.");
+    expect(batak).toContain("13 el sonunda en çok puanı olan kazanır.");
+    expect(batak.some((l) => l.includes("geçmek zorundasın"))).toBe(false);
   });
 });

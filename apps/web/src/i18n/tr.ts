@@ -14,6 +14,8 @@ export const tr = {
   },
   menu: {
     continueTitle: "Devam et",
+    replayTitle: "Tekrar oyna",
+    replayHint: "{game} · {level}",
     otherSaved: "Yarım kalan öbür oyunlar",
     /** Ana ekranda hangi oyun olduğu da yazar. */
     continueHint: "{game} · El {hand}/{total} · Sen {score}",
@@ -47,6 +49,7 @@ export const tr = {
     play: "Oyna",
     /** Oyna düğmesinin altı: rakip seviyesi. */
     playHint: "Bilgisayara karşı · {level}",
+    chanceGame: "Şans oyunu",
     mixedLevel: "Karışık",
     /** Devam et düğmesinin altı. */
     resumeHint: "El {hand}/{total} · Sen {score}",
@@ -114,6 +117,10 @@ export const tr = {
       okeyTakenMe: "Yerdeki okeyi aldın",
       okeyLostMe: "Okeyini kaptırdın: {n} ceza",
       outMe: "Kartlarını bitirdin",
+      opening: "İlk zar {n}: {name} büyük attı, o başlıyor",
+      openingMe: "İlk zar {n}: büyük attın, sen başlıyorsun",
+      winnerStarts: "{name} önceki oyunu aldı, o başlıyor",
+      winnerStartsMe: "Önceki oyunu aldın, sen başlıyorsun",
       double: "{name} katladı: ×{n}",
       doubleMe: "Katladın: ×{n}",
       accept: "{name} kabul etti: oyun artık ×{n}",
@@ -138,7 +145,7 @@ export const tr = {
       yuzBir_finished: "{name} bitti: −{n}",
       yuzBir_pairs: "Çiftle bitti: puanlar iki katı",
       yuzBir_okeyDiscard: "Okey atarak bitti: puanlar iki katı",
-      yuzBir_fromHand: "Elden bitti: puanlar iki katı",
+      yuzBir_fromHand: "Elden bitti: bitenin kazancı iki katı",
       yuzBir_pileEmpty: "Ortadaki taşlar bitti: herkes elindekini yazdı",
       yuzBir_fines: "{name}: {n} ceza",
       yuzBir_notOpened: "{name} açamadı: +{n}",
@@ -155,6 +162,7 @@ export const tr = {
       pisti_pisti: "{name} tarafı piştilerden {n} puan aldı",
       pisYedili_finished: "{name} elini bitirdi",
       pisYedili_double: "Vale ya da 7 ile bitti: cezalar iki katı",
+      pisYedili_blocked: "Kart kalmadı, kimse atamadı: herkes elindeki cezayı yazar",
       papazKimde_loser: "Papaz {name} elinde kaldı",
       ucBesSekiz_over: "{name} hedefini {n} el geçti",
       ucBesSekiz_under: "{name} hedefinden {n} el eksik kaldı",
@@ -215,6 +223,15 @@ export const tr = {
     rack: "Istakan",
     fresh: "{tile}, yeni çektin",
     discardOf: "{name}: attığı taş",
+    discardPeek: "{name}: attığı taşlar ({n}). Hepsini görmek için dokun",
+    historyTitle: "Atılan taşlar",
+    historyHint: "Soldan sağa: ilk atılandan son atılana",
+    historyOf: "{name} · {n} taş",
+    historyNone: "Henüz taş atmadı",
+    shapesAskLabel: "Taş renkleri",
+    shapesAsk: "Taş renklerini ayırt etmekte zorlanıyor musun? Her renge ayrı şekil ekleyebiliriz.",
+    shapesYes: "Şekilleri aç",
+    shapesNo: "Gerek yok",
     /** Ortadaki gösterge taşının altında küçük yazı. */
     indicator: "Gösterge",
     indicatorIs: "Gösterge {tile}, okey {okey}",
@@ -248,9 +265,15 @@ export const tr = {
     yourHome: "Senin evin",
     closedLeft: "{n} kapalı pul",
     offCount: "{n} pul topladı",
-    rollOpen: "Sıra sende: zar at, zarın sayısındaki haneden pul açılır",
-    rollOff: "Sıra sende: zar at, zarın sayısındaki haneden pul toplanır",
+    roll: "Sıra sende: zar at",
+    tapOpen: "Zarın sayısındaki parlayan haneye dokun: pulu aç",
+    tapOff: "Zarın sayısındaki parlayan haneye dokun: pulu topla",
+    openHere: "{n}. haneden pul aç",
+    collectHere: "{n}. haneden pul topla",
+    openButton: "{n}. haneden aç",
+    collectButton: "{n}. haneden topla",
     rolling: "{name} zar atıyor",
+    playing: "{name} pul oynuyor",
     rolled: "{name} {dice} attı",
     youRolled: "{dice} attın",
   },
@@ -320,6 +343,9 @@ export const tr = {
     matchScore: "Maç",
     score: "{n}/{of} sayı",
     off: "{n} pul topladı",
+    pips: "Yol {n}",
+    yourColor: "Senin pulların bu renk",
+    theirColor: "Rakibin pulları bu renk",
     board: "Tavla tahtası",
     point: "{n}. hane",
     mine: "{n} senin pulun",
@@ -452,6 +478,8 @@ export const tr = {
     colors: { 0: "sarı", 1: "mavi", 2: "siyah", 3: "kırmızı" },
     myScore: "{n} puan",
     showLabel: "Gösterge: eşini göster, {n} puan kazan",
+    /** Kendi hapımda: şimdi el bitse yazılacak ceza. */
+    livePenalty: " · elde {n} ceza",
     /** Eşlide plakada takım toplamı. */
     teamScore: "{n} (takım {team})",
     partner: "Eşin",
@@ -529,7 +557,7 @@ export const tr = {
     pisti: [
       {
         title: "Amaç",
-        lines: ["Yerdeki kartları toplayıp puan kazanmak. 151 puana ilk ulaşan kazanır.", "Dört kişide karşındaki eşindir."],
+        lines: ["Yerdeki kartları toplayıp puan kazanmak. {target} puana ilk ulaşan kazanır.", "Dört kişide karşındaki eşindir."],
       },
       {
         title: "Oynamak",
@@ -537,7 +565,13 @@ export const tr = {
       },
       {
         title: "Pişti",
-        lines: ["Yerde tek kart varken aynısını atarsan pişti: 10 puan.", "Tek valeye vale atarsan 20 puan."],
+        lines: [
+          "Yerde tek kart varken aynısını atarsan pişti: 10 puan.",
+          "Tek valeye vale atarsan 20 puan.",
+          "İlk açılan yığın (3 kapalı + 1 açık) pişti olmaz.",
+          "Son dağıtımın son kartıyla yapılan pişti sayılmaz.",
+          "Hedefe ulaşıldığında herkes berabereyse bir el daha oynanır.",
+        ],
       },
       {
         title: "Puan",
@@ -579,7 +613,7 @@ export const tr = {
     pisYedili: [
       {
         title: "Amaç",
-        lines: ["Elindeki kartları ilk bitiren eli kazanır. Diğerlerine elinde kalan kartlar ceza yazar.", "Biri 101 cezayı geçince oyun biter; en az cezalı kazanır."],
+        lines: ["Elindeki kartları ilk bitiren eli kazanır. Diğerlerine elinde kalan kartlar ceza yazar.", "Biri {target} cezaya ulaşınca (tam {target} de) oyun biter; en az cezalı kazanır.", "Deste ve yığın biter, herkes bir tur boyunca kart atamadan geçerse el kilitlenir: herkes elindeki kartların cezasını yazar."],
       },
       {
         title: "Oynamak",
@@ -587,7 +621,12 @@ export const tr = {
       },
       {
         title: "Özel kartlar",
-        lines: ["7: sıradaki 3 kart çeker. Elinde 7 varsa atar, ceza büyüyerek sonrakine geçer.", "Vale: her kartın üstüne atılır, rengi sen seçersin.", "8: sıradaki oyuncu pas geçer."],
+        lines: [
+          "7: sıradaki {sevenDraw} kart çeker.",
+          "?stackSevens Elinde 7 varsa atar, ceza büyüyerek sonrakine geçer.",
+          "Vale: her kartın üstüne atılır, rengi sen seçersin.",
+          "?eightSkips 8: sıradaki oyuncu pas geçer.",
+        ],
       },
       {
         title: "Ceza",
@@ -602,6 +641,7 @@ export const tr = {
       {
         title: "Oynamak",
         lines: [
+          "Maçın ilk oyununda ikiniz birer zar atarsınız, büyük atan başlar. Sonraki oyunlarda önceki oyunu kazanan başlar.",
           "Zar at. Her zar bir pulu o kadar hane ilerletir. Çift gelirse dört kez oynarsın.",
           "Pula dokun; gidebileceği yerler yeşil olur. Birine dokun.",
           "Yanlış oynadıysan Geri al. Zarlar bitince Tamam'a dokun.",
@@ -625,11 +665,11 @@ export const tr = {
       {
         title: "Oynamak",
         lines: [
-          "Sıran gelince zar atarsın; gerisi kendiliğinden olur.",
+          "Sıran gelince zar atarsın, sonra pullarını kendin oynarsın: zarın sayısındaki parlayan haneye dokun.",
           "Her zar, kendi sayısındaki haneden bir pulu açar. Çift gelirse o hanedeki pulların hepsi açılır. O hanede kapalı pul yoksa zar boşa gider.",
           "Kapalı pul yatık bir disktir; açık pul yuvarlaktır ve ortasında sarı nokta vardır.",
           "Bütün pullar açılınca aynı yolla toplanır: zarın sayısındaki haneden bir pul (çiftte hepsi).",
-          "Kırma, kapı ve seçim yoktur.",
+          "Kırma ve kapı yoktur. Oynanamayan zar boşa gider; sıra kendiliğinden geçer.",
         ],
       },
       {
@@ -665,20 +705,21 @@ export const tr = {
       },
       {
         title: "İhale",
-        lines: ["Söz 5'ten başlar, her söz öncekinden büyük olur. İstemeyen geçer ve bir daha konuşamaz.", "En çok diyen ihaleyi alır, kozu seçer ve ilk eli açar.", "Herkes geçerse ihale ilk konuşana 4 ile kalır."],
+        lines: ["En küçük söz {minBid}; her söz öncekinden büyük olur. İstemeyen geçer ve bir daha konuşamaz.", "En çok diyen ihaleyi alır, kozu seçer ve ilk eli açar.", "Herkes geçerse ihale ilk konuşana {minBidLess} ile kalır."],
       },
       {
         title: "Kart atmak",
         lines: [
-          "Açılan renkten atarsın. Yerdeki kartı geçebiliyorsan geçmek zorundasın.",
+          "Açılan renkten atarsın.",
+          "?mustBeat Yerdeki kartı geçebiliyorsan geçmek zorundasın.",
           "O renk sende yoksa koz atarsın. Koz her kartı geçer.",
-          "Bir ele koz atılmadan kozla açılmaz.",
-          "Atamayacağın kartlar soluk görünür.",
+          "?trumpBreak Bir ele koz atılmadan kozla açılmaz.",
+          "İlk iki maçında atamayacağın kartlar soluk görünür; sonra bunu Eğitici mod'dan açabilirsin.",
         ],
       },
       {
         title: "Puan",
-        lines: ["İhaleyi alan sözünü tutarsa söylediği kadar artı, tutamazsa o kadar eksi yazar.", "Diğerleri aldığı el kadar artı yazar. Hiç el alamayan ihale kadar eksi yazar.", "10 el sonunda en çok puanı olan kazanır."],
+        lines: ["İhaleyi alan sözünü tutarsa söylediği kadar artı, tutamazsa o kadar eksi yazar.", "Diğerleri aldığı el kadar artı yazar.", "?zeroPenalty Hiç el alamayan ihale kadar eksi yazar.", "{rounds} el sonunda en çok puanı olan kazanır."],
       },
       {
         title: "Masa ayarları",
@@ -731,7 +772,7 @@ export const tr = {
       },
       {
         title: "Puan",
-        lines: ["Biten 100 puan düşer. Açan, elindeki taşların toplamını yazar; çift açan iki katını.", "Hiç açamayan 200 yazar.", "Çiftle, okey atarak ya da elden (hepsini bir turda) bitince puanlar iki katı olur.", "Okey ya da yerdeki pere işleyen taş atmanın cezası 100. Oyun önce uyarır."],
+        lines: ["Biten 100 puan düşer. Açan, elindeki taşların toplamını yazar; çift açan iki katını.", "Hiç açamayan 200 yazar.", "Çiftle ya da okey atarak bitince puanlar iki katı olur.", "Elden (bütün taşlarını bir turda indirip) biten iki kat kazanır; rakiplerin cezası değişmez.", "Okey ya da yerdeki pere işleyen taş atmanın cezası 100. Oyun önce uyarır."],
       },
     ],
     perisan: [
@@ -870,6 +911,7 @@ export const tr = {
     coachThinking: "Koç düşünüyor…",
     undo: "Geri al",
     undone: "Son hamlen geri alındı.",
+    undoCard: "Geri al: {card}",
     voidsOf: "{name}: {suits} yok",
     selected: "{name} seçti",
     choosing: "{name} kontrat seçiyor",
@@ -1354,7 +1396,7 @@ export const tr = {
     animSpeed: "Animasyon hızı",
     animSpeedHint: "1 en yavaş, 10 en hızlı. Kart, taş, pul hareketleri ve rakiplerin bekleme süresi buna uyar.",
     infoTexts: "Bilgi yazıları",
-    infoTextsHint: "Masada sıra ve hamle açıklamaları. Kapalıyken yalnız önemli bilgi ve uyarılar kısa süre çıkar.",
+    infoTextsHint: "Masada sıra ve hamle açıklamaları. Her oyunun ilk iki maçında kendiliğinden açıktır. Kapalıyken yalnız önemli bilgi ve uyarılar kısa süre çıkar.",
     yuzBirWarn: "101'de işler taş uyarısı",
     yuzBirWarnHint: "Yere işlenebilecek bir taşı atarken önce sorar.",
     tavlaConfirm: "Tavlada hamleyi Tamam ile onayla",
@@ -1494,6 +1536,7 @@ export const tr = {
     empty: "Henüz biten oyun yok. Oyun, masa ayarlarındaki hedefe (sayı ya da el) ulaşınca biter; sonuç o zaman burada görünür.",
     /** King dışındaki oyunlar. */
     moduleSummary: "{played} maç, {won} kazandın (%{rate})",
+    moduleAbandoned: "Bunların {n} tanesini yarıda bıraktın (kayıp sayılır)",
     moduleStreak: "En uzun kazanma serisi: {best} · şu an: {now}",
     byLevelModule: "Bilgisayarın seviyesine göre",
     moduleLevelRow: "{won}/{played} kazandın",
@@ -1539,7 +1582,7 @@ export const tr = {
     botLevel: "Boş koltuklara yapay zekâ",
     standardRules: "Standart",
     turnTime: "Sıra süresi",
-    turnTimeHint: "Süre dolunca o hamleyi yapay zekâ yapar.",
+    turnTimeHint: "Süre dolunca sırayı yapay zekâ oynar; üst üste iki kez olursa oyuncu dönene dek yapay zekâ oynar. \"Yok\" seçilse de 2 dakika beklenir.",
     noTimer: "Yok",
     seconds: "{n} sn",
     createButton: "Oda kur",
@@ -1591,7 +1634,7 @@ export const tr = {
     menuToMenuHint: "Oda açık kalır; geri dönebilirsin. Sen yokken yerine yapay zekâ oynar.",
     problems: {
       badMessage: "Sunucu isteği anlamadı.",
-      version: "Uygulamanın yeni sürümü var. Sayfayı yenile.",
+      version: "Uygulamanın yeni sürümü yükleniyor. Ana ekrana dönünce kendiliğinden yenilenir; sonra yeniden dene.",
       notFound: "Bu kodla açık bir oda yok.",
       full: "Oda dolu.",
       badToken: "Bu odadaki koltuğun artık geçerli değil.",
@@ -1607,7 +1650,21 @@ export const tr = {
       left: "Odadan çıktın.",
       expired: "Oda kapandı.",
       replaced: "Bu odayı başka bir sekmede ya da cihazda açtın.",
+      gameVersion: "Uygulama ile sunucu bu oyunun farklı sürümünde. Uygulama kendini güncelliyor; birkaç dakika sonra yeniden dene.",
+      kicked: "Kurucu seni masadan çıkardı.",
+      tooMany: "Çok fazla deneme yapıldı. Biraz sonra yeniden dene.",
+      error: "Masada beklenmeyen bir sorun çıktı; oda kapandı. Özür dileriz, yeni bir oda kurabilirsin.",
     },
+    kick: "Çıkar",
+    kickLabel: "{name} oyuncusunu masadan çıkar",
+    moveRejected: "Hamle kabul edilmedi, masa yenilendi.",
+    idleAway: "Uzun süre oynamadığın için yerine yapay zekâ oynuyor.",
+    backToTable: "Masaya dön",
+    rematchAsk: "Rövanş iste",
+    rematchAsked: "Rövanş isteğin kurucuya gitti.",
+    rematchWanted: "{names} rövanş istiyor",
+    rematchHostHint: "Yeni oyunu kurucu başlatır; masada kalırsan oyuna katılırsın.",
+    series: "Bu masada: {score}",
   },
   lobby: {
     /** Takma adı olmayan oyuncu: "Oyuncu-48213". */
@@ -1672,6 +1729,11 @@ export const tr = {
     replaced: "Lobi başka bir sekmede açık; bu sekmede çevrimiçi liste kapalı.",
     version: "Uygulamanın yeni sürümü var. Sayfayı yenile.",
   },
+  errorBoundary: {
+    title: "Bir sorun oldu",
+    body: "Uygulama beklenmedik bir hatayla karşılaştı. Oyunların kayıtlı; yeniden açınca kaldığın yerden sürer.",
+    reload: "Yeniden aç",
+  },
   voice: {
     offLabel: "Sesli sohbet kapalı. Açmak için dokun.",
     onLabel: "Konuşmak için basılı tut",
@@ -1691,7 +1753,18 @@ export const tr = {
     missed: "{name} sesli mesaj gönderdi",
     listen: "Dinle",
     listenTo: "{name} oyuncusunu dinle",
-    noMic: "Mikrofon izni verilmedi: yalnız dinliyorsun. İzni tarayıcı ayarlarından açabilirsin.",
+    noMic: "Mikrofon izni verilmedi: yalnız dinliyorsun.",
+    asking: "Mikrofon izni isteniyor. Ekrana gelen pencerede “İzin ver”e dokun.",
+    ready: "Hazır. Konuşmak için mikrofon düğmesine basılı tut, bırakınca gider.",
+    denied: "Mikrofon izni verilmedi. Konuşmak istersen “Tekrar dene”ye dokun ve gelen pencerede “İzin ver”i seç. İzin vermesen de gelen mesajları dinleyebilirsin.",
+    missing: "Mikrofon açılamadı: bu cihazda mikrofon yok ya da başka bir uygulama kullanıyor. O uygulamayı kapatıp “Tekrar dene”ye dokun.",
+    blocked: "Bu cihaz mikrofon iznini bir daha sormuyor, çünkü daha önce “İzin verme” seçilmiş.",
+    blockedHelp: {
+      ios: "Açmak için: iPhone Ayarlar → Safari → Mikrofon → “Sor” seç, sonra “Tekrar dene”.",
+      android: "Açmak için: adres çubuğunun solundaki simgeye dokun → İzinler → Mikrofon → İzin ver. Ana ekrana kurduysan uygulama simgesine basılı tut → Uygulama bilgisi → İzinler → Mikrofon. Sonra “Tekrar dene”.",
+      desktop: "Açmak için: adres çubuğunun solundaki kilit simgesine tıkla → Mikrofon → İzin ver, sonra “Tekrar dene”.",
+    },
+    retry: "Tekrar dene",
     unsupported: "Bu tarayıcı ses kaydedemiyor: yalnız dinliyorsun.",
     tooFast: "Biraz bekle: çok sık sesli mesaj gönderiyorsun.",
     playFailed: "Sesli mesaj bu cihazda çalınamadı.",

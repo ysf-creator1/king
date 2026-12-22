@@ -12,6 +12,16 @@
   font-size: calc(14px * var(--table-text));
 }
 
+/* Plakadaki küçük pul: oyuncunun rengi (beyaz mı siyah mı) bir bakışta. */
+.chip {
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  margin-right: 5px;
+  border-radius: 50%;
+  vertical-align: -0.12em;
+}
+
 .board {
   --u: calc(100% / 14.4);
   position: relative;
@@ -216,7 +226,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  font-size: 11px;
+  font-size: calc(13px * var(--table-text));
   font-weight: 700;
   line-height: 1;
   text-align: center;
@@ -250,7 +260,7 @@
   background: var(--color-felt-deep);
   color: var(--color-accent);
   box-shadow: 0 0 0 2px var(--color-accent);
-  font-size: calc(12px * var(--table-text));
+  font-size: calc(13px * var(--table-text));
   font-weight: 800;
   white-space: nowrap;
   transform: translateX(-50%);

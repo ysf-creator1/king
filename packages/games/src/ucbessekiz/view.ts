@@ -17,7 +17,7 @@ export const UC_BES_SEKIZ_FIELDS: readonly RuleField<UcBesSekizRules>[] = [
 export const PLAYERS = 3;
 export const HAND_SIZE = 16;
 export const KITTY = 4;
-/** Koltuğun hedefi: dağıtan 8, solundaki 5, öbürü 3. */
+/** Koltuğun hedefi: dağıtan 8, sonraki (ekranda sağındaki; oyun saatin tersine döner) 5, öbürü 3. */
 export const targetOf = (dealer: number, seat: number): number => [8, 5, 3][(seat - dealer + PLAYERS) % PLAYERS]!;
 
 export const TRICK_RULES: TrickRules = { mustBeat: false, mustRuff: false, trumpBreak: false };

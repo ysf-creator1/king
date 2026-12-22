@@ -5,7 +5,8 @@
  * Zamanlama:
  * - Sırası gelen bot (ya da yerine yapay zekâ oynayan oyuncu) kısa bir gecikmeyle oynar; el
  *   tamamlanınca kartlar yerde `trickHoldMs` kadar görünür.
- * - Sırası gelen oyuncu `turnSeconds` içinde oynamazsa onun yerine yapay zekâ oynar (tek hamle).
+ * - Sırası gelen oyuncu `turnSeconds` içinde oynamazsa onun yerine yapay zekâ oynar; üst üste iki
+ *   kez olursa oyuncu dönene dek yapay zekâ oynar. Süre "Yok" olsa da 2 dk sonra yapay zekâ oynar.
  *
  * Bütün eylemler zamanlayıcıdan ya da mesajdan gelir; `schedule` hiçbir eylemi eşzamanlı uygulamaz.
  */
@@ -24,7 +25,7 @@ import {
   type TableRules,
 } from "@king/engine";
 import type { GameClientMessage as ClientMessage, ErrorCode, RoomInfo, SeatStatus, WaitKind } from "@king/protocol";
-import { BaseRoom, type BaseRoomOptions } from "./baseRoom.js";
+import { BaseRoom, NO_LIMIT_CAP_SECONDS, type BaseRoomOptions } from "./baseRoom.js";
 import { decideNow, wantsRedeal, type BotAnswer } from "./bots.js";
 
 export { DEFAULT_TIMING, type Conn, type RoomTiming } from "./baseRoom.js";
@@ -34,6 +35,7 @@ export interface RoomOptions extends BaseRoomOptions {
 }
 
 export class Room extends BaseRoom {
+  readonly kind = "king" as const;
   readonly rules: TableRules;
   private game: GameState | null = null;
   /** Son güncellemenin olayları (animasyon için). */
@@ -79,6 +81,7 @@ export class Room extends BaseRoom {
         return null;
       case "ready":
         if (this.game?.phase !== "handComplete") return "notAllowed";
+        if (this.ready.has(seat)) return null;
         this.ready.add(seat);
         this.changed([]);
         return null;
@@ -128,6 +131,9 @@ export class Room extends BaseRoom {
     }
     if (this.game.phase === "gameOver") {
       this.phase = "over";
+      const final = viewFor(this.game, 0);
+      const best = Math.max(...final.totals);
+      this.recordWinners(final.kingBy !== null ? [final.kingBy] : SEATS.filter((s) => final.totals[s] === best));
       this.sendRoom();
     }
     this.changed(result.events);
@@ -162,10 +168,10 @@ export class Room extends BaseRoom {
       }
       this.pending = waiting;
       this.wait = "ready";
-      if (this.turnSeconds > 0) {
-        this.deadlineAt = now + this.timing.readyMs;
-        this.later(this.timing.readyMs, () => this.applyAction({ type: "nextHand" }));
-      }
+      this.endTurnWindow();
+      const ms = this.readyWindowMs();
+      if (this.turnSeconds > 0) this.deadlineAt = now + ms;
+      this.later(ms, () => this.applyAction({ type: "nextHand" }));
       return;
     }
 
@@ -185,14 +191,12 @@ export class Room extends BaseRoom {
     if (deciding.length > 0) {
       this.pending = deciding;
       this.wait = "redeal";
-      if (this.turnSeconds > 0) {
-        const ms = hold + this.turnSeconds * 1000;
-        this.deadlineAt = now + ms;
-        this.later(ms, () => {
-          for (const s of deciding) this.redealDecided.add(s);
-          this.changed([]);
-        });
-      }
+      const ms = hold + (this.turnSeconds > 0 ? this.turnSeconds : NO_LIMIT_CAP_SECONDS) * 1000;
+      if (this.turnSeconds > 0) this.deadlineAt = now + ms;
+      this.later(ms, () => {
+        for (const s of deciding) this.redealDecided.add(s);
+        this.changed([]);
+      });
       return;
     }
 
@@ -201,12 +205,16 @@ export class Room extends BaseRoom {
     this.pending = [actor];
     this.wait = "turn";
     if (this.automated(actor)) {
+      this.endTurnWindow();
       this.later(Math.max(hold, this.botDelay()), () => this.runBot(actor));
-    } else if (this.turnSeconds > 0) {
-      const ms = hold + this.turnSeconds * 1000;
-      this.deadlineAt = now + ms;
-      this.later(ms, () => this.runBot(actor));
+      return;
     }
+    const turn = this.turnWindow(actor, hold);
+    if (turn.shown) this.deadlineAt = now + turn.ms;
+    this.later(turn.ms, () => {
+      if (!turn.expired) this.timedOut(actor);
+      this.runBot(actor);
+    });
   }
 
   /** Yapay zekâ `seat` için karar verir (bot, uzaktaki oyuncu ya da süresi dolan oyuncu). */
@@ -215,10 +223,12 @@ export class Room extends BaseRoom {
     if (!game) return;
     const step = this.step;
     const request = { game: "king" as const, view: viewFor(game, seat), level: this.botLevel, seed: this.seed() };
-    const settle = (answer: BotAnswer) => {
-      if (step !== this.step || this.closed) return;
-      if (!this.applyAction({ ...answer, seat })) this.applyAction({ ...decideNow({ ...request, level: "easy" }), seat });
-    };
+    const settle = (answer: BotAnswer) =>
+      this.guard(() => {
+        if (step !== this.step || this.closed) return;
+        if (this.applyAction({ ...answer, seat })) return;
+        if (!this.applyAction({ ...decideNow({ ...request, level: "easy" }), seat })) throw new Error("Bot geçerli hamle bulamadı (king)");
+      });
     this.decide(request).then(settle, () => settle(decideNow({ ...request, level: "easy" })));
   }
 
@@ -245,6 +255,7 @@ export class Room extends BaseRoom {
       rules: this.rules,
       botLevel: this.botLevel,
       turnSeconds: this.turnSeconds,
+      ...this.extraInfo(),
     };
   }
 

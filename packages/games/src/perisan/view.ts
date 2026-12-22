@@ -94,7 +94,7 @@ const sumOf = (tiles: readonly number[], okey: number) => tiles.reduce((s, t) =>
  * pere girsin) ve çiftlere göre kalanlar denenir, toplamı en küçük olan alınır.
  */
 export function penaltyOf(hand: readonly number[], okey: number): PerisanPenalty {
-  const options = [solve(hand, okey, "points").rest, solve(hand, okey, "tiles").rest, solvePairs(hand, okey).rest];
+  const options = [solve(hand, okey, "penalty").rest, solve(hand, okey, "points").rest, solvePairs(hand, okey).rest];
   let best: PerisanPenalty | null = null;
   for (const tiles of options) {
     const sum = sumOf(tiles, okey);

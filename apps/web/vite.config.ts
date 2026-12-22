@@ -34,7 +34,6 @@ export default defineConfig({
         start_url: base,
         scope: base,
         display: "standalone",
-        orientation: "portrait",
         background_color: "#0E3B2E",
         theme_color: "#0E3B2E",
         categories: ["games"],

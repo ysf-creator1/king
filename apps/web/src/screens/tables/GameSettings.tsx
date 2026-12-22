@@ -1,6 +1,7 @@
 import { LEVELS, type ModuleId, type Rules } from "@king/games";
 import { NumberRow, ScreenHeader, Segmented, SwitchRow, ValueRow, formStyles as f } from "../../components/Form";
 import { useGame, useGameStore } from "../../game/useGame";
+import { gameInfo } from "../../games/catalog";
 import { format, strings } from "../../i18n";
 import { isModuleId, moduleOf } from "../../tables/store";
 import { useTables, useTablesStore } from "../../tables/useTables";
@@ -25,7 +26,9 @@ function ModuleSettings({ game, online, onBack }: { game: ModuleId; online: bool
   const setRule = (key: string, value: boolean | string | number) => {
     const field = fields.find((f) => f.key === key);
     const implied = field?.kind === "choice" ? field.implies?.[String(value)] : undefined;
-    setOptions(game, { rules: { ...options.rules, ...implied, [key]: value } as Rules });
+    setOptions(game, {
+      rules: { ...options.rules, ...implied, [key]: value } as Rules,
+    });
   };
   return (
     <main className={f.screen}>
@@ -33,7 +36,9 @@ function ModuleSettings({ game, online, onBack }: { game: ModuleId; online: bool
       <p className={f.rowHint}>{t.settingsNote}</p>
       {!online && (
         <ul className={f.list}>
-          <Segmented id="level" label={t.level} options={LEVELS} value={options.level} labelOf={(l) => strings.difficulty[l]} onChange={(level) => setOptions(game, { level })} />
+          {!gameInfo(game).chance && (
+            <Segmented id="level" label={t.level} options={LEVELS} value={options.level} labelOf={(l) => strings.difficulty[l]} onChange={(level) => setOptions(game, { level })} />
+          )}
           {seats.length > 1 && (
             <Segmented
               id="players"
@@ -63,7 +68,15 @@ function ModuleSettings({ game, online, onBack }: { game: ModuleId; online: bool
                 max={field.max}
                 value={options.rules[field.key] as number}
                 labelOf={(v) => optionText(text, v)}
-                text={{ other: format(t.numberOther, { min: field.min, max: field.max }), less: t.numberLess, more: t.numberMore, done: t.numberDone }}
+                text={{
+                  other: format(t.numberOther, {
+                    min: field.min,
+                    max: field.max,
+                  }),
+                  less: t.numberLess,
+                  more: t.numberMore,
+                  done: t.numberDone,
+                }}
                 onChange={(v) => setRule(field.key, v)}
               />
             );

@@ -14,7 +14,16 @@ export interface LazyLoader {
 export function loader<M>(load: () => Promise<M>): LazyLoader & { readonly get: () => M | null } {
   let mod: M | null = null;
   let pending: Promise<void> | null = null;
-  const preload = () => (pending ??= load().then((m) => void (mod = m)));
+  // Yükleme hatası saklanmaz: bir sonraki deneme dosyayı yeniden ister (güncelleme sırasında dosya
+  // bir an bulunamayabilir).
+  const preload = () =>
+    (pending ??= load().then(
+      (m) => void (mod = m),
+      (error: unknown) => {
+        pending = null;
+        throw error;
+      },
+    ));
   return { preload, loaded: () => mod !== null, get: () => mod };
 }
 

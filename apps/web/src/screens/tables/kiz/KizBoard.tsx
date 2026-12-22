@@ -12,15 +12,17 @@ import k from "./Kiz.module.css";
 const t = strings.kiz;
 const POINTS = [1, 2, 3, 4, 5, 6];
 
-/** Bir oyuncunun evi: altı hane; kapalı pullar yatık disk, açılanlar dik pul. */
-function Home({ home, owner, name, lit }: { home: KizHome; owner: "me" | "op"; name: string; lit: readonly number[] }) {
+/** Bir oyuncunun evi: altı hane; kapalı pullar yatık disk, açılanlar dik pul. Sıra bendeyken zarın gösterdiği haneye dokunulur. */
+function Home({ home, owner, name, lit, onPlay }: { home: KizHome; owner: "me" | "op"; name: string; lit: readonly number[]; onPlay?: (point: number) => void }) {
   return (
     <div className={k.home} role="group" aria-label={name}>
       {POINTS.map((point) => {
         const closed = home.closed[point]!;
         const open = home.open[point]!;
-        return (
-          <div key={point} className={k.point} data-lit={lit.includes(point) || undefined} role="img" aria-label={format(t.point, { n: point, closed, open })}>
+        const label = format(t.point, { n: point, closed, open });
+        const tappable = onPlay !== undefined && lit.includes(point);
+        const body = (
+          <>
             <span className={k.number} aria-hidden="true">
               {point}
             </span>
@@ -32,6 +34,24 @@ function Home({ home, owner, name, lit }: { home: KizHome; owner: "me" | "op"; n
                 <span key={`c${i}`} className={[k.closed, b[owner]].join(" ")} />
               ))}
             </span>
+          </>
+        );
+        return tappable ? (
+          <button
+            key={point}
+            type="button"
+            className={[k.point, k.tap].join(" ")}
+            data-lit
+            aria-label={format(isClosed(home) ? t.openHere : t.collectHere, {
+              n: point,
+            })}
+            onClick={() => onPlay(point)}
+          >
+            {body}
+          </button>
+        ) : (
+          <div key={point} className={k.point} data-lit={lit.includes(point) || undefined} role="img" aria-label={label}>
+            {body}
           </div>
         );
       })}
@@ -42,33 +62,68 @@ function Home({ home, owner, name, lit }: { home: KizHome; owner: "me" | "op"; n
 /** Zarın yuvarlanıp durması (ms, temel hızda): Tavla.module.css `.die` ile aynı. */
 const DICE_SETTLE = 250;
 
-/** Kız tavlası masası: iki ev, son zar, Zar at. Oyuncunun seçimi yok. */
+/** Atılan zarlardan oynananlar soluk görünür. */
+function usedDice(dice: readonly number[], left: readonly number[], current: boolean): boolean[] {
+  if (!current) return dice.map(() => true);
+  const rest = [...left];
+  const double = dice.length === 2 && dice[0] === dice[1];
+  return dice.map((d) => {
+    if (double) return rest.length === 0;
+    const i = rest.indexOf(d);
+    if (i < 0) return true;
+    rest.splice(i, 1);
+    return false;
+  });
+}
+
+/** Kız tavlası masası: iki ev, son zar. Oyuncu zarı atar, sonra zarın sayısındaki haneye dokunup pulu kendisi açar ya da toplar. */
 export function KizBoard({ view, seats, canAct, act, settings }: BoardProps<KizView, KizMove>) {
   const opponent = 1 - view.me;
-  // Zar durana dek ev eski hâliyle görünür; sonra pullar açılır ya da toplanır (gerçek masadaki sıra).
+  // Zar durana dek haneler dokunulmaz (gerçek masadaki sıra: önce zar durur, sonra pul oynanır).
   const scale = motionScale(settings);
   const rollId = view.events.findLast((e) => e.type === "roll")?.id ?? 0;
-  const [shown, setShown] = useState({ id: rollId, homes: view.homes });
-  const settling = shown.id !== rollId && scale > 0;
+  const [settled, setSettled] = useState(rollId);
+  const settling = settled !== rollId && scale > 0;
   useEffect(() => {
-    if (shown.id === rollId) return;
-    const timer = setTimeout(() => setShown({ id: rollId, homes: view.homes }), DICE_SETTLE * scale);
+    if (settled === rollId) return;
+    const timer = setTimeout(() => setSettled(rollId), DICE_SETTLE * scale);
     return () => clearTimeout(timer);
-  }, [shown.id, rollId, view.homes, scale]);
-  const homes = settling ? shown.homes : view.homes;
-  const mine = homes[view.me]!;
-  const theirs = homes[opponent]!;
+  }, [settled, rollId, scale]);
+  const mine = view.homes[view.me]!;
+  const theirs = view.homes[opponent]!;
   const roll = view.lastRoll;
-  const lit = (seat: number) => (roll && roll.seat === seat && !settling ? roll.dice : []);
+  const playing = canAct && view.left.length > 0;
+  const myTaps = playing && !settling ? view.playable : [];
+  const lit = (seat: number) => (roll && roll.seat === seat && !settling && view.turn === seat ? view.playable : []);
+  const play = (die: number) => act({ type: "play", die });
   const line = (home: KizHome) => (isClosed(home) ? format(t.closedLeft, { n: home.closed.reduce((a, c) => a + c, 0) }) : format(t.offCount, { n: home.off }));
   let status = "";
-  if (canAct) status = isClosed(mine) ? t.rollOpen : t.rollOff;
-  else if (view.turn !== null) status = format(t.rolling, { name: seats.names[view.turn]! });
-  const rollText = roll ? format(roll.seat === view.me ? t.youRolled : t.rolled, { name: seats.names[roll.seat]!, dice: roll.dice.join("-") }) : "";
+  if (playing) status = isClosed(mine) ? t.tapOpen : t.tapOff;
+  else if (canAct) status = t.roll;
+  else if (view.turn !== null)
+    status = format(view.left.length > 0 ? t.playing : t.rolling, {
+      name: seats.names[view.turn]!,
+    });
+  const rollText = roll
+    ? format(roll.seat === view.me ? t.youRolled : t.rolled, {
+        name: seats.names[roll.seat]!,
+        dice: roll.dice.join("-"),
+      })
+    : "";
+  const used = roll ? usedDice(roll.dice, view.left, view.turn === roll.seat) : [];
+  const first = view.playable[0];
   return (
     <>
       <div className={b.top}>
-        <Plate view={view} seats={seats} seat={opponent} score={format(strings.tavla.score, { n: view.scores[opponent]!, of: view.rules.matchTo })}>
+        <Plate
+          view={view}
+          seats={seats}
+          seat={opponent}
+          score={format(strings.tavla.score, {
+            n: view.scores[opponent]!,
+            of: view.rules.matchTo,
+          })}
+        >
           <span className={b.line}>{line(theirs)}</span>
         </Plate>
       </div>
@@ -78,16 +133,24 @@ export function KizBoard({ view, seats, canAct, act, settings }: BoardProps<KizV
           {roll && (
             <div key={rollId} className={k.dice} role="img" aria-label={rollText}>
               {roll.dice.map((d, i) => (
-                <Die key={i} value={d} used={false} />
+                <Die key={i} value={d} used={used[i]!} />
               ))}
             </div>
           )}
           <span className={k.caption}>{settling ? "" : rollText}</span>
         </div>
-        <Home home={mine} owner="me" name={t.yourHome} lit={lit(view.me)} />
+        <Home home={mine} owner="me" name={t.yourHome} lit={myTaps.length > 0 ? myTaps : lit(view.me)} onPlay={myTaps.length > 0 ? play : undefined} />
       </div>
       <div className={s.status}>
-        <Plate view={view} seats={seats} seat={view.me} score={format(strings.tavla.score, { n: view.scores[view.me]!, of: view.rules.matchTo })}>
+        <Plate
+          view={view}
+          seats={seats}
+          seat={view.me}
+          score={format(strings.tavla.score, {
+            n: view.scores[view.me]!,
+            of: view.rules.matchTo,
+          })}
+        >
           <span className={b.line}>{line(mine)}</span>
         </Plate>
         <p className={[s.statusText, canAct ? s.statusMine : ""].join(" ")} role="status">
@@ -95,9 +158,17 @@ export function KizBoard({ view, seats, canAct, act, settings }: BoardProps<KizV
         </p>
       </div>
       <div className={s.actions}>
-        <button type="button" className={[s.main, canAct && !settling ? "" : s.idle].join(" ")} disabled={!canAct || settling} onClick={() => act({ type: "roll" })}>
-          {strings.tavla.rollButton}
-        </button>
+        {playing && first !== undefined ? (
+          <button type="button" className={[s.main, settling ? s.idle : ""].join(" ")} disabled={settling} onClick={() => play(first)}>
+            {format(isClosed(mine) ? t.openButton : t.collectButton, {
+              n: first,
+            })}
+          </button>
+        ) : (
+          <button type="button" className={[s.main, canAct && !settling ? "" : s.idle].join(" ")} disabled={!canAct || settling} onClick={() => act({ type: "roll" })}>
+            {strings.tavla.rollButton}
+          </button>
+        )}
       </div>
     </>
   );

@@ -1,7 +1,8 @@
 /**
  * King dışındaki oyunların odası: oyunu `@king/games` modülünden tanır. Durum yalnız burada durur,
  * oyuncuya `viewFor` görüşü gider. Zamanlama King odasıyla aynıdır: bot kısa gecikmeyle oynar, süresi
- * dolan oyuncunun yerine yapay zekâ tek hamle yapar, el sonunda "hazır" beklenir.
+ * dolan oyuncunun sırasını yapay zekâ bitirir (üst üste iki kez olursa oyuncu dönene dek yapay zekâ
+ * oynar), el sonunda "hazır" beklenir.
  */
 import { IllegalMove, holdFactor } from "@king/games";
 import type { GameClientMessage as ClientMessage, ErrorCode, ModuleGameKind, ModuleRules, RoomInfo } from "@king/protocol";
@@ -16,6 +17,7 @@ export interface ModuleRoomOptions extends BaseRoomOptions {
 
 export class ModuleRoom extends BaseRoom {
   readonly game: ModuleGameKind;
+  readonly kind: ModuleGameKind;
   readonly rules: ModuleRules;
   private readonly module;
   private state: unknown = null;
@@ -28,6 +30,7 @@ export class ModuleRoom extends BaseRoom {
   constructor(options: ModuleRoomOptions) {
     super(options, options.players);
     this.game = options.game;
+    this.kind = options.game;
     this.rules = options.rules;
     this.module = moduleOf(options.game);
   }
@@ -59,6 +62,8 @@ export class ModuleRoom extends BaseRoom {
       }
       case "ready":
         if (this.state === null || this.module.phase(this.state) !== "roundOver") return "notAllowed";
+        // Aynı "hazır" tekrar gelirse herkese görüş yeniden gönderilmez.
+        if (this.ready.has(seat)) return null;
         this.ready.add(seat);
         this.update();
         return null;
@@ -80,10 +85,16 @@ export class ModuleRoom extends BaseRoom {
     if (hold > 0) this.holdUntil = this.now() + hold * this.timing.trickHoldMs * (this.module.pace ?? 1);
     if (this.module.phase(this.state) === "over") {
       this.phase = "over";
+      this.recordWinners(this.winners());
       this.sendRoom();
     }
     this.update();
     return true;
+  }
+
+  private winners(): readonly number[] {
+    const view = this.module.viewFor(this.state, 0) as { winners?: readonly number[] | null };
+    return view.winners ?? [];
   }
 
   private nextRound(): void {
@@ -111,10 +122,10 @@ export class ModuleRoom extends BaseRoom {
       }
       this.pending = waiting;
       this.wait = "ready";
-      if (this.turnSeconds > 0) {
-        this.deadlineAt = now + this.timing.readyMs;
-        this.later(this.timing.readyMs, () => this.nextRound());
-      }
+      this.endTurnWindow();
+      const ms = this.readyWindowMs();
+      if (this.turnSeconds > 0) this.deadlineAt = now + ms;
+      this.later(ms, () => this.nextRound());
       return;
     }
 
@@ -126,21 +137,28 @@ export class ModuleRoom extends BaseRoom {
     const hold = Math.max(0, this.holdUntil - now);
     const bot = acting.find((s) => this.automated(s));
     if (bot !== undefined) {
+      this.endTurnWindow();
       this.later(Math.max(hold, this.botDelay() * (this.module.pace ?? 1)), () => this.runBot(bot));
-    } else if (this.turnSeconds > 0) {
-      const ms = hold + this.turnSeconds * 1000;
-      this.deadlineAt = now + ms;
-      this.later(ms, () => this.runBot(actor));
+      return;
     }
+    const turn = this.turnWindow(actor, hold);
+    if (turn.shown) this.deadlineAt = now + turn.ms;
+    this.later(turn.ms, () => {
+      if (!turn.expired) this.timedOut(actor);
+      this.runBot(actor);
+    });
   }
 
   private runBot(seat: number): void {
     const step = this.step;
     const request: ModuleBotRequest = { game: this.game, view: this.module.viewFor(this.state, seat), level: this.botLevel, seed: this.seed() };
-    const settle = (move: unknown) => {
-      if (step !== this.step || this.closed) return;
-      if (!this.applyMove(seat, move)) this.applyMove(seat, decideModule({ ...request, level: "easy" }));
-    };
+    const settle = (move: unknown) =>
+      this.guard(() => {
+        if (step !== this.step || this.closed) return;
+        if (this.applyMove(seat, move)) return;
+        // Botun hamlesi reddedildi: yedek "Kolay" hamle; o da olmazsa masa donmasın, oda kapanır.
+        if (!this.applyMove(seat, decideModule({ ...request, level: "easy" }))) throw new Error(`Bot geçerli hamle bulamadı (${this.game})`);
+      });
     this.decide(request).then(settle, () => settle(decideModule({ ...request, level: "easy" })));
   }
 
@@ -154,6 +172,7 @@ export class ModuleRoom extends BaseRoom {
       rules: this.rules,
       botLevel: this.botLevel,
       turnSeconds: this.turnSeconds,
+      ...this.extraInfo(),
     };
   }
 

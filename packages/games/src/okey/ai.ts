@@ -42,17 +42,16 @@ const distinct = (tiles: readonly number[]): number[] => {
 };
 
 /** Henüz görmediğim taşların türlere göre adedi. */
-function unseen(view: OkeyView): Uint8Array {
+export function unseen(view: Pick<OkeyView, "indicator" | "hand" | "discards" | "taken">): Uint8Array {
   const left = new Uint8Array(KINDS).fill(2);
   for (const tile of [view.indicator, ...view.hand, ...view.discards.flat(), ...view.taken.flat().filter((t) => !view.hand.includes(t))]) left[kindOf(tile)]!--;
   return left;
 }
 
 /** Bir sonraki çekişte elin ne kadar ilerleyeceğinin beklenen değeri. */
-function outlook(hand: readonly number[], view: OkeyView, left: Uint8Array): number {
-  const pairsAllowed = view.rules.pairsFinish;
-  const base = solve(hand, view.okey).value;
-  const pairBase = pairsAllowed ? solvePairs(hand, view.okey).pairs.length : 0;
+export function outlook(hand: readonly number[], okey: number, pairsAllowed: boolean, left: Uint8Array): number {
+  const base = solve(hand, okey).value;
+  const pairBase = pairsAllowed ? solvePairs(hand, okey).pairs.length : 0;
   let total = 0;
   let gain = 0;
   for (let kind = 0; kind < KINDS; kind++) {
@@ -61,11 +60,11 @@ function outlook(hand: readonly number[], view: OkeyView, left: Uint8Array): num
     total += n;
     const tile = hand.includes(kind) ? kind + KINDS : kind;
     const next = [...hand, tile];
-    const value = solve(next, view.okey).value;
+    const value = solve(next, okey).value;
     if (value > base) gain += n * (value - base);
     // Biten el: bu taş gelince bitiliyor.
     if (value === 15 || (value === 14 && base >= 11)) gain += n * 25;
-    if (pairBase >= 5 && solvePairs(next, view.okey).pairs.length > pairBase) gain += n * (pairBase === 6 ? 25 : 4);
+    if (pairBase >= 5 && solvePairs(next, okey).pairs.length > pairBase) gain += n * (pairBase === 6 ? 25 : 4);
   }
   return total === 0 ? 0 : (gain / total) * 10;
 }
@@ -108,7 +107,7 @@ function bestDiscard(view: OkeyView, hand: readonly number[], level: Level, rand
     .sort((a, b) => b.score - a.score);
   if (level === "medium") return ranked[0]!;
   const left = unseen(view);
-  const refined = ranked.slice(0, 6).map(({ tile, score }) => ({ tile, score: score + 1.6 * outlook(hand.filter((t) => t !== tile), view, left) - 0.3 * danger(tile, view, left) }));
+  const refined = ranked.slice(0, 6).map(({ tile, score }) => ({ tile, score: score + 1.6 * outlook(hand.filter((t) => t !== tile), view.okey, pairsAllowed, left) - 0.3 * danger(tile, view, left) }));
   return refined.reduce((a, b) => (b.score > a.score ? b : a));
 }
 

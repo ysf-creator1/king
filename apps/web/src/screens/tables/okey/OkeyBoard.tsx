@@ -12,14 +12,31 @@ import { tileName } from "../tiles";
 import type { BoardProps } from "../types";
 import { useLandscape } from "../../../game/useLandscape";
 import { useRack } from "../useRack";
+import { DiscardHistory, PeekButton } from "../DiscardHistory";
 
 const t = strings.okey;
 
 /** Bir oyuncunun atma köşesi: üstteki taş. */
-function Corner({ view, seat, name, className, owner = false }: { view: OkeyView; seat: number; name: string; className: string | undefined; owner?: boolean }) {
+function Corner({
+  view,
+  seat,
+  name,
+  className,
+  owner = false,
+  onPeek,
+}: {
+  view: OkeyView;
+  seat: number;
+  name: string;
+  className: string | undefined;
+  owner?: boolean;
+  onPeek(): void;
+}) {
   return (
     <div className={[ti.corner, className].join(" ")} role="group" aria-label={format(strings.tiles.discardOf, { name })}>
-      <DiscardStack tiles={view.discards[seat]!} okey={view.okey} zone={`corner-${seat}`} />
+      <PeekButton tiles={view.discards[seat]!} okey={view.okey} name={name} onPeek={onPeek}>
+        <DiscardStack tiles={view.discards[seat]!} okey={view.okey} zone={`corner-${seat}`} />
+      </PeekButton>
       {/* Köşenin sahibi görünür: kimin attığı anlaşılsın. */}
       {owner && (
         <span className={ti.caption} aria-hidden="true">
@@ -37,6 +54,7 @@ export function OkeyBoard({ view, seats, canAct, act, say, settings }: BoardProp
   const [ROWS, COLS] = landscape ? [2, 15] : [2, 10];
   const [slots, setSlots] = useRack(`okey-${view.round}`, view.hand, () => arrangeRack(view.hand, view.okey, "melds", ROWS, COLS), ROWS, COLS);
   const [picked, setPicked] = useState<number | null>(null);
+  const [peek, setPeek] = useState(false);
   const selected = picked !== null && view.hand.includes(picked) ? picked : null;
   const finishing = useMemo(() => (canAct ? finishingTiles(view) : []), [canAct, view]);
 
@@ -69,11 +87,11 @@ export function OkeyBoard({ view, seats, canAct, act, say, settings }: BoardProp
   return (
     <>
       <div className={ti.table}>
-        <Corner view={view} seat={top} name={seats.names[top]!} className={ti.topLeft} owner />
+        <Corner view={view} seat={top} name={seats.names[top]!} className={ti.topLeft} owner onPeek={() => setPeek(true)} />
         <div className={ti.top}>
           <Plate view={view} seats={seats} seat={top} score={view.scores[top]} />
         </div>
-        <Corner view={view} seat={right} name={seats.names[right]!} className={ti.topRight} owner />
+        <Corner view={view} seat={right} name={seats.names[right]!} className={ti.topRight} owner onPeek={() => setPeek(true)} />
 
         <div className={ti.left}>
           <Plate view={view} seats={seats} seat={leftSeat} score={view.scores[leftSeat]} />
@@ -115,7 +133,7 @@ export function OkeyBoard({ view, seats, canAct, act, say, settings }: BoardProp
           </button>
         </div>
         <div className={[ti.corner, ti.bottomRight].join(" ")} data-drop="discard">
-          <Corner view={view} seat={view.me} name={seats.names[view.me]!} className={undefined} />
+          <Corner view={view} seat={view.me} name={seats.names[view.me]!} className={undefined} onPeek={() => setPeek(true)} />
           <span className={ti.caption}>{discarding ? t.dropHere : " "}</span>
         </div>
       </div>
@@ -125,11 +143,7 @@ export function OkeyBoard({ view, seats, canAct, act, say, settings }: BoardProp
           {format(t.myScore, { n: view.scores[view.me]! })}
         </MeChip>
         {finishing.length > 0 ? (
-          <button
-            type="button"
-            className={s.special}
-            onClick={() => finish(selected !== null && finishing.some((x) => kindOf(x) === kindOf(selected)) ? selected : null)}
-          >
+          <button type="button" className={s.special} onClick={() => finish(selected !== null && finishing.some((x) => kindOf(x) === kindOf(selected)) ? selected : null)}>
             {t.finish}
           </button>
         ) : (
@@ -187,6 +201,7 @@ export function OkeyBoard({ view, seats, canAct, act, say, settings }: BoardProp
           </button>
         )}
       </div>
+      {peek && <DiscardHistory discards={view.discards} okey={view.okey} names={seats.names} me={view.me} onClose={() => setPeek(false)} />}
     </>
   );
 }

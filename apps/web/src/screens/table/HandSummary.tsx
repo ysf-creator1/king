@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { SEATS, expectedTotal, type PlayerView, type Seat } from "@king/engine";
 import { PlayingCard } from "../../components/PlayingCard";
 import { Sheet } from "../../components/Sheet";
@@ -18,10 +19,12 @@ export interface HandSummaryProps {
   readonly waiting?: string | null;
   /** Oyun sonunda "Görsel olarak paylaş". */
   readonly onShare?: () => void;
+  /** Oyun sonunda düğmelerin üstüne ek (çevrimiçi rövanş isteği, seri skoru). */
+  readonly extra?: ReactNode;
 }
 
 /** El sonu özeti; son elden sonra oyun sonu sıralaması (SPEC §4). */
-export function HandSummary({ view, names, onAnalysis, onNext, onNewGame, onMenu, onShare, waiting }: HandSummaryProps) {
+export function HandSummary({ view, names, onAnalysis, onNext, onNewGame, onMenu, onShare, waiting, extra }: HandSummaryProps) {
   const last = view.history[view.history.length - 1];
   if (!last) return null;
   const over = view.phase === "gameOver";
@@ -91,6 +94,7 @@ export function HandSummary({ view, names, onAnalysis, onNext, onNewGame, onMenu
           {strings.calc.shareImage}
         </button>
       )}
+      {over && extra}
       {over ? (
         <div className={s.buttonRow}>
           <button type="button" className={s.secondary} onClick={onMenu}>

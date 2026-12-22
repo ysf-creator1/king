@@ -66,10 +66,37 @@
   box-shadow: 0 0 0 3px #e8b43c;
 }
 
+/* Dokunulacak hane: düğme görünümü sıfırlanır, altın çerçeve nabız gibi atar. */
+.tap {
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  animation: tapPulse calc(700ms * var(--motion, 2)) ease-in-out infinite alternate;
+}
+
+.tap:focus-visible {
+  outline: 3px solid #fffdf5;
+  outline-offset: 2px;
+}
+
+@keyframes tapPulse {
+  to {
+    box-shadow: 0 0 0 5px #e8b43c, 0 0 14px 4px rgba(232, 180, 60, 0.7);
+  }
+}
+
+/* Hane numarası açık zemin üstünde: koyu üçgende de okunur. */
 .number {
+  min-width: 1.5em;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #fbf3e0;
   color: #2b1a0e;
   font-size: calc(16px * var(--table-text));
   font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
 }
 
 .stack {

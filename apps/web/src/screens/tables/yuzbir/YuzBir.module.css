@@ -44,7 +44,7 @@
 
 .state {
   flex-basis: 100%;
-  font-size: calc(12px * var(--table-text));
+  font-size: calc(13px * var(--table-text));
   color: var(--color-text-muted);
   white-space: nowrap;
 }
@@ -84,7 +84,7 @@
 .pairsTitle {
   margin: 0;
   padding: 5px 8px 0;
-  font-size: calc(11px * var(--table-text));
+  font-size: calc(13px * var(--table-text));
   font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--color-text-muted);
@@ -307,7 +307,7 @@
 
   .side .deck > * > span:last-child {
     margin-top: 1px;
-    font-size: calc(11px * var(--table-text));
+    font-size: calc(13px * var(--table-text));
   }
 }
 

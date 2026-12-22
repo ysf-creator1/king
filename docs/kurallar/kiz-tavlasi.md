@@ -11,7 +11,8 @@ Her oyuncunun 15 pulu kendi evinde üst üste (kapalı) başlar:
 
 ## Oyun
 
-- Oyuncular sırayla iki zar atar; seçim yoktur.
+- Oyuncular sırayla iki zar atar, sonra pullarını kendileri oynar: zarın sayısındaki haneye dokunulur.
+  Oynanamayan zar boşa gider ve sıra kendiliğinden geçer.
 - **Açma:** Her zar, kendi sayısındaki haneden bir kapalı pulu açar. Çift gelirse o hanedeki
   kapalı pulların hepsi açılır (çift tek kez sayılır). O hanede kapalı pul yoksa zar boşa gider.
 - **Toplama:** Bütün pullar açılınca aynı yolla toplanır: zarın sayısındaki haneden bir pul;
@@ -35,4 +36,4 @@ Her oyuncunun 15 pulu kendi evinde üst üste (kapalı) başlar:
 
 ## Yapay zekâ
 
-Seçim olmadığı için üç seviye de yalnız zar atar; sonuç tamamen şanstır.
+Oyunda gerçek bir seçim olmadığı için seviye yoktur (seviye seçimi gösterilmez); bot zarı atar ve ilk oynanabilen zarı oynar. Sonuç tamamen şanstır.

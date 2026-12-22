@@ -114,6 +114,22 @@ describe("101 motoru", () => {
     expect(play(added, 0, { type: "add", tile: id(3, 9), meld: 2, end: "end" }).table[1]!.faces).toHaveLength(4);
   });
 
+  it("okeyli üç taşlık kütte eksik iki renkten hangisi gelirse işlenir; okey öbür rengi tutar; atana ceza da ikisinde", () => {
+    // Sarı 9, siyah 9 ve okey: okey ilk boş rengi (1) tutuyor görünür, yine de 1 ve 3 renk işlenir.
+    const set3 = { id: 2, seat: 1, type: "set" as const, tiles: [id(0, 9), id(2, 9), OKEY + KINDS], faces: [id(0, 9), id(2, 9), id(1, 9)] };
+    expect(placesFor(set3, id(1, 9), OKEY)).toEqual(["end"]);
+    expect(placesFor(set3, id(3, 9), OKEY)).toEqual(["end"]);
+    expect(placesFor(set3, id(0, 9, 1), OKEY)).toEqual([]);
+    const hand = [id(1, 9), ...JUNK];
+    const open = { ...rigged(hand, {}, { table: [set3] }), opened: ["melds", "melds", null, null] as YuzBirState["opened"] };
+    const added = play(open, 0, { type: "add", tile: id(1, 9), meld: 2, end: "end" });
+    // Gerçek 1. renk kendi yerini aldı, okey artık son boş rengi (3) tutar.
+    expect(added.table[0]!.faces).toEqual([id(0, 9), id(2, 9), id(3, 9), id(1, 9)]);
+    const view = { hand: [id(1, 9), id(3, 9), ...JUNK], okey: OKEY, table: [set3], rules: { tilePenalty: true } } as never;
+    expect(discardFine(view, id(1, 9))).toBe("fits");
+    expect(discardFine(view, id(3, 9))).toBe("fits");
+  });
+
   it("yerdeki okey: gerçek taşı koyan okeyi alır, okeyi koyana 100 ceza; kütte dört renk tamam olmalı; çiftteki okey de alınır", () => {
     // Okey mavi 6: sarı 5-[okey=sarı 6]-sarı 7 serisini 2. oyuncu koydu.
     const seq = { id: 1, seat: 2, type: "run" as const, tiles: [id(0, 5), OKEY, id(0, 7)], faces: run(0, 5, 3) };
@@ -199,14 +215,19 @@ describe("101 motoru", () => {
     expect(last(id(3, 13), ["melds", "melds", "pairs", null], { partners: true }).result!.deltas).toEqual([-100, 12, 0, 200]);
   });
 
-  it("elden bitme: kimse açmadan bütün taşlar bir kerede inerse 101 aranmaz, puan iki katı", () => {
+  it("elden bitme: bütün taşlar bir kerede inerse 101 aranmaz; bitenin kazancı iki katı, rakiplerin cezası aynı", () => {
     const groups = [run(0, 1, 5), run(2, 1, 5), run(3, 1, 5), run(0, 6, 3), run(2, 6, 3)];
     const state = rigged([...groups.flat(), id(1, 13)], {});
     expect(readGroups(groups, OKEY)!.points).toBe(45 + 42);
     expect(layProblem(viewOf(state), groups)).toBeNull();
     const done = play(play(state, 0, { type: "lay", groups }), 0, { type: "discard", tile: id(1, 13) });
-    expect(done.result!.deltas).toEqual([-200, 400, 400, 400]);
+    expect(done.result!.deltas).toEqual([-200, 200, 200, 200]);
     expect(done.result!.notes.map((n) => n.code)).toContain("fromHand");
+    // Başkası açmış olsa da elden bitme sayılır.
+    const opened = rigged([...groups.flat(), id(1, 13)], {}, { opened: [null, "melds", null, null] });
+    const again = play(play(opened, 0, { type: "lay", groups }), 0, { type: "discard", tile: id(1, 13) });
+    expect(again.result!.deltas[0]).toBe(-200);
+    expect(again.result!.notes.map((n) => n.code)).toContain("fromHand");
   });
 
   it("katlamalı: sonraki açan en az bir fazlasıyla açar; kapalıyken 101 yeter", () => {

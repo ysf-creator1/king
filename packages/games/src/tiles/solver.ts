@@ -16,8 +16,12 @@ export interface Solution {
   readonly value: number;
 }
 
-/** `tiles`: en çok taş perde olsun. `points`: perlerin sayı toplamı en büyük olsun (101). */
-export type Goal = "tiles" | "points";
+/**
+ * `tiles`: en çok taş perde olsun. `points`: perlerin sayı toplamı en büyük olsun (101).
+ * `penalty`: elde kalanın cezası en az olsun (Perişan): gerçek taş sayısı kadar, okey her yerde
+ * okeyin sayısı kadar değer taşır (`points`te okey tuttuğu taşın sayısını sayar).
+ */
+export type Goal = "tiles" | "points" | "penalty";
 
 interface Choice {
   readonly value: number;
@@ -59,6 +63,8 @@ function search(tiles: readonly number[], okey: number, goal: Goal, wrap: boolea
     count[f]!++;
   });
   const worth = (kind: number) => (goal === "tiles" ? 1 : numberOfKind(kind));
+  /** Okeyin perde tuttuğu yerin değeri. */
+  const wildWorth = (kind: number) => (goal === "penalty" ? numberOfKind(okey) : worth(kind));
   const full = 2 ** n - 1;
   const memo = new Map<number, Entry>();
 
@@ -106,7 +112,7 @@ function search(tiles: readonly number[], okey: number, goal: Goal, wrap: boolea
         const usedColors = new Set([color, ...picked.map((k) => colorOfKind(faces[k]!))]);
         const spare = [0, 1, 2, 3].filter((c) => !usedColors.has(c)).slice(0, w);
         const mask = picked.reduce((m, k) => m | (1 << k), 1 << i);
-        consider(mask, w, [face, ...picked.map((k) => faces[k]!), ...spare.map((c) => -1 - kindFrom(c, number))], false, size * worth(face));
+        consider(mask, w, [face, ...picked.map((k) => faces[k]!), ...spare.map((c) => -1 - kindFrom(c, number))], false, (size - w) * worth(face) + w * wildWorth(face));
       }
     }
 
@@ -122,11 +128,12 @@ function search(tiles: readonly number[], okey: number, goal: Goal, wrap: boolea
         if (at >= 0) {
           mask |= 1 << at;
           meld.push(kind);
+          gain += worth(kind);
         } else {
           if (++w > wilds) return;
           meld.push(-1 - kind);
+          gain += wildWorth(kind);
         }
-        gain += worth(kind);
         if (meld.length >= 3 && position >= own) consider(mask, w, [...meld], true, gain);
       }
     };

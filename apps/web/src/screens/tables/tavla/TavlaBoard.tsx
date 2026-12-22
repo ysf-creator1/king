@@ -1,4 +1,4 @@
-import { BAR, OFF, allTurns, applyStep, canDouble, nextSteps, sumRoutes, type Side, type Step, type SumRoute, type TavlaMove, type TavlaView } from "@king/games";
+import { BAR, OFF, allTurns, applyStep, canDouble, nextSteps, pips, sumRoutes, type Side, type Step, type SumRoute, type TavlaMove, type TavlaView } from "@king/games";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { autoPassDelay, motionScale } from "../../../game/motion";
 import { trainingActive } from "../../../game/training";
@@ -118,7 +118,8 @@ export function TavlaBoard({ view, seats, canAct, act, settings }: BoardProps<An
     const id = setTimeout(() => actRef.current({ type: "play", steps: done }), passDelay);
     return () => clearTimeout(id);
   }, [autoPass, done, passDelay]);
-  const recent = canAct ? [] : lastMoves(view);
+  // Rakibin son hamlesi ben zarımı atana dek çerçeveli kalır.
+  const recent = canAct && view.step !== "roll" ? [] : lastMoves(view);
 
   // Hareket: benim son adımım ya da rakibin son hamlesi kayarak görünür.
   const boardRef = useRef<HTMLDivElement>(null);
@@ -214,11 +215,12 @@ export function TavlaBoard({ view, seats, canAct, act, settings }: BoardProps<An
       <span key={i} className={[b.checker, b[owner]].join(" ")} data-owner={owner} style={{ [top ? "top" : "bottom"]: `${i * step}%` } as CSSProperties} data-n={i === SHOWN - 1 && n > SHOWN ? n : undefined} />
     ));
 
-  // Plakanın alt satırı: toplanan pul; küp ondaysa "· Küp ×2".
-  const cubeLine = (seat: number, off: number) => {
-    const text = format(t.off, { n: off });
+  // Plakanın alt satırı: pulun rengi, toplanan pul ve kalan yol; küp ondaysa "· Küp ×2".
+  const cubeLine = (seat: number, off: number, road: readonly number[]) => {
+    const text = `${format(t.off, { n: off })} · ${format(t.pips, { n: pips(road) })}`;
     return cube && cube.owner === seat ? `${text} · ${format(t.cubeOwned, { n: cube.value })}` : text;
   };
+  const chip = (owner: "me" | "op") => <span className={[b.chip, b[owner]].join(" ")} role="img" aria-label={owner === "me" ? t.yourColor : t.theirColor} />;
 
   let status: string;
   const before = opponentTurn(view, seats.names[opponent]!);
@@ -237,7 +239,10 @@ export function TavlaBoard({ view, seats, canAct, act, settings }: BoardProps<An
     <>
       <div className={b.top}>
         <Plate view={view} seats={seats} seat={opponent} score={format(t.score, { n: view.scores[opponent]!, of: view.rules.matchTo })}>
-          <span className={b.line}>{cubeLine(opponent, side.op[OFF]!)}</span>
+          <span className={b.line}>
+            {chip("op")}
+            {cubeLine(opponent, side.op[OFF]!, side.op)}
+          </span>
         </Plate>
       </div>
 
@@ -305,7 +310,10 @@ export function TavlaBoard({ view, seats, canAct, act, settings }: BoardProps<An
 
       <div className={s.status}>
         <Plate view={view} seats={seats} seat={view.me} score={format(t.score, { n: view.scores[view.me]!, of: view.rules.matchTo })}>
-          <span className={b.line}>{cubeLine(view.me, side.me[OFF]!)}</span>
+          <span className={b.line}>
+            {chip("me")}
+            {cubeLine(view.me, side.me[OFF]!, side.me)}
+          </span>
         </Plate>
         <p className={[s.statusText, canAct ? s.statusMine : ""].join(" ")} role="status">
           {status}

@@ -20,7 +20,10 @@ export interface PisYediliState {
   suit: Suit;
   pending: number;
   drawn: CardId | null;
+  /** Herkesin gördüğü: kim hangi renk istenirken (cezasız) kart çekti. Gizli ele bakılmadan yazılır. */
   lacking: Suit[][];
+  /** Üst üste kaç oyuncu oynayamadan geçti (deste ve yığın tükenmiş): herkes geçerse el kilitlenir. */
+  passes?: number;
   result: RoundResult | null;
   winners: number[] | null;
   events: GameEvent[];
@@ -40,6 +43,7 @@ function deal(state: PisYediliState): void {
   state.pending = 0;
   state.drawn = null;
   state.lacking = Array.from({ length: state.players }, () => []);
+  state.passes = 0;
   state.turn = next(state, state.dealer);
   state.result = null;
   state.phase = "play";
@@ -88,14 +92,19 @@ function drawOne(state: PisYediliState, seat: number): CardId | null {
 
 const view = (state: PisYediliState) => ({ top: state.discards.at(-1)!, suit: state.suit, pending: state.pending, rules: state.rules });
 
-function endRound(state: PisYediliState, winner: number, last: CardId): void {
-  const double = rankOf(last) === JACK || rankOf(last) === SEVEN;
+/**
+ * El biter. `winner` null: el kilitlendi (deste ve yığın tükendi, herkes bir tur oynamadan geçti):
+ * herkes elindeki kartların cezasını yazar. Biri 101 cezaya ulaşınca (101 dahil) oyun biter.
+ */
+function endRound(state: PisYediliState, winner: number | null, last: CardId | null): void {
+  const double = last !== null && (rankOf(last) === JACK || rankOf(last) === SEVEN);
   const deltas = state.hands.map((h, seat) => (seat === winner ? 0 : h.reduce((sum, c) => sum + penalty(c), 0) * (double ? 2 : 1)));
   state.scores = state.scores.map((s, seat) => s + deltas[seat]!);
-  state.result = { deltas, winner, notes: [{ code: "finished", seat: winner }, ...(double ? [{ code: "double" }] : [])] };
+  const notes = winner === null ? [{ code: "blocked" }] : [{ code: "finished", seat: winner }, ...(double ? [{ code: "double" }] : [])];
+  state.result = { deltas, winner, notes };
   state.phase = state.scores.some((s) => s >= state.rules.target) ? "over" : "roundOver";
   if (state.phase === "over") state.winners = leaders(state.scores, true);
-  emit(state, "finish", winner);
+  emit(state, winner === null ? "draw-round" : "finish", winner ?? -1);
 }
 
 function apply(input: PisYediliState, seat: number, move: PisYediliMove): PisYediliState {
@@ -113,11 +122,22 @@ function apply(input: PisYediliState, seat: number, move: PisYediliMove): PisYed
         state.turn = next(state, seat);
         return state;
       }
-      if (!hand.some((c) => canPlay(c, view(state))) && !state.lacking[seat]!.includes(state.suit)) state.lacking[seat]!.push(state.suit);
+      // Masadaki herkes yalnız "bu renk istenirken çekti" diye görür; blöf mü, kartı mı yok bilinmez.
+      if (!state.lacking[seat]!.includes(state.suit)) state.lacking[seat]!.push(state.suit);
       const card = drawOne(state, seat);
       emit(state, "draw", seat);
-      if (card !== null && canPlay(card, view(state))) state.drawn = card;
-      else state.turn = next(state, seat);
+      if (card !== null && canPlay(card, view(state))) {
+        state.drawn = card;
+        state.passes = 0;
+        return state;
+      }
+      // Çekecek kart kalmadı: herkes bir tur oynamadan geçerse el kilitlenir.
+      state.passes = card === null ? (state.passes ?? 0) + 1 : 0;
+      if (state.passes >= state.players) {
+        endRound(state, null, null);
+        return state;
+      }
+      state.turn = next(state, seat);
       return state;
     }
     case "pass":
@@ -134,6 +154,7 @@ function apply(input: PisYediliState, seat: number, move: PisYediliMove): PisYed
       hand.splice(at, 1);
       state.discards.push(move.card);
       state.drawn = null;
+      state.passes = 0;
       state.suit = rank === JACK ? move.suit! : suitOf(move.card);
       state.lacking = state.lacking.map((l) => l.filter((s) => s !== state.suit || l === state.lacking[seat]));
       state.lacking[seat] = state.lacking[seat]!.filter((s) => s !== suitOf(move.card));

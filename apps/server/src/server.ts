@@ -22,6 +22,10 @@ export interface ServerOptions {
   readonly allowedOrigins?: readonly string[];
   readonly maxRooms?: number;
   readonly maxConnections?: number;
+  /** Bir adresten aynı anda en çok bağlantı (varsayılan `MAX_CONNECTIONS_PER_IP`). */
+  readonly maxConnectionsPerIp?: number;
+  /** Bir adresin açık tutabileceği en çok oda. */
+  readonly maxRoomsPerIp?: number;
   readonly timing?: Partial<RoomTiming>;
   /** Ping aralığı; yanıt vermeyen bağlantı bir sonraki pingde kapatılır. */
   readonly heartbeatMs?: number;
@@ -42,6 +46,25 @@ export interface KingServer {
 
 /** Bu kadar mesaj reddedilen bağlantı kapatılır. */
 const MAX_REJECTED = 100;
+/** Bir bağlantıdan bu kadar yanlış oda kodu / jeton denenirse bağlantı kapatılır (kod tahmini). */
+const MAX_MISSES = 20;
+/** Bir adresten aynı anda en çok bu kadar bağlantı. */
+/** Ortak ağda (aynı Wi‑Fi, kahvehane) birçok oyuncu aynı adresten gelir: sınır geniş tutulur. */
+export const MAX_CONNECTIONS_PER_IP = 48;
+
+/**
+ * İstemcinin adresi. Sunucu Caddy'nin arkasında (127.0.0.1) çalışır: o zaman Caddy'nin eklediği
+ * `X-Forwarded-For` başlığının son değeri gerçek istemcidir. Doğrudan bağlantıda soketin adresi.
+ */
+export function clientIp(remote: string | undefined, forwarded: string | string[] | undefined): string {
+  const local = remote === "127.0.0.1" || remote === "::1" || remote === "::ffff:127.0.0.1";
+  const header = Array.isArray(forwarded) ? forwarded.join(",") : forwarded;
+  if (local && header) {
+    const last = header.split(",").map((p) => p.trim()).filter(Boolean).pop();
+    if (last) return last;
+  }
+  return remote ?? "?";
+}
 
 /** [0, 1), kriptografik: oda kodları ve dağıtım tohumları tahmin edilemesin. */
 const RANDOM_RANGE = 2 ** 48 - 1;
@@ -53,6 +76,7 @@ export async function startServer(options: ServerOptions): Promise<KingServer> {
     random: options.random ?? secureRandom,
     token: () => randomBytes(16).toString("hex"),
     ...(options.maxRooms !== undefined ? { maxRooms: options.maxRooms } : {}),
+    ...(options.maxRoomsPerIp !== undefined ? { maxRoomsPerIp: options.maxRoomsPerIp } : {}),
     ...(options.timing ? { timing: options.timing } : {}),
     onRoomClosedToJoin: (code) => lobby.dropRoom(code),
   });
@@ -91,12 +115,20 @@ export async function startServer(options: ServerOptions): Promise<KingServer> {
   });
 
   const alive = new WeakMap<WebSocket, boolean>();
+  const perIp = new Map<string, number>();
 
-  wss.on("connection", (ws) => {
+  wss.on("connection", (ws, req) => {
     if (wss.clients.size > (options.maxConnections ?? 2000)) {
       ws.close(1013, "busy");
       return;
     }
+    const ip = clientIp(req.socket.remoteAddress, req.headers["x-forwarded-for"]);
+    const open = (perIp.get(ip) ?? 0) + 1;
+    if (open > (options.maxConnectionsPerIp ?? MAX_CONNECTIONS_PER_IP)) {
+      ws.close(1013, "busy");
+      return;
+    }
+    perIp.set(ip, open);
     alive.set(ws, true);
     ws.on("pong", () => alive.set(ws, true));
 
@@ -107,11 +139,13 @@ export async function startServer(options: ServerOptions): Promise<KingServer> {
       close() {
         ws.close(1000);
       },
+      ip,
     };
 
     let tokens = bucket;
     let last = Date.now();
     let rejected = 0;
+    let misses = 0;
     ws.on("message", (data, isBinary) => {
       const now = Date.now();
       tokens = Math.min(bucket, tokens + (now - last) * refillPerMs);
@@ -130,7 +164,14 @@ export async function startServer(options: ServerOptions): Promise<KingServer> {
       }
       try {
         if (isLobbyMessage(message)) lobby.message(conn, message);
-        else manager.message(conn, message);
+        else {
+          const error = manager.message(conn, message);
+          // Oda kodu tahmini: yanlış kod ya da jeton sayılır.
+          if ((error === "notFound" || error === "badToken" || error === "kicked") && ++misses > MAX_MISSES) {
+            conn.send({ type: "error", code: "tooMany" });
+            ws.close(1008, "too many");
+          }
+        }
       } catch (error) {
         // Beklenmeyen hata odayı ya da sunucuyu düşürmesin.
         console.error("Mesaj işlenemedi", error);
@@ -138,6 +179,9 @@ export async function startServer(options: ServerOptions): Promise<KingServer> {
       }
     });
     ws.on("close", () => {
+      const left = (perIp.get(ip) ?? 1) - 1;
+      if (left <= 0) perIp.delete(ip);
+      else perIp.set(ip, left);
       lobby.disconnect(conn);
       manager.disconnect(conn);
     });

@@ -1,5 +1,5 @@
 import { CLASSIC_RULES, createGame, viewFor, type GameEvent, type PlayerView, type Seat } from "@king/engine";
-import { PROTOCOL_VERSION, type ClientMessage, type RoomInfo, type ServerMessage } from "@king/protocol";
+import { GAME_VERSIONS, PROTOCOL_VERSION, type ClientMessage, type RoomInfo, type ServerMessage } from "@king/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createOnlineStore, type SocketLike } from "./store";
 
@@ -105,7 +105,7 @@ describe("çevrimiçi depo", () => {
     store.getState().join("123456", "Ben");
     expect(store.getState().status).toBe("connecting");
     socket().accept();
-    expect(socket().sent).toEqual([{ type: "join", v: PROTOCOL_VERSION, code: "123456", name: "Ben" }]);
+    expect(socket().sent).toEqual([{ type: "join", v: PROTOCOL_VERSION, gv: GAME_VERSIONS, code: "123456", name: "Ben" }]);
     socket().receive({ type: "welcome", code: "123456", seat: 2, token: TOKEN });
     expect(store.getState().status).toBe("online");
     expect(store.getState().session).toEqual({ code: "123456", seat: 2, token: TOKEN });
@@ -197,7 +197,7 @@ describe("çevrimiçi depo", () => {
     vi.advanceTimersByTime(60);
     const third = socket();
     third.accept();
-    expect(third.sent).toEqual([{ type: "resume", v: PROTOCOL_VERSION, code: "123456", token: TOKEN }]);
+    expect(third.sent).toEqual([{ type: "resume", v: PROTOCOL_VERSION, gv: GAME_VERSIONS, code: "123456", token: TOKEN }]);
     third.receive({ type: "welcome", code: "123456", seat: 2, token: TOKEN });
     expect(store.getState().status).toBe("online");
   });
@@ -215,7 +215,7 @@ describe("çevrimiçi depo", () => {
     expect(again.store.getState().name).toBe("Kurucu");
     again.store.getState().resume();
     again.socket().accept();
-    expect(again.socket().sent).toEqual([{ type: "resume", v: PROTOCOL_VERSION, code: "654321", token: TOKEN }]);
+    expect(again.socket().sent).toEqual([{ type: "resume", v: PROTOCOL_VERSION, gv: GAME_VERSIONS, code: "654321", token: TOKEN }]);
   });
 
   it("geçersiz jetonda kaydı siler; girişte gelen hatayı gösterir", () => {

@@ -5,7 +5,9 @@ Motorun doğru kaynağı. Kod: `packages/games/src/tavla/`.
 ## Masa
 
 - 2 kişi, 15'er pul. Her oyuncu hanelerini kendi gözünden 1–24 sayar; 1–6 evidir. Başlangıç: 24'te 2, 13'te 5, 8'de 3, 6'da 5.
-- Oyunun başında ikisi birer zar atar; büyük atan bu iki zarla başlar (eşitse yeniden).
+- Maçın ilk oyununda ikisi birer zar atar; büyük atan bu iki zarla başlar (eşitse yeniden).
+- Sonraki oyunlarda önceki oyunu kazanan başlar ve kendi zarını atar (kahvehane kuralı).
+  Turnuva tavlasında (küplü) her oyun yine ilk zarla başlar.
 
 ## Oynanış
 

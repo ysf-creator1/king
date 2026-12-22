@@ -87,6 +87,16 @@ describe("okey motoru", () => {
     expect(finishGroups([...pairs, extra], extra, kindOf(wild), true)!.pairs).toBe(true);
   });
 
+  it("çift seri (per de olur) çift bitiş sayılır: rakiplerden 4 düşer", () => {
+    // Kırmızı 1-2-3-4 ×2, sarı 5-6-7 ×2: hem iki seri çifti hem yedi çift.
+    const doubled = [[0, 1], [0, 2], [0, 3], [0, 4], [2, 5], [2, 6], [2, 7]].flatMap(([c, n]) => [id(c!, n!), id(c!, n!, 1)]);
+    const extra = id(1, 13);
+    expect(finishGroups([...doubled, extra], extra, kindOf(id(1, 6)), true)!.pairs).toBe(true);
+    expect(okeyGame.apply(rigged([...doubled, extra]), 0, { type: "finish", tile: extra }).scores).toEqual([20, 16, 16, 16]);
+    // Çift kapalıysa per bitişi.
+    expect(finishGroups([...doubled, extra], extra, kindOf(id(1, 6)), false)!.pairs).toBe(false);
+  });
+
   it("gösterge: ilk turda, bir kez; diğerleri 1 düşer; ayar kapalıyken yok", () => {
     const hand = [id(1, 5, 1), ...RUNS];
     const state = rigged(hand);

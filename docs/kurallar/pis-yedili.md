@@ -29,7 +29,11 @@ Elini ilk bitiren eli kazanır. Diğerlerine elinde kalan kartlar ceza yazar:
 | Papaz, kız | 10 |
 | Diğerleri | üstündeki sayı |
 
-Eli vale ya da 7 ile bitirirse cezalar iki katıdır. Biri 101 cezayı geçince oyun biter; en az cezalı kazanır.
+Eli vale ya da 7 ile bitirirse cezalar iki katıdır. Biri 101 cezaya **ulaşınca** (tam 101 dahil) oyun biter; en az cezalı kazanır (kullanıcı kararı, 22.12.2026).
+
+**Kilitlenme:** deste biterse atılanlar (üstteki hariç) karılıp deste olur. O da tükenmişse çekmek isteyen kart alamaz, sıra geçer. Herkes bir tur boyunca kart atamadan geçerse el kilitlenir: biten yoktur, herkes elindeki kartların cezasını yazar.
+
+**Gizli bilgi:** masada herkes yalnız "kim hangi renk istenirken kart çekti" bilgisini görür; elinde o renk olup da blöf için çekenle kartı olmadığı için çeken ayırt edilmez (botlar da yalnız bunu bilir).
 
 ## Masa ayarları
 

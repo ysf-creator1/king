@@ -7,8 +7,32 @@ interface RackState {
   readonly slots: Slots;
 }
 
-/** Oyuncunun dizdiği ıstaka, masadan ayrılıp dönünce de durur (yalnız bellekte). */
-let remembered: RackState | null = null;
+/** Oyuncunun dizdiği ıstaka: masadan ayrılıp dönünce, uygulama kapanıp açılınca da durur (`king.rack`). */
+const RACK_KEY = "king.rack";
+
+function load(): RackState | null {
+  try {
+    const raw = JSON.parse(localStorage.getItem(RACK_KEY) ?? "null") as unknown;
+    if (typeof raw !== "object" || raw === null) return null;
+    const { key, cols, slots } = raw as Record<string, unknown>;
+    if (typeof key !== "string" || typeof cols !== "number" || !Array.isArray(slots) || !slots.every((t) => t === null || typeof t === "number")) return null;
+    return { key, cols, slots: slots as Slots };
+  } catch {
+    return null;
+  }
+}
+
+let remembered: RackState | null = typeof localStorage === "undefined" ? null : load();
+
+function remember(state: RackState): void {
+  if (remembered === state) return;
+  remembered = state;
+  try {
+    localStorage.setItem(RACK_KEY, JSON.stringify(state));
+  } catch {
+    // Depolama doluysa ya da kapalıysa düzen yalnız bellekte kalır.
+  }
+}
 
 function start(key: string, hand: readonly number[], arrange: () => Slots, rows: number, cols: number): RackState {
   if (remembered?.key === key) {
@@ -34,7 +58,7 @@ export function useRack(key: string, hand: readonly number[], arrange: () => Slo
   }
   if (current !== state) setState(current);
   useEffect(() => {
-    remembered = current;
+    remember(current);
   });
   return [current.slots, (slots) => setState({ key, cols, slots })];
 }

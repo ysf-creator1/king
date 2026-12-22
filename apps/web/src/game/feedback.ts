@@ -2,7 +2,7 @@
  * Ses ve titreşim (Ayarlar → Ses, Titreşim). Sesler Web Audio ile anında üretilir: ses dosyası yok,
  * çevrimdışı çalışır. iOS'ta sessiz düğmesine uyulsun diye ses oturumu "ambient" yapılır.
  */
-export type SoundName = "card" | "trick" | "penalty" | "turn";
+export type SoundName = "card" | "trick" | "penalty" | "turn" | "big" | "win";
 
 interface Tone {
   readonly freq: number;
@@ -25,6 +25,19 @@ const SOUNDS: Readonly<Record<SoundName, readonly Tone[]>> = {
   penalty: [{ freq: 300, to: 160, dur: 0.22, type: "sawtooth", gain: 0.06 }],
   // Sıra sende: tek yumuşak çan.
   turn: [{ freq: 880, dur: 0.12, type: "sine", gain: 0.06 }],
+  // Büyük an (Pişti, okeyle bitirme, mars): üç notalı çıkış.
+  big: [
+    { freq: 523, dur: 0.1, type: "triangle", gain: 0.1 },
+    { freq: 659, dur: 0.1, type: "triangle", gain: 0.1, delay: 0.09 },
+    { freq: 784, dur: 0.22, type: "triangle", gain: 0.11, delay: 0.18 },
+  ],
+  // Maçı aldın: dört notalı kutlama.
+  win: [
+    { freq: 523, dur: 0.12, type: "triangle", gain: 0.1 },
+    { freq: 659, dur: 0.12, type: "triangle", gain: 0.1, delay: 0.12 },
+    { freq: 784, dur: 0.12, type: "triangle", gain: 0.1, delay: 0.24 },
+    { freq: 1047, dur: 0.4, type: "triangle", gain: 0.12, delay: 0.36 },
+  ],
 };
 
 type AudioCtor = typeof AudioContext;

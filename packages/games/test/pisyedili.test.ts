@@ -69,6 +69,28 @@ describe("pis yedili", () => {
     expect(miss).toMatchObject({ drawn: null, turn: 1, lacking: [["H"], [], []] });
   });
 
+  it("gizli bilgi: elinde uyan kart olsa da (blöf) çeken için aynı şey yazılır", () => {
+    // H5 atılabilirdi ama oyuncu çekti: masada yalnız "kupa istenirken çekti" görünür.
+    const bluff = go(at({ hands: [["H5", "C3"], ["S2"], ["C2"]], deck: ["C5"] }), { type: "draw" });
+    expect(bluff.lacking).toEqual([["H"], [], []]);
+  });
+
+  it("deste ve yığın tükenip herkes bir tur atamadan geçerse el kilitlenir: herkes elindekini yazar", () => {
+    let state = at({ hands: [["C3"], ["S2"], ["D4"]], deck: [], discards: ["H9"] });
+    state = go(state, { type: "draw" });
+    expect(state).toMatchObject({ phase: "play", turn: 1 });
+    state = go(state, { type: "draw" });
+    state = go(state, { type: "draw" });
+    expect(state.phase).toBe("roundOver");
+    expect(state.result).toMatchObject({ winner: null, deltas: [3, 2, 4], notes: [{ code: "blocked" }] });
+  });
+
+  it("101 cezaya tam ulaşınca oyun biter", () => {
+    const over = go(at({ hands: [["H3"], ["S9"], ["C2"]], scores: [0, 92, 0] }), { type: "play", card: "H3" });
+    expect(over.scores[1]).toBe(101);
+    expect(over.phase).toBe("over");
+  });
+
   it("deste biterse atılanlar karılır", () => {
     const state = go(at({ hands: [["C3"], ["S2"], ["C2"]], deck: [], discards: ["D4", "D5", "H9"] }), { type: "draw" });
     expect(state.discards).toEqual(["H9"]);

@@ -192,7 +192,7 @@ export function OnlineHome() {
                 onClick={() => game.getState().openScreen("gameSettings")}
               />
             )}
-            {!twoOnly && (
+            {!twoOnly && !(kind !== "king" && gameInfo(kind).chance) && (
               <Segmented
                 id="online-bots"
                 label={t.botLevel}
@@ -221,14 +221,12 @@ export function OnlineHome() {
             disabled={busy}
             onClick={() =>
               withName((clean) =>
-                online
-                  .getState()
-                  .create({
-                    ...gameChoice(kind, game, tables),
-                    name: clean,
-                    botLevel,
-                    turnSeconds,
-                  }),
+                online.getState().create({
+                  ...gameChoice(kind, game, tables),
+                  name: clean,
+                  botLevel,
+                  turnSeconds,
+                }),
               )
             }
           >

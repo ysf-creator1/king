@@ -1,6 +1,6 @@
 import { suitOf, type CardId, type Suit } from "@king/engine";
 import { absolute, relative, winnerOf, type BaseView, type DoneTrick, type Play } from "@king/games";
-import { useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { HeadSlot } from "../headSlot";
 import { CardBack } from "../../../components/CardBack";
@@ -12,8 +12,9 @@ import { RED_SUITS, SuitIcon } from "../../../components/SuitIcon";
 import { sortForHand } from "../../../game/fan";
 import { vibrate } from "../../../game/feedback";
 import { suitOrderOf, timingFor, type Settings } from "../../../game/settings";
-import { format, strings } from "../../../i18n";
+import { cardName, format, strings } from "../../../i18n";
 import { motionScale } from "../../../game/motion";
+import { useGuided, useTableOnline } from "../guide";
 import { useGame } from "../../../game/useGame";
 import { useLandscape } from "../../../game/useLandscape";
 import { useCardScale } from "../../../game/cardScale";
@@ -106,6 +107,8 @@ export interface CardTableProps {
 }
 
 const NONE: readonly never[] = [];
+/** "Geri al" süresi (ms): kart bu kadar bekler. */
+const UNDO_MS = 1500;
 
 /** Rakibin kapalı eli: kutusunun altında küçük yelpaze (en çok 7 kart; sayı kutuda yazar). */
 function BackFan({ seat, count }: { seat: number; count: number }) {
@@ -145,7 +148,25 @@ export function CardTable({
   say,
 }: CardTableProps) {
   // Oynanamaz kartı soluklaştırmak bir eğitici destek: kapalıyken bütün kartlar aynı görünür.
-  const dimIllegal = useGame((st) => st.training.supports.dimIllegal);
+  // İlk iki maçta (yol gösterme) de açık.
+  const guided = useGuided();
+  const dimIllegal = useGame((st) => st.training.supports.dimIllegal) || guided;
+  // Eğitici mod → "Geri al" açıksa kart hemen gitmez: kısa süre "Geri al" düğmesi çıkar (yanlış dokunuşa çare).
+  const online = useTableOnline();
+  const undoOn = useGame((st) => st.training.supports.undo) && !online;
+  const [pending, setPending] = useState<CardId | null>(null);
+  const onPlayRef = useRef(onPlay);
+  useEffect(() => {
+    onPlayRef.current = onPlay;
+  });
+  useEffect(() => {
+    if (pending === null) return;
+    const id = setTimeout(() => {
+      setPending(null);
+      onPlayRef.current(pending);
+    }, UNDO_MS);
+    return () => clearTimeout(id);
+  }, [pending]);
   // Koz/renk rozeti üst çubuğun ortasında (ModuleTable'ın yeri varsa).
   const head = useContext(HeadSlot);
   const held = useHeldTrick(history, trick, timingFor(settings).trickHold);
@@ -251,19 +272,28 @@ export function CardTable({
           {chosen && legal.length > 0 ? (settings.playStyle === "drag" ? strings.table.dragHint : (tapAgain ?? strings.table.tapAgainHint)) : status}
         </p>
       </div>
-      {actions && <div className={s.actions}>{actions}</div>}
+      {pending !== null ? (
+        <div className={s.actions}>
+          <button type="button" className={s.special} onClick={() => setPending(null)}>
+            {format(strings.table.undoCard, { card: cardName(pending) })}
+          </button>
+        </div>
+      ) : (
+        actions && <div className={s.actions}>{actions}</div>
+      )}
       <div className={c.hand}>
         <FanHand
           cards={cards}
-          legal={held ? [] : legal}
-          active={legal.length > 0 && !held}
+          legal={held || pending !== null ? [] : legal}
+          active={legal.length > 0 && !held && pending === null}
           dimIllegal={dimIllegal}
           playStyle={settings.playStyle}
           {...(marked ? { marked } : {})}
           onChoose={onChoose}
           onPlay={(card) => {
             setPeek(false);
-            onPlay(card);
+            if (undoOn) setPending(card);
+            else onPlay(card);
           }}
           onIllegal={(card) => {
             if (settings.vibration) vibrate(30);

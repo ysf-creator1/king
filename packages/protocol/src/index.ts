@@ -35,7 +35,7 @@ import {
 } from "./lobby.js";
 
 /** İstemci ile sunucu aynı sürümü konuşmazsa sunucu `version` hatası verir (sayfa yenilenmeli). */
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 export const ROOM_CODE_LENGTH = 6;
 export const NAME_MAX_LENGTH = 16;
 /** Tek mesajın en büyük boyu (bayt). En büyük istemci mesajı `create` (≈ 1 KB). */
@@ -61,9 +61,14 @@ export type BotLevel = (typeof BOT_LEVELS)[number];
 
 export type ClientMessage = GameClientMessage | LobbyClientMessage;
 
+/** Oyun kimliği → kural sürümü (8 onaltılık hane). */
+export type GameVersionMap = Readonly<Record<string, string>>;
+
 interface CreateCommon {
   readonly type: "create";
   readonly v: number;
+  /** Uygulamanın oyun sürümleri (`GAME_VERSIONS`); odanın oyununda sunucununkiyle aynı değilse `gameVersion` hatası. */
+  readonly gv?: GameVersionMap;
   readonly name: string;
   readonly botLevel: BotLevel;
   readonly turnSeconds: TurnSeconds;
@@ -75,9 +80,15 @@ export type ModuleRules = Readonly<Record<string, string | number | boolean>>;
 export type GameClientMessage =
   | (CreateCommon & { readonly game: "king"; readonly rules: TableRules })
   | (CreateCommon & { readonly game: ModuleGameKind; readonly rules: ModuleRules; readonly players: number })
-  | { readonly type: "join"; readonly v: number; readonly code: string; readonly name: string }
+  | { readonly type: "join"; readonly v: number; readonly gv?: GameVersionMap; readonly code: string; readonly name: string }
   /** Kopan bağlantıdan sonra aynı koltuğa dönüş (jeton cihazda saklanır). */
-  | { readonly type: "resume"; readonly v: number; readonly code: string; readonly token: string }
+  | { readonly type: "resume"; readonly v: number; readonly gv?: GameVersionMap; readonly code: string; readonly token: string }
+  /** Kurucu, oyun başlamadan bir oyuncuyu masadan çıkarır; çıkarılan bu odaya yeniden giremez. */
+  | { readonly type: "kick"; readonly seat: number }
+  /** Süre aşımı yüzünden yerine yapay zekâ oynayan oyuncu masaya döner. */
+  | { readonly type: "back" }
+  /** Güncel oda ve masa görüşünü yeniden ister (hamlesi reddedilen istemci). */
+  | { readonly type: "sync" }
   /** Kurucu oyunu başlatır; boş koltuklara yapay zekâ oturur. */
   | { readonly type: "start" }
   /** Oyun başlamadan boş bir koltuğa geçer (eşli oyunlarda eşini seçmek için). Yanıt yeni koltukla `welcome`. */
@@ -122,6 +133,10 @@ interface RoomCommon {
   readonly host: number;
   readonly botLevel: BotLevel;
   readonly turnSeconds: TurnSeconds;
+  /** Bu odada biten partilerde koltuk başına kazanma (rövanş skoru). Eski sunucuda yok. */
+  readonly series?: readonly number[];
+  /** Parti bittikten sonra rövanş isteyen koltuklar (kurucu başlatır). */
+  readonly rematchAsks?: readonly number[];
 }
 
 export interface KingRoomInfo extends RoomCommon {
@@ -161,7 +176,13 @@ export type ErrorCode =
   /** Lobi: teklif edilen oyuncu şu an teklif alamaz (oyunda ya da zaten teklifin var). */
   | "busy"
   /** Sesli mesaj çok sık gönderildi (koltuk başına sınır); mesaj iletilmedi. */
-  | "voiceLimited";
+  | "voiceLimited"
+  /** Uygulama ile sunucu bu oyunun farklı kural sürümünde (biri henüz güncellenmedi). */
+  | "gameVersion"
+  /** Kurucu bu oyuncuyu masadan çıkardı: bu odaya giremez. */
+  | "kicked"
+  /** Bu bağlantıdan çok fazla yanlış oda kodu denendi ya da bu adresten çok fazla oda/bağlantı var. */
+  | "tooMany";
 
 export type ServerMessage = GameServerMessage | LobbyServerMessage;
 
@@ -199,8 +220,11 @@ export type GameServerMessage =
   | { readonly type: "error"; readonly code: ErrorCode }
   /** Odadaki başka bir oyuncunun sesli mesajı (`seat` mutlak koltuk). */
   | { readonly type: "voice"; readonly seat: number; readonly audio: string; readonly mime: string; readonly ms: number }
-  /** Sunucu bu bağlantıyı kapatıyor. `replaced`: aynı koltuk başka bir bağlantıdan alındı. */
-  | { readonly type: "closed"; readonly reason: "left" | "expired" | "replaced" };
+  /**
+   * Sunucu bu bağlantıyı kapatıyor. `replaced`: aynı koltuk başka bir bağlantıdan alındı;
+   * `kicked`: kurucu masadan çıkardı; `error`: masada beklenmeyen bir sorun çıktı, oda kapandı.
+   */
+  | { readonly type: "closed"; readonly reason: "left" | "expired" | "replaced" | "kicked" | "error" };
 
 // ---------------------------------------------------------------- doğrulama
 
@@ -271,6 +295,14 @@ export function normalizeCode(raw: unknown): string | null {
 
 const isBase64 = (v: string) => /^[A-Za-z0-9+/]+={0,2}$/.test(v) && v.length % 4 === 0;
 
+/** Oyun sürümleri: oyun → 8 onaltılık hane (bkz. `GAME_VERSIONS`). Bozuksa yok sayılır. */
+const gvOf = (v: unknown): { gv?: GameVersionMap } => {
+  if (!isObject(v)) return {};
+  const entries = Object.entries(v);
+  if (entries.length > 24 || !entries.every(([k, x]) => k.length <= 24 && typeof x === "string" && /^[0-9a-f]{8}$/.test(x))) return {};
+  return { gv: Object.fromEntries(entries) as GameVersionMap };
+};
+
 const isToken = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{32}$/.test(v);
 
 /** Sunucunun ürettiği koltuk jetonu biçimi (128 bit, onaltılık). */
@@ -304,7 +336,7 @@ export function parseClientMessage(data: string): ClientMessage | null {
       const game: unknown = raw.game ?? "king";
       if (!versioned || name === null || !oneOf<GameKind>(game, GAME_KINDS)) return null;
       if (!oneOf(raw.botLevel, BOT_LEVELS) || !oneOf(raw.turnSeconds, TURN_SECONDS)) return null;
-      const common = { type: "create", v, name, botLevel: raw.botLevel, turnSeconds: raw.turnSeconds } as const;
+      const common = { type: "create", v, ...gvOf(raw.gv), name, botLevel: raw.botLevel, turnSeconds: raw.turnSeconds } as const;
       if (game === "king") {
         const rules = sanitizeRules(raw.rules);
         return rules === null ? null : { ...common, game, rules };
@@ -319,12 +351,12 @@ export function parseClientMessage(data: string): ClientMessage | null {
       const name = cleanName(raw.name);
       const code = normalizeCode(raw.code);
       if (!versioned || name === null || code === null) return null;
-      return { type: "join", v, code, name };
+      return { type: "join", v, ...gvOf(raw.gv), code, name };
     }
     case "resume": {
       const code = normalizeCode(raw.code);
       if (!versioned || code === null || !isToken(raw.token)) return null;
-      return { type: "resume", v, code, token: raw.token };
+      return { type: "resume", v, ...gvOf(raw.gv), code, token: raw.token };
     }
     case "selectContract": {
       if (!oneOf(raw.contract, CONTRACT_KINDS)) return null;
@@ -336,6 +368,8 @@ export function parseClientMessage(data: string): ClientMessage | null {
       return isCardId(raw.card) ? { type: "playCard", card: raw.card } : null;
     case "sit":
       return oneOf(raw.seat, [0, 1, 2, 3]) ? { type: "sit", seat: raw.seat } : null;
+    case "kick":
+      return oneOf(raw.seat, [0, 1, 2, 3]) ? { type: "kick", seat: raw.seat } : null;
     case "hello": {
       if (!versioned || !isLobbySecret(raw.secret) || !oneOf(raw.status, PLAYER_STATUSES)) return null;
       const name = raw.name === null || raw.name === undefined ? null : cleanName(raw.name);
@@ -370,6 +404,8 @@ export function parseClientMessage(data: string): ClientMessage | null {
     case "ready":
     case "rematch":
     case "leave":
+    case "back":
+    case "sync":
       return { type: raw.type };
     default:
       return null;
@@ -421,4 +457,5 @@ export function parseServerMessage(data: unknown): ServerMessage | null {
   }
 }
 export * from "./rotate.js";
+export * from "./gameVersions.js";
 export * from "./lobby.js";

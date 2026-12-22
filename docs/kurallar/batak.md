@@ -48,7 +48,7 @@ Yöreden yöreye değişen ve burada seçilen noktalar: puanlar 10 ile çarpılm
 
 ## Yapay zekâ
 
-Yalnız `BatakView` görür. Kolay: elini kabaca sayar, çoğu kartı rastgele atar. Orta: el sayımı ve basit oyun. Zor: görülmeyen kartları yüzlerce kez dağıtıp eli sonuna kadar oynatır; ihale, koz ve kart seçimi buna göredir. Ölçüm (el başına ortalama puan): Zor 2,90 – Kolay 1,49; Zor 2,57 – Orta 2,23; Orta 2,80 – Kolay 1,62.
+Yalnız `BatakView` görür. Kolay: elini kabaca sayar, çoğu kartı rastgele atar. Orta: el sayımı ve basit oyun. Zor: görülmeyen kartları yüzlerce kez dağıtıp eli sonuna kadar oynatır; ihale, koz ve kart seçimi buna göredir. İhalede güçlü elde ara sıra atlayarak söyler (%70 tutacağı söze kadar); eşlide eşi en yüksek sözdeyse ancak çok güçlüyse (%80) üstüne çıkar, eşli eşik biraz daha cesurdur (%55). 22.12.2026 ölçümü (16 maç, 5 el, Zor–Orta karışık): Zor 430, Orta 346 puan; Zor 16 maçın 12'sini aldı. Ölçüm (el başına ortalama puan): Zor 2,90 – Kolay 1,49; Zor 2,57 – Orta 2,23; Orta 2,80 – Kolay 1,62.
 
 ## Kaynak
 

@@ -35,6 +35,7 @@ import { kindName, tileName } from "../tiles";
 import type { BoardProps } from "../types";
 import { useLandscape } from "../../../game/useLandscape";
 import { useRack } from "../useRack";
+import { DiscardHistory, PeekButton } from "../DiscardHistory";
 import y from "./YuzBir.module.css";
 
 const t = strings.yuzBir;
@@ -193,6 +194,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
     COLS,
   );
   const [picked, setPicked] = useState<number | null>(null);
+  const [peek, setPeek] = useState(false);
   /** Ceza uyarısı gösterilen taş: ikinci "At" cezayı kabul eder. */
   const [warned, setWarned] = useState<number | null>(null);
   const selected = picked !== null && view.hand.includes(picked) ? picked : null;
@@ -354,6 +356,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
     <>
       {meChip}
       {slotAction}
+      {peek && <DiscardHistory discards={view.discards} okey={view.okey} names={seats.names} me={view.me} onClose={() => setPeek(false)} />}
     </>
   );
 
@@ -370,7 +373,9 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
   // Solumdakinin attığı deste sırasında ("Solun"), benimki "Buraya at"ta.
   const corner = (seat: number, className: string | undefined) => (
     <div className={[y.corner, className].join(" ")} role="group" aria-label={format(strings.tiles.discardOf, { name: seats.names[seat]! })}>
-      <DiscardStack tiles={view.discards[seat]!} okey={view.okey} zone={`corner-${seat}`} />
+      <PeekButton tiles={view.discards[seat]!} okey={view.okey} name={seats.names[seat]!} onPeek={() => setPeek(true)}>
+        <DiscardStack tiles={view.discards[seat]!} okey={view.okey} zone={`corner-${seat}`} />
+      </PeekButton>
     </div>
   );
   const plates = (

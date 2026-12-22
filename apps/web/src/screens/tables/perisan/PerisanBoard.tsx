@@ -6,6 +6,7 @@ import {
   leftTile,
   moveOnRack,
   partnerOf,
+  penaltyOf,
   perisanFinishingTiles,
   showBonusFor,
   type PerisanMove,
@@ -24,6 +25,7 @@ import ti from "../Tiles.module.css";
 import { tileName } from "../tiles";
 import type { BoardProps } from "../types";
 import { useRack } from "../useRack";
+import { DiscardHistory, PeekButton } from "../DiscardHistory";
 import p from "./Perisan.module.css";
 
 /** Okey ile ortak yazılar (taş çek, at, Seri diz...). */
@@ -47,24 +49,21 @@ function Corner({
   name,
   className,
   owner = false,
+  onPeek,
 }: {
   view: PerisanView;
   seat: number;
   name: string;
   className: string | undefined;
   owner?: boolean;
+  onPeek(): void;
 }) {
   return (
-    <div
-      className={[ti.corner, className].join(" ")}
-      role="group"
-      aria-label={format(strings.tiles.discardOf, { name })}
-    >
-      <DiscardStack
-        tiles={view.discards[seat]!}
-        okey={view.okey}
-        zone={`corner-${seat}`}
-      />
+    <div className={[ti.corner, className].join(" ")} role="group" aria-label={format(strings.tiles.discardOf, { name })}>
+      <PeekButton tiles={view.discards[seat]!} okey={view.okey} name={name} onPeek={onPeek}>
+        <DiscardStack tiles={view.discards[seat]!} okey={view.okey} zone={`corner-${seat}`} />
+      </PeekButton>
+      {/* Köşenin sahibi görünür: kimin attığı anlaşılsın. */}
       {owner && (
         <span className={ti.caption} aria-hidden="true">
           {name}
@@ -93,8 +92,17 @@ export function PerisanBoard({
     COLS,
   );
   const [picked, setPicked] = useState<number | null>(null);
+  const [peek, setPeek] = useState(false);
   const selected =
     picked !== null && view.hand.includes(picked) ? picked : null;
+  // Elde kalırsa yazılacak ceza: en iyi dizilişe göre (taş çekince, atınca güncellenir).
+  const livePenalty = useMemo(
+    () =>
+      view.phase === "play" && view.hand.length > 0
+        ? penaltyOf(view.hand, view.okey).sum
+        : null,
+    [view.phase, view.hand, view.okey],
+  );
   const finishing = useMemo(
     () => (canAct ? perisanFinishingTiles(view) : []),
     [canAct, view],
@@ -169,6 +177,7 @@ export function PerisanBoard({
             name={seats.names[top]!}
             className={ti.topLeft}
             owner
+            onPeek={() => setPeek(true)}
           />
           <div className={ti.top}>{plate(top)}</div>
           <Corner
@@ -177,6 +186,7 @@ export function PerisanBoard({
             name={seats.names[right]!}
             className={ti.topRight}
             owner
+            onPeek={() => setPeek(true)}
           />
 
           <div className={ti.left}>{plate(leftSeat)}</div>
@@ -236,6 +246,7 @@ export function PerisanBoard({
               seat={view.me}
               name={seats.names[view.me]!}
               className={undefined}
+              onPeek={() => setPeek(true)}
             />
             <span className={ti.caption}>{discarding ? o.dropHere : " "}</span>
           </div>
@@ -247,6 +258,11 @@ export function PerisanBoard({
           {isPartners(view)
             ? perisanScore(view, view.me)
             : format(t.myScore, { n: view.scores[view.me]! })}
+          {livePenalty !== null && (
+            <span className={s.liveCount}>
+              {format(t.livePenalty, { n: livePenalty })}
+            </span>
+          )}
         </MeChip>
         {finishing.length > 0 ? (
           <>
@@ -339,6 +355,15 @@ export function PerisanBoard({
           </button>
         )}
       </div>
+      {peek && (
+        <DiscardHistory
+          discards={view.discards}
+          okey={view.okey}
+          names={seats.names}
+          me={view.me}
+          onClose={() => setPeek(false)}
+        />
+      )}
     </>
   );
 }

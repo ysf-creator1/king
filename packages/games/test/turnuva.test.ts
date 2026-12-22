@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { IllegalMove, defaultRules } from "../src/core";
+import { decideTurnuva } from "../src/tavla/ai";
 import { tavlaGame, turnuvaGame, type TurnuvaState } from "../src/tavla/game";
+import { startSide } from "../src/tavla/view";
 import { OFF, TURNUVA_FIELDS, canDouble, gamePoints, type TurnuvaRules } from "../src/tavla/view";
 import { playOut } from "./harness";
 
@@ -72,6 +74,30 @@ describe("turnuva tavlası", () => {
         expect(after.cube!.crawford).toBe(false);
       }
     }
+  });
+
+  it("bot maç puanına bakar: maça bir sayı kalan katlamaz; rakip bir sayı kalmışken geride olan hemen katlar", () => {
+    const random = () => 0.5;
+    // Önde bir konum: 0'ın pulları evde, 1 başlangıçta.
+    const ahead = atRoll({}, { sides: [board({ 6: 5, 5: 5, 4: 5 }), startSide()] });
+    expect(decideTurnuva(turnuvaGame.viewFor(ahead, 0), "medium", random)).toEqual({ type: "double" });
+    for (const level of ["easy", "medium", "hard"] as const) {
+      const matchPoint = { ...ahead, scores: [4, 2] };
+      expect(decideTurnuva(turnuvaGame.viewFor(matchPoint, 0), level, random).type).not.toBe("double");
+    }
+    // Eşit konum, rakip maça bir sayı uzakta, Crawford oyunu geçti: geride olan katlar.
+    const behind = atRoll({}, { sides: [startSide(), startSide()], scores: [2, 4] });
+    for (const level of ["medium", "hard"] as const) expect(decideTurnuva(turnuvaGame.viewFor(behind, 0), level, random)).toEqual({ type: "double" });
+  });
+
+  it("düz tavlada önceki oyunu kazanan başlar (ilk zar yok); turnuvada her oyun ilk zarla", () => {
+    const tavla = tavlaGame.create(defaultRules(tavlaGame.fields), 2, 1);
+    const over = { ...tavla, phase: "roundOver" as const, result: { deltas: [0, 1], winner: 1, notes: [] } };
+    const next = tavlaGame.next(over);
+    expect(next).toMatchObject({ turn: 1, step: "roll", opening: null, dice: [] });
+    expect(next.events.at(-1)).toMatchObject({ type: "winnerStarts", seat: 1 });
+    const cup = { ...atRoll(), phase: "roundOver" as const, result: { deltas: [0, 1], winner: 1, notes: [] } };
+    expect(turnuvaGame.next(cup).opening).not.toBeNull();
   });
 
   it("tek oyun tavlada küp yok", () => {

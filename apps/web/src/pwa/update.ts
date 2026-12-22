@@ -24,6 +24,19 @@ export interface UpdateEnvironment {
   readonly container: Pick<ServiceWorkerContainer, "controller" | "addEventListener" | "removeEventListener">;
 }
 
+/** Hep açık duran sekme (bilgisayar) yeni sürümü bu aralıkla da sorar. */
+export const UPDATE_POLL_MS = 60 * 60_000;
+
+let checkNow: (() => void) | null = null;
+
+/**
+ * Yeni sürümü hemen sor (sunucu "eski sürüm" dediğinde): bulunursa ana ekranda boştayken yüklenir.
+ * Service worker yoksa bir şey yapmaz.
+ */
+export function checkForUpdateNow(): void {
+  checkNow?.();
+}
+
 export function attachUpdates(env: UpdateEnvironment, doc: Document = document): () => void {
   const now = env.now ?? Date.now;
   let registration: Pick<ServiceWorkerRegistration, "update"> | null = null;
@@ -57,6 +70,16 @@ export function attachUpdates(env: UpdateEnvironment, doc: Document = document):
     registration.update().catch(() => undefined);
   };
 
+  const update = () => {
+    if (registration === null || navigator.onLine === false) return;
+    checkedAt = now();
+    registration.update().catch(() => undefined);
+  };
+  checkNow = update;
+  const poll = setInterval(() => {
+    if (doc.visibilityState === "visible") update();
+  }, UPDATE_POLL_MS);
+
   env.container.addEventListener("controllerchange", onController);
   doc.addEventListener("visibilitychange", onVisible);
   const unsubscribe = env.subscribe(apply);
@@ -70,6 +93,8 @@ export function attachUpdates(env: UpdateEnvironment, doc: Document = document):
     env.container.removeEventListener("controllerchange", onController);
     doc.removeEventListener("visibilitychange", onVisible);
     unsubscribe();
+    clearInterval(poll);
+    if (checkNow === update) checkNow = null;
     if (timer !== null) clearTimeout(timer);
   };
 }

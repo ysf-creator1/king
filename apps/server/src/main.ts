@@ -3,13 +3,17 @@
  * - PORT (8787), HOST (0.0.0.0; Caddy arkasında 127.0.0.1)
  * - ALLOWED_ORIGINS: virgülle ayrılmış izinli kaynaklar (boşsa hepsi; yayında mutlaka ver)
  * - BOT_THREADS: bot iş parçacığı sayısı (varsayılan: çekirdek sayısı − 1, en az 1)
- * - MAX_ROOMS (500)
+ * - MAX_ROOMS (500), MAX_ROOMS_PER_IP (16), MAX_CONNECTIONS_PER_IP (48)
  * - Zamanlama (ms; testler için): BOT_MIN_MS, BOT_MAX_MS, TRICK_HOLD_MS, GRACE_MS
  */
 import { availableParallelism } from "node:os";
 import { createWorkerPool } from "./botPool.js";
 import type { RoomTiming } from "./room.js";
 import { startServer } from "./server.js";
+
+// Beklenmeyen bir hata bütün masaları kapatmasın: günlüğe yazılır, süreç sürer.
+process.on("uncaughtException", (error) => console.error("Yakalanmamış hata", error));
+process.on("unhandledRejection", (reason) => console.error("Yakalanmamış söz reddi", reason));
 
 const env = process.env;
 const threads = Number(env.BOT_THREADS) || Math.max(1, availableParallelism() - 1);
@@ -31,6 +35,8 @@ const server = await startServer({
   decide: pool.decide,
   allowedOrigins: (env.ALLOWED_ORIGINS ?? "").split(",").map((o) => o.trim()),
   maxRooms: Number(env.MAX_ROOMS) || 500,
+  ...(Number(env.MAX_ROOMS_PER_IP) > 0 ? { maxRoomsPerIp: Number(env.MAX_ROOMS_PER_IP) } : {}),
+  ...(Number(env.MAX_CONNECTIONS_PER_IP) > 0 ? { maxConnectionsPerIp: Number(env.MAX_CONNECTIONS_PER_IP) } : {}),
   timing,
 });
 console.log(`King sunucusu hazır: port ${server.port}, ${threads} bot iş parçacığı`);

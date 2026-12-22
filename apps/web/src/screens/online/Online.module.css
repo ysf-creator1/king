@@ -220,3 +220,63 @@
   font-size: 13px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
+
+.idleBanner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 8px 4px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: 15px;
+  font-weight: 600;
+  z-index: 5;
+}
+
+.idleBanner button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--color-felt-deep);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rematch {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+
+.series {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.rematchNote {
+  margin: 0;
+  font-size: 15px;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.rematchButton {
+  min-height: 48px;
+  border: 2px solid var(--color-accent);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--color-accent);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}

@@ -154,8 +154,10 @@ function calibrate(raw: number): number {
  * Turnuva tavlası: küp kararları ve sonra Tavla gibi oynama.
  * - Kolay: hiç katlamaz, her teklifi kabul eder.
  * - Orta: şansı %72'yi geçince katlar; %28'in altındaysa pes eder.
- * - Zor: %68–%93 arasında katlar (daha iyiyse oynayıp mars arar); %24'ün altında pes eder;
- *   maçı bitirecek sayıya yakınken eşikleri daraltır.
+ * - Zor: %68–%93 arasında katlar (daha iyiyse oynayıp mars arar); %24'ün altında pes eder.
+ * Maç puanı (bütün seviyeler): maça bir sayı kalan katlamaz (kazanacağı bir şey yok); küp zaten
+ * maçı bitirecek kadar büyükse katlamaz; rakip maça bir sayı kalmışken (Crawford sonrası) geride
+ * olan ilk fırsatta katlar, çünkü öndekinin kaybedecek bir şeyi yoktur.
  */
 export function decideTurnuva(view: TurnuvaView, level: Level, random: () => number): TavlaMove {
   const cube = view.cube;
@@ -170,6 +172,11 @@ export function decideTurnuva(view: TurnuvaView, level: Level, random: () => num
     return { type: mine >= limit ? "take" : "drop" };
   }
   if (canDouble(view as TavlaView<{ readonly matchTo: number }>)) {
+    const need = view.rules.matchTo - view.scores[view.me]!;
+    const theirNeed = view.rules.matchTo - view.scores[1 - view.me]!;
+    const value = cube?.value ?? 1;
+    if (need <= value) return decideTavla(view as unknown as TavlaView, level, random);
+    if (theirNeed === 1 && level !== "easy") return { type: "double" };
     const p = winChance(view.sides[view.me]!);
     // Kolay da katlar ama erken (az öndeyken; kötü katlama): yeni oyuncu kabul/pes adımını görsün.
     const low = level === "hard" ? 0.68 : level === "medium" ? 0.72 : 0.6;

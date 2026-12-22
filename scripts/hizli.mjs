@@ -48,6 +48,8 @@ if (names.length === 0 || unknown.length > 0) {
 }
 
 const picked = names.map((n) => GAMES[n]);
+// Oyun kuralı değiştiyse sürüm özeti de güncellensin (uygulama ile sunucu karşılaştırır).
+spawnSync(process.execPath, [join(root, "scripts/oyun-surumu.mjs")], { stdio: "inherit" });
 const tests = [...new Set(picked.flatMap((g) => g.tests))];
 const greps = picked.flatMap((g) => (g.grep ? [g.grep] : []));
 const files = picked.flatMap((g) => g.e2e ?? []);

@@ -187,7 +187,8 @@ export function decideYuzBir(view: YuzBirView, level: Level, random: () => numbe
   // Yerdeki okeyi alabiliyorsa alır (Kolay bazen görmez).
   for (const tile of view.hand) {
     const meld = swappableMeld(view.table, tile, view.okey);
-    if (meld && !(level === "easy" && random() < 0.5)) return { type: "swap", tile, meld: meld.id };
+    // Kolay yarı yarıya, Orta arada bir görmez; Zor hiç kaçırmaz.
+    if (meld && !(level === "easy" && random() < 0.5) && !(level === "medium" && random() < 0.3)) return { type: "swap", tile, meld: meld.id };
   }
 
   if (view.hand.length > 1) {
@@ -195,7 +196,7 @@ export function decideYuzBir(view: YuzBirView, level: Level, random: () => numbe
     const order = [...view.hand].sort((a, b) => Number(b === view.must) - Number(a === view.must) || Number(faceOf(a, view.okey) === WILD) - Number(faceOf(b, view.okey) === WILD));
     for (const tile of order) {
       if (faceOf(tile, view.okey) === WILD && view.hand.length > 2 && view.pileCount > 6) continue;
-      if (level === "easy" && tile !== view.must && random() < 0.3) continue;
+      if (tile !== view.must && random() < (level === "easy" ? 0.3 : level === "medium" ? 0.15 : 0)) continue;
       const fit = fittingMeld(view.table, tile, view.okey);
       if (fit) return { type: "add", tile, meld: fit.meld.id, end: fit.end };
     }

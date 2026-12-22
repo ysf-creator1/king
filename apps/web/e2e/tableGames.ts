@@ -129,6 +129,8 @@ export const GAMES: readonly Game[] = [
     name: "Kız tavlası",
     section: "Tavla",
     async step(page) {
+      // Zar atılınca pulları oyuncu oynar: "N. haneden aç / topla".
+      if (await tap(page, /^\d\. haneden (aç|topla)$/)) return;
       await tap(page, "Zar at");
     },
   },

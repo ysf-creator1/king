@@ -20,6 +20,7 @@ import {
 } from "@king/protocol";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { SocketLike } from "./store";
+import { checkForUpdateNow } from "../pwa/update";
 
 const OPEN = 1;
 const SECRET_KEY = "king.lobby.secret";
@@ -210,6 +211,8 @@ export function createLobbyStore(deps: LobbyDeps): LobbyStore {
           return;
         case "error":
           if (message.code === "version") {
+            // Yeni sürümü hemen iste: ana ekranda boştayken kendiliğinden yüklenir.
+            checkForUpdateNow();
             running = false;
             dropSocket();
             resetSession();

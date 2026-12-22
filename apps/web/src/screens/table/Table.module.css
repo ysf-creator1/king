@@ -980,7 +980,7 @@
   }
 
   .kingScreen .optionHint {
-    font-size: 11px;
+    font-size: 13px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

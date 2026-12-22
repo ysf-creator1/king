@@ -1,6 +1,6 @@
 import { relative, type BaseView } from "@king/games";
 import type { ReactNode } from "react";
-import { formatTotal } from "../../i18n";
+import { formatTotal, strings } from "../../i18n";
 import { Countdown } from "../table/Table";
 import s from "./Tables.module.css";
 import type { SeatsInfo } from "./types";
@@ -24,6 +24,7 @@ export function MeChip({ view, seats, label, children, testId }: { view: BaseVie
         <span className={s.srOnly}>{label} </span>
         {children}
       </span>
+      {turn && <span className={s.turnTag} data-label={strings.table.yourTurn} aria-hidden="true" />}
       {seats.timer?.seats.includes(view.me) && <Countdown deadline={seats.timer.deadline} />}
     </span>
   );
@@ -43,6 +44,7 @@ export function Plate({ view, seats, seat, score, size, children }: { view: Base
         <span className={s.plateName}>{name}</span>
         {score !== undefined && <span className={s.plateScore}>{typeof score === "number" ? formatTotal(score) : score}</span>}
         {children}
+        {turn && seat === view.me && <span className={s.turnTag} data-label={strings.table.yourTurn} aria-hidden="true" />}
         {note && <span className={s.plateNote}>{note}</span>}
       </span>
       {seats.timer?.seats.includes(seat) && <Countdown deadline={seats.timer.deadline} />}

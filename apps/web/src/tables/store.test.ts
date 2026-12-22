@@ -26,6 +26,20 @@ async function drive(store: TablesStore, until: () => boolean): Promise<void> {
 }
 
 describe("yeni oyunlar deposu", () => {
+  it("yarıda bırakılan maç istatistiğe 'yarım' diye yazılır; hamle yapılmadıysa yazılmaz", async () => {
+    const store = make();
+    store.getState().start("pisti");
+    store.getState().start("pisti");
+    expect(store.getState().results).toEqual([]);
+    await drive(store, () => store.getState().table!.moved === true);
+    store.getState().abandon();
+    expect(make().getState().results).toEqual([expect.objectContaining({ game: "pisti", won: false, abandoned: true })]);
+    store.getState().start("pisti");
+    await drive(store, () => store.getState().table!.moved === true);
+    store.getState().start("pisti");
+    expect(store.getState().results.filter((r) => r.abandoned)).toHaveLength(2);
+  });
+
   it.each(MODULE_IDS)("%s: botlar oynar, oyun kaydedilir, kaldığı yerden sürer, bitince kayıt silinir", async (game) => {
     const store = make();
     store.getState().start(game);

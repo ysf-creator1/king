@@ -4,8 +4,8 @@ import { HUMAN_SEAT } from "../game/session";
 import { useGame, useGameStore } from "../game/useGame";
 import { SECTION_ART } from "../games/art";
 import { latestSaved, moduleOf, HUMAN } from "../tables/store";
-import { useTables } from "../tables/useTables";
-import { GAMES, SECTION_IDS, type SectionId } from "../games/catalog";
+import { useTables, useTablesStore } from "../tables/useTables";
+import { GAMES, SECTION_IDS, gameInfo, type SectionId } from "../games/catalog";
 import { format, formatScore, strings } from "../i18n";
 import { useOnline, useOnlineStore } from "../online/useOnline";
 import { formatCode } from "./online/OnlineHome";
@@ -31,13 +31,26 @@ function ContinueRow() {
   const store = useGameStore();
   const saved = useGame((st) => st.saved);
   const tables = useTables((st) => st.saved);
+  const lastResult = useTables((st) => st.results.at(-1) ?? null);
+  const options = useTables((st) => st.options);
+  const tablesStore = useTablesStore();
   const table = latestSaved(tables);
   if (table !== null && (saved === null || table.savedAt > saved.updatedAt)) {
     const view = moduleOf(table.game).viewFor(table.state, HUMAN);
     const hint = format(t.tables.menuHint, { game: t.games[table.game].name, n: view.round + 1 });
     return <ResumeRow title={t.menu.continueTitle} hint={hint} onClick={() => store.getState().resumeTable(table.game)} />;
   }
-  if (saved === null) return null;
+  if (saved === null) {
+    // Yarım oyun yok: son biten oyuna tek dokunuşla yeni maç ("Tekrar oyna: Okey · Orta").
+    if (lastResult === null) return null;
+    const game = lastResult.game;
+    const level = gameInfo(game).chance ? t.gameMenu.chanceGame : t.difficulty[options[game].level];
+    const replay = () => {
+      tablesStore.getState().start(game);
+      store.getState().resumeTable(game);
+    };
+    return <ResumeRow title={t.menu.replayTitle} hint={format(t.menu.replayHint, { game: t.games[game].name, level })} onClick={replay} />;
+  }
   const view = viewFor(saved.state, HUMAN_SEAT);
   const hint = format(t.menu.continueHint, {
     game: t.games.king.name,

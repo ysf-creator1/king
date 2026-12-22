@@ -22,7 +22,8 @@
     "test:e2e": "npm run test:e2e -w @king/web",
     "lint": "eslint .",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "check": "npm run lint && npm run typecheck && npm test",
+    "check": "node scripts/oyun-surumu.mjs && npm run lint && npm run typecheck && npm test",
+    "surum": "node scripts/oyun-surumu.mjs",
     "vitrin": "node scripts/vitrin.mjs",
     "hizli": "node scripts/hizli.mjs",
     "yeni-oyun": "node scripts/yeni-oyun.mjs"

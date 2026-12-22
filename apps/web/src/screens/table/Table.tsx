@@ -131,6 +131,10 @@ export interface TableOnline {
   readonly waitNote: string | null;
   /** El özetinde "hazır" dedikten sonra bekleme metni. */
   readonly summaryWaiting: string | null;
+  /** Masanın üstünde şerit ("Masaya dön"). */
+  readonly banner?: ReactNode;
+  /** Oyun sonu penceresine ek (rövanş isteği, seri skoru). */
+  readonly overExtra?: ReactNode;
 }
 
 export interface TableViewProps {
@@ -399,6 +403,7 @@ export function TableView({
     <FlightProvider rootRef={rootRef} scale={motionScale(settings)} templates={{ card: <CardBack />, tile: null }}>
       <FlightHintsOf hints={flights} />
       <main ref={rootRef} className={[s.screen, s.kingScreen].join(" ")}>
+        {online?.banner}
         <div className={s.topBar}>
           <ExitButton className={[s.roundButton, s.barButton, s.exitButton].join(" ")} online={online !== null && online !== undefined} onExit={actions.toMenu} />
           <button ref={chipRef} type="button" className={s.chip} onClick={() => setShowRule((v) => !v)} aria-expanded={showRule}>
@@ -554,6 +559,7 @@ export function TableView({
             onMenu={actions.toMenu}
             onShare={() => setPanel("share")}
             waiting={online?.summaryWaiting ?? null}
+            extra={online?.overExtra}
           />
         )}
         {panel === "share" && view.phase === "gameOver" && <GameShare view={view} names={names} date={createdAt} onClose={() => setPanel(null)} />}

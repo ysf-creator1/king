@@ -56,10 +56,23 @@ const die = (state: State) => randomInt(state, 6) + 1;
 const sideOf = (state: State, seat: number): Side => ({ me: state.sides[seat]!, op: state.sides[1 - seat]! });
 const usesCube = (rules: AnyRules): rules is TurnuvaRules => "crawford" in rules;
 
-/** Oyunun başı: ikisi birer zar atar, büyük atan iki zarla başlar. */
-function setUp(state: State, crawford = false): void {
+/**
+ * Oyunun başı: ikisi birer zar atar, büyük atan iki zarla başlar. `starter` verilirse (düz tavlada
+ * önceki oyunu kazanan) ilk zar atılmaz: o oyuncu kendi zarını atarak başlar (kahvehane adeti).
+ */
+function setUp(state: State, crawford = false, starter: number | null = null): void {
   state.sides = [startSide(), startSide()];
   state.cube = usesCube(state.rules) ? { value: 1, owner: null, offer: null, crawford } : null;
+  if (starter !== null) {
+    state.opening = null;
+    state.turn = starter;
+    state.dice = [];
+    state.step = "roll";
+    state.result = null;
+    state.phase = "play";
+    emit(state, "winnerStarts", starter);
+    return;
+  }
   let a = die(state);
   let b = die(state);
   while (a === b) {
@@ -72,7 +85,8 @@ function setUp(state: State, crawford = false): void {
   state.step = "move";
   state.result = null;
   state.phase = "play";
-  emit(state, "opening", state.turn, `${a}-${b}`);
+  // Değer: başlayanın zarı önce ("5-3": başlayan 5, öbürü 3 attı).
+  emit(state, "opening", state.turn, a > b ? `${a}-${b}` : `${b}-${a}`);
   skipIfStuck(state);
 }
 
@@ -201,7 +215,9 @@ function makeTavla<R extends AnyRules>(id: string, fields: readonly RuleField<R>
       const rules = state.rules as AnyRules;
       const crawford = usesCube(rules) && rules.crawford && !state.crawfordDone && Math.max(...state.scores) === rules.matchTo - 1;
       if (crawford) state.crawfordDone = true;
-      setUp(state, crawford);
+      // Düz tavlada önceki oyunu kazanan başlar (kullanıcı kararı, 22.12.2026); turnuvada her oyun ilk zarla.
+      const winner = usesCube(rules) ? null : (input.result?.winner ?? null);
+      setUp(state, crawford, winner);
       return state;
     },
     phase: (state) => state.phase,

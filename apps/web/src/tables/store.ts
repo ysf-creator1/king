@@ -28,6 +28,8 @@ export interface LocalTable {
   readonly players: number;
   readonly level: Level;
   readonly savedAt: number;
+  /** Oyuncu en az bir hamle yaptı: bırakırsa "yarım" yazılır. */
+  readonly moved?: true;
 }
 
 export interface BotJob {
@@ -50,6 +52,8 @@ export interface ModuleResult {
   readonly players: number;
   /** Birinciliği (eşitlik dahil) aldım mı. */
   readonly won: boolean;
+  /** Bitmeden bırakıldı ("Yeni oyun" ya da "Oyunu bırak"): kayıp sayılır, ayrıca gösterilir. */
+  readonly abandoned?: true;
 }
 
 /** En çok bu kadar sonuç saklanır (en eskiler düşer). */
@@ -155,16 +159,27 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
 
     const seed = () => Math.floor(random() * 2 ** 32) >>> 0;
 
+    const addResult = (result: ModuleResult) => {
+      const results = [...get().results, result].slice(-MAX_RESULTS);
+      set({ results });
+      write(storage, RESULTS_KEY, results);
+    };
+
+    /** Yarım masa bırakılıyorsa (oyuncu en az bir hamle yaptıysa) "yarım kaldı" diye yazılır. */
+    const recordAbandoned = (game: ModuleId) => {
+      const table = get().saved[game];
+      if (table === undefined) return;
+      if (!table.moved || moduleOf(game).phase(table.state) === "over") return;
+      addResult({ game, endedAt: now(), level: table.level, players: table.players, won: false, abandoned: true });
+    };
+
     const put = (table: LocalTable, pause: number) => {
       const module = moduleOf(table.game);
       const over = module.phase(table.state) === "over";
       // Maç bu hamleyle bittiyse bir kez kaydedilir (bitmiş masa yeniden açılmaz: kaydı silinir).
       if (over && get().saved[table.game] !== undefined) {
         const winners = module.viewFor(table.state, HUMAN).winners ?? [];
-        const result: ModuleResult = { game: table.game, endedAt: now(), level: table.level, players: table.players, won: winners.includes(HUMAN) };
-        const results = [...get().results, result].slice(-MAX_RESULTS);
-        set({ results });
-        write(storage, RESULTS_KEY, results);
+        addResult({ game: table.game, endedAt: now(), level: table.level, players: table.players, won: winners.includes(HUMAN) });
       }
       const { [table.game]: _old, ...others } = get().saved;
       set({ table, view: module.viewFor(table.state, HUMAN), saved: over ? others : { ...others, [table.game]: table } });
@@ -206,7 +221,7 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
         if (error instanceof IllegalMove) return;
         throw error;
       }
-      put({ ...table, state, savedAt: now() }, holdFactor(module, table.state, state) * deps.timing().trickHold * (module.pace ?? 1));
+      put({ ...table, state, savedAt: now(), ...(seat === HUMAN ? { moved: true as const } : {}) }, holdFactor(module, table.state, state) * deps.timing().trickHold * (module.pace ?? 1));
     };
 
     return {
@@ -226,6 +241,7 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
       },
 
       start(game) {
+        recordAbandoned(game);
         const { players, level, rules } = get().options[game];
         put({ game, players, level, state: moduleOf(game).create(rules, players, seed()), savedAt: now() }, 0);
       },
@@ -260,6 +276,7 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
         const { table } = get();
         stop();
         if (table === null) return;
+        recordAbandoned(table.game);
         const { [table.game]: _gone, ...others } = get().saved;
         write(storage, SAVE_KEY(table.game), null);
         set({ table: null, view: null, saved: others });

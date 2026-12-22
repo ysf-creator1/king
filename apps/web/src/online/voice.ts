@@ -164,16 +164,41 @@ export class VoiceRecorder {
   }
 }
 
-/** Mikrofon iznini baştan ister (sohbet açılırken); kayıt yapmadan bırakır. */
-export async function primeMicrophone(): Promise<boolean> {
-  if (!canRecord()) return false;
+/** İzin isteğinin sonucu. `blocked`: tarayıcı bu site için bir daha sormuyor. */
+export type MicResult = "ok" | "denied" | "blocked" | "missing" | "unsupported";
+
+async function micPermissionState(): Promise<PermissionState | null> {
+  try {
+    const status = await navigator.permissions?.query({ name: "microphone" as PermissionName });
+    return status?.state ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Mikrofon iznini ister (sohbet açılırken, dokunuşun içinde); kayıt yapmadan bırakır.
+ * Tarayıcı izin penceresini burada gösterir; ayrıca bir ayar gerekmez.
+ */
+export async function requestMicrophone(): Promise<MicResult> {
+  if (!canRecord()) return "unsupported";
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     stream.getTracks().forEach((t) => t.stop());
-    return true;
-  } catch {
-    return false;
+    return "ok";
+  } catch (e) {
+    const name = e instanceof Error ? e.name : "";
+    if (name === "NotFoundError" || name === "NotReadableError" || name === "OverconstrainedError") return "missing";
+    // Pencere kapatıldıysa yeniden sorulabilir; tarayıcı kalıcı reddettiyse durum "denied" olur.
+    return (await micPermissionState()) === "denied" ? "blocked" : "denied";
   }
+}
+
+/** Kalıcı engelde gösterilecek yol tarifi hangi cihaz için. */
+export function micHelpPlatform(ua: string = typeof navigator === "undefined" ? "" : navigator.userAgent): "ios" | "android" | "desktop" {
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && typeof navigator !== "undefined" && navigator.maxTouchPoints > 1)) return "ios";
+  if (/Android/.test(ua)) return "android";
+  return "desktop";
 }
 
 /** 0,1 sn sessiz WAV: ses öğesinin kilidini açmak için. */

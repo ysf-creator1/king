@@ -9,8 +9,11 @@ import { vibrate } from "../../game/feedback";
 import { format, strings } from "../../i18n";
 import type { VoiceClip } from "../../online/store";
 import { useOnline, useOnlineStore } from "../../online/useOnline";
-import { VoicePlayer, VoiceRecorder, canRecord, loadVoicePrefs, primeMicrophone, saveVoicePrefs, type PlayableClip, type VoicePrefs } from "../../online/voice";
+import { VoicePlayer, VoiceRecorder, canRecord, loadVoicePrefs, micHelpPlatform, requestMicrophone, saveVoicePrefs, type MicResult, type PlayableClip, type VoicePrefs } from "../../online/voice";
 import s from "./VoiceButton.module.css";
+
+/** "Mikrofon hazır" yazısı bu kadar görünür, sonra panel kapanır (ms). */
+const READY_CLOSE_MS = 1200;
 
 const t = strings.voice;
 /** Bundan kısa basış dokunuş sayılır: panel açılır, kayıt gönderilmez. */
@@ -19,6 +22,23 @@ const TAP_MS = 300;
 const CANCEL_PX = 70;
 const NOTE_MS = 3_500;
 const MISSED_MS = 8_000;
+
+function permText(perm: "asking" | MicResult): string {
+  switch (perm) {
+    case "asking":
+      return t.asking;
+    case "ok":
+      return t.ready;
+    case "denied":
+      return t.denied;
+    case "missing":
+      return t.missing;
+    case "unsupported":
+      return t.unsupported;
+    case "blocked":
+      return `${t.blocked} ${t.blockedHelp[micHelpPlatform()]}`;
+  }
+}
 
 /** Odada benden başka bağlı bir insan var mı (yalnız botlarla sesli sohbet anlamsız). */
 function hasOtherHuman(room: RoomInfo | null, mySeat: number | undefined): boolean {
@@ -52,6 +72,8 @@ export function VoiceButton({ className }: { className: string }) {
   /** Bu masada susturulan oyuncular (mutlak koltuk): sesleri çalmaz, bildirimi de çıkmaz. */
   const [muted, setMuted] = useState<ReadonlySet<number>>(() => new Set());
   const [recordMs, setRecordMs] = useState<number | null>(null);
+  /** Paneldeki izin durumu: sorulurken panel açık kalır ve sonucu söyler. */
+  const [perm, setPerm] = useState<"asking" | MicResult | null>(null);
 
   const recorder = useRef<VoiceRecorder | null>(null);
   const press = useRef<{ x: number; y: number; at: number } | null>(null);
@@ -113,37 +135,44 @@ export function VoiceButton({ className }: { className: string }) {
 
   if (!visible && !sheet) return null;
 
+  /** İzin penceresini açar ve sonucu panelde gösterir (dokunuşun içinde çağrılmalı). */
+  const askMic = () => {
+    setPerm("asking");
+    setSheet(true);
+    void requestMicrophone().then((result) => {
+      setPerm(result);
+      // İzin verildiyse "Mikrofon hazır" kısa süre görünür, pencere kendiliğinden kapanır; sorun varsa
+      // ne yapılacağı yazılı kalır.
+      if (result === "ok") setTimeout(() => setSheet(false), READY_CLOSE_MS);
+      setPrefsState((cur) => {
+        const next = { on: cur.on, mic: result === "ok" };
+        saveVoicePrefs(next);
+        return next;
+      });
+    });
+  };
+
   const turnOn = () => {
     // Dokunuşun içinde: iOS ancak böyle sonraki sesleri kendiliğinden çalar.
     player.current?.unlock();
     if (!canRecord()) {
       setPrefs({ on: true, mic: false });
-      showNote(t.unsupported);
+      setPerm("unsupported");
       return;
     }
-    setPrefs({ on: true, mic: prefs.mic });
-    if (prefs.mic)
-      void primeMicrophone().then((ok) => {
-        if (!ok) {
-          setPrefs({ on: true, mic: false });
-          showNote(t.noMic);
-        }
-      });
+    setPrefs({ on: true, mic: true });
+    askMic();
   };
 
   const setMic = (mic: boolean) => {
     setPrefs({ on: true, mic });
-    if (mic)
-      void primeMicrophone().then((ok) => {
-        if (!ok) {
-          setPrefs({ on: true, mic: false });
-          showNote(t.noMic);
-        }
-      });
+    if (mic) askMic();
+    else setPerm(null);
   };
 
   const turnOff = () => {
     player.current?.stop();
+    setPerm(null);
     setPrefs({ on: false, mic: prefs.mic });
     setSheet(false);
   };
@@ -180,6 +209,8 @@ export function VoiceButton({ className }: { className: string }) {
       setRecordMs(null);
       setPrefs({ on: true, mic: false });
       showNote(t.noMic);
+      setPerm("denied");
+      setSheet(true);
     });
   };
 
@@ -285,6 +316,16 @@ export function VoiceButton({ className }: { className: string }) {
       {sheet && (
         <Sheet fixed title={t.title} subtitle={mode === "talk" ? t.holdHint : undefined} onClose={() => setSheet(false)}>
           <p className={s.intro}>{t.intro}</p>
+          {prefs.on && perm !== null && (
+            <div className={s.perm} role="status" data-testid="voice-perm" data-state={perm}>
+              <p>{permText(perm)}</p>
+              {(perm === "denied" || perm === "blocked" || perm === "missing") && (
+                <button type="button" className={f.primary} onClick={askMic}>
+                  {t.retry}
+                </button>
+              )}
+            </div>
+          )}
           {prefs.on ? (
             <>
               {canRecord() && <SwitchRow id="voice-mic" name={t.micOn} hint={prefs.mic ? undefined : t.micOff} checked={prefs.mic} onChange={setMic} />}
@@ -313,10 +354,7 @@ export function VoiceButton({ className }: { className: string }) {
             <button
               type="button"
               className={f.primary}
-              onClick={() => {
-                turnOn();
-                setSheet(false);
-              }}
+              onClick={turnOn}
             >
               {t.turnOn}
             </button>
