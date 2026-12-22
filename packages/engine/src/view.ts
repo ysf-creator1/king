@@ -8,7 +8,7 @@
 export * from "./cards.js";
 export * from "./rules.js";
 export * from "./types.js";
-export { isPenaltyCard, handTotal, handUnits, scoreHand, PENALTY_CARD_COUNT, DROP_WHEN_BEATEN_KINDS } from "./contracts.js";
+export { isPenaltyCard, handTotal, handUnits, unitsTaken, scoreHand, PENALTY_CARD_COUNT, DROP_WHEN_BEATEN_KINDS } from "./contracts.js";
 export { legalPlays, trickWinner, type PlayContext } from "./play.js";
 export { contractOptions, selectionRights, penaltyCounts, type SelectionRights } from "./selection.js";
 export {

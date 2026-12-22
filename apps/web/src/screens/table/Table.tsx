@@ -3,7 +3,7 @@ import { ExitButton } from "../../components/ExitButton";
 import { FlightHintsOf, FlightProvider } from "../../components/flight/Flights";
 import type { FlightHints } from "../../components/flight/plan";
 import { infer, voidFacts } from "@king/ai";
-import { legalCardsFromView, viewFor, type CardId, type ContractKind, type PlayerView, type Seat, type Suit } from "@king/engine";
+import { handUnits, legalCardsFromView, unitsTaken, viewFor, type CardId, type ContractKind, type PlayerView, type Seat, type Suit } from "@king/engine";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ContractIcon } from "../../components/ContractIcon";
 import { FanHand } from "../../components/FanHand";
@@ -56,6 +56,24 @@ function Flash({ flash, seat }: { flash: ScoreFlash | null; seat: Seat }) {
   );
 }
 
+/** Puan: el sürerken o ana kadar alınanlar da eklenir (toplam el bitince güncellenir). */
+function liveTotal(view: PlayerView, seat: Seat): number {
+  return view.totals[seat] + (view.phase === "play" ? view.handScores[seat] : 0);
+}
+
+/** Alınan / en çok: kozda yeşil (el), cezalarda kırmızı (cezalı kart ya da el). Kontrat yokken yok. */
+function Taken({ view, seat }: { view: PlayerView; seat: Seat }) {
+  const kind = view.contract;
+  if (kind === null) return null;
+  const n = unitsTaken(kind, view.trickHistory)[seat];
+  const max = handUnits(kind);
+  return (
+    <span className={[s.plateTaken, kind === "koz" ? s.takenGood : s.takenBad].join(" ")} aria-label={format(t.taken, { n, max })}>
+      {n}/{max}
+    </span>
+  );
+}
+
 function OpponentPlate({
   view,
   seat,
@@ -84,9 +102,9 @@ function OpponentPlate({
       <span className={s.plateText}>
         <span className={s.plateName}>{name}</span>
         <span className={s.plateScore}>
-          <span>{formatScore(view.totals[seat])}</span>
-          {seat === 2 && <span aria-hidden="true">·</span>}
-          <span className={s.plateTricks}>{format(t.tricks, { n: view.tricksTaken[seat] })}</span>
+          <span>{formatScore(liveTotal(view, seat))}</span>
+          {seat === 2 && view.contract !== null && <span aria-hidden="true">·</span>}
+          <Taken view={view} seat={seat} />
         </span>
         {voids && <VoidBadge suits={voids} name={name} />}
         {note && <span className={s.plateNote}>{note}</span>}
@@ -542,13 +560,10 @@ export function TableView({
           )}
           <div className={[s.myPlate, myTurn ? s.myTurn : ""].join(" ")} data-seat={HUMAN_SEAT}>
             <span className={s.plateName}>
-              {names[HUMAN_SEAT]} {formatScore(view.totals[HUMAN_SEAT])}
+              {names[HUMAN_SEAT]} {formatScore(liveTotal(view, HUMAN_SEAT))}
             </span>
-            {myTurn ? (
-              <span className={s.turnText}>{t.yourTurn}</span>
-            ) : (
-              <span className={s.plateTricks}>{format(t.tricks, { n: view.tricksTaken[HUMAN_SEAT] })}</span>
-            )}
+            <Taken view={view} seat={HUMAN_SEAT} />
+            {myTurn && <span className={s.turnText}>{t.yourTurn}</span>}
             {timerFor(HUMAN_SEAT)}
             <Flash flash={flash} seat={HUMAN_SEAT} />
           </div>

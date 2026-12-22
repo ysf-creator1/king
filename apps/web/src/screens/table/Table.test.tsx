@@ -4,7 +4,8 @@ import { App } from "../../App";
 import { createGameStore, type GameStore } from "../../game/store";
 import { memorySlot } from "../../game/saveSlot";
 import { GameStoreProvider } from "../../game/useGame";
-import { strings } from "../../i18n";
+import { formatScore, strings } from "../../i18n";
+import { handUnits, unitsTaken, viewFor, SEATS } from "@king/engine";
 import { openKingPage } from "../../test/menu";
 
 function setup(): GameStore {
@@ -70,6 +71,27 @@ describe("oyun masası", () => {
 
     fireEvent.click(screen.getByRole("button", { name: strings.summary.nextHand }));
     await waitFor(() => expect(store.getState().session!.state.handIndex).toBe(1));
+  });
+
+  it("plakalar alınan/en çok sayısını ve el içi puanı gösterir", async () => {
+    const store = setup();
+    openKingPage();
+    fireEvent.click(screen.getByRole("button", { name: strings.gameMenu.tableSettings }));
+    fireEvent.click(screen.getByRole("button", { name: strings.newGame.start }));
+    let checked = 0;
+    for (let i = 0; i < 40 && checked < 3; i++) {
+      if (await humanStep(store)) break;
+      const view = viewFor(store.getState().session!.state, 0);
+      if (view.phase !== "play" || view.contract === null || view.trickHistory.length === 0) continue;
+      const taken = unitsTaken(view.contract, view.trickHistory);
+      for (const seat of SEATS) {
+        const plate = document.querySelector<HTMLElement>(`[data-seat="${seat}"]`)!;
+        expect(plate.textContent).toContain(`${taken[seat]}/${handUnits(view.contract)}`);
+        expect(plate.textContent).toContain(formatScore(view.totals[seat] + view.handScores[seat]));
+      }
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(0);
   });
 
   it("oynanamaz karta dokununca nedenini söyler", async () => {

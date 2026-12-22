@@ -59,6 +59,12 @@ test("01_King", async ({ page }, info) => {
   await shoot(page, info.project.name, "01_King_başta");
   for (let i = 0; i < 4; i++) await humanStep(page);
   await shoot(page, info.project.name, "01_King_oyunda");
+  // İkinci elin ortası: plakalarda alınan/en çok ve el içi puan görünsün.
+  test.setTimeout(60_000);
+  for (let i = 0; i < 40 && !(await humanStep(page)); i++);
+  await page.getByRole("button", { name: "Sonraki el" }).click();
+  for (let i = 0; i < 4; i++) await humanStep(page);
+  await shoot(page, info.project.name, "01_King_ikinci el");
 });
 
 GAMES.forEach((game, i) => {

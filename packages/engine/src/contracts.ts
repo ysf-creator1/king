@@ -48,6 +48,28 @@ export function handUnits(kind: ContractKind): number {
   }
 }
 
+/**
+ * Oyuncuların bu elde aldığı birim sayısı (`handUnits` ile aynı birim): koz ve El Almaz'da
+ * alınan el, Son İki'de son iki elden alınan, öbürlerinde alınan cezalı kart.
+ */
+export function unitsTaken(kind: ContractKind, tricks: readonly CompletedTrick[]): PerSeat<number> {
+  const taken = [0, 0, 0, 0];
+  tricks.forEach((trick, index) => {
+    switch (kind) {
+      case "elAlmaz":
+      case "koz":
+        taken[trick.winner]! += 1;
+        break;
+      case "sonIki":
+        if (index >= 11) taken[trick.winner]! += 1;
+        break;
+      default:
+        for (const play of trick.plays) if (isPenaltyCard(kind, play.card)) taken[trick.winner]! += 1;
+    }
+  });
+  return taken as unknown as PerSeat<number>;
+}
+
 /** Bir elde dağıtılan toplam puan (bütün cezalar alındığında / bütün eller oynandığında). */
 export function handTotal(kind: ContractKind, rules: TableRules): number {
   return handUnits(kind) * rules.scores[kind];

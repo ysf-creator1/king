@@ -9,6 +9,7 @@ import {
   handUnits,
   isPenaltyCard,
   scoreHand,
+  unitsTaken,
   validateRules,
   ALL_CARD_IDS,
   type CompletedTrick,
@@ -116,6 +117,20 @@ describe("cezalı kartlar ve puanlar (KURALLAR §2)", () => {
     }));
     expect(scoreHand("sonIki", tricks, CLASSIC_RULES)).toEqual([0, 0, -180, -180]);
     expect(scoreHand("elAlmaz", tricks, CLASSIC_RULES)).toEqual([0, -550, -50, -50]);
+  });
+
+  it("unitsTaken: alınan / en çok sayısı kontrata göre", () => {
+    const tricks: CompletedTrick[] = Array.from({ length: 13 }, (_, i) => ({
+      leader: 0,
+      plays: i === 0 ? [{ seat: 0, card: "H12" }, { seat: 1, card: "S12" }, { seat: 2, card: "H13" }, { seat: 3, card: "S11" }] : [],
+      winner: (i === 11 ? 2 : i === 12 ? 3 : 1) as Seat,
+    }));
+    expect(unitsTaken("sonIki", tricks)).toEqual([0, 0, 1, 1]);
+    expect(unitsTaken("koz", tricks)).toEqual([0, 11, 1, 1]);
+    expect(unitsTaken("kiz", tricks)).toEqual([0, 2, 0, 0]);
+    expect(unitsTaken("erkek", tricks)).toEqual([0, 2, 0, 0]);
+    expect(unitsTaken("rifki", tricks)).toEqual([0, 1, 0, 0]);
+    expect(unitsTaken("kupa", tricks)).toEqual([0, 2, 0, 0]);
   });
 });
 

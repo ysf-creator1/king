@@ -2,7 +2,7 @@
 import type { GameKind } from "./lobby.js";
 
 export const GAME_VERSIONS: Readonly<Record<GameKind, string>> = {
-  king: "30e74649",
+  king: "9f0fdc9d",
   okey: "1a45a88b",
   yuzBir: "97c94c81",
   batak: "87ca439f",

@@ -894,7 +894,7 @@ export const tr = {
     announceYou: "Sen seçtin · El {hand}/{total}",
     announceClose: "Duyuruyu kapat",
     handOf: "El {hand}/{total} · {round}. tur",
-    tricks: "{n} el",
+    taken: "{max} içinden {n} alındı",
     you: "Sen",
     yourTurn: "Sıra sende",
     secondsLeft: "{n} saniye kaldı",
