@@ -9,7 +9,7 @@ import { vibrate } from "../../game/feedback";
 import { format, strings } from "../../i18n";
 import type { VoiceClip } from "../../online/store";
 import { useOnline, useOnlineStore } from "../../online/useOnline";
-import { VoicePlayer, VoiceRecorder, canRecord, loadVoicePrefs, micErrorName, micFailure, micHelpPlatform, requestMicrophone, saveVoicePrefs, type MicResult, type PlayableClip, type VoicePrefs } from "../../online/voice";
+import { VoicePlayer, VoiceRecorder, canRecord, errorLabel, errorName, loadVoicePrefs, micErrorName, micFailure, micHelpPlatform, requestMicrophone, saveVoicePrefs, type MicResult, type PlayableClip, type VoicePrefs } from "../../online/voice";
 import s from "./VoiceButton.module.css";
 import { track } from "../../usage/track";
 
@@ -149,7 +149,7 @@ export function VoiceButton({ className }: { className: string }) {
     void requestMicrophone().then((result) => {
       setPerm(result);
       setErrName(micErrorName());
-      track("mikrofon", { sonuc: result, hata: micErrorName() ?? undefined });
+      track("mikrofon", { sonuc: result, hata: micErrorName()?.split(":")[0] ?? undefined, adim: "izin" });
       // İzin verildiyse "Mikrofon hazır" kısa süre görünür, pencere kendiliğinden kapanır; sorun varsa
       // ne yapılacağı yazılı kalır.
       if (result === "ok") setTimeout(() => setSheet(false), READY_CLOSE_MS);
@@ -218,9 +218,12 @@ export function VoiceButton({ className }: { className: string }) {
       if (recorder.current !== rec) return;
       recorder.current = null;
       setRecordMs(null);
-      const name = e instanceof Error || (typeof e === "object" && e !== null && "name" in e) ? String((e as { name: unknown }).name) : String(e);
-      setErrName(name);
+      const name = errorName(e);
+      const step = rec.failedStep ?? "?";
+      const label = errorLabel(e);
+      setErrName(`${label} · ${step}`);
       const kind = micFailure(name);
+      track("mikrofon", { sonuc: kind, hata: name, adim: step, ileti: label.slice(name.length + 2) || undefined });
       // Yalnız gerçek izin reddinde mikrofon kapanır; kaydedici sorununda izin durur, yeniden denenebilir.
       if (kind === "denied") {
         setPrefs({ on: true, mic: false });

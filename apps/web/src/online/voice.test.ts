@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { DEFAULT_VOICE_PREFS, base64ToBytes, bytesToBase64, loadVoicePrefs, micFailure, micHelpPlatform, normalizeMime, pickMime, saveVoicePrefs } from "./voice";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_VOICE_PREFS, VoiceRecorder, base64ToBytes, bytesToBase64, errorLabel, loadVoicePrefs, micFailure, micHelpPlatform, normalizeMime, pickMime, saveVoicePrefs } from "./voice";
 
 function memoryStorage(): Storage {
   const map = new Map<string, string>();
@@ -58,5 +58,105 @@ describe("mikrofon hatası", () => {
     expect(micFailure("NotFoundError")).toBe("missing");
     expect(micFailure("NotSupportedError")).toBe("failed");
     expect(micFailure("TypeError")).toBe("failed");
+  });
+});
+
+describe("kaydedici (iPhone InvalidStateError)", () => {
+  class FakeTrack extends EventTarget {
+    readyState: "live" | "ended" = "live";
+    muted = false;
+    stopped = false;
+    stop() {
+      this.stopped = true;
+      this.readyState = "ended";
+    }
+  }
+  const streams: FakeTrack[] = [];
+  let failStarts = 0;
+  let startArgs: (number | undefined)[] = [];
+
+  class FakeRecorder {
+    static isTypeSupported = (m: string) => m === "audio/mp4";
+    state: "inactive" | "recording" = "inactive";
+    mimeType = "audio/mp4";
+    ondataavailable: ((e: { data: Blob }) => void) | null = null;
+    onstop: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    constructor(_stream: unknown, _opts?: unknown) {}
+    start(slice?: number) {
+      startArgs.push(slice);
+      if (failStarts > 0) {
+        failStarts--;
+        throw new DOMException("The MediaRecorder is not active", "InvalidStateError");
+      }
+      this.state = "recording";
+    }
+    stop() {
+      this.state = "inactive";
+      this.ondataavailable?.({ data: new Blob([new Uint8Array([1, 2, 3])]) });
+      this.onstop?.();
+    }
+  }
+
+  function install() {
+    streams.length = 0;
+    startArgs = [];
+    vi.stubGlobal("MediaRecorder", FakeRecorder);
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: {
+        getUserMedia: () => {
+          const track = new FakeTrack();
+          streams.push(track);
+          return Promise.resolve({ getTracks: () => [track], getAudioTracks: () => [track] });
+        },
+      },
+    });
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it("ilk başlatma InvalidStateError atarsa akışı bırakıp seçeneksiz, parça parça bir kez daha dener", async () => {
+    install();
+    failStarts = 1;
+    const rec = new VoiceRecorder();
+    await rec.start();
+    expect(startArgs).toEqual([undefined, 1000]);
+    expect(streams).toHaveLength(2);
+    expect(streams[0]!.stopped).toBe(true);
+    expect(streams[1]!.stopped).toBe(false);
+    expect(rec.failedStep).toBeNull();
+    rec.cancel();
+    expect(streams[1]!.stopped).toBe(true);
+  });
+
+  it("iki deneme de olmazsa hatayı ve kaldığı adımı bildirir, mikrofonu açık bırakmaz", async () => {
+    install();
+    failStarts = 2;
+    const rec = new VoiceRecorder();
+    await expect(rec.start()).rejects.toMatchObject({ name: "InvalidStateError" });
+    expect(rec.failedStep).toBe("baslat");
+    expect(streams.every((t) => t.stopped)).toBe(true);
+  });
+
+  it("izin reddinde yeniden denemez", async () => {
+    install();
+    let calls = 0;
+    (navigator.mediaDevices as { getUserMedia: () => Promise<unknown> }).getUserMedia = () => {
+      calls++;
+      return Promise.reject(new DOMException("hayır", "NotAllowedError"));
+    };
+    const rec = new VoiceRecorder();
+    await expect(rec.start()).rejects.toMatchObject({ name: "NotAllowedError" });
+    expect(calls).toBe(1);
+    expect(rec.failedStep).toBe("izin");
+  });
+
+  it("hata yazısı ad ve iletiyi birlikte verir", () => {
+    expect(errorLabel(new DOMException("The MediaRecorder is not active", "InvalidStateError"))).toBe("InvalidStateError: The MediaRecorder is not active");
+    expect(errorLabel({ name: "X" })).toBe("X");
   });
 });

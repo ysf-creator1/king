@@ -377,7 +377,7 @@ function render() {
   </section>
   <section class="grid g2">
     <div class="card"><h2>Tepkiler ve sesli mesaj</h2><p class="sub">${num(S.T('tepki').length)} tepki · ${num(S.T('ses').length)} sesli mesaj (${sure(S.T('ses').reduce((a, e) => a + (e.sn || 0), 0))})</p>${hbars(enCok(count(S.T('tepki'), e => e.r), 10))}</div>
-    <div class="card"><h2>Mikrofon izni</h2><p class="sub">Sesli sohbet için izin isteme sonucu</p>${hbars(enCok(count(S.T('mikrofon'), e => (MIK[e.sonuc] || e.sonuc) + (e.hata ? ` (${e.hata})` : '')), 8))}</div>
+    <div class="card"><h2>Mikrofon izni</h2><p class="sub">Sesli sohbet için izin isteme sonucu</p>${hbars(enCok(count(S.T('mikrofon'), e => (MIK[e.sonuc] || e.sonuc) + (e.hata ? ` (${e.hata}${e.adim && e.adim !== 'izin' ? ' · ' + e.adim : ''})` : '')), 8))}</div>
   </section>
   <section class="grid g2">
     <div class="card"><h2>Geri gelme</h2><p class="sub">İlk kez bu dönemde gelen ${num(Y.n)} cihaz</p>

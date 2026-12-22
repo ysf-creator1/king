@@ -80,6 +80,31 @@ export const MIN_CLIP_MS = 400;
 
 export type RecordResult = RecordedClip | "short" | "cancelled" | "tooBig" | "failed";
 
+/** Kaydın hangi adımda kaldığı (teşhis için panelde ve kullanım raporunda). */
+export type RecordStep = "izin" | "akis" | "kaydedici" | "baslat";
+
+const RETRY_DELAY_MS = 150;
+/** Susturulmuş (henüz ses vermeyen) iz bu kadar beklenir. */
+const UNMUTE_WAIT_MS = 600;
+
+/** Ses izi canlı olsun: bitmişse hata; susturulmuşsa kısa süre açılmasını bekler (iPhone'da ilk anlar). */
+async function liveAudio(stream: MediaStream): Promise<void> {
+  const track = stream.getAudioTracks()[0];
+  if (!track || track.readyState === "ended") throw new DOMException("Mikrofon izi kapalı", "InvalidStateError");
+  if (!track.muted) return;
+  await new Promise<void>((resolve) => {
+    const timer = setTimeout(done, UNMUTE_WAIT_MS);
+    function done() {
+      clearTimeout(timer);
+      track!.removeEventListener("unmute", done);
+      resolve();
+    }
+    track.addEventListener("unmute", done);
+  });
+  // Beklerken iz kapanmış olabilir (TypeScript ilk denetimden sonra "live" sanıyor).
+  if ((track.readyState as MediaStreamTrackState) === "ended") throw new DOMException("Mikrofon izi kapalı", "InvalidStateError");
+}
+
 /** Tek bir kayıt. `start` mikrofon izni ister; `finish` ya da `cancel` mikrofonu bırakır. */
 export class VoiceRecorder {
   private stream: MediaStream | null = null;
@@ -92,30 +117,67 @@ export class VoiceRecorder {
 
   constructor(private readonly onAutoStop: () => void = () => {}) {}
 
-  /** İzin verilmezse ya da kayıt başlatılamazsa hata fırlatır (`NotAllowedError`...). */
+  /** Başarısız denemede hangi adımda kalındı (teşhis): izin, akış, kaydedici, başlat. */
+  failedStep: RecordStep | null = null;
+
+  /**
+   * İzin verilmezse ya da kayıt başlatılamazsa hata fırlatır (`NotAllowedError`...).
+   * iPhone Safari'de kaydedici bazen "InvalidStateError" ile başlamaz (akış erken kapanmış ya da ses oturumu
+   * hazır değil): izin reddi dışındaki hatada akış ve kaydedici baştan, seçeneksiz kurulup bir kez daha denenir.
+   */
   async start(): Promise<void> {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    let lastError: unknown = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (this.cancelled) return;
+      try {
+        await this.tryStart(attempt);
+        this.failedStep = null;
+        return;
+      } catch (e) {
+        this.recorder = null;
+        this.done = null;
+        this.release();
+        lastError = e;
+        if (micFailure(errorName(e)) === "denied" || this.cancelled) break;
+        await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+      }
+    }
+    if (this.cancelled) return;
+    throw lastError;
+  }
+
+  private async tryStart(attempt: number): Promise<void> {
+    this.failedStep = "izin";
+    // İzin denemesinde çalışan sade istek (ayrıntılı kısıtlar iPhone'da sorun çıkarabiliyor).
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     if (this.cancelled) {
       stream.getTracks().forEach((t) => t.stop());
       return;
     }
     this.stream = stream;
+    this.failedStep = "akis";
+    await liveAudio(stream);
+    if (this.cancelled) {
+      this.release();
+      return;
+    }
+    this.failedStep = "kaydedici";
     const supported = (m: string) => typeof MediaRecorder.isTypeSupported === "function" && MediaRecorder.isTypeSupported(m);
-    let mime = pickMime(supported);
+    let mime = attempt === 0 ? pickMime(supported) : null;
     let recorder: MediaRecorder;
-    try {
-      recorder = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 32_000 });
-    } catch {
-      // Bazı Safari sürümleri biçim ya da hız seçeneğini kabul etmez: seçeneksiz dene.
+    if (attempt === 0) {
       try {
+        recorder = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 32_000 });
+      } catch {
+        // Bazı Safari sürümleri biçim ya da hız seçeneğini kabul etmez: seçeneksiz dene.
         mime = null;
         recorder = new MediaRecorder(stream);
-      } catch (e) {
-        this.release();
-        throw e;
       }
+    } else {
+      recorder = new MediaRecorder(stream);
     }
     this.recorder = recorder;
+    this.chunks = [];
     recorder.ondataavailable = (e) => {
       if (e.data.size > 0) this.chunks.push(e.data);
     };
@@ -140,13 +202,11 @@ export class VoiceRecorder {
         resolve("failed");
       };
     });
+    this.failedStep = "baslat";
     this.startedAt = performance.now();
-    try {
-      recorder.start();
-    } catch (e) {
-      this.release();
-      throw e;
-    }
+    // İkinci denemede parça parça kayıt (timeslice): bazı Safari sürümleri ancak böyle başlıyor.
+    if (attempt === 0) recorder.start();
+    else recorder.start(1000);
     this.stopTimer = setTimeout(() => {
       this.stopTimer = null;
       this.onAutoStop();
@@ -196,7 +256,14 @@ export function micFailure(name: string): "denied" | "missing" | "failed" {
   return "failed";
 }
 
-const errorName = (e: unknown): string => (e instanceof Error || (typeof e === "object" && e !== null && "name" in e) ? String((e as { name: unknown }).name) : String(e));
+export const errorName = (e: unknown): string => (e instanceof Error || (typeof e === "object" && e !== null && "name" in e) ? String((e as { name: unknown }).name) : String(e));
+
+/** Teşhis yazısı: "InvalidStateError: ileti" (kısa). */
+export function errorLabel(e: unknown): string {
+  const name = errorName(e);
+  const message = e instanceof Error || (typeof e === "object" && e !== null && "message" in e) ? String((e as { message: unknown }).message ?? "") : "";
+  return message && message !== name ? `${name}: ${message}`.slice(0, 120) : name;
+}
 
 async function micPermissionState(): Promise<PermissionState | null> {
   try {
@@ -220,7 +287,7 @@ export async function requestMicrophone(): Promise<MicResult> {
     return "ok";
   } catch (e) {
     const name = errorName(e);
-    lastMicError = name;
+    lastMicError = errorLabel(e);
     const kind = micFailure(name);
     if (kind !== "denied") return kind;
     // Pencere kapatıldıysa yeniden sorulabilir; tarayıcı kalıcı reddettiyse durum "denied" olur.
