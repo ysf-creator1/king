@@ -116,15 +116,30 @@ function loadResults(storage: Storage | undefined): ModuleResult[] {
   return raw.filter((r): r is ModuleResult => typeof r === "object" && r !== null && isModuleId((r as ModuleResult).game) && LEVELS.includes((r as ModuleResult).level) && typeof (r as ModuleResult).won === "boolean");
 }
 
-/** Seçilmemişse bilgisayarın seviyesi. Pişti'de Kolay zayıf kalıyordu (kullanıcı isteği, 20.12.2026: güçlü rakip). */
-const DEFAULT_LEVEL: Partial<Record<ModuleId, Level>> = { pisti: "hard" };
+/** Seçilmemişse bilgisayarın seviyesi: bütün oyunlarda Zor (kullanıcı isteği, 22.12.2026; önce Kolay, Pişti Zor). */
+const DEFAULT_LEVEL: Level = "hard";
+/** Eski varsayılanla (Kolay) kayıtlı seçenekler bir kez Zor'a çevrilir; sonradan seçilen Kolay korunur. */
+const HARD_MARK = "king.games.hardDefault";
+
+function migrateHardDefault(storage: Storage | undefined): void {
+  try {
+    if (!storage || storage.getItem(HARD_MARK) !== null) return;
+    storage.setItem(HARD_MARK, "1");
+    for (const id of MODULE_IDS) {
+      const raw = read(storage, OPTIONS_KEY(id)) as Partial<TableOptions> | null;
+      if (raw && raw.level === "easy") write(storage, OPTIONS_KEY(id), { ...raw, level: DEFAULT_LEVEL });
+    }
+  } catch {
+    // Depolama kapalı: varsayılanlar kullanılır.
+  }
+}
 
 function loadOptions(storage: Storage | undefined, id: ModuleId): TableOptions {
   const raw = (read(storage, OPTIONS_KEY(id)) ?? {}) as Partial<TableOptions>;
   const module = moduleOf(id);
   return {
     players: module.seats.includes(raw.players!) ? raw.players! : module.seats[0]!,
-    level: LEVELS.includes(raw.level!) ? raw.level! : (DEFAULT_LEVEL[id] ?? "easy"),
+    level: LEVELS.includes(raw.level!) ? raw.level! : DEFAULT_LEVEL,
     rules: normalizeRules(module.fields, raw.rules),
   };
 }
@@ -143,6 +158,7 @@ function loadTable(storage: Storage | undefined, id: ModuleId): LocalTable | nul
 
 export function createTablesStore(deps: TablesDeps): TablesStore {
   const storage = deps.storage ?? globalThis.localStorage;
+  migrateHardDefault(storage);
   const random = deps.random ?? Math.random;
   const now = deps.now ?? Date.now;
   const decide: ModuleDecider = deps.decide ?? ((job) => Promise.resolve().then(() => decideJob(job)));

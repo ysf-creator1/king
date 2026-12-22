@@ -71,7 +71,7 @@ describe("Yeni oyun: rakip seviyeleri", () => {
     expect(screen.getByText(t.mixedLevels)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: t.start }));
-    expect(store.getState().session!.seats.map((s) => s.difficulty)).toEqual([null, "easy", "expert", "medium"]);
+    expect(store.getState().session!.seats.map((s) => s.difficulty)).toEqual([null, "hard", "expert", "medium"]);
   });
 
   it("ana listeden seviye seçmek ayrı ayarları sıfırlar", () => {

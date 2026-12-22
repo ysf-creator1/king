@@ -58,6 +58,14 @@ export function NewGame() {
         ))}
       </div>
 
+      {/* Başlat düğmesi üstte: telefonda aşağı kaydırmadan görünsün. */}
+      <div className={s.footer}>
+        {hasSave && <p className={s.warning}>{t.replaceWarning}</p>}
+        <button type="button" className={s.start} onClick={() => store.getState().startGame({ selectionMode: mode, levels })}>
+          {t.start}
+        </button>
+      </div>
+
       <h2 className={s.section} id="difficulty-label">
         {t.difficulty}
       </h2>
@@ -138,12 +146,6 @@ export function NewGame() {
         </button>
       </div>
 
-      <div className={s.footer}>
-        {hasSave && <p className={s.warning}>{t.replaceWarning}</p>}
-        <button type="button" className={s.start} onClick={() => store.getState().startGame({ selectionMode: mode, levels })}>
-          {t.start}
-        </button>
-      </div>
     </main>
   );
 }

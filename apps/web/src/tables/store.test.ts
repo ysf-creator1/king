@@ -56,7 +56,7 @@ describe("yeni oyunlar deposu", () => {
     expect(make().getState().saved[game]).toBeUndefined();
     // Biten maç istatistiğe bir kez yazılır; silinebilir.
     const winners = again.getState().view!.winners ?? [];
-    expect(make().getState().results).toEqual([expect.objectContaining({ game, won: winners.includes(0), level: game === "pisti" ? "hard" : "easy" })]);
+    expect(make().getState().results).toEqual([expect.objectContaining({ game, won: winners.includes(0), level: "hard" })]);
     again.getState().clearResults(game);
     expect(make().getState().results).toEqual([]);
   });
@@ -76,14 +76,25 @@ describe("yeni oyunlar deposu", () => {
     expect(make().getState().saved).toEqual({});
   });
 
+  it("varsayılan Zor; eski varsayılanla (Kolay) kayıtlı seviye bir kez Zor olur, sonra seçilen Kolay kalır", () => {
+    localStorage.setItem("king.games.okey.options", '{"players":4,"level":"easy"}');
+    localStorage.setItem("king.games.batak.options", '{"players":4,"level":"medium"}');
+    localStorage.removeItem("king.games.hardDefault");
+    expect(make().getState().options.okey.level).toBe("hard");
+    expect(make().getState().options.batak.level).toBe("medium");
+    expect(make().getState().options.tavla.level).toBe("hard");
+    make().getState().setOptions("okey", { level: "easy" });
+    expect(make().getState().options.okey.level).toBe("easy");
+  });
+
   it("masa ayarları hatırlanır; bozuk kayıt varsayılana döner", () => {
     const store = make();
     const rules = { ...store.getState().options.okey.rules, startPoints: 10 };
-    store.getState().setOptions("okey", { level: "hard", rules });
-    expect(make().getState().options.okey).toEqual({ players: 4, level: "hard", rules });
+    store.getState().setOptions("okey", { level: "medium", rules });
+    expect(make().getState().options.okey).toEqual({ players: 4, level: "medium", rules });
     localStorage.setItem("king.games.okey.options", '{"players":9,"rules":{"startPoints":-1}}');
     localStorage.setItem("king.games.okey.table", '{"game":"okey","level":"easy","state":{}}');
-    expect(make().getState().options.okey).toMatchObject({ players: 4, level: "easy", rules: { startPoints: 20 } });
+    expect(make().getState().options.okey).toMatchObject({ players: 4, level: "hard", rules: { startPoints: 20 } });
     expect(make().getState().saved).toEqual({});
   });
 });

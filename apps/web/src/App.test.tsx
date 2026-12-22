@@ -53,10 +53,10 @@ describe("ana ekran", () => {
   it("King'e üç dokunuşta başlanır: bölüm, oyun, Oyna", () => {
     const store = setup();
     openKingPage();
-    expect(button(new RegExp(`^${t.play}`))).toHaveTextContent(strings.difficulty.easy);
+    expect(button(new RegExp(`^${t.play}`))).toHaveTextContent(strings.difficulty.hard);
     fireEvent.click(button(new RegExp(`^${t.play}`)));
     expect(store.getState().screen).toBe("table");
-    expect(store.getState().session!.seats.map((s) => s.difficulty)).toEqual([null, "easy", "easy", "easy"]);
+    expect(store.getState().session!.seats.map((s) => s.difficulty)).toEqual([null, "hard", "hard", "hard"]);
   });
 
   it("yarım oyun: ana ekranda ve oyun sayfasında Devam et; Yeni oyun önce uyarır", () => {
