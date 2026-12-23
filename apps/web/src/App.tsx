@@ -48,6 +48,7 @@ export function App() {
   const reduceMotion = useGame((s) => s.settings.reduceMotion);
   const tileShapes = useGame((s) => s.settings.tileShapes);
   const textSize = useGame((s) => s.settings.textSize);
+  const cardSize = useGame((s) => s.settings.cardSize);
 
   useEffect(() => {
     if (!store.getState().loaded) store.getState().init();
@@ -110,6 +111,10 @@ export function App() {
   useEffect(() => {
     document.documentElement.dataset.text = textSize;
   }, [textSize]);
+
+  useEffect(() => {
+    document.documentElement.dataset.cards = cardSize;
+  }, [cardSize]);
 
   return (
     <>

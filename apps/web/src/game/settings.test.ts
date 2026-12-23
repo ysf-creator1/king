@@ -70,6 +70,7 @@ describe("ayarlar", () => {
       reduceMotion: true,
       showOnline: false,
       textSize: "large",
+      cardSize: "large",
       tileShapes: true,
       tavlaConfirm: true,
       animSpeed: 9,
@@ -86,5 +87,11 @@ describe("ayarlar", () => {
     expect(normalizeSettings({ animSpeed: 2.5 }).animSpeed).toBe(4);
     expect(normalizeSettings({ animSpeed: 1 }).animSpeed).toBe(1);
     expect(normalizeSettings({})).toMatchObject({ infoTexts: false, yuzBirWarn: true });
+  });
+
+  it("kart boyu: varsayılan Normal, bilinmeyen değer Normal'e döner", () => {
+    expect(normalizeSettings({}).cardSize).toBe("normal");
+    expect(normalizeSettings({ cardSize: "large" }).cardSize).toBe("large");
+    expect(normalizeSettings({ cardSize: "huge" }).cardSize).toBe("normal");
   });
 });

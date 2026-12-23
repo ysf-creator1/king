@@ -50,8 +50,10 @@ function rowSlots(count: number, left: number, top: number, row: 0 | 1, step = F
 export function fanLayout(n: number, width = FAN_REF_WIDTH): FanLayout {
   const maxArc = (m: number) => ((m - 1) / 2) ** 2 * ARC_PER_CARD;
   if (n <= 7) {
-    const span = n === 0 ? 0 : (n - 1) * FAN_STEP + CARD_W;
-    const slots = rowSlots(n, (width - span) / 2, TOP_PAD + SINGLE_ROW_TOP, 0);
+    // Dar yerleşimde (büyük kart ayarı) kartlar sığacak kadar üst üste biner.
+    const step = n <= 1 ? FAN_STEP : Math.min(FAN_STEP, (width - 8 - CARD_W) / (n - 1));
+    const span = n === 0 ? 0 : (n - 1) * step + CARD_W;
+    const slots = rowSlots(n, (width - span) / 2, TOP_PAD + SINGLE_ROW_TOP, 0, step);
     return { slots, width, height: TOP_PAD + FRONT_DROP + CARD_H + maxArc(6) };
   }
   const back = Math.ceil(n / 2);

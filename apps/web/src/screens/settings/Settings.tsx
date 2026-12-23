@@ -1,7 +1,7 @@
 import { LinkRow, ScreenHeader, Segmented, SwitchRow, formStyles as f } from "../../components/Form";
 import { CardBack } from "../../components/CardBack";
 import { selectedProfile } from "../../game/ruleProfiles";
-import { ANIM_SPEEDS, GAME_SPEEDS, PLAY_STYLES, RANK_ORDERS, SUIT_ORDERS, TEXT_SIZES } from "../../game/settings";
+import { ANIM_SPEEDS, GAME_SPEEDS, PLAY_STYLES, CARD_SIZES, RANK_ORDERS, SUIT_ORDERS, TEXT_SIZES } from "../../game/settings";
 import { useGame, useGameStore } from "../../game/useGame";
 import { gameInfo, type GameId } from "../../games/catalog";
 import { strings } from "../../i18n";
@@ -50,6 +50,15 @@ export function Settings() {
           value={settings.textSize}
           labelOf={(o) => t.textSizes[o]}
           onChange={(v) => update({ textSize: v })}
+        />
+        <Segmented
+          id="card-size"
+          label={t.cardSize}
+          options={CARD_SIZES}
+          value={settings.cardSize}
+          labelOf={(o) => t.cardSizes[o]}
+          onChange={(v) => update({ cardSize: v })}
+          hint={t.cardSizeHint}
         />
         {has("decks") && (
           <LinkRow

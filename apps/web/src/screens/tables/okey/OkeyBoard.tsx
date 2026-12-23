@@ -10,8 +10,7 @@ import { tileFlights } from "../tileFlights";
 import ti from "../Tiles.module.css";
 import { tileName } from "../tiles";
 import type { BoardProps } from "../types";
-import { useLandscape } from "../../../game/useLandscape";
-import { useRack } from "../useRack";
+import { useRack, useRackShape } from "../useRack";
 import { DiscardHistory, PeekButton } from "../DiscardHistory";
 import { ReactionSlot } from "../../reactions/ReactionSlot";
 
@@ -51,8 +50,7 @@ function Corner({
 /** Okey masası: ortada deste ve gösterge, köşelerde atılan taşlar, altta ıstaka. */
 export function OkeyBoard({ view, seats, canAct, act, say, settings }: BoardProps<OkeyView, OkeyMove>) {
   // Dikeyde 2×10, yatayda gerçek ıstaka gibi 2×15.
-  const landscape = useLandscape();
-  const [ROWS, COLS] = landscape ? [2, 15] : [2, 10];
+  const [ROWS, COLS] = useRackShape([2, 10], [3, 8]);
   const [slots, setSlots] = useRack(`okey-${view.round}`, view.hand, () => arrangeRack(view.hand, view.okey, "melds", ROWS, COLS), ROWS, COLS);
   const [picked, setPicked] = useState<number | null>(null);
   const [peek, setPeek] = useState(false);

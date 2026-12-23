@@ -6,6 +6,8 @@ import { paceOf } from "./motion";
 export type GameSpeed = "normal" | "fast" | "instant";
 /** Yazı boyutu: Normal, Büyük (%115), Çok büyük (%130); bkz. global.css `data-text`. */
 export type TextSize = "normal" | "large" | "xlarge";
+/** Kart ve taş boyu: Büyük'te eldeki ve masadaki kartlar ×1,2, dikey ekranda ıstaka bir sıra fazla (taşlar büyür). */
+export type CardSize = "normal" | "large";
 /** Kart nasıl oynanır: dokun-seç (dokun, sonra tekrar dokun ya da sürükle), tek dokunuş, yalnız sürükle. */
 export type PlayStyle = "tap" | "oneTap" | "drag";
 /** El sıralaması: renk sırası. Siyah–kırmızı sırayla iki seçenek. */
@@ -18,6 +20,9 @@ export const GAME_SPEEDS: readonly GameSpeed[] = ["normal", "instant"];
 export const ANIM_SPEEDS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"] as const;
 export const DEFAULT_ANIM_SPEED = 4;
 export const TEXT_SIZES: readonly TextSize[] = ["normal", "large", "xlarge"];
+export const CARD_SIZES: readonly CardSize[] = ["normal", "large"];
+/** Kart boyu katı (CSS'te `--card-b`, theme/global.css `data-cards`). */
+export const CARD_BOOST: Readonly<Record<CardSize, number>> = { normal: 1, large: 1.2 };
 export const PLAY_STYLES: readonly PlayStyle[] = ["tap", "oneTap", "drag"];
 export const SUIT_ORDERS: readonly SuitOrder[] = ["SHCD", "HSDC"];
 export const RANK_ORDERS: readonly RankOrder[] = ["desc", "asc"];
@@ -25,6 +30,7 @@ export const RANK_ORDERS: readonly RankOrder[] = ["desc", "asc"];
 export interface Settings {
   readonly speed: GameSpeed;
   readonly textSize: TextSize;
+  readonly cardSize: CardSize;
   readonly playStyle: PlayStyle;
   readonly deck: DeckId;
   /** Büyük köşe rakamları (TASARIM §4): bütün destelerde köşe rakamı ≈%30 büyür. */
@@ -52,6 +58,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   speed: "normal",
   textSize: "normal",
+  cardSize: "normal",
   playStyle: "oneTap",
   deck: "classic",
   bigIndices: false,
@@ -94,6 +101,7 @@ export function normalizeSettings(raw: unknown): Settings {
   return {
     speed: p.speed === "instant" ? "instant" : "normal",
     textSize: pick(TEXT_SIZES, p.textSize, d.textSize),
+    cardSize: pick(CARD_SIZES, p.cardSize, d.cardSize),
     playStyle: storedStyle ?? (p.oneTapPlay === true ? "oneTap" : d.playStyle),
     deck: pick(DECK_IDS, p.deck, d.deck),
     bigIndices: bool(p.bigIndices, d.bigIndices),

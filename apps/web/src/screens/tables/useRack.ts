@@ -1,5 +1,7 @@
 import { reflowRack, syncRack, type Slots } from "@king/games";
 import { useEffect, useState } from "react";
+import { useCardBoost } from "../../game/cardScale";
+import { useLandscape } from "../../game/useLandscape";
 
 interface RackState {
   readonly key: string;
@@ -61,4 +63,15 @@ export function useRack(key: string, hand: readonly number[], arrange: () => Slo
     remember(current);
   });
   return [current.slots, (slots) => setState({ key, cols, slots })];
+}
+
+/**
+ * Istakanın satır ve sütunu. Yatayda 2×15; dikeyde normalde `normal`, büyük kart ayarında `large`
+ * (Okey/Perişan 2×10 → 3×8; 101 3×10 → 3×9: per alanı daralmasın diye satır eklenmez).
+ */
+export function useRackShape(normal: readonly [number, number], large: readonly [number, number]): readonly [number, number] {
+  const landscape = useLandscape();
+  const big = useCardBoost() > 1;
+  if (landscape) return [2, 15];
+  return big ? large : normal;
 }

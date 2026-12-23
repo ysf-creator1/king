@@ -17,8 +17,10 @@ body,
   /* Kart boyutu: kart yüzü, yelpaze yuvası ve yerdeki kart bunu kullanır (game/fan.ts CARD_W/CARD_H ile aynı). */
   /* --card-k: ekrana göre ölçek (game/cardScale.ts yazar); telefonda 1. */
   --card-k: 1;
-  --card-w: calc(70px * var(--card-k));
-  --card-h: calc(100px * var(--card-k));
+  /* --card-b: Ayarlar → Kart ve taş boyu (Büyük 1,2); yalnız oyuncunun asıl kartları ve taşları büyür. */
+  --card-b: 1;
+  --card-w: calc(70px * var(--card-k) * var(--card-b));
+  --card-h: calc(100px * var(--card-k) * var(--card-b));
   /* Oyuncu kutusu: cilalı ahşap (ince damar + üstten ışık), altın kenar. */
   --wood:
     linear-gradient(180deg, rgba(255, 220, 170, 0.16), rgba(0, 0, 0, 0.22)),
@@ -52,6 +54,17 @@ button {
 :root {
   --text-zoom: 1;
   --table-text: 1;
+}
+
+:root[data-cards="large"] {
+  --card-b: 1.2;
+}
+
+/* Yan dönük telefon alçak: yalnız eldeki kartlar büyür (FanHand), masadakiler yerinde kalır. */
+@media (orientation: landscape) and (max-height: 560px) {
+  :root[data-cards="large"] {
+    --card-b: 1;
+  }
 }
 
 :root[data-text="large"] {

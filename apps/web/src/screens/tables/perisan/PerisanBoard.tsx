@@ -14,7 +14,6 @@ import {
 } from "@king/games";
 import { useMemo, useState } from "react";
 import { useFlightHints } from "../../../components/flight/Flights";
-import { useLandscape } from "../../../game/useLandscape";
 import { format, strings } from "../../../i18n";
 import { MeChip, Plate } from "../Plate";
 import { Rack } from "../Rack";
@@ -24,7 +23,7 @@ import { tileFlights } from "../tileFlights";
 import ti from "../Tiles.module.css";
 import { tileName } from "../tiles";
 import type { BoardProps } from "../types";
-import { useRack } from "../useRack";
+import { useRack, useRackShape } from "../useRack";
 import { DiscardHistory, PeekButton } from "../DiscardHistory";
 import p from "./Perisan.module.css";
 import { ReactionSlot } from "../../reactions/ReactionSlot";
@@ -83,8 +82,7 @@ export function PerisanBoard({
   say,
   settings,
 }: BoardProps<PerisanView, PerisanMove>) {
-  const landscape = useLandscape();
-  const [ROWS, COLS] = landscape ? [2, 15] : [2, 10];
+  const [ROWS, COLS] = useRackShape([2, 10], [3, 8]);
   const [slots, setSlots] = useRack(
     `perisan-${view.round}`,
     view.hand,

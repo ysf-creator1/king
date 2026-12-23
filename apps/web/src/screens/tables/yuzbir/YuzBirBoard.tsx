@@ -34,7 +34,7 @@ import ti from "../Tiles.module.css";
 import { kindName, tileName } from "../tiles";
 import type { BoardProps } from "../types";
 import { useLandscape } from "../../../game/useLandscape";
-import { useRack } from "../useRack";
+import { useRack, useRackShape } from "../useRack";
 import { DiscardHistory, PeekButton } from "../DiscardHistory";
 import y from "./YuzBir.module.css";
 import { ReactionSlot } from "../../reactions/ReactionSlot";
@@ -186,7 +186,7 @@ function Melds({
 export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardProps<YuzBirView, YuzBirMove>) {
   // Dikeyde 3×10, yatayda gerçek ıstaka gibi 2×15.
   const landscape = useLandscape();
-  const [ROWS, COLS] = landscape ? [2, 15] : [3, 10];
+  const [ROWS, COLS] = useRackShape([3, 10], [3, 9]);
   const [slots, setSlots] = useRack(
     `yuzBir-${view.round}`,
     view.hand,

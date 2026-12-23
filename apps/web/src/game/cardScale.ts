@@ -1,4 +1,6 @@
 import { useLayoutEffect, useSyncExternalStore } from "react";
+import { CARD_BOOST } from "./settings";
+import { useGame } from "./useGame";
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -37,4 +39,9 @@ export function useCardScaleVar(): void {
   useLayoutEffect(() => {
     document.documentElement.style.setProperty("--card-k", String(k));
   }, [k]);
+}
+
+/** Ayarlar → Kart ve taş boyu katı (Normal 1, Büyük 1,2). CSS'te aynı değer `--card-b`. */
+export function useCardBoost(): number {
+  return CARD_BOOST[useGame((s) => s.settings.cardSize)];
 }

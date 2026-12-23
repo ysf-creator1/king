@@ -17,9 +17,12 @@ const STEPS = 6;
 
 test.use({ reducedMotion: "reduce" });
 
+/** Ek ayarlar (ör. büyük kart): `VITRIN_AYAR='{"cardSize":"large"}'`. */
+const EXTRA = JSON.parse(process.env.VITRIN_AYAR ?? "{}") as Record<string, unknown>;
+
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem("king.settings", JSON.stringify({ speed: "instant" }));
+  await page.addInitScript((extra) => {
+    localStorage.setItem("king.settings", JSON.stringify({ speed: "instant", ...extra }));
     let s = 20261220;
     const next = () => {
       s = (s + 0x6d2b79f5) | 0;
@@ -35,7 +38,7 @@ test.beforeEach(async ({ page }) => {
       }
       return array;
     };
-  });
+  }, EXTRA);
 });
 
 async function shoot(page: Page, project: string, file: string): Promise<void> {
@@ -121,4 +124,11 @@ test("14_Tepkiler", async ({ page }, info) => {
   await expect(page.getByTestId("reaction-bubble")).toBeVisible();
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${OUT}/${info.project.name}/14_Tepkiler_balon.png` });
+});
+
+test("15_Ayarlar", async ({ page }, info) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ayarlar" }).click();
+  await expect(page.getByRole("heading", { name: "Ayarlar" })).toBeVisible();
+  await shoot(page, info.project.name, "15_Ayarlar_ortak");
 });

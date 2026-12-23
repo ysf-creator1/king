@@ -1,7 +1,7 @@
 import type { CardId } from "@king/engine";
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { cardName, strings } from "../i18n";
-import { useCardScale } from "../game/cardScale";
+import { useCardBoost, useCardScale } from "../game/cardScale";
 import { FAN_REF_WIDTH, RAISE, fanLayout, fanRowLayout } from "../game/fan";
 import { useLandscape } from "../game/useLandscape";
 import type { PlayStyle } from "../game/settings";
@@ -72,9 +72,12 @@ export function FanHand({ cards, legal, active, playStyle, dimIllegal = true, su
   // Yatayda el tek sıra, ölçeklenmeden bütün genişliğe yayılır; dikeyde 390 px'lik yerleşim ölçeklenir.
   // Büyük ekranda (k > 1) yerleşim telefon ölçüsünde kurulur ve bütünüyle büyütülür.
   const landscape = useLandscape();
+  // Büyük kart ayarında (b > 1) kartlar büyür, yerleşim aynı genişliğe sığsın diye daha çok üst üste biner.
   const k = useCardScale();
-  const scale = landscape ? k : Math.min(k, width / FAN_REF_WIDTH);
-  const layout = landscape ? fanRowLayout(cards.length, width / k) : fanLayout(cards.length);
+  const b = useCardBoost();
+  const scale = (landscape ? k : Math.min(k, width / FAN_REF_WIDTH)) * b;
+  const refWidth = landscape ? width / (k * b) : FAN_REF_WIDTH / b;
+  const layout = landscape ? fanRowLayout(cards.length, refWidth) : fanLayout(cards.length, refWidth);
   const legalSet = new Set(legal);
   const chosen = selected !== null && legalSet.has(selected) ? selected : null;
   useEffect(() => onChoose?.(chosen), [chosen, onChoose]);
@@ -126,7 +129,7 @@ export function FanHand({ cards, legal, active, playStyle, dimIllegal = true, su
 
   return (
     <div ref={ref} className={s.wrap} style={{ height: layout.height * scale }} role="group" aria-label={strings.table.yourHand} data-fan data-zone="hand" data-anchor="hand">
-      <div className={s.inner} style={{ width: landscape ? width / k : FAN_REF_WIDTH, height: layout.height, transform: `translateX(-50%) scale(${scale})` }}>
+      <div className={s.inner} style={{ width: refWidth, height: layout.height, transform: `translateX(-50%) scale(${scale})` }}>
         {cards.map((card, i) => {
           const slot = layout.slots[i]!;
           const playable = active && legalSet.has(card);

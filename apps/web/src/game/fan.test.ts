@@ -24,6 +24,18 @@ describe("yelpaze el", () => {
     expect(slots[0]!.y - slots[2]!.y).toBeCloseTo(4 * 2.2);
   });
 
+  it.each([7, 13])("büyük kart ayarında (dar yerleşim) %i kart da sığar", (n) => {
+    const width = FAN_REF_WIDTH / 1.2;
+    const { slots } = fanLayout(n, width);
+    expect(Math.min(...slots.map((s) => s.x))).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...slots.map((s) => s.x + CARD_W))).toBeLessThanOrEqual(width);
+  });
+
+  it("normal genişlikte tek sıranın adımı değişmez", () => {
+    const { slots } = fanLayout(7);
+    expect(slots[1]!.x - slots[0]!.x).toBe(FAN_STEP);
+  });
+
   it("13 kart referans genişliğe sığar ve ortalanır", () => {
     const { slots } = fanLayout(13);
     const left = Math.min(...slots.map((s) => s.x));
