@@ -87,6 +87,32 @@ const RETRY_DELAY_MS = 150;
 /** Susturulmuş (henüz ses vermeyen) iz bu kadar beklenir. */
 const UNMUTE_WAIT_MS = 600;
 
+/**
+ * Safari'nin ses oturumu (Audio Session API, iPhone ve Mac). Kart sesleri "ambient" ister (telefon sessizdeyken susar,
+ * game/feedback.ts), ama Safari bu türde mikrofon kaydına izin vermez: "InvalidStateError: AudioSession category is
+ * not compatible with audio capture". Mikrofon açıkken tür "play-and-record" olur; dönen işlev eski türü geri koyar.
+ */
+export function captureAudioSession(): () => void {
+  const session = typeof navigator === "undefined" ? undefined : (navigator as { audioSession?: { type: string } }).audioSession;
+  if (!session) return () => {};
+  const previous = session.type;
+  try {
+    if (previous !== "play-and-record") session.type = "play-and-record";
+  } catch {
+    return () => {};
+  }
+  let restored = false;
+  return () => {
+    if (restored) return;
+    restored = true;
+    try {
+      if (session.type === "play-and-record" && previous !== "play-and-record") session.type = previous;
+    } catch {
+      // Tarayıcı türü geri almazsa kart sesleri yine çalar; sessiz moda uymaması tek fark.
+    }
+  };
+}
+
 /** Ses izi canlı olsun: bitmişse hata; susturulmuşsa kısa süre açılmasını bekler (iPhone'da ilk anlar). */
 async function liveAudio(stream: MediaStream): Promise<void> {
   const track = stream.getAudioTracks()[0];
@@ -114,6 +140,8 @@ export class VoiceRecorder {
   private stopTimer: ReturnType<typeof setTimeout> | null = null;
   private done: Promise<RecordResult> | null = null;
   private cancelled = false;
+  /** Ses oturumunu eski türüne döndürür (mikrofon bırakılınca). */
+  private restoreSession: (() => void) | null = null;
 
   constructor(private readonly onAutoStop: () => void = () => {}) {}
 
@@ -148,6 +176,7 @@ export class VoiceRecorder {
 
   private async tryStart(attempt: number): Promise<void> {
     this.failedStep = "izin";
+    this.restoreSession ??= captureAudioSession();
     // İzin denemesinde çalışan sade istek (ayrıntılı kısıtlar iPhone'da sorun çıkarabiliyor).
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     if (this.cancelled) {
@@ -239,6 +268,8 @@ export class VoiceRecorder {
   private release(): void {
     this.stream?.getTracks().forEach((t) => t.stop());
     this.stream = null;
+    this.restoreSession?.();
+    this.restoreSession = null;
   }
 }
 
@@ -280,6 +311,7 @@ async function micPermissionState(): Promise<PermissionState | null> {
  */
 export async function requestMicrophone(): Promise<MicResult> {
   if (!canRecord()) return "unsupported";
+  const restore = captureAudioSession();
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     stream.getTracks().forEach((t) => t.stop());
@@ -292,6 +324,8 @@ export async function requestMicrophone(): Promise<MicResult> {
     if (kind !== "denied") return kind;
     // Pencere kapatıldıysa yeniden sorulabilir; tarayıcı kalıcı reddettiyse durum "denied" olur.
     return (await micPermissionState()) === "denied" ? "blocked" : "denied";
+  } finally {
+    restore();
   }
 }
 

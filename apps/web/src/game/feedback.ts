@@ -52,7 +52,8 @@ function context(): AudioContext | null {
   if (!Ctor) return null;
   try {
     const session = (navigator as { audioSession?: { type: string } }).audioSession;
-    if (session) session.type = "ambient";
+    // Yalnız tür seçilmemişse: mikrofon açıkken "play-and-record"dur (online/voice.ts), onu bozma.
+    if (session && session.type === "auto") session.type = "ambient";
     ctx = new Ctor();
   } catch {
     ctx = null;

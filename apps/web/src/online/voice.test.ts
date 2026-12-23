@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_VOICE_PREFS, VoiceRecorder, base64ToBytes, bytesToBase64, errorLabel, loadVoicePrefs, micFailure, micHelpPlatform, normalizeMime, pickMime, saveVoicePrefs } from "./voice";
+import { DEFAULT_VOICE_PREFS, VoiceRecorder, base64ToBytes, bytesToBase64, errorLabel, loadVoicePrefs, micFailure, micHelpPlatform, normalizeMime, pickMime, requestMicrophone, saveVoicePrefs } from "./voice";
 
 function memoryStorage(): Storage {
   const map = new Map<string, string>();
@@ -153,6 +153,28 @@ describe("kaydedici (iPhone InvalidStateError)", () => {
     await expect(rec.start()).rejects.toMatchObject({ name: "NotAllowedError" });
     expect(calls).toBe(1);
     expect(rec.failedStep).toBe("izin");
+  });
+
+  it("Safari ses oturumu: kayıtta play-and-record, mikrofon bırakılınca eski tür (ambient kayda izin vermez)", async () => {
+    install();
+    const session = { type: "ambient" };
+    Object.defineProperty(navigator, "audioSession", { configurable: true, value: session });
+    try {
+      const rec = new VoiceRecorder();
+      await rec.start();
+      expect(session.type).toBe("play-and-record");
+      rec.cancel();
+      expect(session.type).toBe("ambient");
+
+      failStarts = 2;
+      await expect(new VoiceRecorder().start()).rejects.toMatchObject({ name: "InvalidStateError" });
+      expect(session.type).toBe("ambient");
+
+      await expect(requestMicrophone()).resolves.toBe("ok");
+      expect(session.type).toBe("ambient");
+    } finally {
+      delete (navigator as { audioSession?: unknown }).audioSession;
+    }
   });
 
   it("hata yazısı ad ve iletiyi birlikte verir", () => {
