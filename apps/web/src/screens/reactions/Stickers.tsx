@@ -114,6 +114,57 @@ export function Sticker({ id }: { id: ReactionId }) {
           </g>
         </svg>
       );
+    case "s-bayrak":
+      return (
+        <svg viewBox="0 0 80 80" aria-hidden="true">
+          <rect x="16" y="8" width="4" height="66" rx="2" fill="#7a4a20" />
+          <circle cx="18" cy="8" r="4" fill="#E8B43C" />
+          <path className={s.wave} d="M20 12c10-5 18 4 28 0s14-3 20 0v28c-6-3-10-4-20 0s-18-5-28 0z" fill="#f6f1e4" stroke="#bdb5a2" strokeWidth="1.5" />
+          <ellipse cx="18" cy="75" rx="10" ry="3" fill="#000" opacity=".25" />
+        </svg>
+      );
+    case "s-kaplumbaga":
+      return (
+        <svg viewBox="0 0 80 80" aria-hidden="true">
+          <g className={s.crawl}>
+            <path d="M14 54l-6 3 6 2z" fill="#6fae5a" />
+            <g className={s.legs}>
+              <rect x="20" y="54" width="8" height="11" rx="3.5" fill="#6fae5a" />
+              <rect x="46" y="54" width="8" height="11" rx="3.5" fill="#6fae5a" />
+            </g>
+            <g className={s.head}>
+              <path d="M56 50c4-6 12-6 14 0s-4 8-10 6z" fill="#6fae5a" />
+              <circle cx="66" cy="49" r="1.6" fill="#1c1c1c" />
+            </g>
+            <path d="M12 56a26 22 0 0 1 50 0z" fill="#3f7a3a" stroke="#28512a" strokeWidth="2" />
+            <path d="M27 50l10-12 10 12zM22 54l5-4h20l5 4" fill="none" stroke="#28512a" strokeWidth="2" strokeLinejoin="round" />
+          </g>
+          <path className={s.dust} d="M4 66h8M2 60h5" stroke="#d9d2c0" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
+    case "s-ampul":
+      return (
+        <svg viewBox="0 0 80 80" aria-hidden="true">
+          <g className={s.rays}>
+            <path d="M40 2v8M14 12l6 6M66 12l-6 6M4 36h8M68 36h8" stroke="#E8B43C" strokeWidth="3" strokeLinecap="round" />
+          </g>
+          <path className={s.bulb} d="M40 14a20 20 0 0 0-12 36c3 3 4 6 4 10h16c0-4 1-7 4-10a20 20 0 0 0-12-36z" fill="#ffe27a" stroke="#7a4a20" strokeWidth="2" />
+          <path d="M34 48l6-10 6 10" fill="none" stroke="#c99520" strokeWidth="2" strokeLinejoin="round" />
+          <rect x="32" y="60" width="16" height="5" rx="2" fill="#a3a3a3" />
+          <rect x="33" y="65" width="14" height="5" rx="2" fill="#858585" />
+          <path d="M36 70h8l-2 4h-4z" fill="#5a5a5a" />
+        </svg>
+      );
+    case "s-ders":
+      return (
+        <svg viewBox="0 0 80 80" aria-hidden="true">
+          <path d="M20 56l-6 20M60 56l6 20" stroke="#7a4a20" strokeWidth="4" strokeLinecap="round" />
+          <rect x="6" y="10" width="68" height="46" rx="4" fill="#24493a" stroke="#7a4a20" strokeWidth="4" />
+          <path className={s.chalk} pathLength={1} d="M16 34l8 9 16-20" fill="none" stroke="#f6f1e4" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+          <path className={[s.chalk, s.chalkLate].join(" ")} pathLength={1} d="M46 26h18M46 36h14M46 46h16" fill="none" stroke="#f6f1e4" strokeWidth="3" strokeLinecap="round" opacity=".85" />
+          <rect x="56" y="50" width="12" height="4" rx="1.5" fill="#f6f1e4" />
+        </svg>
+      );
     default:
       return null;
   }

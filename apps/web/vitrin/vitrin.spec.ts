@@ -107,3 +107,18 @@ test("13_Kademe", async ({ page }, info) => {
   await expect(page.getByTestId("character-record")).toBeVisible();
   await shoot(page, info.project.name, "13_Kademe_karakter kartı");
 });
+
+test("14_Tepkiler", async ({ page }, info) => {
+  test.setTimeout(60_000);
+  await page.goto("/");
+  await openGame(page, GAMES[0]!);
+  await page.getByRole("button", { name: /^Oyna/ }).click();
+  await expect(table(page)).toBeVisible();
+  await page.getByRole("button", { name: "Emoji ya da çıkartma gönder" }).click();
+  await expect(page.getByTestId("reaction-panel")).toBeVisible();
+  await shoot(page, info.project.name, "14_Tepkiler_animasyonlar");
+  await page.getByTestId("reaction-panel").locator('[data-reaction="s-kaplumbaga"]').click();
+  await expect(page.getByTestId("reaction-bubble")).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${OUT}/${info.project.name}/14_Tepkiler_balon.png` });
+});

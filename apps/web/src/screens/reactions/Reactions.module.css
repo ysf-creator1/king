@@ -152,9 +152,12 @@
 }
 
 .cell {
-  display: grid;
-  place-items: center;
-  height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
   padding: 4px;
   border: 0;
   border-radius: 10px;
@@ -171,6 +174,19 @@
   width: 40px;
   height: 40px;
   overflow: visible;
+}
+
+/* Çıkartmanın yazısı panelde küçük ve durgun: ne gideceği belli olsun. */
+.cellCaption {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: #e7dcc4;
+  text-align: center;
 }
 
 /* Panelde çıkartmalar durur (göz yormasın); balonda oynar. */
@@ -265,6 +281,56 @@
   width: 64px;
   height: 64px;
   overflow: visible;
+}
+
+/* Çıkartmalı balon: resim ve altında zıplayarak çıkan yazı; okunsun diye biraz uzun kalır. */
+.withCaption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation-duration: 3.4s;
+}
+
+.caption {
+  display: block;
+  max-width: min(170px, calc(100vw - 12px));
+  margin-top: 2px;
+  padding: 3px 10px 4px;
+  border-radius: 999px;
+  border: 2px solid #7a4a20;
+  background: #e8b43c;
+  color: #1c1c1c;
+  font-size: calc(14px * var(--table-text, 1));
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  animation:
+    captionIn 0.55s cubic-bezier(0.3, 1.7, 0.5, 1) 0.3s both,
+    captionWiggle 0.5s ease-in-out 1s 3;
+}
+
+@keyframes captionIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.3) rotate(-10deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes captionWiggle {
+  0%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: rotate(-4deg) scale(1.06);
+  }
+  70% {
+    transform: rotate(4deg) scale(1.06);
+  }
 }
 
 @keyframes bubble {
@@ -483,6 +549,134 @@
   100% {
     opacity: 0;
     transform: translateY(30px) rotate(300deg);
+  }
+}
+
+.wave {
+  transform-origin: 25% 30%;
+  animation: wave 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes wave {
+  from {
+    transform: skewY(-3deg) scaleX(1);
+  }
+  to {
+    transform: skewY(4deg) scaleX(0.9);
+  }
+}
+
+.crawl {
+  animation: crawl 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes crawl {
+  from {
+    transform: translateX(-6px);
+  }
+  to {
+    transform: translateX(6px);
+  }
+}
+
+.legs rect {
+  transform-origin: 30% 70%;
+  animation: legs 0.4s ease-in-out infinite alternate;
+}
+
+.legs rect:nth-child(2) {
+  transform-origin: 62% 70%;
+  animation-delay: 0.2s;
+}
+
+@keyframes legs {
+  from {
+    transform: rotate(-12deg);
+  }
+  to {
+    transform: rotate(12deg);
+  }
+}
+
+.head {
+  animation: head 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes head {
+  to {
+    transform: translate(2px, -1px);
+  }
+}
+
+.dust {
+  animation: dust 0.8s ease-out infinite;
+}
+
+@keyframes dust {
+  from {
+    opacity: 0.9;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+
+/* Ampul: önce sönük, sonra yanar ve ışık saçar ("sonunda aklına geldi"). */
+.bulb {
+  animation: bulb 1.8s ease-out infinite;
+}
+
+@keyframes bulb {
+  0%,
+  30% {
+    fill: #8f8a7c;
+  }
+  38%,
+  100% {
+    fill: #ffe27a;
+  }
+}
+
+.rays {
+  transform-origin: 50% 45%;
+  animation: rays 1.8s ease-out infinite;
+}
+
+@keyframes rays {
+  0%,
+  34% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  46% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Kara tahta: tebeşir çizgileri kendiliğinden yazılır. */
+.chalk {
+  stroke-dasharray: 1;
+  animation: chalk 2.4s ease-out infinite;
+}
+
+.chalkLate {
+  animation-delay: 0.5s;
+}
+
+@keyframes chalk {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  45%,
+  100% {
+    stroke-dashoffset: 0;
   }
 }
 

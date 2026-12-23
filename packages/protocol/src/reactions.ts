@@ -14,6 +14,10 @@ export const REACTION_IDS = [
   "s-saat",
   "s-bomba",
   "s-kupa",
+  "s-bayrak",
+  "s-kaplumbaga",
+  "s-ampul",
+  "s-ders",
   // Emojiler
   "e-gul",
   "e-ter",
@@ -50,6 +54,10 @@ export const REACTION_IDS = [
   "p-kolay-gelsin",
   "p-hesapta-yok",
   "p-sabir",
+  "p-gozluk",
+  "p-yetis",
+  "p-bekle-gor",
+  "p-ezber",
 ] as const;
 
 export type ReactionId = (typeof REACTION_IDS)[number];

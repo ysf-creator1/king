@@ -272,7 +272,7 @@ function ReactionBubble({ rootRef, bubble, plate: plateSeat, game, name }: { roo
   return (
     <div
       ref={ref}
-      className={[s.bubble, def.kind === "phrase" ? s.phrase : s.picture].join(" ")}
+      className={[s.bubble, def.kind === "phrase" ? s.phrase : s.picture, def.kind === "sticker" ? s.withCaption : ""].join(" ")}
       style={pos ? { left: pos.left, top: pos.top } : { visibility: "hidden" }}
       data-testid="reaction-bubble"
       data-reaction={bubble.r}
@@ -285,9 +285,14 @@ function ReactionBubble({ rootRef, bubble, plate: plateSeat, game, name }: { roo
           {def.emoji}
         </span>
       ) : (
-        <span className={s.sticker}>
-          <Sticker id={bubble.r} />
-        </span>
+        <>
+          <span className={s.sticker}>
+            <Sticker id={bubble.r} />
+          </span>
+          <span className={s.caption} aria-hidden="true">
+            {text}
+          </span>
+        </>
       )}
     </div>
   );
@@ -363,7 +368,18 @@ function ReactionPanel({
             const text = reactionText(id, game);
             return (
               <button key={id} type="button" className={kind === "phrase" ? s.phraseItem : s.cell} aria-label={def.kind === "phrase" ? undefined : text} onClick={() => onChoose(id)} data-reaction={id}>
-                {def.kind === "phrase" ? text : def.kind === "emoji" ? <span className={s.emojiSmall}>{def.emoji}</span> : <Sticker id={id} />}
+                {def.kind === "phrase" ? (
+                  text
+                ) : def.kind === "emoji" ? (
+                  <span className={s.emojiSmall}>{def.emoji}</span>
+                ) : (
+                  <>
+                    <Sticker id={id} />
+                    <span className={s.cellCaption} aria-hidden="true">
+                      {text}
+                    </span>
+                  </>
+                )}
               </button>
             );
           })}

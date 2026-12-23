@@ -27,6 +27,10 @@ const DEFS: Record<ReactionId, { tone: Tone; emoji?: string }> = {
   "s-saat": { tone: "tease" },
   "s-bomba": { tone: "hype" },
   "s-kupa": { tone: "hype" },
+  "s-bayrak": { tone: "tease" },
+  "s-kaplumbaga": { tone: "tease" },
+  "s-ampul": { tone: "tease" },
+  "s-ders": { tone: "tease" },
   "e-gul": { tone: "sweet", emoji: "😂" },
   "e-ter": { tone: "sweet", emoji: "😅" },
   "e-sok": { tone: "sweet", emoji: "😱" },
@@ -61,6 +65,10 @@ const DEFS: Record<ReactionId, { tone: Tone; emoji?: string }> = {
   "p-kolay-gelsin": { tone: "tease" },
   "p-hesapta-yok": { tone: "tease" },
   "p-sabir": { tone: "tease" },
+  "p-gozluk": { tone: "tease" },
+  "p-yetis": { tone: "hype" },
+  "p-bekle-gor": { tone: "hype" },
+  "p-ezber": { tone: "hype" },
 };
 
 export const REACTIONS: readonly ReactionDef[] = REACTION_IDS.map((id) => ({ id, kind: KIND[id[0]!]!, ...DEFS[id] }));
@@ -75,7 +83,7 @@ export function reactionsOf(kind: ReactionKind): readonly ReactionDef[] {
   return REACTIONS.filter((r) => r.kind === kind);
 }
 
-/** Tepkinin yazısı: lafın kendisi, çıkartma ve emojide ekran okuyucu adı. Bazı laflar oyuna göre değişir ("Zarlar bugün benimle"). */
+/** Tepkinin yazısı: lafın kendisi, çıkartmanın altında oynayan yazı, emojide ekran okuyucu adı. Bazı laflar oyuna göre değişir ("Zarlar bugün benimle"). */
 export function reactionText(id: ReactionId, game: GameId): string {
   const r = strings.reactions;
   if (id === "p-bugun-benimle") return r.todayMine[gameInfo(game).section];
