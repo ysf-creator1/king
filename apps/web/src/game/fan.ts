@@ -17,8 +17,9 @@ export const ARC_PER_CARD = 2.2;
 /** Seçilen / önerilen kartın yükselme miktarı. */
 export const RAISE = 26;
 export const FAN_REF_WIDTH = 390;
-/** Tek sıralı elin üstten boşluğu: kartlar iki sıralı elin ortasına denk gelsin. */
-const SINGLE_ROW_TOP = 46;
+/** Tek sıralı elin üstten boşluğu: kartlar alta yakın dursun (elin altında boşluk kalmasın), ama kenardaki
+ *  eğik ve soluk (aşağı inmiş) kart yüksekliğe sığsın. 7 kartta: 60 + kavis 19,8 + köşe ~6 + iniş 6 < 80 + 13,75. */
+const SINGLE_ROW_TOP = 60;
 const TOP_PAD = RAISE + 4;
 
 export interface FanSlot {

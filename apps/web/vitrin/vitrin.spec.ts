@@ -20,7 +20,19 @@ test.use({ reducedMotion: "reduce" });
 /** Ek ayarlar (ör. büyük kart): `VITRIN_AYAR='{"cardSize":"large"}'`. */
 const EXTRA = JSON.parse(process.env.VITRIN_AYAR ?? "{}") as Record<string, unknown>;
 
+/** iPhone ev çubuğu payını taklit et (Chrome'da env(safe-area-inset-bottom) hep 0): `VITRIN_IPHONE=1`. */
+const IPHONE_BOTTOM = process.env.VITRIN_IPHONE ? "34px" : "";
+
 test.beforeEach(async ({ page }) => {
+  if (IPHONE_BOTTOM) {
+    await page.addInitScript((inset) => {
+      document.addEventListener("DOMContentLoaded", () => {
+        const style = document.createElement("style");
+        style.textContent = `:root { --safe-bottom: ${inset} !important; }`;
+        document.head.append(style);
+      });
+    }, IPHONE_BOTTOM);
+  }
   await page.addInitScript((extra) => {
     localStorage.setItem("king.settings", JSON.stringify({ speed: "instant", ...extra }));
     let s = 20261220;

@@ -168,10 +168,11 @@
   white-space: nowrap;
 }
 
-/* Ekranın kendisi alt güvenli alanı bırakıyor (Table.module.css .screen); burada yeniden eklenmez. */
+/* El ekranın dibine iner: ekranın alt payı (--table-bottom, Table.module.css .screen) da elin altına
+   bırakılmaz. Yelpazenin kendi alt payı (eğim, soluk kartın inişi) kenarlara yeter. */
 .hand {
   flex: none;
-  padding-bottom: 4px;
+  margin-bottom: calc(-1 * var(--table-bottom));
 }
 
 /* Dikey ekranda yerdeki kartlar üstteki oyuncunun kapalı elinin altına girmesin: ortalarını, üstteki

@@ -552,7 +552,7 @@
     flex-direction: column;
     justify-content: flex-end;
     gap: 6px;
-    padding: 4px 10px calc(8px + env(safe-area-inset-bottom));
+    padding: 4px 10px calc(8px + var(--table-bottom));
   }
 
   .small,
@@ -578,7 +578,7 @@
     flex-wrap: wrap;
     align-content: flex-end;
     gap: 5px;
-    padding: 4px 8px calc(6px + env(safe-area-inset-bottom));
+    padding: 4px 8px calc(6px + var(--table-bottom));
   }
 
   .actions > .small {

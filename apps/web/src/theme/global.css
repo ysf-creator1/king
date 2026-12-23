@@ -21,6 +21,11 @@ body,
   --card-b: 1;
   --card-w: calc(70px * var(--card-k) * var(--card-b));
   --card-h: calc(100px * var(--card-k) * var(--card-b));
+  /* iPhone ev çubuğu payı (dikeyde 34 px, yatayda 21 px). Vitrin VITRIN_IPHONE=1 ile 34 px taklit eder. */
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* Oyun masasının alt payı: ev çubuğu payının yalnız 8 px'i (el ve ıstaka ekranın dibine iner; çubuk ince,
+     kartların köşesi altına girebilir). Payı olmayan ekranlarda 0. */
+  --table-bottom: max(0px, var(--safe-bottom) - 26px);
   /* Oyuncu kutusu: cilalı ahşap (ince damar + üstten ışık), altın kenar. */
   --wood:
     linear-gradient(180deg, rgba(255, 220, 170, 0.16), rgba(0, 0, 0, 0.22)),
