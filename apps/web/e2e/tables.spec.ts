@@ -9,6 +9,8 @@ import { GAMES, openGame, playRound, table } from "./tableGames";
  */
 
 test.use({ reducedMotion: "reduce" });
+// Her sınama kendi masasını ya da odasını kurar: aynı anda koşabilirler (18 oyunda süreyi yarıdan aza indirir).
+test.describe.configure({ mode: "parallel" });
 
 for (const game of GAMES) {
   test.describe(game.name, () => {

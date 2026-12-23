@@ -63,6 +63,11 @@ test("00_Ana ekran", async ({ page }, info) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Oyunhane" })).toBeVisible();
   await shoot(page, info.project.name, "00_Ana ekran_menü");
+  for (const section of ["Kart oyunları", "Taş oyunları", "Tahta oyunları", "Kelime oyunları"]) {
+    await page.getByRole("button", { name: section }).click();
+    await shoot(page, info.project.name, `00_Ana ekran_${section}`);
+    await page.getByRole("button", { name: "Geri" }).click();
+  }
 });
 
 test("01_King", async ({ page }, info) => {
@@ -99,7 +104,7 @@ GAMES.forEach((game, i) => {
   });
 });
 
-test("13_Kademe", async ({ page }, info) => {
+test("31_Kademe", async ({ page }, info) => {
   test.setTimeout(60_000);
   // Okey'de 6 Zor galibiyet (Kalfa, Usta'ya 6/15) ve birkaç rozet: eski sonuçlar ilk açılışta sessizce sayılır.
   await page.addInitScript(() => {
@@ -111,19 +116,19 @@ test("13_Kademe", async ({ page }, info) => {
   await page.goto("/");
   await openGame(page, GAMES[0]!);
   await expect(page.getByTestId("rank-row")).toBeVisible();
-  await shoot(page, info.project.name, "13_Kademe_oyun sayfası");
+  await shoot(page, info.project.name, "31_Kademe_oyun sayfası");
   await page.getByTestId("rank-row").click();
   await expect(page.getByRole("heading", { name: "Kademeler ve rozetler" })).toBeVisible();
-  await shoot(page, info.project.name, "13_Kademe_rozetler");
+  await shoot(page, info.project.name, "31_Kademe_rozetler");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: /^Oyna/ }).click();
   await expect(table(page)).toBeVisible();
   await page.locator("[data-character]").first().click();
   await expect(page.getByTestId("character-record")).toBeVisible();
-  await shoot(page, info.project.name, "13_Kademe_karakter kartı");
+  await shoot(page, info.project.name, "31_Kademe_karakter kartı");
 });
 
-test("14_Tepkiler", async ({ page }, info) => {
+test("32_Tepkiler", async ({ page }, info) => {
   test.setTimeout(60_000);
   await page.goto("/");
   await openGame(page, GAMES[0]!);
@@ -131,16 +136,16 @@ test("14_Tepkiler", async ({ page }, info) => {
   await expect(table(page)).toBeVisible();
   await page.getByRole("button", { name: "Emoji ya da çıkartma gönder" }).click();
   await expect(page.getByTestId("reaction-panel")).toBeVisible();
-  await shoot(page, info.project.name, "14_Tepkiler_animasyonlar");
+  await shoot(page, info.project.name, "32_Tepkiler_animasyonlar");
   await page.getByTestId("reaction-panel").locator('[data-reaction="s-kaplumbaga"]').click();
   await expect(page.getByTestId("reaction-bubble")).toBeVisible();
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/${info.project.name}/14_Tepkiler_balon.png` });
+  await page.screenshot({ path: `${OUT}/${info.project.name}/32_Tepkiler_balon.png` });
 });
 
-test("15_Ayarlar", async ({ page }, info) => {
+test("33_Ayarlar", async ({ page }, info) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Ayarlar" }).click();
   await expect(page.getByRole("heading", { name: "Ayarlar" })).toBeVisible();
-  await shoot(page, info.project.name, "15_Ayarlar_ortak");
+  await shoot(page, info.project.name, "33_Ayarlar_ortak");
 });

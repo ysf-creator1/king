@@ -27,6 +27,8 @@ export const BADGE_IDS = [
   "kartci",
   "tasci",
   "zarci",
+  "hamleci",
+  "sozUstasi",
   "rovansci",
   "geceKusu",
   "usta",
@@ -48,6 +50,8 @@ export const BADGE_ICONS: Readonly<Record<BadgeId, string>> = {
   kartci: "🃏",
   tasci: "🀄",
   zarci: "🎲",
+  hamleci: "♟️",
+  sozUstasi: "🔤",
   rovansci: "🔁",
   geceKusu: "🦉",
   usta: "🎖️",
@@ -116,6 +120,8 @@ export interface MatchRecord {
   readonly level: Level;
   readonly won: boolean;
   readonly abandoned: boolean;
+  /** Berabere bitti (satranç, dama): kayıp sayılmaz, galibiyet serisini bozmaz. */
+  readonly draw?: boolean;
   readonly endedAt: number;
   /** Masadaki karakterler. */
   readonly cast: readonly CharacterId[];
@@ -164,7 +170,7 @@ export function applyMatch(p: Progress, m: MatchRecord): Progress {
   const day = dayKey(m.endedAt);
   const hour = new Date(m.endedAt).getHours();
   const vs = { ...p.vs };
-  for (const id of m.cast) {
+  for (const id of m.draw ? [] : m.cast) {
     const [won, lost] = vs[id] ?? [0, 0];
     vs[id] = m.won ? [won + 1, lost] : [won, lost + 1];
   }
@@ -176,7 +182,7 @@ export function applyMatch(p: Progress, m: MatchRecord): Progress {
     days: day === p.lastDay ? p.days : p.days + 1,
     lastDay: day,
     finishedRun: p.finishedRun + 1,
-    winRun: m.won ? p.winRun + 1 : 0,
+    winRun: m.won ? p.winRun + 1 : m.draw ? p.winRun : 0,
     vs,
     owe,
     rematches: p.rematches + (revenge ? 1 : 0),
@@ -206,7 +212,9 @@ export function qualifying(p: Progress): BadgeId[] {
     ocakci: READY.every((g) => (p.games[g.id]?.p ?? 0) > 0),
     kartci: allWon("cards"),
     tasci: allWon("tiles"),
-    zarci: allWon("tavla"),
+    zarci: (["tavla", "turnuvaTavla", "kizTavlasi"] as const).every((g) => wonIn.has(g)),
+    hamleci: (["dama", "satranc"] as const).every((g) => wonIn.has(g)),
+    sozUstasi: allWon("words"),
     rovansci: p.rematches >= 1,
     geceKusu: p.night >= 1,
     usta: ranks.some((r) => r >= 2),

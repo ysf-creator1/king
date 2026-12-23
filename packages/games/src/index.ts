@@ -23,6 +23,21 @@ export { ucBesSekizGame, type UcBesSekizState } from "./ucbessekiz/game.js";
 export { papazGame, type PapazState } from "./papaz/game.js";
 export * from "./perisan/view.js";
 export { perisanGame, type PerisanState } from "./perisan/game.js";
+export * from "./dama/view.js";
+export { damaGame, type DamaState } from "./dama/game.js";
+export * from "./satranc/view.js";
+export { satrancGame, type SatrancState } from "./satranc/game.js";
+export * from "./domino/view.js";
+export { dominoGame, type DominoState } from "./domino/game.js";
+export * from "./kastet/view.js";
+export { arrangeKastet, kastetMeld, kastetPenalty, placeKastet } from "./kastet/arrange.js";
+export { kastetGame, type KastetState } from "./kastet/game.js";
+export { ALPHABET, isWord, upperTr, whenWords, wordOf, wordsReady } from "./words/dictionary.js";
+export * from "./kelimedizme/view.js";
+export { findPlacements, type Placement } from "./kelimedizme/ai.js";
+export { kelimeDizmeGame, type KelimeDizmeState } from "./kelimedizme/game.js";
+export * from "./kelimeyarisi/view.js";
+export { kelimeYarisiGame, type KelimeYarisiState } from "./kelimeyarisi/game.js";
 // yeni-oyun: dışa aktarım
 
 import { okeyGame } from "./okey/game.js";
@@ -35,6 +50,12 @@ import { kizGame } from "./kiz/game.js";
 import { ucBesSekizGame } from "./ucbessekiz/game.js";
 import { yuzBirGame } from "./yuzbir/game.js";
 import { perisanGame } from "./perisan/game.js";
+import { damaGame } from "./dama/game.js";
+import { satrancGame } from "./satranc/game.js";
+import { dominoGame } from "./domino/game.js";
+import { kastetGame } from "./kastet/game.js";
+import { kelimeDizmeGame } from "./kelimedizme/game.js";
+import { kelimeYarisiGame } from "./kelimeyarisi/game.js";
 // yeni-oyun: içe aktarım
 
 /** Oyun kimliği (menüdeki `GameId` ile aynı) → modül. King burada değil: kendi motoru var. */
@@ -50,6 +71,12 @@ export const GAME_MODULES = {
   turnuvaTavla: turnuvaGame,
   kizTavlasi: kizGame,
   perisan: perisanGame,
+  dama: damaGame,
+  satranc: satrancGame,
+  domino: dominoGame,
+  kastet: kastetGame,
+  kelimeDizme: kelimeDizmeGame,
+  kelimeYarisi: kelimeYarisiGame,
   // yeni-oyun: modül
 } as const;
 

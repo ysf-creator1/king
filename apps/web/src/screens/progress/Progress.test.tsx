@@ -46,7 +46,7 @@ describe("kademeler ve rozetler", () => {
     expect(screen.getByRole("heading", { name: t.title })).toBeInTheDocument();
     expect(screen.getByTestId("badge-ilkCay")).toHaveAttribute("data-earned");
     expect(screen.getByTestId("badge-pir")).not.toHaveAttribute("data-earned");
-    expect(screen.getByText(format(t.badgesCount, { n: 3, total: 17 }))).toBeInTheDocument();
+    expect(screen.getByText(format(t.badgesCount, { n: 3, total: 19 }))).toBeInTheDocument();
   });
 
   it("oyun sayfasında kademe ve sonraki kademe yazar", () => {

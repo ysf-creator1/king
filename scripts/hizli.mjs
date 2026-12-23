@@ -31,6 +31,12 @@ const GAMES = {
   papaz: { tests: ["packages/games/test/papaz.test.ts", ...COMMON_TABLE], grep: "Papaz Kimde" },
   358: { tests: ["packages/games/test/ucbessekiz.test.ts", ...COMMON_TABLE], grep: "3-5-8" },
   perisan: { tests: ["packages/games/test/perisan.test.ts", ...COMMON_TABLE], grep: "Perişan" },
+  dama: { tests: ["packages/games/test/dama.test.ts", ...COMMON_TABLE], grep: "Dama" },
+  satranc: { tests: ["packages/games/test/satranc.test.ts", ...COMMON_TABLE], grep: "Satranç" },
+  domino: { tests: ["packages/games/test/domino.test.ts", ...COMMON_TABLE], grep: "Domino" },
+  kastet: { tests: ["packages/games/test/kastet.test.ts", ...COMMON_TABLE], grep: "Kastet" },
+  kelimedizme: { tests: ["packages/games/test/kelimedizme.test.ts", ...COMMON_TABLE], grep: "Kelime Dizmece" },
+  kelimeyarisi: { tests: ["packages/games/test/kelimeyarisi.test.ts", ...COMMON_TABLE], grep: "Kelime Yarışı" },
   // yeni-oyun: kısa test
   ortak: { tests: ["packages/games", ...COMMON_TABLE, "apps/web/src/components", "apps/web/src/theme"] },
 };

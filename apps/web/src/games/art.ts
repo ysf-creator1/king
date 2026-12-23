@@ -1,7 +1,8 @@
-/** Bölüm resimleri: ikondan kesitler (scripts/make-art.mjs üretir). */
+/** Bölüm resimleri: ikondan kesitler ve kendi çizimlerimiz (scripts/make-art.mjs üretir). */
+import board from "../assets/art/board.webp";
 import cards from "../assets/art/cards.webp";
-import tavla from "../assets/art/tavla.webp";
 import tiles from "../assets/art/tiles.webp";
+import words from "../assets/art/words.webp";
 import type { SectionId } from "./catalog";
 
-export const SECTION_ART: Record<SectionId, string> = { cards, tiles, tavla };
+export const SECTION_ART: Record<SectionId, string> = { cards, tiles, board, words };

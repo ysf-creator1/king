@@ -1,7 +1,6 @@
-import type { PerisanView } from "@king/games";
-import { partnerOf, type BatakView, type BaseView, type PistiView, type PisYediliView, type TavlaView, type TurnuvaView, type KizView, type ModuleId, type OkeyView, type PapazView, type UcBesSekizView, type YuzBirView } from "@king/games";
+import { kastetPartners, partnerOf, type DamaView, type DominoView, type KastetView, type KelimeDizmeView, type KelimeYarisiView, type PerisanView, type SatrancView, type BatakView, type BaseView, type PistiView, type PisYediliView, type TavlaView, type TurnuvaView, type KizView, type ModuleId, type OkeyView, type PapazView, type UcBesSekizView, type YuzBirView } from "@king/games";
 import type { ComponentType } from "react";
-import { format, strings } from "../../i18n";
+import { format, formatTotal, strings } from "../../i18n";
 import { lazyPart, loader, type LazyLoader } from "./lazyPart";
 import type { BoardProps } from "./types";
 
@@ -50,6 +49,16 @@ const papazFiles = loader(() => import("./papaz/PapazBoard"));
 const ucbessekizFiles = loader(() => import("./ucbessekiz/UcBesSekizBoard"));
 const batakFiles = loader(() => import("./batak/BatakBoard"));
 const perisanFiles = loader(() => import("./perisan/PerisanBoard"));
+const damaFiles = loader(() => import("./dama/DamaBoard"));
+const satrancFiles = loader(() => import("./satranc/SatrancBoard"));
+const dominoFiles = loader(() => import("./domino/DominoBoard"));
+const kastetFiles = loader(() => import("./kastet/KastetBoard"));
+// Sözlük büyük olduğu için ayrı dosyada: tahtayla birlikte iner.
+const kelimedizmeFiles = loader(async () => {
+  const [board] = await Promise.all([import("./kelimedizme/KelimeDizmeBoard"), import("@king/games/words")]);
+  return board;
+});
+const kelimeyarisiFiles = loader(() => import("./kelimeyarisi/KelimeYarisiBoard"));
 // yeni-oyun: dosya
 
 const t = strings.tables;
@@ -129,6 +138,45 @@ export const GAME_UI: Readonly<Record<ModuleId, GameUi>> = {
     lowWins: true,
     // El bitince herkesin taşları 3 saniye masada açık kalır, sonra özet.
     summaryHold: 3000,
+  }),
+  dama: ui<DamaView>({
+    load: damaFiles,
+    Board: lazyPart(damaFiles, (m) => m.DamaBoard),
+    roundWord: "game",
+    subtitle: (view) => (view.rules.games > 1 ? format(t.gameOf, { n: view.round + 1, total: view.rules.games }) : ""),
+  }),
+  satranc: ui<SatrancView>({
+    load: satrancFiles,
+    Board: lazyPart(satrancFiles, (m) => m.SatrancBoard),
+    roundWord: "game",
+    subtitle: (view) => (view.rules.games > 1 ? format(t.gameOf, { n: view.round + 1, total: view.rules.games }) : ""),
+  }),
+  domino: ui<DominoView>({
+    load: dominoFiles,
+    Board: lazyPart(dominoFiles, (m) => m.DominoBoard),
+    Reveal: lazyPart(dominoFiles, (m) => m.DominoReveal),
+    subtitle: (view) => format(strings.pisti.subtitle, { n: view.round + 1, target: view.rules.target }),
+    summaryHold: 1400,
+  }),
+  kastet: ui<KastetView>({
+    load: kastetFiles,
+    Board: lazyPart(kastetFiles, (m) => m.KastetBoard),
+    Reveal: lazyPart(kastetFiles, (m) => m.KastetReveal),
+    subtitle: (view) => format(t.roundOf, { n: view.round + 1, total: view.rules.rounds }),
+    scoreText: (view, seat) => (kastetPartners(view.rules, view.players) ? format(strings.perisan.teamScore, { n: view.scores[seat]!, team: view.scores[seat]! + view.scores[partnerOf(seat)]! }) : formatTotal(view.scores[seat]!)),
+    lowWins: true,
+  }),
+  kelimeDizme: ui<KelimeDizmeView>({
+    load: kelimedizmeFiles,
+    Board: lazyPart(kelimedizmeFiles, (m) => m.KelimeDizmeBoard),
+    roundWord: "game",
+    subtitle: () => "",
+  }),
+  kelimeYarisi: ui<KelimeYarisiView>({
+    load: kelimeyarisiFiles,
+    Board: lazyPart(kelimeyarisiFiles, (m) => m.KelimeYarisiBoard),
+    roundWord: "game",
+    subtitle: (view) => format(strings.kelimeYarisi.subtitle, { n: view.question + 1, total: view.rules.words }),
   }),
   // yeni-oyun: ekran
 };

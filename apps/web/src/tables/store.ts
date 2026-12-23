@@ -57,6 +57,8 @@ export interface ModuleResult {
   readonly won: boolean;
   /** Bitmeden bırakıldı ("Yeni oyun" ya da "Oyunu bırak"): kayıp sayılır, ayrıca gösterilir. */
   readonly abandoned?: true;
+  /** Kimse kazanamadı (satranç, dama): kayıp sayılmaz. */
+  readonly draw?: true;
   /** Masadaki karakterler ve (kazanamadıysam) birinci olanlar: rozet ve karakter kartı için. */
   readonly cast?: readonly CharacterId[];
   readonly beatBy?: readonly CharacterId[];
@@ -150,6 +152,14 @@ function loadOptions(storage: Storage | undefined, id: ModuleId): TableOptions {
   };
 }
 
+/** Sözlük isteyen oyunda (`needsWords`) hamleden önce sözlük yüklenir; öbürlerinde beklemez. */
+export async function wordsFor(game: ModuleId): Promise<void> {
+  if (moduleOf(game).needsWords) await import("@king/games/words");
+}
+
+/** Gerçek zamanlı oyunda oyuncunun işi bitince (kelimeyi buldu ya da geçti) kalan botlar hızlı oynatılır. */
+const FAST_FORWARD = 8;
+
 /** Kayıt okunabiliyor mu: eski sürümün durumu görüş üretemiyorsa atılır. */
 function loadTable(storage: Storage | undefined, id: ModuleId): LocalTable | null {
   let raw = read(storage, SAVE_KEY(id)) as LocalTable | null;
@@ -176,6 +186,9 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
   let timer: ReturnType<typeof setTimeout> | null = null;
   /** Masa her değiştiğinde artar; geç gelen bot kararı yok sayılır. */
   let step = 0;
+  /** Gerçek zamanlı oyunda sürenin en son işlendiği an ve o andan beri geçerli hız. */
+  let liveAt = 0;
+  let liveRate = 1;
 
   return createStore<TablesState>()((set, get) => {
     const stop = () => {
@@ -208,12 +221,56 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
         const winners = module.viewFor(table.state, HUMAN).winners ?? [];
         const won = winners.includes(HUMAN);
         const beatBy = won ? [] : winners.flatMap((seat) => (table.cast?.[seat - 1] ? [table.cast[seat - 1]!] : []));
-        addResult({ game: table.game, endedAt: now(), level: table.level, players: table.players, won, ...(table.cast ? { cast: table.cast, beatBy } : {}) });
+        addResult({ game: table.game, endedAt: now(), level: table.level, players: table.players, won, ...(winners.length === 0 ? { draw: true as const } : {}), ...(table.cast ? { cast: table.cast, beatBy } : {}) });
       }
       const { [table.game]: _old, ...others } = get().saved;
       set({ table, view: module.viewFor(table.state, HUMAN), saved: over ? others : { ...others, [table.game]: table } });
       write(storage, SAVE_KEY(table.game), over ? null : table);
       schedule(pause);
+    };
+
+    /** Gerçek zamanlı oyunda son işlemden beri geçen süreyi duruma işler; öbür oyunlarda durum aynen döner. */
+    const synced = (table: LocalTable): unknown => {
+      const live = moduleOf(table.game).live;
+      if (!live) return table.state;
+      const t = now();
+      const ms = Math.max(0, t - liveAt) * liveRate;
+      liveAt = t;
+      return live.advance(table.state, ms);
+    };
+
+    /** Gerçek zamanlı oyun: ya süre bir şey değiştirir ya da sıradaki bot hamlesini yapar. */
+    const scheduleLive = (table: LocalTable, live: NonNullable<AnyModule["live"]>) => {
+      const module = moduleOf(table.game);
+      const acting = module.acting(table.state);
+      liveAt = now();
+      liveRate = acting.length === 0 || acting.includes(HUMAN) ? 1 : FAST_FORWARD;
+      let wait = live.wakeIn(table.state);
+      let bot: number | null = null;
+      for (const seat of acting) {
+        const ms = seat === HUMAN ? null : live.botIn(table.state, seat, table.level);
+        if (ms !== null && (wait === null || ms <= wait)) [wait, bot] = [ms, seat];
+      }
+      if (wait === null) return;
+      const mine = step;
+      timer = setTimeout(() => {
+        timer = null;
+        const next: LocalTable = { ...table, state: synced(table) };
+        if (bot === null || !module.acting(next.state).includes(bot)) return put(next, 0);
+        const seat = bot;
+        const job: BotJob = { game: table.game, view: module.viewFor(next.state, seat), level: table.level, seed: seed() };
+        const decided = decide(job).catch(async () => {
+          await wordsFor(job.game);
+          return decideJob({ ...job, level: "easy" });
+        });
+        (module.needsWords ? wordsFor(job.game).then(() => decided) : decided)
+          .then((move) => {
+            if (mine !== step || get().table !== table) return;
+            // Hesap sürerken geçen süre `apply` içinde işlenir: başlangıç, yukarıda işlenen andır.
+            set({ table: next });
+            apply(seat, move);
+          });
+      }, Math.ceil(wait / liveRate));
     };
 
     /** Sıra bottaysa kısa gecikmeyle oynatır. */
@@ -222,6 +279,7 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
       const { table } = get();
       if (table === null) return;
       const module = moduleOf(table.game);
+      if (module.live) return scheduleLive(table, module.live);
       const seat = module.acting(table.state).find((s) => s !== HUMAN);
       if (module.acting(table.state).length === 0 || seat === undefined) return;
       const { botMin, botMax } = deps.timing();
@@ -232,8 +290,11 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
       timer = setTimeout(() => {
         timer = null;
         const job: BotJob = { game: table.game, view: module.viewFor(table.state, seat), level: table.level, seed: seed() };
-        decide(job)
-          .catch(() => decideJob({ ...job, level: "easy" }))
+        const decided = decide(job).catch(async () => {
+          await wordsFor(job.game);
+          return decideJob({ ...job, level: "easy" });
+        });
+        (module.needsWords ? wordsFor(job.game).then(() => decided) : decided)
           .then((move) => {
             if (mine === step && get().table === table) apply(seat, move);
           });
@@ -244,12 +305,13 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
       const { table } = get();
       if (table === null) return;
       const module = moduleOf(table.game);
+      const base = synced(table);
       let state: unknown;
       try {
-        state = module.apply(table.state, seat, move);
+        state = module.apply(base, seat, move);
       } catch (error) {
-        // Ekran yalnız geçerli hamle sunar; yine de yarış olursa hamle yok sayılır.
-        if (error instanceof IllegalMove) return;
+        // Ekran yalnız geçerli hamle sunar; yine de yarış olursa hamle yok sayılır (gerçek zamanlıda süre yine işler).
+        if (error instanceof IllegalMove) return module.live ? put({ ...table, state: base }, 0) : undefined;
         throw error;
       }
       put({ ...table, state, savedAt: now(), ...(seat === HUMAN ? { moved: true as const } : {}) }, holdFactor(module, table.state, state) * deps.timing().trickHold * (module.pace ?? 1));

@@ -31,7 +31,7 @@ describe("ana ekran", () => {
     expect(screen.getByRole("heading", { name: strings.app.name })).toBeInTheDocument();
     expect(button(strings.sections.cards)).toBeInTheDocument();
     expect(button(strings.sections.tiles)).toBeInTheDocument();
-    for (const section of ["tavla"] as const) {
+    for (const section of ["board", "words"] as const) {
       expect(button(strings.sections[section])).not.toHaveAccessibleName(new RegExp(strings.app.comingSoon));
     }
     expect(button(strings.app.settings)).toBeInTheDocument();

@@ -1,14 +1,15 @@
 # Oyunhane
 
-Kahvehane oyunları tek uygulamada: kart, okey ve tavla. Tarayıcıda çalışır, telefona ya da bilgisayara uygulama gibi kurulur ve **internetsiz** oynanır.
+Kahvehane oyunları tek uygulamada: kart, okey, tavla, satranç, dama, domino ve kelime oyunları. Tarayıcıda çalışır, telefona ya da bilgisayara uygulama gibi kurulur ve **internetsiz** oynanır.
 
 | Bölüm | Oyunlar |
 |---|---|
-| Kart oyunları | **King (Rıfkı) ✓**, Batak, Pişti, Pis Yedili, Papaz Kimde, 3-5-8 |
-| Taş oyunları | Okey, 101 |
-| Tavla | Tavla, Turnuva tavlası, Kız tavlası |
+| Kart oyunları | King (Rıfkı), Batak, Pişti, Pis Yedili, Papaz Kimde, 3-5-8 |
+| Taş oyunları | Okey, 101, Perişan, Domino, Kastet |
+| Tahta oyunları | Tavla, Turnuva tavlası, Kız tavlası, Dama, Satranç |
+| Kelime oyunları | Kelime Dizmece, Kelime Yarışı |
 
-✓ oynanabilir; diğerleri hazırlanıyor (plan: `docs/OYUNHANE.md`).
+Hepsi oynanabilir, tek başına ya da arkadaşlarla (plan: `docs/OYUNHANE.md`).
 
 Oyna: https://ysf-creator1.github.io/king/
 
@@ -74,6 +75,6 @@ Bundan sonrası Oyunhane planında: `docs/OYUNHANE.md`.
 
 ## Lisans
 
-Kod [MIT](LICENSE) lisanslıdır. Fraunces ve Inter yazı tipleri SIL Open Font License 1.1 ile dağıtılır (`apps/web/src/assets/fonts/OFL-*.txt`). Kart çizimleri, uygulama ikonu ve menü resimleri bu projeye özgüdür.
+Kod [MIT](LICENSE) lisanslıdır. Fraunces ve Inter yazı tipleri SIL Open Font License 1.1 ile dağıtılır (`apps/web/src/assets/fonts/OFL-*.txt`). Kelime oyunlarının sözlüğü Zemberek kök listesinden üretilir (Apache License 2.0; `packages/games/src/words/KAYNAK.md`). Kart, taş ve satranç çizimleri, uygulama ikonu ve menü resimleri bu projeye özgüdür.
 
 Kurallar için yararlanılan kaynaklar `docs/KURALLAR.md` belgesinin sonunda listelidir.

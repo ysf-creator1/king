@@ -5,7 +5,8 @@
  *  - Ana ekran ikonları (180, 192, 512): resmin tamamı, dolgusuz. Maskelenen ikon da aynı resim:
  *    önemli öğeler ortadaki %80'lik dairenin içinde kalıyor.
  *  - Küçük ikon (sekme): resmin tamamı o boyda karışık göründüğü için yalnız kartların kesiti.
- *  - Menü resimleri (WebP): kartlar, ıstaka ve tavla kesitleri.
+ *  - Menü resimleri (WebP): kart ve ıstaka kesitleri; tahta ve kelime bölümleri kendi çizimlerinden
+ *    (`design/source/bolum-*.svg`).
  */
 import { mkdir } from "node:fs/promises";
 import { fileURLToPath, URL } from "node:url";
@@ -27,8 +28,10 @@ await sharp(source).extract({ left: 235, top: 1335, width: 700, height: 700 }).r
 const crops = {
   cards: { left: 250, top: 1350, width: 800, height: 600 },
   tiles: { left: 270, top: 60, width: 1360, height: 880 },
-  tavla: { left: 1080, top: 1190, width: 900, height: 740 },
 };
 for (const [name, region] of Object.entries(crops)) {
   await sharp(source).extract(region).resize({ width: 640 }).webp({ quality: 82 }).toFile(`${art}/${name}.webp`);
+}
+for (const [name, file] of [["board", "bolum-tahta"], ["words", "bolum-kelime"]]) {
+  await sharp(at(`design/source/${file}.svg`)).resize({ width: 640 }).webp({ quality: 82 }).toFile(`${art}/${name}.webp`);
 }

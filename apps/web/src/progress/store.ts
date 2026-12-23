@@ -16,6 +16,7 @@ export interface ResultLike {
   readonly level: Level;
   readonly won: boolean;
   readonly abandoned?: boolean | undefined;
+  readonly draw?: boolean | undefined;
   readonly cast?: readonly CharacterId[] | undefined;
   readonly beatBy?: readonly CharacterId[] | undefined;
 }
@@ -68,7 +69,7 @@ export function createProgressStore(deps: { storage?: Storage | undefined; now?:
         let rank: ProgressNotice["rank"] = null;
         for (const r of fresh) {
           const old = rankOf(r.game, progress.games[r.game]).index;
-          const match: MatchRecord = { game: r.game, level: r.level, won: r.won, abandoned: r.abandoned === true, endedAt: r.endedAt, cast: r.cast ?? [], beatBy: r.beatBy ?? [] };
+          const match: MatchRecord = { game: r.game, level: r.level, won: r.won, abandoned: r.abandoned === true, draw: r.draw === true, endedAt: r.endedAt, cast: r.cast ?? [], beatBy: r.beatBy ?? [] };
           progress = applyMatch(progress, match);
           const info = rankOf(r.game, progress.games[r.game]);
           if (info.index > old) rank = { game: r.game, rank: info.rank };

@@ -9,21 +9,23 @@ King (Rıfkı) uygulaması bitti ve yayında. Kullanıcının asıl hayali, büt
 - Testleri geçen her aşama sormadan commit, push ve yayın (yalnız bu proje).
 - Perişan (21.12.2026): Okey gibi, ceza usulü puan; tekli ya da eşli. Kurallar `docs/kurallar/perisan.md`.
 - Ortak parçalar (21.12.2026): serbest sayı ayarı (`RuleField` `kind: "number"`, `NumberRow`); çevrimiçi lobide boş koltuğa geçme (`sit` iletisi, `GameModule.partnered` ile "Eşin / Rakip" etiketi).
+- Altı yeni oyun ve dört bölüm (23.12.2026): Dama, Kastet, Domino, Satranç ve iki kelime oyunu; "Tavla" bölümü "Tahta oyunları" oldu, "Kelime oyunları" eklendi. Kastet kuralları kullanıcının verdiği kaynaktan (`docs/kurallar/kastet.md`). Ayrıntı aşağıda, "Altı yeni oyun".
 - Üç farklı karakterde test oyuncusu uygulamayı dener, bulguları düzeltilir.
 
 **Oyun listesi**
 - Kart: King ✓, Batak, Pişti, Pis Yedili, Papaz Kimde, 3-5-8
-- Taş: Okey, 101
-- Tavla: Normal, Turnuva, Kız tavlası
+- Taş: Okey, 101, Perişan, Domino, Kastet
+- Tahta: Tavla, Turnuva tavlası, Kız tavlası, Dama, Satranç
+- Kelime: Kelime Dizmece, Kelime Yarışı
 
 **Bugünkü durum:** Lobi ve davet oyundan bağımsız (`packages/protocol/src/lobby.ts`, `apps/server/src/lobby.ts`). Motor, yapay zekâ, oda (`apps/server/src/room.ts`), web deposu ve masa King'e özel.
 
 ## Tasarım ilkeleri (her ekranda geçerli)
 
-- Ekran başına tek ana düğme. Ana ekranda üç büyük seçenek. Açıklama en çok bir satır; ayrıntı "Kurallar" ve "Ayarlar" içinde.
+- Ekran başına tek ana düğme. Ana ekranda dört büyük bölüm. Açıklama en çok bir satır; ayrıntı "Kurallar" ve "Ayarlar" içinde.
 - Her oyuna en çok 3 dokunuş: bölüm → oyun → Oyna.
 - Metin ≥ 16 px, yardımcı metin ≥ 13 px, dokunma alanı ≥ 48 px, kontrast ≥ 4.5:1. Telefonda büyütülmüş yazıyla da bozulmaz.
-- Sakin palet, ikondan türetilir: Kart = çuha yeşili, Taş = bordo, Tavla = ahşap. İkonun sarısı yalnız küçük vurgularda (geniş alanda göz yorar). Belirteçler `theme/tokens.ts`, kontrast `tokens.test.ts`.
+- Sakin palet, ikondan türetilir: Kart = çuha yeşili, Taş = bordo, Tahta = ahşap, Kelime = çini mavisi. İkonun sarısı yalnız küçük vurgularda (geniş alanda göz yorar). Belirteçler `theme/tokens.ts`, kontrast `tokens.test.ts`.
 - Durum yalnız renkle anlatılmaz: meşgul = kırmızı nokta + "Meşgul" yazısı.
 - Bütün oyunlarda aynı iskelet: geri, menü, sıra göstergesi, puan ve el sonu hep aynı yerde.
 
@@ -78,7 +80,7 @@ Turnuva tavlası Tavla motorunu küp, Crawford ve üçlü marsla kullanır (`mak
 
 ## Yeni oyun ekleme listesi
 
-**Başlangıç tek komut:** `npm run yeni-oyun -- <kimlik> "<Ad>" <kart|tas|tavla> [kişi: 4 ya da 2-4]` (ör. `npm run yeni-oyun -- perisan "Perişan" tas 4`).
+**Başlangıç tek komut:** `npm run yeni-oyun -- <kimlik> "<Ad>" <kart|tas|tahta|kelime> [kişi: 4 ya da 2-4]` (ör. `npm run yeni-oyun -- perisan "Perişan" tas 4`).
 Çalışan bir yer tutucu oyun kurar (sırayla "Bitir"): motor, bot, test, tahta, kurallar belgesi ve bütün kayıtlar (`GAME_MODULES`, `GAME_KINDS`, katalog, tahta kaydı, simge, metinler, kısa test). Ortak dosyalara yalnız `// yeni-oyun:` işaretinin önüne satır ekler; bu işaretleri silme. Oyun katalogda `ready: false` başlar (menüde "Yakında").
 
 **Kural: yeni oyun yalnız kendi klasörünü değiştirir.** Ortak bir parçada (masa çerçevesi, kart, taş, ayarlar, sunucu) eksik görülürse o ayrı bir adımdır: önce ortak parça, `npm run hizli -- ortak` ve vitrin; sonra oyuna dönülür. Böylece oyun üzerinde çalışırken yalnız `npm run hizli -- <oyun>` yeter, başka oyun bozulmaz.
@@ -103,13 +105,24 @@ Komuttan sonra:
   adları da karakter adlarıdır. King'de rakip seviyesi satırları "Sağdaki/Karşıdaki/Soldaki rakip".
 - **Kademe** (her oyunda ayrı, `progress/progress.ts`): Çırak → Kalfa (Orta ya da Zor'a karşı 5 galibiyet) →
   Usta (Zor'a karşı 15) → Pir (Zor'a karşı 40); şans oyunlarında bütün galibiyetler. King'de seviye en zayıf rakip.
-- **Rozetler** (17, cihazda, `king.progress`): İlk çay, Müdavim, Kibar oyuncu, Seri başı, Durdurulamaz, Zor lokma,
-  Çok yönlü, Ocakçı, Kâğıtçı, Taşçı, Zarcı, Rövanşçı, Gece kuşu, Usta eli, Pir, Masa sahibi, Sohbet ehli.
+- **Rozetler** (19, cihazda, `king.progress`): İlk çay, Müdavim, Kibar oyuncu, Seri başı, Durdurulamaz, Zor lokma,
+  Çok yönlü, Ocakçı, Kâğıtçı, Taşçı, Zarcı, Hamleci, Söz ustası, Rövanşçı, Gece kuşu, Usta eli, Pir, Masa sahibi, Sohbet ehli.
   Kumar çağrışımı, satın alma, şans kutusu yok. Sayılar sonuç listelerinden ayrı birikir (listeler 500/300 ile
   sınırlı); ilk açılışta eski sonuçlardan sessizce doldurulur. Yeni rozet/kademe maç bitince üstte kısa bildirim.
-- Nerede: ana ekranda madalya düğmesi, oyun sayfasında kademe satırı. Vitrin `13_Kademe` bunları çeker.
+- Nerede: ana ekranda madalya düğmesi, oyun sayfasında kademe satırı. Vitrin `31_Kademe` bunları çeker.
 - Sonra (yapılmadı): oyuna özgü rozetler (Pişti ustası, Mars, Çifte okey), çevrimiçi maçların sayılması, rakibin
   kademesini çevrimiçinde göstermek.
+
+## Altı yeni oyun (23.12.2026)
+
+Dama (Türk daması), Satranç, Domino, Kastet, Kelime Dizmece ve Kelime Yarışı. Her birinin kuralı, varsayılanı ve bot ölçümü `docs/kurallar/<oyun>.md`'de. Ortak parçalar:
+
+- **Tahta** `screens/tables/squares/`: dama ve satranç aynı 8×8 tahtayı, dokun-seç ve sürüklemeyi, taş çizimlerini kullanır. "Pes et" (`ResignButton`) ikinci dokunuşta onaylanır.
+- **İpucu** (`useHint.ts`): bilgisayara karşı, botun kendi hamlesini gösterir; çevrimiçinde yoktur.
+- **Gerçek zamanlı oyun**: `GameModule.live` (`advance`, `wakeIn`, `botIn`). Saati bilgisayara karşı `tables/store.ts`, çevrimiçinde `moduleRoom.ts` işletir; motor kendisi saate bakmaz. Kelime Yarışı kullanır.
+- **Sözlük**: `packages/games/src/words/` (Zemberek, Apache 2.0). `needsWords: true` olan oyundan önce `@king/games/words` ayrı parça olarak iner. Üretici: `scripts/sozluk.mjs`.
+- **Beraberlik**: `winners: []` maçın berabere bittiği anlamına gelir; istatistikte kayıp sayılmaz.
+- Bölüm resimleri: `design/source/bolum-tahta.svg`, `bolum-kelime.svg` (`npm run icons -w @king/web`).
 
 ## Üç test oyuncusu
 

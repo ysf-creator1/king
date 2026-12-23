@@ -30,7 +30,7 @@ export default defineConfig({
         id: base,
         name: "Oyunhane",
         short_name: "Oyunhane",
-        description: "Kahvehane oyunları tek uygulamada: kart, okey ve tavla. Bilgisayara karşı ya da arkadaşlarınla oyna. İnternetsiz de çalışır.",
+        description: "Kahvehane oyunları tek uygulamada: kart, okey, tavla, satranç, dama, domino ve kelime oyunları. Bilgisayara karşı ya da arkadaşlarınla oyna. İnternetsiz de çalışır.",
         lang: "tr",
         dir: "ltr",
         start_url: base,

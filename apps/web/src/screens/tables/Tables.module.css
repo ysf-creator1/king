@@ -124,6 +124,19 @@
   animation: notePop calc(140ms * var(--motion, 2)) ease-out;
 }
 
+/* Tahtayı bütün kaplayan oyunlarda not tahtanın altındaki boşlukta durur, taşları kapatmaz. */
+.moduleScreen:is([data-game="dama"], [data-game="satranc"], [data-game="kelimeDizme"]) .note {
+  top: 71%;
+}
+
+.moduleScreen[data-game="kastet"] .note {
+  top: 48%;
+}
+
+.moduleScreen[data-game="kelimeYarisi"] .note {
+  top: 21%;
+}
+
 /* Büyük an: balon büyür, altın kenar, ortaya yakın. */
 .noteBig {
   top: 30%;
@@ -567,6 +580,13 @@
 
   .note {
     left: 37%;
+  }
+
+  /* Tahta sol sütunu doldurur: not sağ sütunda, iki plakanın arasında. */
+  .moduleScreen:is([data-game="dama"], [data-game="satranc"], [data-game="kelimeDizme"]) .note {
+    top: 45%;
+    left: calc(100% - clamp(190px, 27vw, 260px) / 2);
+    max-width: 176px;
   }
 }
 

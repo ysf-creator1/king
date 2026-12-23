@@ -30,10 +30,11 @@ export const color = {
   trackerPlayed: "#24463A",
   /** Tasarımda #7E9A8D; çıkan kartın zemininde 3.4:1 kaldığı için açıldı (TASARIM.md §2, M4). */
   trackerPlayedText: "#9AB5A8",
-  /** Oyunhane bölümleri, ikonun renklerinden: Kart = çuha, Taş = bordo, Tavla = ahşap. */
+  /** Oyunhane bölümleri, ikonun renklerinden: Kart = çuha, Taş = bordo, Tahta = ahşap, Kelime = lacivert (çini). */
   sectionCards: "#17694A",
   sectionTiles: "#841D34",
-  sectionTavla: "#74421F",
+  sectionBoard: "#74421F",
+  sectionWords: "#1F4E73",
   /** Bölüm renklerinin üstünde yardımcı metin. */
   textOnSection: "#E6E2D3",
   /** Menüdeki okey taşı simgesi. */

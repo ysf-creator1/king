@@ -1,6 +1,8 @@
 import type { Suit } from "@king/engine";
 import type { ReactNode } from "react";
 import type { GameId } from "../games/catalog";
+import { DominoFace } from "../screens/tables/domino/DominoTile";
+import { ChessPiece } from "../screens/tables/squares/pieces";
 import { RED_SUITS, SuitIcon } from "./SuitIcon";
 import s from "./GameEmblem.module.css";
 
@@ -76,6 +78,53 @@ const EMBLEMS: Record<GameId, ReactNode> = {
   ),
   kizTavlasi: <BoardEmblem>{[12, 24, 36].map((y, i) => checker(y, i % 2 === 1))}</BoardEmblem>,
   perisan: <TileEmblem number="P" tone="red" />,
+  dama: (
+    <BoardEmblem>
+      <circle cx="24" cy="26.500" r="17" className={s.ringDarkFill} />
+      <circle cx="24" cy="24" r="17" className={s.ivory} />
+      <circle cx="24" cy="24" r="13" className={s.ringDark} />
+      <path d="M15.500 30 14 18.500l5.500 4.500L24 15l4.500 8 5.500-4.500L32.500 30z" className={s.gold} />
+    </BoardEmblem>
+  ),
+  satranc: (
+    <span className={s.board}>
+      <span className={s.chess}>
+        <ChessPiece piece={2} />
+      </span>
+    </span>
+  ),
+  domino: (
+    <span className={s.domino}>
+      <DominoFace tile={3 * 7 + 5} />
+    </span>
+  ),
+  kastet: (
+    <span className={s.fan}>
+      {["5", "6", "7"].map((n) => (
+        <span key={n} className={[s.miniTile, s.red].join(" ")}>
+          {n}
+        </span>
+      ))}
+    </span>
+  ),
+  kelimeDizme: (
+    <span className={s.letter}>
+      K<small>1</small>
+    </span>
+  ),
+  kelimeYarisi: (
+    <span className={s.clock}>
+      <svg viewBox="0 0 48 56" width="54" height="63" focusable="false">
+        <path d="M19 3h10v6H19zM38 11l5 5-4 4-5-5z" className={s.gold} />
+        <circle cx="24" cy="33" r="20.500" className={s.gold} />
+        <circle cx="24" cy="33" r="16.500" className={s.ivory} />
+        <text x="23" y="40.500" textAnchor="middle" className={s.clockText}>
+          A
+        </text>
+        <path d="M24 16.500A16.500 16.500 0 0 1 40.500 33H36A12 12 0 0 0 24 21z" className={s.sweep} />
+      </svg>
+    </span>
+  ),
   // yeni-oyun: simge
 };
 

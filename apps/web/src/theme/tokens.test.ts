@@ -36,10 +36,12 @@ const textPairs: [fg: ColorToken, bg: ColorToken][] = [
   // Oyunhane: bölüm kartları ve oyun simgeleri.
   ["text", "sectionCards"],
   ["text", "sectionTiles"],
-  ["text", "sectionTavla"],
+  ["text", "sectionBoard"],
+  ["text", "sectionWords"],
   ["textOnSection", "sectionCards"],
   ["textOnSection", "sectionTiles"],
-  ["textOnSection", "sectionTavla"],
+  ["textOnSection", "sectionBoard"],
+  ["textOnSection", "sectionWords"],
   ["tileBlue", "cream"],
   // M5: Hesaplayıcı "Sil" düğmesi.
   ["onAccent", "negative"],

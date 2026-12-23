@@ -116,8 +116,12 @@
   background: var(--color-section-tiles);
 }
 
-.section[data-section="tavla"] {
-  background: var(--color-section-tavla);
+.section[data-section="board"] {
+  background: var(--color-section-board);
+}
+
+.section[data-section="words"] {
+  background: var(--color-section-words);
 }
 
 /* Resim sağda; sol kenarı bölüm renginde erir, yazının altına hiç girmez. */

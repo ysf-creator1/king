@@ -24,8 +24,12 @@
   background: var(--color-section-tiles);
 }
 
-.game[data-section="tavla"] {
-  background: var(--color-section-tavla);
+.game[data-section="board"] {
+  background: var(--color-section-board);
+}
+
+.game[data-section="words"] {
+  background: var(--color-section-words);
 }
 
 .gameText {

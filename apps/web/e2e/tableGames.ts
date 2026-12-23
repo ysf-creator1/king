@@ -88,7 +88,7 @@ export const GAMES: readonly Game[] = [
   },
   {
     name: "Tavla",
-    section: "Tavla",
+    section: "Tahta oyunları",
     slow: true,
     async step(page) {
       if (await tap(page, "Zar at")) return;
@@ -107,7 +107,7 @@ export const GAMES: readonly Game[] = [
   },
   {
     name: "Turnuva tavlası",
-    section: "Tavla",
+    section: "Tahta oyunları",
     slow: true,
     async step(page) {
       if (await tap(page, /^Kabul et/)) return;
@@ -127,7 +127,7 @@ export const GAMES: readonly Game[] = [
   },
   {
     name: "Kız tavlası",
-    section: "Tavla",
+    section: "Tahta oyunları",
     async step(page) {
       // Zar atılınca pulları oyuncu oynar: "N. haneden aç / topla".
       if (await tap(page, /^\d\. haneden (aç|topla)$/)) return;
@@ -193,6 +193,69 @@ export const GAMES: readonly Game[] = [
       await tap(page, "At");
     },
   },
+  {
+    name: "Dama",
+    section: "Tahta oyunları",
+    step: (page) => playSquares(page, "Dama tahtası"),
+  },
+  {
+    name: "Satranç",
+    section: "Tahta oyunları",
+    step: (page) => playSquares(page, "Satranç tahtası"),
+  },
+  {
+    name: "Domino",
+    section: "Taş oyunları",
+    async step(page) {
+      if (await tap(page, "Taş çek")) return;
+      if (await tap(page, "Pas geç")) return;
+      if (await tap(page, /^Sağa koy/)) return;
+      if (await tap(page, "Koy")) return;
+      await tap(page, /, uyuyor$/);
+    },
+  },
+  {
+    name: "Kastet",
+    section: "Taş oyunları",
+    slow: true,
+    async step(page) {
+      if (await tap(page, "Onayla")) return;
+      // Bilgisayara karşı ipucu, konacak taş varsa yere dizer.
+      const turn = turns.get(page) ?? 0;
+      turns.set(page, turn + 1);
+      if (turn % 2 === 0 && (await tap(page, "İpucu"))) return;
+      if (await tap(page, "Taş çek")) return;
+      await tap(page, "Pas geç");
+    },
+  },
+  {
+    name: "Kelime Dizmece",
+    section: "Kelime oyunları",
+    slow: true,
+    async step(page) {
+      if (await tap(page, /^Oyna: /)) return;
+      if (await tap(page, "Pas geç")) return;
+      if (await tap(page, "İpucu")) return;
+      // Çevrimiçinde ipucu yok: harf değiştirme panelinden pas geçilir.
+      await tap(page, "Değiştir");
+    },
+  },
+  {
+    name: "Kelime Yarışı",
+    section: "Kelime oyunları",
+    slow: true,
+    async step(page) {
+      if (await tap(page, /^(Sıradaki kelime|Sonuçlar)$/)) return;
+      const turn = (turns.get(page) ?? 0) + 1;
+      turns.set(page, turn);
+      if (turn % 4 === 0) return tap(page, "Geç");
+      try {
+        await page.getByRole("group", { name: "Karışık harfler" }).locator("button:enabled").first().click({ timeout: 300 });
+      } catch {
+        return;
+      }
+    },
+  },
 ];
 
 /** Elden oynanabilen ilk kartı seçip ikinci dokunuşla oynar. Oynadıysa true. */
@@ -226,6 +289,37 @@ export async function visiblePoint(locator: Locator): Promise<{ x: number; y: nu
     return null;
   };
   return locator.evaluate(find, undefined, { timeout: 1000 });
+}
+
+/** Sayfa başına hamle sayısı: uzun oyunlar (satranç, dama) testte pes edilerek biter. */
+const turns = new WeakMap<Page, number>();
+const RESIGN_AFTER = 10;
+
+/** Dama ve satranç: bir taş seçilir, gidebileceği bir kareye oynanır; on hamleden sonra pes edilir. */
+async function playSquares(page: Page, label: string): Promise<void> {
+  if (await tap(page, "Pes ediyorum, eminim")) return;
+  const turn = turns.get(page) ?? 0;
+  if (turn >= RESIGN_AFTER) {
+    await tap(page, "Pes et");
+    return;
+  }
+  // Sıra bende değilken "Pes et" kapalı.
+  const resign = page.getByRole("button", { name: "Pes et", exact: true });
+  if (!(await resign.isVisible()) || !(await resign.isEnabled({ timeout: 500 }).catch(() => false))) return;
+  const board = page.getByRole("group", { name: label });
+  const target = board.getByRole("button", { name: /buraya gidebilir/ }).first();
+  try {
+    const mine = board.getByRole("button", { name: /: senin/ });
+    const count = await mine.count();
+    for (let i = 0; i < count; i++) {
+      await mine.nth((turn * 5 + i) % count).click({ timeout: 1000 });
+      if (await target.isVisible()) break;
+    }
+    await target.click({ timeout: 1000 });
+    turns.set(page, turn + 1);
+  } catch {
+    return;
+  }
 }
 
 export const table = (page: Page) => page.getByTestId("module-table");

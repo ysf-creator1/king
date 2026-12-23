@@ -81,3 +81,87 @@
   fill: var(--color-suit-black);
   font: 800 17px/1 var(--font-body);
 }
+
+.ringDarkFill {
+  fill: #a88a5a;
+}
+
+.gold {
+  fill: #d99a1f;
+}
+
+.sweep {
+  fill: #c0303a;
+}
+
+.clockText {
+  fill: var(--color-suit-black);
+  font: 800 21px/1 var(--font-body);
+}
+
+.domino,
+.clock {
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+}
+
+.domino svg {
+  width: 35px;
+  height: 70px;
+  transform: rotate(12deg);
+}
+
+/* Kastet: yan yana üç taş (bir seri). */
+.fan {
+  display: flex;
+}
+
+.miniTile {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 40px;
+  margin-left: -5px;
+  border-radius: 6px;
+  border-bottom: 4px solid #d8c295;
+  background: var(--color-cream);
+  font: 800 18px/1 var(--font-body);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+}
+
+.miniTile:first-child {
+  margin-left: 0;
+  transform: translateY(7px) rotate(-8deg);
+}
+
+.miniTile:last-child {
+  transform: translateY(-7px) rotate(8deg);
+}
+
+.letter {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 56px;
+  border-radius: 11px;
+  background: linear-gradient(#fff8e6, #f0dfb8);
+  color: #23180c;
+  font: 800 32px/1 var(--font-body);
+  box-shadow:
+    0 4px 0 #b99c66,
+    0 6px 7px rgba(0, 0, 0, 0.35);
+}
+
+.letter small {
+  position: absolute;
+  right: 6px;
+  bottom: 5px;
+  font-size: 13px;
+}
+
+.chess {
+  width: 46px;
+  height: 46px;
+}

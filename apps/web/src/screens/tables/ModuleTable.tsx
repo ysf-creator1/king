@@ -159,7 +159,7 @@ export function ModuleTable({
         big: BIG_EVENTS.has(event.type),
         text: format(textFor(texts, [event.type], event.seat === view.me)!, {
           name: seats.names[event.seat] ?? "",
-          n: event.value ?? "",
+          n: valueText(event.value),
           suit: suitText(event.value),
         }),
       });
@@ -238,6 +238,11 @@ export function ModuleTable({
 }
 
 /** Metni bulur: olay ya da not oyuncunun kendisininse önce "…Me" biçimi ("6-6 attın"). */
+/** Olay değeri: ondalık sayı virgülle ("7,7"). */
+function valueText(value: string | number | undefined): string {
+  return typeof value === "number" ? String(value).replace(".", ",") : (value ?? "");
+}
+
 /** Olay değeri bir renkse adı ("D" → "Karo"); değilse boş. */
 function suitText(value: string | number | undefined): string {
   const suits = strings.suits as Record<string, string>;
@@ -254,7 +259,7 @@ export function noteText(game: ModuleId, note: { readonly code: string; readonly
   const text = textFor(t.notes as Record<string, string | undefined>, [`${game}_${note.code}`, note.code], note.seat === me) ?? note.code;
   return format(text, {
     name: note.seat === undefined ? "" : (names[note.seat] ?? ""),
-    n: note.n ?? "",
+    n: valueText(note.n),
   });
 }
 
@@ -282,7 +287,8 @@ function RoundSummary({
   const word = ui.roundWord ?? "hand";
   let title: string = format(t.roundTitles[word], { n: view.round + 1 });
   if (over) {
-    if (winners.includes(view.me)) title = strings.gameOver.youWon;
+    if (winners.length === 0) title = t.draw;
+    else if (winners.includes(view.me)) title = strings.gameOver.youWon;
     else
       title = format(winners.length === 1 ? strings.gameOver.winner : t.winners, {
         name: names[winners[0] ?? 0]!,

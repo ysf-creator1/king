@@ -30,7 +30,17 @@ export const GAME_DIRS = {
   turnuvaTavla: "tavla",
   kizTavlasi: "kiz",
   perisan: "perisan",
+  dama: "dama",
+  satranc: "satranc",
+  domino: "domino",
+  kastet: "kastet",
+  kelimeDizme: "kelimedizme",
+  kelimeYarisi: "kelimeyarisi",
+  // yeni-oyun: klasör
 };
+
+/** Kendi klasörü dışında kuralı belirleyen klasörler (sözlük değişirse kelime oyununun sürümü değişir). */
+const EXTRA_DIRS = { kelimeDizme: ["words"] };
 
 function files(dir) {
   return readdirSync(dir)
@@ -53,7 +63,7 @@ function digest(paths) {
 export function gameVersions() {
   const shared = [join(games, "core.ts"), ...files(join(games, "cards")), ...files(join(games, "tiles"))];
   return Object.fromEntries(
-    Object.entries(GAME_DIRS).map(([id, dir]) => [id, dir === null ? digest(files(join(root, "packages/engine/src"))) : digest([...shared, ...files(join(games, dir))])]),
+    Object.entries(GAME_DIRS).map(([id, dir]) => [id, dir === null ? digest(files(join(root, "packages/engine/src"))) : digest([...shared, ...files(join(games, dir)), ...(EXTRA_DIRS[id] ?? []).flatMap((d) => files(join(games, d)))])]),
   );
 }
 

@@ -1,0 +1,445 @@
+/* Dama ve satranç: ahşap tahta. Tahta bulunduğu yere sığan en büyük kare olur. */
+
+.top {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  padding: 6px 12px;
+}
+
+.fit {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+
+.frame {
+  --side: min(100cqw, 100cqh, 860px);
+  position: relative;
+  box-sizing: border-box;
+  width: calc(var(--side) - 6px);
+  height: calc(var(--side) - 6px);
+  padding: 15px;
+  border-radius: 12px;
+  background:
+    repeating-linear-gradient(94deg, rgba(0, 0, 0, 0.09) 0 1px, transparent 1px 7px, rgba(255, 255, 255, 0.03) 7px 8px, transparent 8px 13px),
+    linear-gradient(135deg, #6d3f1e, #4c2912 55%, #623817);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 214, 140, 0.22),
+    inset 0 0 12px rgba(0, 0, 0, 0.45),
+    0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  box-shadow: 0 0 0 2px #2c1608;
+  touch-action: none;
+}
+
+.cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: #ecd3a3;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.cell:focus-visible {
+  z-index: 3;
+  outline-offset: -3px;
+}
+
+.satranc .dark {
+  background: #a06a3c;
+}
+
+/* Dama: kareler aynı ağaçtan, araları oyulmuş ince çizgi (Türk damasında renk şart değil; hafif ton farkı yön bulmaya yeter). */
+.dama .cell {
+  background: #e3c08a;
+  box-shadow: inset 0 0 0 0.5px rgba(74, 40, 14, 0.6);
+}
+
+.dama .dark {
+  background: #d3a86c;
+}
+
+.files,
+.ranks {
+  position: absolute;
+  display: flex;
+  justify-content: space-around;
+  color: #f0d9ad;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.files {
+  left: 15px;
+  right: 15px;
+  bottom: 0;
+}
+
+.ranks {
+  top: 15px;
+  bottom: 15px;
+  left: 0;
+  width: 15px;
+  flex-direction: column;
+}
+
+.files > *,
+.ranks > * {
+  flex: 1;
+  display: grid;
+  place-items: center;
+}
+
+/* Kare adları süs: ekran okuyucu her karede kendi adını söyler. */
+.files > *::before,
+.ranks > *::before {
+  content: attr(data-t);
+}
+
+/* İşaretler */
+.cell.last::before,
+.cell.hint::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(232, 180, 60, 0.5);
+}
+
+.cell.hint::before {
+  background: rgba(61, 156, 110, 0.62);
+  animation: pulse 900ms ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  to {
+    background: rgba(61, 156, 110, 0.28);
+  }
+}
+
+.cell.selected {
+  background: #f0c75a;
+}
+
+.cell.danger::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, rgba(200, 24, 24, 0.95) 12%, rgba(200, 24, 24, 0.55) 48%, transparent 74%);
+}
+
+.cell.target::after {
+  content: "";
+  position: absolute;
+  width: 32%;
+  height: 32%;
+  border-radius: 50%;
+  background: #1f7a50;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.65);
+}
+
+.cell.capture::after {
+  content: "";
+  position: absolute;
+  inset: 3%;
+  border: clamp(3px, 0.6vmin, 6px) solid #1f7a50;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.6);
+  z-index: 2;
+}
+
+.movable .piece::after {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2.5px var(--color-accent),
+    0 0 10px 2px rgba(255, 214, 90, 0.8);
+}
+
+.piece,
+.ghost {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 92%;
+  height: 92%;
+  pointer-events: none;
+}
+
+.ghost {
+  position: absolute;
+  animation: vanish calc(190ms * var(--motion, 2)) ease-in both;
+}
+
+@keyframes vanish {
+  to {
+    opacity: 0;
+    transform: scale(0.4) translateY(-20%);
+  }
+}
+
+.lifted {
+  z-index: 5;
+}
+
+.lifted .piece {
+  filter: drop-shadow(0 12px 8px rgba(0, 0, 0, 0.45));
+}
+
+/* Taşlar */
+.chess,
+.disc {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.chess {
+  filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, 0.45));
+}
+
+.chess .body {
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+.chess .lines {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.ivory .body {
+  fill: #fff6e0;
+  stroke: #3a2210;
+}
+
+.ivory .lines {
+  stroke: #8a6338;
+}
+
+.ivory .dot {
+  fill: #3a2210;
+}
+
+.ebony .body {
+  fill: #33241b;
+  stroke: #140b06;
+}
+
+.ebony .lines {
+  stroke: #c69a62;
+}
+
+.ebony .dot {
+  fill: #f2d9ac;
+}
+
+.disc .ring {
+  fill: none;
+  stroke-width: 3;
+}
+
+.disc.ivory .rim {
+  fill: #a88a5a;
+}
+
+.disc.ivory .body {
+  fill: #fff4da;
+  stroke: #8d6d3e;
+  stroke-width: 2;
+}
+
+.disc.ivory .ring {
+  stroke: #cdb07c;
+}
+
+.disc.ebony .rim {
+  fill: #150b06;
+}
+
+.disc.ebony .body {
+  fill: #43291b;
+  stroke: #1c0f08;
+  stroke-width: 2;
+}
+
+.disc.ebony .ring {
+  stroke: #7d5638;
+}
+
+.crown {
+  fill: #c98a12;
+  stroke: #5c3c04;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.disc.ebony .crown {
+  fill: #f0c04a;
+  stroke: #1c0f08;
+}
+
+/* Plakadaki satır: rengim ve aldıklarım */
+.line {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: calc(14px * var(--table-text));
+  white-space: nowrap;
+}
+
+.colorDot {
+  width: 0.95em;
+  height: 0.95em;
+  border-radius: 50%;
+  border: 1.5px solid #fff3d8;
+}
+
+.colorDot[data-color="white"] {
+  background: #fff6e0;
+}
+
+.colorDot[data-color="black"] {
+  background: #1d120b;
+}
+
+.taken {
+  display: inline-flex;
+}
+
+.taken > * {
+  width: 17px;
+  height: 17px;
+  margin-right: -5px;
+}
+
+.taken > :last-child {
+  margin-right: 0;
+}
+
+/* Hamle listesi: tahtanın altında tek satır, son hamleler sağda. */
+.moves {
+  flex: none;
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  overflow: hidden;
+  margin: 4px 12px 0;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.22);
+  font-size: calc(15px * var(--table-text));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 28px);
+  mask-image: linear-gradient(90deg, transparent 0, #000 28px);
+}
+
+.moves b {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.moves:empty {
+  visibility: hidden;
+}
+
+/* Piyon terfisi: tahtanın üstünde dört taş. */
+.promo {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: rgba(15, 8, 3, 0.55);
+}
+
+.promoBox {
+  padding: 12px 14px 14px;
+  border: 2px solid var(--color-accent);
+  border-radius: 16px;
+  background: #3b2110;
+  text-align: center;
+}
+
+.promoBox p {
+  margin: 0 0 8px;
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.promoRow {
+  display: flex;
+  gap: 8px;
+}
+
+.promoRow button {
+  width: 62px;
+  height: 62px;
+  padding: 4px;
+  border: 0;
+  border-radius: 12px;
+  background: #d9b176;
+  cursor: pointer;
+}
+
+/* Yatay ekran: tahta sol sütunun bütün yüksekliği, rakip ve düğmeler sağda. */
+@media (orientation: landscape) and (max-height: 560px), (min-width: 960px) and (min-aspect-ratio: 5/4) {
+  .top {
+    grid-area: opp;
+    justify-content: flex-start;
+    padding: 2px 10px;
+  }
+
+  .fit {
+    grid-row: 1 / -1;
+    grid-column: 1;
+    margin: 6px;
+  }
+
+  .moves {
+    display: none;
+  }
+}
+
+@media (min-width: 960px) and (min-height: 561px) and (min-aspect-ratio: 5/4) {
+  .fit {
+    grid-row: 2 / -1;
+  }
+
+  /* Hamle listesi sağ sütunda, iki plakanın arasında alt alta. */
+  .moves {
+    grid-area: status;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-height: 42%;
+    margin: 12px 10px;
+    padding: 10px 14px;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}

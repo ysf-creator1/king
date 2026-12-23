@@ -1,4 +1,4 @@
-import { MODULE_IDS } from "@king/games";
+import { MODULE_IDS, type Level, type ModuleId } from "@king/games";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTablesStore, decideJob, latestSaved, moduleOf, type TablesStore } from "./store";
 
@@ -14,13 +14,16 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
+const LONG_THINKERS: ReadonlySet<ModuleId> = new Set(["dama", "satranc", "domino", "kastet", "kelimeDizme"]);
+
 /** İnsanın yerine de karar vererek ilerler. */
-async function drive(store: TablesStore, until: () => boolean): Promise<void> {
+async function drive(store: TablesStore, until: () => boolean, level: Level = "medium"): Promise<void> {
   for (let i = 0; i < 5000 && !until(); i++) {
     const { table, view } = store.getState();
     if (view?.phase === "roundOver") store.getState().nextRound();
-    else if (table && moduleOf(table.game).acting(table.state).includes(0)) store.getState().act(decideJob({ game: table.game, view, level: "medium", seed: i }));
-    await vi.advanceTimersByTimeAsync(20);
+    else if (table && moduleOf(table.game).acting(table.state).includes(0)) store.getState().act(decideJob({ game: table.game, view, level, seed: i }));
+    // Gerçek zamanlı oyunda sıra beklenmez, süre akar.
+    await vi.advanceTimersByTimeAsync(table && moduleOf(table.game).live ? 250 : 20);
   }
   expect(until()).toBe(true);
 }
@@ -40,10 +43,14 @@ describe("yeni oyunlar deposu", () => {
     expect(store.getState().results.filter((r) => r.abandoned)).toHaveLength(2);
   });
 
-  it.each(MODULE_IDS)("%s: botlar oynar, oyun kaydedilir, kaldığı yerden sürer, bitince kayıt silinir", async (game) => {
+  it.each(MODULE_IDS)("%s: botlar oynar, oyun kaydedilir, kaldığı yerden sürer, bitince kayıt silinir", { timeout: 20_000 }, async (game) => {
+    // Çok düşünen oyunlar burada Kolay oynar: sınanan deponun akışı, botun gücü değil.
+    const level: Level = LONG_THINKERS.has(game) ? "easy" : "hard";
+    const human: Level = level === "easy" ? "easy" : "medium";
     const store = make();
+    store.getState().setOptions(game, { level });
     store.getState().start(game);
-    await drive(store, () => (store.getState().view!.events.at(-1)?.id ?? 0) > 8);
+    await drive(store, () => (store.getState().view!.events.at(-1)?.id ?? 0) > 8, human);
     store.getState().leave();
     expect(store.getState().table).toBeNull();
 
@@ -51,12 +58,12 @@ describe("yeni oyunlar deposu", () => {
     expect(latestSaved(again.getState().saved)!.game).toBe(game);
     again.getState().resume(game);
     expect(again.getState().view).toEqual(moduleOf(game).viewFor(store.getState().saved[game]!.state, 0));
-    await drive(again, () => again.getState().view!.phase === "over");
+    await drive(again, () => again.getState().view!.phase === "over", human);
     expect(again.getState().saved[game]).toBeUndefined();
     expect(make().getState().saved[game]).toBeUndefined();
     // Biten maç istatistiğe bir kez yazılır; silinebilir.
     const winners = again.getState().view!.winners ?? [];
-    expect(make().getState().results).toEqual([expect.objectContaining({ game, won: winners.includes(0), level: "hard" })]);
+    expect(make().getState().results).toEqual([expect.objectContaining({ game, won: winners.includes(0), level })]);
     again.getState().clearResults(game);
     expect(make().getState().results).toEqual([]);
   });
@@ -96,5 +103,40 @@ describe("yeni oyunlar deposu", () => {
     localStorage.setItem("king.games.okey.table", '{"game":"okey","level":"easy","state":{}}');
     expect(make().getState().options.okey).toMatchObject({ players: 4, level: "hard", rules: { startPoints: 20 } });
     expect(make().getState().saved).toEqual({});
+  });
+
+  describe("gerçek zamanlı oyun (Kelime Yarışı)", () => {
+    type Race = { stage: string; clock: number; question: number; found: ({ ms: number } | null)[]; gaveUp: boolean[] };
+    const race = (store: TablesStore) => store.getState().view as unknown as Race;
+
+    it("saat ben oynamasam da işler; süre dolunca kelime açılır, sonra sıradakine geçilir", async () => {
+      const store = make();
+      store.getState().start("kelimeYarisi");
+      for (let i = 0; i < 70 && race(store).stage === "solve"; i++) await vi.advanceTimersByTimeAsync(1000);
+      expect(race(store).stage).toBe("reveal");
+      expect(race(store).found[0]).toBeNull();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(race(store).question).toBeGreaterThan(0);
+    });
+
+    it("masadan kalkınca saat durur, dönünce kaldığı yerden işler", async () => {
+      const store = make();
+      store.getState().start("kelimeYarisi");
+      await vi.advanceTimersByTimeAsync(3000);
+      store.getState().leave();
+      await vi.advanceTimersByTimeAsync(600_000);
+      store.getState().resume("kelimeYarisi");
+      expect(race(store)).toMatchObject({ question: 0, stage: "solve" });
+      expect(race(store).clock).toBeLessThan(4000);
+    });
+
+    it("geçince kalan botlar hızlanır: cevap bir dakika beklenmeden gelir", async () => {
+      const store = make();
+      store.getState().start("kelimeYarisi");
+      store.getState().act({ type: "giveUp" });
+      expect(race(store).gaveUp[0]).toBe(true);
+      await vi.advanceTimersByTimeAsync(60_000 / 8 + 500);
+      expect(race(store).question > 0 || race(store).stage === "reveal").toBe(true);
+    });
   });
 });

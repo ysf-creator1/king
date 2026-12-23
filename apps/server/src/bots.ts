@@ -5,6 +5,7 @@
 import { policyFor } from "@king/ai";
 import { legalCardsFromView, legalContractsFromView, type CardId, type ContractKind, type PlayerView, type Suit } from "@king/engine/view";
 import { createRandom } from "@king/engine";
+import "@king/games/words";
 import { GAME_MODULES, type GameModule, type Level } from "@king/games";
 import type { BotLevel, ModuleGameKind } from "@king/protocol";
 

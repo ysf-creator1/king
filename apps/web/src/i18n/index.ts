@@ -13,13 +13,16 @@ export function format(template: string, params: Record<string, string | number>
 
 /** Puan gösterimi: artı işaretli, eksi için gerçek eksi işareti (−). */
 /** Toplam puan: eksi işareti tipografik (−6), artıda işaret yok. */
+/** Türkçe ondalık: 0.5 → "0,5" (beraberlikte yarım puan). */
+const decimal = (n: number) => String(n).replace(".", ",");
+
 export function formatTotal(n: number): string {
-  return n < 0 ? `−${Math.abs(n)}` : String(n);
+  return n < 0 ? `−${decimal(-n)}` : decimal(n);
 }
 
 export function formatScore(n: number): string {
-  if (n > 0) return `+${n}`;
-  if (n < 0) return `−${Math.abs(n)}`;
+  if (n > 0) return `+${decimal(n)}`;
+  if (n < 0) return `−${decimal(-n)}`;
   return "0";
 }
 

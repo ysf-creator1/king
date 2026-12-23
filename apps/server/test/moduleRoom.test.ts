@@ -1,4 +1,4 @@
-import { GAME_MODULES, MODULE_IDS, defaultRules, type BaseView, type Rules } from "@king/games";
+import { GAME_MODULES, MODULE_IDS, defaultRules, isWord, type BaseView, type Rules } from "@king/games";
 import { GAME_KINDS, PROTOCOL_VERSION, parseClientMessage, type GameClientMessage, type ModuleGameKind } from "@king/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { inlineDecider, moduleOf } from "../src/bots.js";
@@ -46,6 +46,19 @@ function act(send: (conn: FakeConn, m: GameClientMessage) => void, game: ModuleG
   if (table.wait === "ready") send(conn, { type: "ready" });
   else send(conn, { type: "move", move: moduleOf(game).decide(view as never, "medium", random) as Record<string, unknown> });
   return true;
+}
+
+/** Karışık harflerden kurulan bir sözlük kelimesi. */
+function answerFor(letters: string): string {
+  const tries = (rest: string, done: string): string | null => {
+    if (rest === "") return isWord(done) ? done : null;
+    for (let i = 0; i < rest.length; i++) {
+      const found = tries(rest.slice(0, i) + rest.slice(i + 1), done + rest[i]);
+      if (found) return found;
+    }
+    return null;
+  };
+  return tries(letters, "")!;
 }
 
 describe("modül odası", () => {
@@ -203,6 +216,49 @@ describe("modül odası", () => {
     const before = viewOf(ali).events.at(-1)!.id;
     await vi.advanceTimersByTimeAsync(15_100);
     expect(viewOf(ali).events.at(-1)!.id).toBeGreaterThan(before);
+    manager.closeAll();
+  });
+
+  it("gerçek zamanlı oyun (Kelime Yarışı): süreyi sunucu tutar, cevap ağdan gitmez, kimse yokken saat durur", async () => {
+    type Race = { stage: string; clock: number; question: number; answers: unknown; wrong: unknown; found: ({ ms: number; word: string | null } | null)[] };
+    const race = (conn: FakeConn) => viewOf(conn) as unknown as Race;
+    const { manager, send } = setup();
+    const ali = new FakeConn();
+    const banu = new FakeConn();
+    send(ali, create("kelimeYarisi", { players: 2 }));
+    const { code, token } = ali.last("welcome")!;
+    send(banu, { type: "join", v: PROTOCOL_VERSION, code, name: "Banu" });
+    send(ali, { type: "start" });
+    expect(tableOf(ali).pending).toEqual([0, 1]);
+    expect(race(ali).answers).toBeNull();
+
+    // Yanlış deneme yalnız deneyene görünür.
+    await vi.advanceTimersByTimeAsync(4_000);
+    const letters = (viewOf(ali) as unknown as { letters: string }).letters;
+    send(banu, { type: "move", move: { type: "guess", word: letters } });
+    expect(race(banu).wrong).toMatchObject({ word: letters });
+    expect(race(ali).wrong).toBeNull();
+
+    // Doğru cevabın süresi sunucunun saatidir; bulunan kelime kelime kapanana kadar başkasına gitmez.
+    const word = answerFor(letters);
+    send(banu, { type: "move", move: { type: "guess", word } });
+    expect(race(ali).found[1]).toEqual({ ms: 4_000, word: null });
+    expect(race(banu).found[1]).toEqual({ ms: 4_000, word });
+
+    // İkisi de koparsa saat durur; dönünce kaldığı yerden sürer.
+    manager.disconnect(ali);
+    manager.disconnect(banu);
+    await vi.advanceTimersByTimeAsync(30_000);
+    const back = new FakeConn();
+    send(back, { type: "resume", v: PROTOCOL_VERSION, code, token });
+    expect(race(back)).toMatchObject({ question: 0, stage: "solve" });
+    expect(race(back).clock).toBeLessThan(4_200);
+    // İlk bulandan 20 saniye sonra kelime kapanır.
+    await vi.advanceTimersByTimeAsync(19_000);
+    expect(race(back).stage).toBe("solve");
+    await vi.advanceTimersByTimeAsync(1_500);
+    expect(race(back)).toMatchObject({ stage: "reveal" });
+    expect(race(back).answers).toContain(word);
     manager.closeAll();
   });
 });

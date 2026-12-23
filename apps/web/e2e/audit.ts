@@ -6,7 +6,8 @@ import type { Page } from "@playwright/test";
  *  - axe-core WCAG 2.1 A/AA kuralları (kontrast, etiketler, roller, başlıklar),
  *  - dokunma alanları ≥ 44 × 44 px. Etkin alan: öğenin kutusu, içinde durduğu <label>
  *    (dokununca odaklanır) ve mutlak konumlu ::before/::after ile genişletilmiş alan.
- *    Yelpazedeki kartlar üst üste bindiği için ölçülmez.
+ *    Yelpazedeki kartlar üst üste bindiği, tahta kareleri ve Kastet'in yerdeki taşları yan yana dizildiği
+ *    için ölçülmez (`data-fan`): orada taş yanlış seçilirse yeniden seçilir, hamle ikinci dokunuş ister.
  */
 const MIN_TARGET = 44;
 

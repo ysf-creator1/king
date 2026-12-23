@@ -18,7 +18,7 @@ test("menü, ayarlar, kurallar, eğitici mod, dersler ve istatistik", async ({ p
   await page.goto("/");
   await expectHome(page);
   await audit(page, "ana ekran", problems);
-  for (const section of ["Kart oyunları", "Taş oyunları", "Tavla"]) {
+  for (const section of ["Kart oyunları", "Taş oyunları", "Tahta oyunları", "Kelime oyunları"]) {
     await page.getByRole("button", { name: section }).click();
     await audit(page, `bölüm: ${section}`, problems);
     await page.getByRole("button", { name: "Geri" }).click();

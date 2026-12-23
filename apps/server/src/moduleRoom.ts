@@ -9,6 +9,9 @@ import type { GameClientMessage as ClientMessage, ErrorCode, ModuleGameKind, Mod
 import { BaseRoom, type BaseRoomOptions } from "./baseRoom.js";
 import { decideModule, moduleOf, type ModuleBotRequest } from "./bots.js";
 
+/** Gerçek zamanlı oyunda oynayan insan kalmayınca kalan botlar bu kadar hızlanır. */
+const LIVE_FAST_FORWARD = 8;
+
 export interface ModuleRoomOptions extends BaseRoomOptions {
   readonly game: ModuleGameKind;
   readonly rules: ModuleRules;
@@ -26,6 +29,9 @@ export class ModuleRoom extends BaseRoom {
   private deadlineAt: number | null = null;
   private pending: readonly number[] = [];
   private wait: "turn" | "ready" | null = null;
+  /** Gerçek zamanlı oyunda sürenin en son işlendiği an; oyun duruyorsa null. */
+  private liveAt: number | null = null;
+  private liveRate = 1;
 
   constructor(options: ModuleRoomOptions) {
     super(options, options.players);
@@ -48,6 +54,7 @@ export class ModuleRoom extends BaseRoom {
     this.phase = "playing";
     this.ready.clear();
     this.holdUntil = 0;
+    this.liveAt = null;
     this.sendRoom();
     this.update();
   }
@@ -74,22 +81,69 @@ export class ModuleRoom extends BaseRoom {
 
   /** Hamleyi uygular; modül reddederse false. */
   private applyMove(seat: number, move: unknown): boolean {
-    const before = this.state;
+    const before = this.synced();
     try {
       this.state = this.module.apply(before, seat, move);
     } catch (error) {
-      if (error instanceof IllegalMove) return false;
+      if (error instanceof IllegalMove) {
+        // Gerçek zamanlıda hamle reddedilse de geçen süre işlenir (süre tam o anda dolmuş olabilir).
+        if (this.module.live && before !== this.state) {
+          this.state = before;
+          this.settled();
+        }
+        return false;
+      }
       throw error;
     }
     const hold = holdFactor(this.module, before, this.state);
     if (hold > 0) this.holdUntil = this.now() + hold * this.timing.trickHoldMs * (this.module.pace ?? 1);
+    this.settled();
+    return true;
+  }
+
+  /** Durum değişti: oyun bittiyse oda da biter, herkese yeni görüş gider. */
+  private settled(): void {
     if (this.module.phase(this.state) === "over") {
       this.phase = "over";
       this.recordWinners(this.winners());
       this.sendRoom();
     }
     this.update();
-    return true;
+  }
+
+  /** Gerçek zamanlı oyunda son işlemden beri geçen süre işlenmiş durum; öbür oyunlarda durumun kendisi. */
+  private synced(): unknown {
+    const live = this.module.live;
+    if (!live || this.liveAt === null) return this.state;
+    const now = this.now();
+    const ms = (now - this.liveAt) * this.liveRate;
+    this.liveAt = now;
+    return live.advance(this.state, ms);
+  }
+
+  /**
+   * Gerçek zamanlı oyun: herkes aynı anda oynar, sıra süresi yoktur. Ya süre bir şey değiştirir ya da bir bot
+   * hamlesini yapar. Oynayan insan kalmadıysa (hepsi buldu ya da geçti) botlar hızlanır.
+   */
+  private scheduleLive(live: NonNullable<typeof this.module.live>): void {
+    const acting = this.module.acting(this.state);
+    this.pending = acting;
+    this.wait = "turn";
+    this.endTurnWindow();
+    this.liveAt = this.now();
+    this.liveRate = acting.length === 0 || acting.some((s) => !this.automated(s)) ? 1 : LIVE_FAST_FORWARD;
+    let wait = live.wakeIn(this.state);
+    let bot: number | null = null;
+    for (const seat of acting) {
+      const ms = this.automated(seat) ? live.botIn(this.state, seat, this.botLevel === "expert" ? "hard" : this.botLevel) : null;
+      if (ms !== null && (wait === null || ms <= wait)) [wait, bot] = [ms, seat];
+    }
+    if (wait === null) return;
+    this.later(Math.ceil(wait / this.liveRate), () => {
+      this.state = this.synced();
+      if (bot !== null && this.module.acting(this.state).includes(bot)) this.runBot(bot);
+      else this.settled();
+    });
   }
 
   private winners(): readonly number[] {
@@ -110,8 +164,18 @@ export class ModuleRoom extends BaseRoom {
     this.pending = [];
     this.wait = null;
     if (this.closed || this.phase !== "playing" || this.state === null) return;
-    // Bağlı kimse yoksa oyun durur; biri dönünce sürer.
-    if (!this.seats.some((s) => s.kind === "human" && s.conn !== null)) return;
+    // Bağlı kimse yoksa oyun durur; biri dönünce sürer (gerçek zamanlı oyunda süre de durur).
+    if (!this.seats.some((s) => s.kind === "human" && s.conn !== null)) {
+      if (this.liveAt !== null) this.state = this.synced();
+      this.liveAt = null;
+      return;
+    }
+    if (this.module.live && this.module.phase(this.state) === "play") {
+      // Araya giren olay (biri koptu, döndü) süreyi sıfırlamasın.
+      if (this.liveAt !== null) this.state = this.synced();
+      if (this.module.phase(this.state) === "over") return this.settled();
+      return this.scheduleLive(this.module.live);
+    }
     const now = this.now();
 
     if (this.module.phase(this.state) === "roundOver") {
@@ -179,6 +243,8 @@ export class ModuleRoom extends BaseRoom {
   protected sendGameTo(seat: number): void {
     const conn = this.connOf(seat);
     if (conn === null || this.state === null) return;
+    // Gerçek zamanlı oyunda görüş, gönderildiği andaki süreyi taşır (yeniden bağlanan geride kalmasın).
+    if (this.phase === "playing") this.state = this.synced();
     conn.send({
       type: "table",
       view: this.module.viewFor(this.state, seat) as Readonly<Record<string, unknown>>,

@@ -6,7 +6,8 @@
   "type": "module",
   "description": "King dışındaki kahvehane oyunları: ortak oyun arayüzü, motorlar ve yapay zekâ. Saf TypeScript.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./words": "./src/words/index.ts"
   },
   "dependencies": {
     "@king/engine": "0.0.0"

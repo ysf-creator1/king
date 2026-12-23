@@ -104,8 +104,25 @@ export interface GameModule<S = unknown, V extends BaseView<R> = BaseView<never>
   viewFor(state: S, seat: number): V;
   /** Ağdan ya da kayıttan gelen hamle; biçimi bozuksa null. */
   parseMove(raw: unknown): M | null;
+  /** Sözlük gerekir (`@king/games/words`): yüklenmeden hamle uygulanmaz ve yapay zekâ çalışmaz. */
+  readonly needsWords?: boolean;
+  /** Gerçek zamanlı oyun (kelime yarışı): süreyi masa sahibi ilerletir. Yoksa oyun sıra sıra oynanır. */
+  readonly live?: LiveClock<S>;
   /** Yapay zekâ: yalnız görüşe bakar. Her zaman geçerli bir hamle döner. */
   decide(view: V, level: Level, random: () => number): M;
+}
+
+/**
+ * Gerçek zamanlı oyunun saati. Motor saf kalır: süreyi masa sahibi (cihaz ya da sunucu) ölçer ve `advance` ile
+ * verir; masadan kalkılınca süre ilerlemez. Süreler milisaniye.
+ */
+export interface LiveClock<S> {
+  /** Aradan geçen süreyi işler; süre dolduysa durum değişir. */
+  advance(state: S, ms: number): S;
+  /** Hamle gelmezse durumun kendiliğinden değişmesine (süre, ipucu) kalan; yoksa null. */
+  wakeIn(state: S): number | null;
+  /** Bu koltuktaki botun hamlesine kalan; hamle yapmayacaksa null. */
+  botIn(state: S, seat: number, level: Level): number | null;
 }
 
 /** Hamleden sonraki bekleme katı: 0 beklemez, 1 olağan (`holds` true). */
@@ -169,6 +186,13 @@ export function randomInt(state: WithRandom, n: number): number {
   const [value, next] = nextRandom(state.rng);
   state.rng = next;
   return Math.floor(value * n);
+}
+
+/** [0, 1) aralığında sayı. */
+export function nextLuck(state: WithRandom): number {
+  const [value, next] = nextRandom(state.rng);
+  state.rng = next;
+  return value;
 }
 
 const MAX_EVENTS = 12;

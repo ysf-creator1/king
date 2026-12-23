@@ -3,8 +3,8 @@ import type { BaseView } from "@king/games";
 import type { Moment } from "./bots";
 
 /** Botların tepki verebileceği büyük olaylar ve el sonu notları (ModuleTable'daki büyük anlarla aynı). */
-export const BIG_EVENTS: ReadonlySet<string> = new Set(["pisti"]);
-export const BIG_NOTES: ReadonlySet<string> = new Set(["okeyDiscard", "pairs", "fromHand", "mars", "backgammon", "failed", "double"]);
+export const BIG_EVENTS: ReadonlySet<string> = new Set(["pisti", "allLetters"]);
+export const BIG_NOTES: ReadonlySet<string> = new Set(["okeyDiscard", "pairs", "fromHand", "mars", "backgammon", "failed", "double", "mate"]);
 
 /** En iyi puanı alanlar; herkes eşitse kimse (tepkiye değmez). */
 function best(scores: readonly number[], low: boolean): number[] {

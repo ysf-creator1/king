@@ -1,0 +1,402 @@
+/* Kelime Dizmece: çini mavisi tahta, fildişi harf taşları. Tahta bulunduğu yere sığan en büyük kare. */
+
+.others {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 8px;
+}
+
+.others[data-players="4"] > [data-seat] > [aria-hidden] {
+  display: none;
+}
+
+.others[data-players="4"] > [data-seat] {
+  padding: 4px 11px;
+  border-radius: 13px;
+}
+
+.bag {
+  flex: none;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  margin-left: auto;
+}
+
+.bag svg {
+  position: absolute;
+  inset: 0;
+  fill: #8a5528;
+  stroke: #e9c98d;
+  stroke-width: 1;
+}
+
+.bag span {
+  position: relative;
+  margin-top: 9px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.bag span::before {
+  content: attr(data-n);
+}
+
+.fit {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+
+.board {
+  --cell: calc((min(100cqw, 100cqh, 900px) - 14px) / 15);
+  display: grid;
+  grid-template-columns: repeat(15, var(--cell));
+  grid-template-rows: repeat(15, var(--cell));
+  padding: 3px;
+  border-radius: 8px;
+  background: #0f3350;
+  box-shadow:
+    0 0 0 3px #c9973a,
+    0 8px 20px rgba(0, 0, 0, 0.45);
+  touch-action: manipulation;
+}
+
+.cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: #dbe7ea;
+  background-clip: padding-box;
+  box-shadow: inset 0 0 0 0.5px #8aa7b4;
+  cursor: pointer;
+  font: 800 calc(var(--cell) * 0.4) / 1 var(--font-body);
+}
+
+.cell[data-premium]::before {
+  font-size: max(9.5px, calc(var(--cell) * 0.36));
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.cell[data-premium="k3"] {
+  background: #a3252f;
+  color: #fff;
+}
+
+.cell[data-premium="k3"]::before {
+  content: "K3";
+}
+
+.cell[data-premium="k2"] {
+  background: #f0b9a8;
+  color: #6b1b12;
+}
+
+.cell[data-premium="k2"]::before {
+  content: "K2";
+}
+
+.cell[data-premium="h3"] {
+  background: #1f5f94;
+  color: #fff;
+}
+
+.cell[data-premium="h3"]::before {
+  content: "H3";
+}
+
+.cell[data-premium="h2"] {
+  background: #a9d3e6;
+  color: #0f3f5e;
+}
+
+.cell[data-premium="h2"]::before {
+  content: "H2";
+}
+
+.cell[data-premium="center"] {
+  background: #f0b9a8;
+  color: #a3252f;
+}
+
+.cell[data-premium="center"]::before {
+  content: "✦";
+  font-size: calc(var(--cell) * 0.8);
+}
+
+.tile {
+  z-index: 1;
+  border-radius: 14%;
+  background: linear-gradient(#fff8e6, #f0dfb8);
+  box-shadow:
+    inset 0 0 0 0.5px #a98f5c,
+    inset 0 -2px 0 #cfb581;
+  color: #23180c;
+}
+
+.letter {
+  font-size: calc(var(--cell) * 0.68);
+}
+
+.points {
+  position: absolute;
+  right: 7%;
+  bottom: 7%;
+  font-size: calc(var(--cell) * 0.3);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.points::before {
+  content: attr(data-n);
+}
+
+/* Küçük tahtada harfin puanı okunmaz: yalnız ıstakada yazar. */
+@container (max-width: 520px) {
+  .board .points {
+    display: none;
+  }
+}
+
+@container (max-height: 520px) {
+  .board .points {
+    display: none;
+  }
+}
+
+.joker {
+  color: #a3252f;
+}
+
+.last {
+  background: linear-gradient(#ffe9a8, #f3cf6c);
+}
+
+.mine {
+  background: linear-gradient(#c9f0d6, #97d9ae);
+  animation: drop calc(90ms * var(--motion, 2)) ease-out;
+}
+
+@keyframes drop {
+  from {
+    transform: scale(1.5);
+    opacity: 0.4;
+  }
+}
+
+.cursor,
+.over {
+  z-index: 2;
+  box-shadow: inset 0 0 0 2.5px #0b6b3f;
+  background: #c9f0d6;
+}
+
+.cursor::before {
+  visibility: hidden;
+}
+
+.arrow {
+  position: absolute;
+  font-size: calc(var(--cell) * 0.72);
+  color: #0b5a35;
+}
+
+.judged {
+  z-index: 4;
+}
+
+.badge {
+  position: absolute;
+  left: 60%;
+  bottom: 62%;
+  z-index: 5;
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.badge::before {
+  content: attr(data-n);
+}
+
+.good {
+  background: #0b5a35;
+  color: #fff;
+}
+
+.badWord {
+  background: #a3252f;
+  color: #fff;
+}
+
+/* Istaka */
+.rack {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  margin: 2px 8px 0;
+  padding: 8px 6px 10px;
+  border-radius: 12px;
+  background: linear-gradient(#8a5528, #6b3d1a);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.18);
+  touch-action: none;
+}
+
+.rackTile {
+  --cell: min(calc(50px * var(--card-b, 1)), calc((100vw - 58px) / 7));
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--cell);
+  height: var(--cell);
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: linear-gradient(#fff8e6, #f0dfb8);
+  color: #23180c;
+  box-shadow:
+    0 3px 0 #b99c66,
+    0 5px 6px rgba(0, 0, 0, 0.35);
+  font: 800 calc(var(--cell) * 0.58) / 1 var(--font-body);
+  cursor: grab;
+  touch-action: none;
+}
+
+.rackTile svg {
+  width: 56%;
+  fill: #a3252f;
+}
+
+.away {
+  opacity: 0.25;
+}
+
+.picked {
+  outline: 3px solid var(--color-accent);
+  transform: translateY(-6px);
+}
+
+.dragging {
+  z-index: 30;
+  pointer-events: none;
+}
+
+.alphabet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+  gap: 8px;
+}
+
+.alphabet button {
+  min-height: 50px;
+  border: 0;
+  border-radius: 8px;
+  background: linear-gradient(#fff8e6, #f0dfb8);
+  color: #23180c;
+  font-size: 22px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.swapHint {
+  margin: 0;
+  font-size: 16px;
+}
+
+.swapRow {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  padding: 10px 0;
+}
+
+.swapActions {
+  display: flex;
+  gap: 8px;
+}
+
+@media (orientation: landscape) and (max-height: 560px), (min-width: 960px) and (min-aspect-ratio: 5/4) {
+  .others {
+    grid-area: opp;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .fit {
+    grid-row: 1 / -1;
+    grid-column: 1;
+    margin: 6px;
+  }
+
+  /* Istaka tahtanın sağında dik durur: tahta bütün yüksekliği alır, harfler parmağa yakın kalır. */
+  .fit {
+    margin-right: 84px;
+  }
+
+  .rack {
+    grid-row: 1 / -1;
+    grid-column: 1;
+    align-self: center;
+    justify-self: end;
+    flex-direction: column;
+    margin: 0 8px;
+    padding: 8px 9px 11px;
+    gap: 7px;
+  }
+
+  .rack .rackTile {
+    --cell: min(calc(50px * var(--card-b, 1)), calc((100dvh - 78px) / 7), 58px);
+  }
+
+  .rack .picked {
+    transform: translateX(-7px);
+  }
+}
+
+@media (min-width: 960px) and (min-height: 561px) and (min-aspect-ratio: 5/4) {
+  .fit {
+    grid-row: 2 / -1;
+    margin-right: 104px;
+  }
+
+  .rack .rackTile {
+    --cell: 66px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .others > [data-seat] > [aria-hidden] {
+    display: none;
+  }
+
+  .others > [data-seat] {
+    padding: 1px 9px;
+    border-radius: 10px;
+  }
+
+  .bag {
+    width: 34px;
+    height: 34px;
+  }
+
+  .rack {
+    gap: 5px;
+  }
+}

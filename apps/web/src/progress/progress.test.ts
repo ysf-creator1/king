@@ -86,9 +86,24 @@ describe("birikim ve rozetler", () => {
   it("taşçı her taş oyununda galibiyet, ocakçı her oyunda biten maç ister", () => {
     let p = play(EMPTY_PROGRESS, match({ game: "okey" }), match({ game: "yuzBir" }));
     expect(qualifying(p)).not.toContain("tasci");
-    p = play(p, match({ game: "perisan" }));
+    p = play(p, match({ game: "perisan" }), match({ game: "domino" }), match({ game: "kastet" }));
     expect(qualifying(p)).toContain("tasci");
     expect(qualifying(p)).not.toContain("ocakci");
+  });
+
+  it("tahta ve kelime rozetleri: zarcı yalnız tavlaları, hamle ustası dama ve satrancı, söz ustası iki kelime oyununu ister", () => {
+    let p = play(EMPTY_PROGRESS, match({ game: "tavla" }), match({ game: "turnuvaTavla" }), match({ game: "kizTavlasi" }), match({ game: "dama" }), match({ game: "kelimeDizme" }));
+    expect(qualifying(p)).toContain("zarci");
+    expect(qualifying(p)).not.toContain("hamleci");
+    expect(qualifying(p)).not.toContain("sozUstasi");
+    p = play(p, match({ game: "satranc" }), match({ game: "kelimeYarisi" }));
+    expect(qualifying(p)).toEqual(expect.arrayContaining(["hamleci", "sozUstasi"]));
+  });
+
+  it("berabere biten maç galibiyet serisini bozmaz, karaktere kayıp yazmaz", () => {
+    const p = play(EMPTY_PROGRESS, match({ game: "satranc" }), match({ game: "satranc", won: false, draw: true, cast: ["sabri"] }), match({ game: "satranc" }));
+    expect(p.winRun).toBe(2);
+    expect(p.vs.sabri).toBeUndefined();
   });
 
   it("usta eli ve zor lokma", () => {

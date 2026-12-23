@@ -2,7 +2,7 @@
 /**
  * Yeni oyunun iskeleti: bütün kayıt noktaları tek komutla bağlanır, oyun ilk dakikadan derlenir ve testten geçer.
  *
- *   npm run yeni-oyun -- perisan "Perişan" tas 4        # kimlik, menüdeki ad, bölüm (kart | tas | tavla), kişi (4 ya da 2-4)
+ *   npm run yeni-oyun -- perisan "Perişan" tas 4        # kimlik, menüdeki ad, bölüm (kart | tas | tahta | kelime), kişi (4 ya da 2-4)
  *
  * Yazdıkları (hepsi yeni dosya, ortak dosyalara yalnız `// yeni-oyun:` işaretinin önüne birer satır):
  * - packages/games/src/<klasör>/{view,game,ai}.ts  çalışan yer tutucu oyun: sırayla "Bitir", sonra el biter
@@ -21,11 +21,11 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const [id, name, sectionArg, playersArg = "4"] = process.argv.slice(2);
-const SECTIONS = { kart: "cards", tas: "tiles", "taş": "tiles", tavla: "tavla" };
+const SECTIONS = { kart: "cards", tas: "tiles", "taş": "tiles", tahta: "board", kelime: "words" };
 const section = SECTIONS[sectionArg?.toLocaleLowerCase("tr")];
 
 if (!id || !name || !section || !/^[a-z][a-zA-Z0-9]*$/.test(id) || !/^(\d)(-(\d))?$/.test(playersArg)) {
-  console.error('Kullanım: npm run yeni-oyun -- <kimlik> "<Ad>" <kart|tas|tavla> [kişi: 4 ya da 2-4]\n  kimlik küçük harfle başlar, Türkçe harf yok (ör. perisan, cifteKale)');
+  console.error('Kullanım: npm run yeni-oyun -- <kimlik> "<Ad>" <kart|tas|tahta|kelime> [kişi: 4 ya da 2-4]\n  kimlik küçük harfle başlar, Türkçe harf yok (ör. perisan, cifteKale)');
   process.exit(1);
 }
 const [, lo, , hi] = playersArg.match(/^(\d)(-(\d))?$/);
@@ -336,7 +336,8 @@ insert(
 const emblem = {
   cards: `<CardEmblem rank="${name[0].toLocaleUpperCase("tr")}" suit="H" />`,
   tiles: `<TileEmblem number="${name[0].toLocaleUpperCase("tr")}" tone="red" />`,
-  tavla: `<BoardEmblem>{die(14, 14, [[10, 10]])}</BoardEmblem>`,
+  board: `<BoardEmblem>{die(14, 14, [[10, 10]])}</BoardEmblem>`,
+  words: `<TileEmblem number="${name[0].toLocaleUpperCase("tr")}" tone="blue" />`,
 }[section];
 insert("apps/web/src/components/GameEmblem.tsx", "// yeni-oyun: simge", `  ${id}: ${emblem},\n`);
 
@@ -358,6 +359,7 @@ insert(
   `    ${id}: [\n      {\n        title: "Amaç",\n        lines: ["Kurallar yazılacak (docs/kurallar/${dir}.md)."],\n      },\n    ],\n`,
 );
 
+insert("scripts/oyun-surumu.mjs", "// yeni-oyun: klasör", `  ${id}: "${dir}",\n`);
 insert("scripts/hizli.mjs", "// yeni-oyun: kısa test", `  ${dir}: { tests: [${q(files.test)}, ...COMMON_TABLE], grep: ${q(name)} },\n`);
 
 console.log(`${name} iskeleti kuruldu. Yeni dosyalar:\n${Object.values(files).map((f) => "  " + f).join("\n")}
