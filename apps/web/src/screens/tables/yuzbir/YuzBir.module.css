@@ -64,7 +64,8 @@
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
-  gap: 6px 8px;
+  /* Sıralar arası dar: orta alan çok per alsın (yanlar ayrık kalsın). */
+  gap: 2px 8px;
   margin: 0;
   padding: 8px;
   overflow-y: auto;
@@ -116,7 +117,7 @@
 
 .meld {
   display: block;
-  padding: 2px;
+  padding: 1px 2px;
   border: 0;
   border-radius: 7px;
   background: none;
@@ -363,7 +364,7 @@
   }
 
   .melds {
-    gap: 4px 6px;
+    gap: 2px 6px;
     padding: 4px 6px;
   }
 
