@@ -17,7 +17,7 @@ import { GAME_UI } from "./registry";
 import { TileBack } from "./Tile";
 import s from "./Tables.module.css";
 import type { SeatsInfo } from "./types";
-import { GUIDED_GAMES, GuideContext } from "./guide";
+import { GuideContext, NEWCOMER_GAMES } from "./guide";
 import { Celebration } from "./Celebration";
 import { useTables } from "../../tables/useTables";
 import type { ReactionId } from "@king/protocol";
@@ -127,8 +127,8 @@ export function ModuleTable({
   const summary = useSummaryOpen(view, hold);
   useCues(view, canAct, settings);
   const finished = useTables((st) => st.results.filter((r) => r.game === game && !r.abandoned).length);
-  const guided = !online && finished < GUIDED_GAMES;
-  const guide = useMemo(() => ({ guided, online }), [guided, online]);
+  const newcomer = !online && finished < NEWCOMER_GAMES;
+  const guide = useMemo(() => ({ online }), [online]);
 
   const [noticeId, setNoticeId] = useState(notice?.id ?? 0);
   if (notice && notice.id !== noticeId) {
@@ -172,7 +172,7 @@ export function ModuleTable({
   return (
     <FlightProvider rootRef={rootRef} scale={motionScale(settings)} templates={{ card: <CardBack />, tile: <TileBack /> }}>
       <GuideContext.Provider value={guide}>
-        <main ref={rootRef} className={[ts.screen, s.moduleScreen].join(" ")} data-testid="module-table" data-game={game} data-info={settings.infoTexts || guided ? "on" : "off"}>
+        <main ref={rootRef} className={[ts.screen, s.moduleScreen].join(" ")} data-testid="module-table" data-game={game} data-info={settings.infoTexts ? "on" : "off"}>
           <header className={s.topBar}>
             <ExitButton className={[ts.roundButton, ts.barButton, s.exitButton].join(" ")} online={online} onExit={onExit} />
             <div className={s.chip}>
@@ -213,7 +213,7 @@ export function ModuleTable({
             moment={moment}
             stamp={`${view.round}-${lastId}`}
             myTurn={canAct}
-            teaseSlow={!guided}
+            teaseSlow={!newcomer}
             still={motionScale(settings) === 0}
           />
           {summary && view.phase === "over" && (view.winners ?? []).includes(view.me) && motionScale(settings) > 0 && <Celebration />}

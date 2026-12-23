@@ -14,7 +14,7 @@ import { vibrate } from "../../../game/feedback";
 import { suitOrderOf, timingFor, type Settings } from "../../../game/settings";
 import { cardName, format, strings } from "../../../i18n";
 import { motionScale } from "../../../game/motion";
-import { useGuided, useTableOnline } from "../guide";
+import { useTableOnline } from "../guide";
 import { useGame } from "../../../game/useGame";
 import { useLandscape } from "../../../game/useLandscape";
 import { useCardScale } from "../../../game/cardScale";
@@ -150,8 +150,7 @@ export function CardTable({
 }: CardTableProps) {
   // Oynanamaz kartı soluklaştırmak bir eğitici destek: kapalıyken bütün kartlar aynı görünür.
   // İlk iki maçta (yol gösterme) de açık.
-  const guided = useGuided();
-  const dimIllegal = useGame((st) => st.training.supports.dimIllegal) || guided;
+  const dimIllegal = useGame((st) => st.training.supports.dimIllegal);
   // Eğitici mod → "Geri al" açıksa kart hemen gitmez: kısa süre "Geri al" düğmesi çıkar (yanlış dokunuşa çare).
   const online = useTableOnline();
   const undoOn = useGame((st) => st.training.supports.undo) && !online;

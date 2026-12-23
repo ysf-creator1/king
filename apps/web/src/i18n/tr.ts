@@ -717,7 +717,7 @@ export const tr = {
           "?mustBeat Yerdeki kartı geçebiliyorsan geçmek zorundasın.",
           "O renk sende yoksa koz atarsın. Koz her kartı geçer.",
           "?trumpBreak Bir ele koz atılmadan kozla açılmaz.",
-          "İlk iki maçında atamayacağın kartlar soluk görünür; sonra bunu Eğitici mod'dan açabilirsin.",
+          "Atamayacağın kartların soluk görünmesini Eğitici mod'dan açabilirsin.",
         ],
       },
       {
@@ -1401,7 +1401,7 @@ export const tr = {
     animSpeed: "Animasyon hızı",
     animSpeedHint: "1 en yavaş, 10 en hızlı. Kart, taş, pul hareketleri ve rakiplerin bekleme süresi buna uyar.",
     infoTexts: "Bilgi yazıları",
-    infoTextsHint: "Masada sıra ve hamle açıklamaları. Her oyunun ilk iki maçında kendiliğinden açıktır. Kapalıyken yalnız önemli bilgi ve uyarılar kısa süre çıkar.",
+    infoTextsHint: "Masada sıra ve hamle açıklamaları. Kapalıyken yalnız önemli bilgi ve uyarılar kısa süre çıkar.",
     yuzBirWarn: "101'de işler taş uyarısı",
     yuzBirWarnHint: "Yere işlenebilecek bir taşı atarken önce sorar.",
     tavlaConfirm: "Tavlada hamleyi Tamam ile onayla",
