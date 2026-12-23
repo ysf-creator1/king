@@ -27,12 +27,11 @@ export function PlayingCard({ card, className, style, small, fly }: PlayingCardP
   const rank = rankLabel(card);
   const value = rankOf(card);
   const court = value >= 11 && value <= 13;
-  const under = value === 6 || value === 9 ? s.underlined : "";
   // Alt köşenin sayısı CSS ile çizilir: metin olarak bir kez geçsin (ekran okuyucu ve
   // erişilebilir ad denetimi kartı "Q" diye okur, "QQ" değil).
   const corner = (extra: string | undefined, drawn: boolean) => (
     <span className={[s.corner, extra].join(" ")}>
-      {drawn ? <span className={[s.rank, s.drawnRank, under].join(" ")} data-rank={rank} /> : <span className={[s.rank, under].join(" ")}>{rank}</span>}
+      {drawn ? <span className={[s.rank, s.drawnRank].join(" ")} data-rank={rank} /> : <span className={s.rank}>{rank}</span>}
       <SuitIcon suit={suit} size={small ? 12 : 16} className={s.pip} />
     </span>
   );

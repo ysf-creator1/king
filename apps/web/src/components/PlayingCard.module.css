@@ -52,13 +52,6 @@
   letter-spacing: -0.06em;
 }
 
-/* 6 ile 9 ters köşede karışmasın: altı çizili. */
-.underlined {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 2px;
-}
-
 .drawnRank::before {
   content: attr(data-rank);
 }
