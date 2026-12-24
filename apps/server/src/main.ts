@@ -3,7 +3,7 @@
  * - PORT (8787), HOST (0.0.0.0; Caddy arkasında 127.0.0.1)
  * - ALLOWED_ORIGINS: virgülle ayrılmış izinli kaynaklar (boşsa hepsi; yayında mutlaka ver)
  * - BOT_THREADS: bot iş parçacığı sayısı (varsayılan: çekirdek sayısı − 1, en az 1)
- * - MAX_ROOMS (500), MAX_ROOMS_PER_IP (16), MAX_CONNECTIONS_PER_IP (48)
+ * - MAX_ROOMS (500), MAX_ROOMS_PER_IP (16), MAX_CONNECTIONS_PER_IP (250)
  * - Zamanlama (ms; testler için): BOT_MIN_MS, BOT_MAX_MS, TRICK_HOLD_MS, GRACE_MS
  * - USAGE_DIR: kullanım kayıtlarının klasörü (yayında /var/lib/oyunhane); verilmezse kayıt ve rapor kapalı
  */

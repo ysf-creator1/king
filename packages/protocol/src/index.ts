@@ -49,6 +49,12 @@ export const VOICE_MAX_AUDIO_CHARS = 256 * 1024;
 export const MAX_VOICE_MESSAGE_BYTES = VOICE_MAX_AUDIO_CHARS + 1024;
 /** Kabul edilen ses biçimleri (MediaRecorder: Safari mp4/AAC, Chrome/Firefox webm ya da ogg/Opus). */
 const VOICE_MIME = /^audio\/(mp4|webm|ogg|aac|mpeg)(;\s?codecs="?[a-z0-9.]{1,16}"?)?$/;
+/** Bir odada en çok kişi (açık oda: Kelime Yarışı). Oyunun kendi sınırını sunucudaki modül koyar. */
+export const MAX_SEATS = 100;
+/** Bundan kalabalık odada sesli mesaj kapalı: her mesaj herkese iletilir. */
+export const VOICE_MAX_SEATS = 8;
+/** `create` ve `join` ile giden "yakında gördüğüm sorular" listesinin en uzunu (8 KB sınırına sığar). */
+export const MAX_SEEN = 400;
 /** Sıra süresi seçenekleri (saniye); 0: süre yok. */
 export const TURN_SECONDS = [0, 15, 30, 60] as const;
 export type TurnSeconds = (typeof TURN_SECONDS)[number];
@@ -73,6 +79,8 @@ interface CreateCommon {
   readonly name: string;
   readonly botLevel: BotLevel;
   readonly turnSeconds: TurnSeconds;
+  /** Bu oyuncuya yakın saatlerde sorulanlar, eskiden yeniye (kelime yarışı): oda bunları yeniden sormaz. */
+  readonly seen?: readonly string[];
 }
 
 /** Yeni oyunların masa ayarları: ilkel değerler. Geçerliliğini oyunun modülü denetler (sunucu). */
@@ -81,7 +89,7 @@ export type ModuleRules = Readonly<Record<string, string | number | boolean>>;
 export type GameClientMessage =
   | (CreateCommon & { readonly game: "king"; readonly rules: TableRules })
   | (CreateCommon & { readonly game: ModuleGameKind; readonly rules: ModuleRules; readonly players: number })
-  | { readonly type: "join"; readonly v: number; readonly gv?: GameVersionMap; readonly code: string; readonly name: string }
+  | { readonly type: "join"; readonly v: number; readonly gv?: GameVersionMap; readonly code: string; readonly name: string; readonly seen?: readonly string[] }
   /** Kopan bağlantıdan sonra aynı koltuğa dönüş (jeton cihazda saklanır). */
   | { readonly type: "resume"; readonly v: number; readonly gv?: GameVersionMap; readonly code: string; readonly token: string }
   /** Kurucu, oyun başlamadan bir oyuncuyu masadan çıkarır; çıkarılan bu odaya yeniden giremez. */
@@ -156,7 +164,7 @@ export interface KingRoomInfo extends RoomCommon {
 
 export interface ModuleRoomInfo extends RoomCommon {
   readonly game: ModuleGameKind;
-  /** 2–4 koltuk. */
+  /** 2–4 koltuk; açık odada gelenler kadar (en çok `MAX_SEATS`). Açık odada `empty` koltuk gösterilmez. */
   readonly seats: readonly SeatStatus[];
   readonly rules: ModuleRules;
 }
@@ -314,6 +322,11 @@ const gvOf = (v: unknown): { gv?: GameVersionMap } => {
   return { gv: Object.fromEntries(entries) as GameVersionMap };
 };
 
+const seenOf = (v: unknown): { seen?: readonly string[] } =>
+  Array.isArray(v) && v.length > 0 && v.length <= MAX_SEEN && v.every((x) => typeof x === "string" && x.length <= 12) ? { seen: v as string[] } : {};
+
+const isSeat = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0 && v < MAX_SEATS;
+
 const isToken = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{32}$/.test(v);
 
 /** Sunucunun ürettiği koltuk jetonu biçimi (128 bit, onaltılık). */
@@ -347,7 +360,7 @@ export function parseClientMessage(data: string): ClientMessage | null {
       const game: unknown = raw.game ?? "king";
       if (!versioned || name === null || !oneOf<GameKind>(game, GAME_KINDS)) return null;
       if (!oneOf(raw.botLevel, BOT_LEVELS) || !oneOf(raw.turnSeconds, TURN_SECONDS)) return null;
-      const common = { type: "create", v, ...gvOf(raw.gv), name, botLevel: raw.botLevel, turnSeconds: raw.turnSeconds } as const;
+      const common = { type: "create", v, ...gvOf(raw.gv), name, botLevel: raw.botLevel, turnSeconds: raw.turnSeconds, ...seenOf(raw.seen) } as const;
       if (game === "king") {
         const rules = sanitizeRules(raw.rules);
         return rules === null ? null : { ...common, game, rules };
@@ -362,7 +375,7 @@ export function parseClientMessage(data: string): ClientMessage | null {
       const name = cleanName(raw.name);
       const code = normalizeCode(raw.code);
       if (!versioned || name === null || code === null) return null;
-      return { type: "join", v, ...gvOf(raw.gv), code, name };
+      return { type: "join", v, ...gvOf(raw.gv), code, name, ...seenOf(raw.seen) };
     }
     case "resume": {
       const code = normalizeCode(raw.code);
@@ -378,9 +391,9 @@ export function parseClientMessage(data: string): ClientMessage | null {
     case "playCard":
       return isCardId(raw.card) ? { type: "playCard", card: raw.card } : null;
     case "sit":
-      return oneOf(raw.seat, [0, 1, 2, 3]) ? { type: "sit", seat: raw.seat } : null;
+      return isSeat(raw.seat) ? { type: "sit", seat: raw.seat } : null;
     case "kick":
-      return oneOf(raw.seat, [0, 1, 2, 3]) ? { type: "kick", seat: raw.seat } : null;
+      return isSeat(raw.seat) ? { type: "kick", seat: raw.seat } : null;
     case "hello": {
       if (!versioned || !isLobbySecret(raw.secret) || !oneOf(raw.status, PLAYER_STATUSES)) return null;
       const name = raw.name === null || raw.name === undefined ? null : cleanName(raw.name);
@@ -442,9 +455,9 @@ export function parseServerMessage(data: unknown): ServerMessage | null {
   if (!isObject(raw) || !oneOf(raw.type, SERVER_TYPES)) return null;
   switch (raw.type) {
     case "welcome":
-      return typeof raw.code === "string" && oneOf(raw.seat, [0, 1, 2, 3]) && isToken(raw.token) ? (raw as ServerMessage) : null;
+      return typeof raw.code === "string" && isSeat(raw.seat) && isToken(raw.token) ? (raw as ServerMessage) : null;
     case "room":
-      return isObject(raw.room) && Array.isArray(raw.room.seats) && raw.room.seats.length >= 2 && raw.room.seats.length <= 4 ? (raw as ServerMessage) : null;
+      return isObject(raw.room) && Array.isArray(raw.room.seats) && raw.room.seats.length >= 1 && raw.room.seats.length <= MAX_SEATS ? (raw as ServerMessage) : null;
     case "game":
       return isObject(raw.view) && Array.isArray(raw.events) && Array.isArray(raw.pending) ? (raw as ServerMessage) : null;
     case "table":

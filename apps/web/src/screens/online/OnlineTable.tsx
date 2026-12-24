@@ -41,9 +41,9 @@ export function botNamesFor(seats: readonly SeatStatus[]): string[] {
 }
 
 /** Çevrimiçi masa menüsü: ayarlar, ana menüye dön (oda açık kalır), odadan çık. */
-export function OnlineMenu({ onClose, onRules, onSettings, onToMenu, onLeave }: { onClose(): void; onRules?: () => void; onSettings(): void; onToMenu(): void; onLeave(): void }) {
+export function OnlineMenu({ onClose, onRules, onSettings, onToMenu, onLeave, race = false }: { race?: boolean; onClose(): void; onRules?: () => void; onSettings(): void; onToMenu(): void; onLeave(): void }) {
   const [confirm, setConfirm] = useState(false);
-  if (confirm) return <LeaveSheet onCancel={() => setConfirm(false)} onLeave={onLeave} />;
+  if (confirm) return <LeaveSheet race={race} onCancel={() => setConfirm(false)} onLeave={onLeave} />;
   return (
     <Sheet title={strings.tableMenu.title} onClose={onClose}>
       <div className={ts.menuList}>
@@ -58,7 +58,7 @@ export function OnlineMenu({ onClose, onRules, onSettings, onToMenu, onLeave }: 
         </button>
         <button type="button" className={ts.menuItem} onClick={onToMenu}>
           <span className={ts.optionName}>{t.menuToMenu}</span>
-          <span className={ts.optionHint}>{t.menuToMenuHint}</span>
+          <span className={ts.optionHint}>{race ? t.menuToMenuHintRace : t.menuToMenuHint}</span>
         </button>
         <button type="button" className={ts.menuItem} onClick={() => setConfirm(true)}>
           <span className={ts.optionName}>{t.leave}</span>

@@ -1,6 +1,7 @@
 import type { ModuleRoomInfo } from "@king/protocol";
 import { useGame, useGameStore } from "../../game/useGame";
 import { format, strings } from "../../i18n";
+import { openMax } from "../../online/lobbyLink";
 import type { OnlineModuleTable as TableState } from "../../online/store";
 import { useOnline, useOnlineStore } from "../../online/useOnline";
 import { ModuleTable } from "../tables/ModuleTable";
@@ -22,6 +23,7 @@ export function OnlineModuleTable({ room, table, mySeat }: { room: ModuleRoomInf
   const names = seatNames(room.seats);
   const bots = botSeats(room.seats);
   const characters = seatCharacters(room.seats);
+  const race = openMax(room.game) !== null;
   const leave = () => {
     online.getState().leave();
     gameStore.getState().goTo("menu");
@@ -35,7 +37,7 @@ export function OnlineModuleTable({ room, table, mySeat }: { room: ModuleRoomInf
         note: (seat) => {
           const slot = room.seats[seat];
           if (slot?.kind !== "human") return null;
-          return slot.away ? t.away : slot.connected ? null : t.disconnected;
+          return slot.away ? (race ? t.awayRace : t.away) : slot.connected ? null : t.disconnected;
         },
         timer: deadline !== null && wait === "turn" ? { seats: pending, deadline } : null,
         character: (seat) => characters[seat] ?? null,
@@ -48,12 +50,13 @@ export function OnlineModuleTable({ room, table, mySeat }: { room: ModuleRoomInf
       online
       banner={<IdleBanner room={room} mySeat={mySeat} />}
       notice={notice}
-      reactions={{ bots, incoming: reactIn, send: online.getState().sendReact }}
+      reactions={{ bots: race ? bots.filter((seat) => room.seats[seat]?.kind === "bot") : bots, incoming: reactIn, send: online.getState().sendReact }}
       rematch={<RematchPanel room={room} mySeat={mySeat} names={names} winners={view.winners ?? []} onLeave={leave} />}
       exitLabel={strings.gameOver.mainMenu}
       waiting={view.phase === "roundOver" && wait === "ready" && !pending.includes(mySeat) ? format(t.waitingPlayers, { n: pending.length }) : null}
       renderMenu={(close) => (
         <OnlineMenu
+          race={race}
           onClose={close}
           onRules={() => {
             close();

@@ -6,7 +6,7 @@
  */
 import { IllegalMove, holdFactor } from "@king/games";
 import type { GameClientMessage as ClientMessage, ErrorCode, ModuleGameKind, ModuleRules, RoomInfo } from "@king/protocol";
-import { BaseRoom, type BaseRoomOptions } from "./baseRoom.js";
+import { BaseRoom, CROWD, CROWD_SEND_MS, type BaseRoomOptions } from "./baseRoom.js";
 import { decideModule, moduleOf, type ModuleBotRequest } from "./bots.js";
 
 /** Gerçek zamanlı oyunda oynayan insan kalmayınca kalan botlar bu kadar hızlanır. */
@@ -32,13 +32,21 @@ export class ModuleRoom extends BaseRoom {
   /** Gerçek zamanlı oyunda sürenin en son işlendiği an; oyun duruyorsa null. */
   private liveAt: number | null = null;
   private liveRate = 1;
+  /** Bu odada sorulanlar (`GameModule.question`), eskiden yeniye. */
+  private readonly asked = new Set<string>();
+  protected override readonly openMax: number | null;
+  /** Herkese giden son görüşün aşaması; kalabalıkta aynı aşamadaki değişiklikler toplu gider. */
+  private sentStage: string | null = null;
+  private crowdTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(options: ModuleRoomOptions) {
-    super(options, options.players);
+    // Açık odada koltuklar gelenlerle eklenir.
+    super(options, moduleOf(options.game).open ? 0 : options.players);
     this.game = options.game;
     this.kind = options.game;
     this.rules = options.rules;
     this.module = moduleOf(options.game);
+    this.openMax = this.module.open?.max ?? null;
   }
 
   protected get hasGame(): boolean {
@@ -50,7 +58,7 @@ export class ModuleRoom extends BaseRoom {
   }
 
   protected newGame(): void {
-    this.state = this.module.create(this.rules, this.seats.length, this.seed());
+    this.state = this.module.create(this.rules, this.seats.length, this.seed(), this.recent());
     this.phase = "playing";
     this.ready.clear();
     this.holdUntil = 0;
@@ -59,13 +67,44 @@ export class ModuleRoom extends BaseRoom {
     this.update();
   }
 
+  /**
+   * Yeni oyunda sorulmayacaklar: masadakilerin yakında gördükleri ve bu odada sorulanlar. Hepsi tükenirse en az
+   * kişinin gördüğü (eşitse eski olan) önce kullanılsın diye öyle sıralanır; odada sorulanı herkes görmüştür.
+   */
+  private recent(): string[] {
+    const seen = new Map<string, number>();
+    for (const slot of this.seats) if (slot.kind === "human") for (const key of slot.seen) if (!this.asked.has(key)) seen.set(key, (seen.get(key) ?? 0) + 1);
+    return [...[...seen].sort((a, b) => a[1] - b[1]).map(([key]) => key), ...this.asked];
+  }
+
+  /** Kalabalık odada aynı aşamadaki değişiklikler (biri buldu, pas dedi) saniyede bir toplu gider. */
+  protected override sendGame(): void {
+    const stage = this.module.live?.stage(this.state) ?? null;
+    if (this.module.question) this.asked.add(this.module.question(this.module.viewFor(this.state, 0)));
+    if (this.seats.length > CROWD && stage !== null && stage === this.sentStage) {
+      this.crowdTimer ??= setTimeout(() => this.guard(() => this.sendAll()), CROWD_SEND_MS);
+      return;
+    }
+    this.sentStage = stage;
+    this.sendAll();
+  }
+
+  private sendAll(): void {
+    if (this.crowdTimer !== null) clearTimeout(this.crowdTimer);
+    this.crowdTimer = null;
+    if (!this.closed) super.sendGame();
+  }
+
   protected gameMessage(seat: number, message: ClientMessage): ErrorCode | null {
     switch (message.type) {
       case "move": {
         const move = this.module.parseMove(message.move);
         if (move === null) return "badMessage";
         if (this.phase !== "playing" || this.wait !== "turn" || !this.pending.includes(seat)) return "notAllowed";
-        return this.applyMove(seat, move) ? null : "notAllowed";
+        if (!this.applyMove(seat, move)) return "notAllowed";
+        // Toplu gönderim bekliyorsa hamleyi yapan kendi sonucunu hemen görür.
+        if (this.crowdTimer !== null) this.sendGameTo(seat);
+        return null;
       }
       case "ready":
         if (this.state === null || this.module.phase(this.state) !== "roundOver") return "notAllowed";
@@ -132,6 +171,20 @@ export class ModuleRoom extends BaseRoom {
     this.endTurnWindow();
     this.liveAt = this.now();
     this.liveRate = acting.length === 0 || acting.some((s) => !this.automated(s)) ? 1 : LIVE_FAST_FORWARD;
+    const open = this.module.open;
+    if (open) {
+      // Masada olmayanlar yarışı bekletmez: hepsinin yerine birlikte pas geçilir.
+      const absent = acting.filter((s) => this.seats[s]!.kind === "human" && this.automated(s));
+      if (absent.length > 0) {
+        this.later(0, () => {
+          let state = this.synced();
+          for (const seat of absent) if (this.module.acting(state).includes(seat)) state = this.module.apply(state, seat, open.sitOut(state));
+          this.state = state;
+          this.settled();
+        });
+        return;
+      }
+    }
     let wait = live.wakeIn(this.state);
     let bot: number | null = null;
     for (const seat of acting) {

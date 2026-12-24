@@ -736,3 +736,8 @@
     align-content: flex-start;
   }
 }
+
+/* Kalabalık oyun sonunda kendi satırım. */
+.myRow {
+  background: rgba(255, 255, 255, 0.1);
+}

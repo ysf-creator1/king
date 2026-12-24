@@ -16,12 +16,21 @@ export function fieldText(game: ModuleId, key: string): FieldText {
 
 export const optionText = (text: FieldText, value: string | number) => text.options?.[String(value)] ?? format(text.option ?? "{n}", { n: value });
 
+/** Oda ekranında hep yazılan ayarlar (`quick`): "Kaç kelime: 10 kelime". */
+export function quickRules(game: ModuleId, rules: Rules): string[] {
+  return moduleOf(game).fields.flatMap((field) => {
+    const text = fieldText(game, field.key);
+    return field.kind === "choice" && field.quick ? [optionText(text, rules[field.key] as string | number)] : [];
+  });
+}
+
 /** Varsayılandan farklı masa ayarları: "Gösterge: kapalı". */
 export function changedRules(game: ModuleId, rules: Rules): string[] {
   return moduleOf(game).fields.flatMap((field) => {
     const value = rules[field.key];
     if (value === undefined || value === field.fallback) return [];
     const text = fieldText(game, field.key);
+    if (field.kind === "choice" && field.quick) return [];
     return [`${text.name}: ${typeof value === "boolean" ? (value ? strings.tables.ruleOn : strings.tables.ruleOff) : optionText(text, value)}`];
   });
 }

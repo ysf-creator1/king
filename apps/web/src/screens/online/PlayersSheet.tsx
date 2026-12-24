@@ -1,11 +1,11 @@
-import { GAME_KINDS, MAX_OUTGOING_INVITES, NAME_MAX_LENGTH, cleanName, type GameKind, type LobbyPlayer } from "@king/protocol";
+import { GAME_KINDS, NAME_MAX_LENGTH, cleanName, outgoingInvitesFor, type GameKind, type LobbyPlayer } from "@king/protocol";
 import { useEffect, useState } from "react";
 import { formStyles as f } from "../../components/Form";
 import { Sheet } from "../../components/Sheet";
 import { useGameStore } from "../../game/useGame";
 import { format, strings } from "../../i18n";
 import { displayName, type OutgoingInvite } from "../../online/lobby";
-import { gameChoice, inviteToTable } from "../../online/lobbyLink";
+import { gameChoice, hasRoomLeft, inviteToTable } from "../../online/lobbyLink";
 import { useLobby, useLobbyStore } from "../../online/useLobby";
 import { useOnline, useOnlineStore } from "../../online/useOnline";
 import { GameEmblem } from "../../components/GameEmblem";
@@ -46,9 +46,10 @@ export function PlayersSheet({ onClose }: { onClose(): void }) {
 
   // Oyun sürerken teklif gönderilemez; lobide boş koltuk yoksa da.
   const inGame = session !== null && room !== null && room.phase !== "lobby";
-  const full = room?.phase === "lobby" && room.seats.every((x) => x.kind !== "empty");
+  const full = room?.phase === "lobby" && !hasRoomLeft(room);
   const pendingCount = outgoing.filter((x) => x.state === "sending" || x.state === "pending").length;
-  const tooMany = pendingCount >= MAX_OUTGOING_INVITES;
+  const maxInvites = outgoingInvitesFor(room?.game ?? "king");
+  const tooMany = pendingCount >= maxInvites;
   const nameChanged = (cleanName(name) ?? "") !== (cleanName(savedName) ?? "");
 
   const offer = (player: LobbyPlayer, kind: GameKind) => inviteToTable(player, gameChoice(kind, game, tables), game, online, lobby);
@@ -100,7 +101,7 @@ export function PlayersSheet({ onClose }: { onClose(): void }) {
 
       {inGame && <p className={s.note}>{t.inGame}</p>}
       {!inGame && full && <p className={s.note}>{t.roomFull}</p>}
-      {!inGame && !full && tooMany && <p className={s.note}>{format(t.tooMany, { n: MAX_OUTGOING_INVITES })}</p>}
+      {!inGame && !full && tooMany && <p className={s.note}>{format(t.tooMany, { n: maxInvites })}</p>}
       {players?.some((p) => p.status === "playing") && !inGame && <p className={s.note}>{t.busyHint}</p>}
 
       {status !== "on" || players === null ? (

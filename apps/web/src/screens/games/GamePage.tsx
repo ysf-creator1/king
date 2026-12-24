@@ -15,6 +15,7 @@ import { useTables, useTablesStore } from "../../tables/useTables";
 import ts from "../table/Table.module.css";
 import s from "./Games.module.css";
 import { preloadGame } from "../tables/registry";
+import { QuickFields } from "../tables/GameSettings";
 import { RankRow } from "../progress/ProgressSheet";
 
 const t = strings.gameMenu;
@@ -35,6 +36,7 @@ function GamePageLayout({
   onNewGame,
   onOnline,
   actions,
+  quick,
 }: {
   game: GameId;
   primary: { title: string; hint: string; onClick(): void };
@@ -42,6 +44,8 @@ function GamePageLayout({
   onNewGame?: (() => void) | undefined;
   onOnline(): void;
   actions: readonly PageAction[];
+  /** Oyuna girmeden seçilen ayarlar (ör. kaç kelime). */
+  quick?: ReactNode;
 }) {
   const store = useGameStore();
   const { section } = gameInfo(game);
@@ -50,6 +54,7 @@ function GamePageLayout({
       <ScreenHeader title={strings.games[game].name} subtitle={strings.games[game].tagline} onBack={() => store.getState().closeScreen()} />
       <img className={s.banner} src={SECTION_ART[section]} alt="" />
 
+      {quick && <ul className={f.list}>{quick}</ul>}
       <button type="button" className={s.play} onClick={primary.onClick}>
         <PlayIcon size={28} />
         <span className={s.playText}>
@@ -148,6 +153,7 @@ function ModulePage({ game }: { game: ModuleId }) {
     <>
       <GamePageLayout
         game={game}
+        quick={moduleOf(game).fields.some((x) => x.kind === "choice" && x.quick) && <QuickFields game={game} />}
         primary={primary}
         onNewGame={view === null ? undefined : () => setConfirm(true)}
         onOnline={() => openScreen("online")}

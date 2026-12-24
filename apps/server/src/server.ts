@@ -53,8 +53,9 @@ const MAX_REJECTED = 100;
 /** Bir bağlantıdan bu kadar yanlış oda kodu / jeton denenirse bağlantı kapatılır (kod tahmini). */
 const MAX_MISSES = 20;
 /** Bir adresten aynı anda en çok bu kadar bağlantı. */
-/** Ortak ağda (aynı Wi‑Fi, kahvehane) birçok oyuncu aynı adresten gelir: sınır geniş tutulur. */
-export const MAX_CONNECTIONS_PER_IP = 48;
+/** Ortak ağda (aynı Wi‑Fi, kahvehane) birçok oyuncu aynı adresten gelir: 100 kişilik yarış aynı Wi‑Fi'den oynanabilsin
+ * (oyuncu başına oyun ve lobi, iki bağlantı). */
+export const MAX_CONNECTIONS_PER_IP = 250;
 
 /**
  * İstemcinin adresi. Sunucu Caddy'nin arkasında (127.0.0.1) çalışır: o zaman Caddy'nin eklediği

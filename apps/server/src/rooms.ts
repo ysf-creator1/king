@@ -30,7 +30,6 @@ export const MAX_ROOMS_PER_IP = 16;
 
 interface Binding {
   readonly room: BaseRoom;
-  seat: number;
 }
 
 export class RoomManager {
@@ -74,7 +73,7 @@ export class RoomManager {
     const binding = this.bindings.get(conn);
     if (!binding) return;
     this.bindings.delete(conn);
-    binding.room.disconnect(binding.seat, conn);
+    binding.room.disconnect(binding.room.seatOf(conn), conn);
   }
 
   /** Bütün odaları kapatır (sunucu kapanırken). */
@@ -101,24 +100,27 @@ export class RoomManager {
       }
       case "kick": {
         if (!binding) return "notInRoom";
-        const seat = binding.room.kick(binding.seat, message.seat);
+        const seat = binding.room.kick(binding.room.seatOf(conn), message.seat);
         if (typeof seat === "string") return seat;
-        for (const [other, b] of this.bindings) if (b.room === binding.room && b.seat === seat) this.bindings.delete(other);
+        this.dropUnseated(binding.room);
         return null;
       }
       case "sit": {
         if (!binding) return "notInRoom";
-        const seat = binding.room.sit(binding.seat, message.seat);
-        if (typeof seat === "string") return seat;
-        binding.seat = seat;
-        return null;
+        const seat = binding.room.sit(binding.room.seatOf(conn), message.seat);
+        return typeof seat === "string" ? seat : null;
       }
       default: {
         if (!binding) return "notInRoom";
         if (message.type === "leave") this.bindings.delete(conn);
-        return binding.room.handle(binding.seat, message);
+        return binding.room.handle(binding.room.seatOf(conn), message);
       }
     }
+  }
+
+  /** Koltuğu başka bağlantıya geçmiş ya da masadan çıkarılmış bağlantıları bırakır. */
+  private dropUnseated(room: BaseRoom): void {
+    for (const [conn, b] of this.bindings) if (b.room === room && room.seatOf(conn) === -1) this.bindings.delete(conn);
   }
 
   private enter(conn: Conn, message: Extract<ClientMessage, { type: "create" | "join" | "resume" }>): ErrorCode | null {
@@ -130,16 +132,16 @@ export class RoomManager {
       room = this.createRoom(message);
       if (room === null) return "badMessage";
       if (conn.ip !== undefined) this.creators.set(room, conn.ip);
-      result = room.join(conn, message.name);
+      result = room.join(conn, message.name, message.seen);
     } else {
       room = this.rooms.get(message.code);
       if (!room) return message.type === "resume" ? "badToken" : "notFound";
-      result = message.type === "join" ? room.join(conn, message.name) : room.resume(conn, message.token);
+      result = message.type === "join" ? room.join(conn, message.name, message.seen) : room.resume(conn, message.token);
     }
     if (typeof result === "string") return result;
     // Aynı koltuğu tutan eski bağlantı (yeniden bağlanma) artık bu odaya bağlı değil.
-    for (const [other, b] of this.bindings) if (b.room === room && b.seat === result) this.bindings.delete(other);
-    this.bindings.set(conn, { room, seat: result });
+    this.dropUnseated(room);
+    this.bindings.set(conn, { room });
     return null;
   }
 
@@ -168,7 +170,7 @@ export class RoomManager {
     } else {
       const module = moduleOf(message.game);
       const rules = parseRules(module.fields, message.rules);
-      if (rules === null || !module.seats.includes(message.players)) return null;
+      if (rules === null || (!module.open && !module.seats.includes(message.players))) return null;
       room = new ModuleRoom({ ...options, game: message.game, rules, players: message.players });
     }
     this.rooms.set(room.code, room);

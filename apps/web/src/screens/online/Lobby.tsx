@@ -8,6 +8,7 @@ import { gameInfo } from "../../games/catalog";
 import { format, strings } from "../../i18n";
 import { leaveOnlineScreen } from "../../nav/appNav";
 import { inviteLink } from "../../online/config";
+import { hasRoomLeft, openMax } from "../../online/lobbyLink";
 import { useOnlineStore } from "../../online/useOnline";
 import { formatCode } from "./OnlineHome";
 import { botNamesFor } from "./OnlineTable";
@@ -15,7 +16,7 @@ import { LeaveSheet } from "./LeaveSheet";
 import { PlayersSheet } from "./PlayersSheet";
 import { useLobby } from "../../online/useLobby";
 import { FriendsIcon } from "../../components/icons";
-import { changedRules } from "../tables/fieldText";
+import { changedRules, quickRules } from "../tables/fieldText";
 import { moduleOf } from "../../tables/store";
 import s from "./Online.module.css";
 
@@ -55,9 +56,38 @@ const SIDES = ["right", "across", "left"] as const;
 
 /** Katılan, hangi kurallarla oynayacağını bekleme ekranında görsün. */
 function rulesLine(room: RoomInfo): string {
-  if (room.game !== "king") return changedRules(room.game, room.rules).join(" · ") || t.standardRules;
+  if (room.game !== "king") return [...quickRules(room.game, room.rules), ...changedRules(room.game, room.rules)].join(" · ") || t.standardRules;
   const n = differingKeys(room.rules).length;
   return n === 0 ? strings.rules.classicName : format(strings.rules.differs, { n });
+}
+
+/** Açık oda: yalnız gelenler görünür (boş koltuk yok), son gelen en sonda. */
+function Racers({ room, mySeat, onKick }: { room: RoomInfo; mySeat: number; onKick: ((seat: number) => void) | null }) {
+  return (
+    <ul className={s.racers} data-testid="lobby-seats">
+      {room.seats.map((slot, seat) => {
+        if (slot.kind !== "human") return null;
+        return (
+          <li key={seat} className={[s.racer, seat === mySeat ? s.racerMe : "", slot.connected ? "" : s.racerOff].join(" ")}>
+            <span className={s.racerFace} aria-hidden="true">
+              {slot.name.charAt(0)}
+            </span>
+            <span className={s.racerText}>
+              <span className={s.racerName}>{slot.name}</span>
+              {(seat === mySeat || seat === room.host || !slot.connected) && (
+                <span className={s.racerNote}>{[seat === mySeat ? t.you : null, seat === room.host ? t.host : null, slot.connected ? null : t.disconnected].filter(Boolean).join(" · ")}</span>
+              )}
+            </span>
+            {onKick && seat !== mySeat && (
+              <button type="button" className={s.racerKick} aria-label={format(t.kickLabel, { name: slot.name })} onClick={() => onKick(seat)}>
+                ×
+              </button>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
 
 /** Oyun başlamadan önce oda: kod, davet, koltuklar, kurucu başlatır. */
@@ -68,7 +98,9 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
   const [leaving, setLeaving] = useState(false);
   const [calling, setCalling] = useState(false);
   const lobbyOn = useLobby((st) => st.status === "on");
-  const hasEmpty = room.seats.some((x) => x.kind === "empty");
+  const hasEmpty = hasRoomLeft(room);
+  const max = openMax(room.game);
+  const live = room.game !== "king" && moduleOf(room.game).live !== undefined;
   const gameName = strings.games[room.game].name;
   const isHost = room.host === mySeat;
   const humans = room.seats.filter((x) => x.kind === "human").length;
@@ -131,9 +163,10 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
       </div>
       {calling && <PlayersSheet onClose={() => setCalling(false)} />}
 
-      <h2 className={f.section}>{t.seatsSection}</h2>
+      <h2 className={f.section}>{max === null ? t.seatsSection : format(t.racers, { n: humans })}</h2>
       {partnered && <p className={f.rowHint}>{t.partnersHint}</p>}
-      <ul className={f.list} data-testid="lobby-seats">
+      {max !== null && <Racers room={room} mySeat={mySeat} onKick={isHost ? (seat) => online.getState().kick(seat) : null} />}
+      {max === null && <ul className={f.list} data-testid="lobby-seats">
         {room.seats.map((slot, seat) => {
           const line = seatLine(slot, seat, room);
           const side = sideOf(seat);
@@ -174,7 +207,7 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
             </li>
           );
         })}
-      </ul>
+      </ul>}
 
       <h2 className={f.section}>{t.settingsSection}</h2>
       <p className={s.summary}>
@@ -185,8 +218,12 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
           </>
         )}
         {strings.rules.title}: {rulesLine(room)}
-        <br />
-        {t.turnTime}: {room.turnSeconds === 0 ? t.noTimer : format(t.seconds, { n: room.turnSeconds })}
+        {!live && (
+          <>
+            <br />
+            {t.turnTime}: {room.turnSeconds === 0 ? t.noTimer : format(t.seconds, { n: room.turnSeconds })}
+          </>
+        )}
       </p>
 
       <div className={s.footer}>
@@ -194,10 +231,7 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
           <button type="button" className={f.primary} onClick={() => online.getState().start()}>
             {t.start}
             <span className={s.buttonHint}>
-              {format(t.startHint, {
-                humans,
-                bots: room.seats.length - humans,
-              })}
+              {max === null ? format(t.startHint, { humans, bots: room.seats.length - humans }) : humans > 1 ? format(t.startRace, { n: humans }) : t.startAlone}
             </span>
           </button>
         ) : (
@@ -211,6 +245,7 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
       </div>
       {leaving && (
         <LeaveSheet
+          race={max !== null}
           onCancel={() => setLeaving(false)}
           onLeave={() => {
             online.getState().leave();

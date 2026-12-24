@@ -106,7 +106,7 @@ describe("yeni oyunlar deposu", () => {
   });
 
   describe("gerçek zamanlı oyun (Kelime Yarışı)", () => {
-    type Race = { stage: string; clock: number; question: number; found: ({ ms: number } | null)[]; gaveUp: boolean[] };
+    type Race = { stage: string; clock: number; question: number; found: (number | null)[]; passed: number[] };
     const race = (store: TablesStore) => store.getState().view as unknown as Race;
 
     it("saat ben oynamasam da işler; süre dolunca kelime açılır, sonra sıradakine geçilir", async () => {
@@ -134,7 +134,7 @@ describe("yeni oyunlar deposu", () => {
       const store = make();
       store.getState().start("kelimeYarisi");
       store.getState().act({ type: "giveUp" });
-      expect(race(store).gaveUp[0]).toBe(true);
+      expect(race(store).passed).toEqual([0]);
       await vi.advanceTimersByTimeAsync(60_000 / 8 + 500);
       expect(race(store).question > 0 || race(store).stage === "reveal").toBe(true);
     });

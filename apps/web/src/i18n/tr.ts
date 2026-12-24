@@ -79,6 +79,8 @@ export const tr = {
     roundTitles: { hand: "{n}. el bitti", game: "{n}. oyun bitti", deal: "{n}. dağıtım bitti" },
     nextRound: { hand: "Sonraki el", game: "Sonraki oyun", deal: "Sonraki dağıtım" },
     winners: "{names} berabere kazandı",
+    /** Kalabalık oyun sonu. */
+    finalPlace: "{total} kişi içinde {n}. oldun",
     /** Kimse kazanamadı (satranç, dama). */
     draw: "Berabere",
     /** Dama, satranç: oyunu bırakma; ikinci dokunuşta onaylanır. */
@@ -683,6 +685,13 @@ export const tr = {
     shuffleWait: "Karıştır, {n} saniye sonra",
     next: "Sıradaki kelime",
     results: "Sonuçlar",
+    /** Kalabalık yarış (5 ve üstü kişi). */
+    place: "{n}. sıradasın",
+    racers: "{n} kişi yarışıyor",
+    foundCount: "{n}/{total} buldu",
+    rankRow: "{n}. {name}",
+    leaders: "Öndekiler",
+    standings: "Sıralama",
     pointsHint: "Bulma sırasına göre {a}, {b}, {c}, {d} puan",
   },
   // yeni-oyun: bölüm
@@ -1119,7 +1128,7 @@ export const tr = {
     kelimeYarisi: [
       {
         title: "Amaç",
-        lines: ["Herkese aynı karışık harfler gelir. Kelimeyi önce bulan çok puan alır."],
+        lines: ["Herkese aynı karışık harfler gelir. Kelimeyi önce bulan çok puan alır.", "Arkadaşlarla 100 kişiye kadar birlikte yarışılır.", "Çıkan kelime 24 saat içinde yeniden sorulmaz."],
       },
       {
         title: "Bulmak",
@@ -1131,7 +1140,7 @@ export const tr = {
       },
       {
         title: "Puan",
-        lines: ["Bulma sırasına göre 10, 7, 5 ve 3 puan. Bulamayan puan almaz.", "Oyun sonunda puanlar eşitse toplam süresi kısa olan kazanır."],
+        lines: ["Bulma sırasına göre 10, 7, 5 ve 3 puan. Kalabalık yarışta sonrakiler de puan alır: 10. sıraya kadar 2, sonrası 1. Bulamayan puan almaz.", "Oyun sonunda puanlar eşitse toplam süresi kısa olan kazanır."],
       },
     ],
     // yeni-oyun: gameRules
@@ -1310,6 +1319,7 @@ export const tr = {
     title: "Oyundan çıkılsın mı?",
     saved: "Oyun kaydedilir; kaldığın yerden sürdürebilirsin.",
     online: "Masadan kalkarsan yerine bilgisayar oynar.",
+    race: "Masadan kalkarsan yarış sensiz sürer.",
     yes: "Çık",
     cancel: "Vazgeç",
   },
@@ -1939,6 +1949,18 @@ export const tr = {
     inviteText: "{game} oynayalım mı? Oda kodu: {code}",
     copied: "Bağlantı kopyalandı",
     seatsSection: "Masa",
+    /** Açık oda (Kelime Yarışı): boş koltuk gösterilmez, gelenler sayılır. */
+    racers: "Yarışanlar: {n}",
+    openHint: "Oda koduyla gelen herkes katılır, en çok {n} kişi.",
+    startRace: "{n} kişi yarışacak",
+    startAlone: "Gelen olmadı: yapay zekâya karşı yarışırsın",
+    /** Kelime Yarışı'nda olmayan oyuncunun yerine yapay zekâ oynamaz. */
+    awayRace: "Masada değil",
+    idleRace: "Yarışta değilsin, kelimeler pas geçiliyor.",
+    leaveHintRace: "Yarış sürüyorsa sensiz devam eder; aynı yarışa dönemezsin.",
+    menuToMenuHintRace: "Oda açık kalır; geri dönebilirsin. Sen yokken kelimeler pas geçilir.",
+    /** Uzun ad listesi: "Ayşe, Can ve 12 kişi". */
+    andMore: "{names} ve {n} kişi",
     you: "sen",
     host: "Kurucu",
     emptySeat: "Boş · yapay zekâ ({level}) oturacak",
@@ -2013,6 +2035,10 @@ export const tr = {
       joinTitle: "Yeni maç {n} saniye sonra",
       joinHint: "Katılmazsan yerine yapay zekâ oynar.",
       joinWait: "{names} katılmazsa yerine yapay zekâ oynar.",
+      joinHintRace: "Katılmazsan yarış sensiz başlar; sonra dönebilirsin.",
+      joinWaitRace: "{names} bekleniyor; gelmezlerse yarış başlar.",
+      crowdReady: "{n}/{total}",
+      crowdReadyHint: "kişi hazır",
       left: "{names} masadan kalktı",
       offline: "{names} şu an bağlı değil",
       offlineHint: "Dönerse isteğini görür.",

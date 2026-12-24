@@ -6,12 +6,12 @@
  *  - teklif gönderme: odada değilsen oda kendiliğinden kurulur, lobiye girilince teklif gider.
  *  - teklif kabulü: davet edilen odaya katılınır.
  */
-import { cleanName, type GameKind, type InviteInfo, type LobbyPlayer, type PlayerStatus } from "@king/protocol";
+import { MAX_SEATS, cleanName, type GameKind, type InviteInfo, type LobbyPlayer, type PlayerStatus, type RoomInfo } from "@king/protocol";
 import { selectedProfile } from "../game/ruleProfiles";
 import type { GameStore, GameStoreState } from "../game/store";
 import { strings } from "../i18n";
 import { displayName, type LobbyStore } from "./lobby";
-import type { TablesStore } from "../tables/store";
+import { moduleOf, type TablesStore } from "../tables/store";
 import type { GameChoice, OnlineState, OnlineStore } from "./store";
 
 export interface LobbyEnvironment {
@@ -112,6 +112,12 @@ export function attachLobby(game: GameStore, online: OnlineStore, lobby: LobbySt
     lobby.getState().stop();
   };
 }
+
+/** Açık odada en çok kişi (Kelime Yarışı); koltuğu belli oyunlarda null. */
+export const openMax = (kind: GameKind): number | null => (kind === "king" ? null : Math.min(MAX_SEATS, moduleOf(kind).open?.max ?? 0) || null);
+
+/** Lobideki odaya daha kimse katılabilir mi. */
+export const hasRoomLeft = (room: RoomInfo): boolean => room.seats.some((x) => x.kind === "empty") || room.seats.length < (openMax(room.game) ?? 0);
 
 /** Oyunun cihazdaki masa ayarlarıyla kurulacak oda. */
 export function gameChoice(kind: GameKind, game: GameStore, tables: TablesStore): GameChoice {

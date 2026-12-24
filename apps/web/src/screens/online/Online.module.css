@@ -248,3 +248,75 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+/* Açık oda (Kelime Yarışı): gelenler yan yana; kalabalıkta liste kendi içinde kayar, "Başlat" hep görünür. */
+.racers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  max-height: max(180px, 33dvh);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.racer {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  min-height: 52px;
+  padding: 4px 4px 4px 10px;
+  border-radius: 14px;
+  background: var(--color-panel);
+}
+
+.racerMe {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+.racerOff .racerFace {
+  opacity: 0.45;
+}
+
+.racerFace {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-felt-deep);
+  font-weight: 700;
+}
+
+.racerText {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+
+.racerName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.racerNote {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.racerKick {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--color-text-muted);
+  font-size: 22px;
+  cursor: pointer;
+}

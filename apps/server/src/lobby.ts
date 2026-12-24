@@ -8,9 +8,9 @@ import { createHash } from "node:crypto";
 import {
   INVITE_TTL_MS,
   MAX_LISTED_PLAYERS,
-  MAX_OUTGOING_INVITES,
   PLAYER_CODE_LENGTH,
   PROTOCOL_VERSION,
+  outgoingInvitesFor,
   type ErrorCode,
   type GameKind,
   type InviteResult,
@@ -190,7 +190,7 @@ export class Lobby {
     const mine = [...this.invites.values()].filter((i) => i.from.id === me.id);
     // Meşgul oyuncuya da gider: davet kutusunda bekler, oyununu bölmez.
     if (mine.some((i) => i.to.id === to.id)) return "busy";
-    if (mine.length >= MAX_OUTGOING_INVITES) return "notAllowed";
+    if (mine.length >= outgoingInvitesFor(message.game)) return "notAllowed";
     const ttl = this.options.inviteTtlMs ?? INVITE_TTL_MS;
     const id = this.uniqueId();
     const invite: Invite = {

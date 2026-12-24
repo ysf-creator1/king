@@ -6,6 +6,7 @@
  * - Lobide kopan oyuncunun koltuğu `lobbyGraceMs` bekler (telefonda uygulamadan çıkınca oda kapanmasın).
  * - Bağlı oyuncu kalmayınca oyun durur; oda `idleMs` sonra kapanır.
  */
+import { VOICE_MAX_SEATS } from "@king/protocol";
 import type { BotLevel, GameClientMessage as ClientMessage, ErrorCode, GameKind, RoomInfo, RoomPhase, SeatStatus, ServerMessage, TurnSeconds } from "@king/protocol";
 import type { BotDecider } from "./bots.js";
 
@@ -91,11 +92,17 @@ export interface HumanSeat {
   /** Yerine yapay zekâ oynuyor (bağlantı uzun süre koptu ya da odadan çıktı). */
   away: boolean;
   left: boolean;
+  /** Bu oyuncuya yakın saatlerde sorulanlar (kendi cihazından), eskiden yeniye. */
+  readonly seen: readonly string[];
 }
 
 export type SeatSlot = { readonly kind: "empty" } | { readonly kind: "bot" } | HumanSeat;
 
 const EMPTY: SeatSlot = { kind: "empty" };
+
+/** Bundan kalabalık odada oda bilgisi değişiklik başına değil, en çok bu aralıkla gönderilir. */
+export const CROWD = 8;
+export const CROWD_SEND_MS = 1_000;
 
 /** Oyuncunun kendi yaptığı eylemler: süre aşımı sayacını sıfırlar, "uzakta"dan döndürür. */
 const PLAYER_ACTIONS: ReadonlySet<string> = new Set(["move", "playCard", "selectContract", "ready", "requestRedeal", "keepHand", "back", "rematch"]);
@@ -141,6 +148,7 @@ export abstract class BaseRoom {
   /** Yeni partinin başlayacağı an ve zamanlayıcısı (herkes kabul etti ya da kalanlar bekleniyor). */
   private rematchAt: number | null = null;
   private rematchTimer: ReturnType<typeof setTimeout> | null = null;
+  private roomTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(options: BaseRoomOptions, players: number) {
     this.code = options.code;
@@ -161,6 +169,11 @@ export abstract class BaseRoom {
 
   /** Odanın oyunu. */
   abstract readonly kind: GameKind;
+  /**
+   * Açık odada en çok kişi; öbürlerinde null. Açık odada koltuk gelenle eklenir, oyun başlarken boşalanlar
+   * ayıklanır (koltuk numarası değişebilir) ve olmayan oyuncunun yerine yapay zekâ oynamaz.
+   */
+  protected readonly openMax: number | null = null;
   /** Yeni parti: durumu kurar, `phase`i "playing" yapar ve gönderir. */
   protected abstract newGame(): void;
   protected abstract readonly hasGame: boolean;
@@ -176,19 +189,25 @@ export abstract class BaseRoom {
 
   // ------------------------------------------------------------ giriş, çıkış, bağlantı
 
-  /** Lobide ilk boş koltuğa oturur. İlk oturan kurucudur. */
-  join(conn: Conn, name: string): number | ErrorCode {
+  /** Bağlantının oturduğu koltuk; oturmuyorsa -1. Koltuk numarası değişebildiği için saklanmaz, sorulur. */
+  seatOf(conn: Conn): number {
+    return this.seats.findIndex((s) => s.kind === "human" && s.conn === conn);
+  }
+
+  /** Lobide ilk boş koltuğa oturur (açık odada gerekirse koltuk eklenir). İlk oturan kurucudur. */
+  join(conn: Conn, name: string, seen: readonly string[] = []): number | ErrorCode {
     if (this.closed) return "notFound";
     if (this.phase !== "lobby") return "notAllowed";
     if (conn.ip !== undefined && this.kicked.has(conn.ip)) return "kicked";
-    const seat = this.seats.findIndex((s) => s.kind === "empty");
+    let seat = this.seats.findIndex((s) => s.kind === "empty");
+    if (seat === -1 && this.openMax !== null && this.seats.length < this.openMax) seat = this.seats.length;
     if (seat === -1) return "full";
     const token = this.token();
-    this.seats[seat] = { kind: "human", name, token, conn, graceTimer: null, away: false, left: false };
+    this.seats[seat] = { kind: "human", name, token, conn, graceTimer: null, away: false, left: false, seen };
     if (this.humans().length === 1) this.host = seat;
     conn.send({ type: "welcome", code: this.code, seat, token });
     this.connectionsChanged();
-    this.sendRoom();
+    this.sendRoomSoon(conn);
     if (this.hasGame) this.sendGameTo(seat);
     return seat;
   }
@@ -201,7 +220,7 @@ export abstract class BaseRoom {
     if (this.closed) return "notFound";
     const slot = this.seats[from];
     if (slot?.kind !== "human" || slot.left) return "notInRoom";
-    if (this.phase !== "lobby" || this.seats[to]?.kind !== "empty") return "notAllowed";
+    if (this.phase !== "lobby" || this.openMax !== null || this.seats[to]?.kind !== "empty") return "notAllowed";
     this.seats[to] = slot;
     this.seats[from] = EMPTY;
     if (this.host === from) this.host = to;
@@ -250,7 +269,7 @@ export abstract class BaseRoom {
     this.planRematch();
     conn.send({ type: "welcome", code: this.code, seat, token });
     this.connectionsChanged();
-    this.sendRoom();
+    this.sendRoomSoon(conn);
     // Yerine yapay zekâ oynuyorsa ya da oyun duraklamışsa (bağlı kimse yoktu) sıra yeniden planlanır.
     if (this.phase === "playing" && (wasAway || this.paused)) this.update();
     else if (this.hasGame) this.sendGameTo(seat);
@@ -264,7 +283,8 @@ export abstract class BaseRoom {
     slot.conn = null;
     if (this.phase === "lobby") {
       // Davet edilenler gelene dek oda açık kalsın: telefonda uygulamadan çıkınca bağlantı kopar.
-      slot.graceTimer = setTimeout(() => this.guard(() => this.leave(seat)), this.timing.lobbyGraceMs);
+      // Koltuk numarası o zamana dek değişmiş olabilir (açık oda).
+      slot.graceTimer = setTimeout(() => this.guard(() => this.leave(this.seats.indexOf(slot))), this.timing.lobbyGraceMs);
     } else {
       slot.graceTimer = setTimeout(
         () =>
@@ -272,7 +292,7 @@ export abstract class BaseRoom {
             slot.graceTimer = null;
             slot.away = true;
             this.planRematch();
-            this.sendRoom();
+            this.sendRoomSoon();
             this.schedule();
             this.sendGame();
           }),
@@ -280,7 +300,7 @@ export abstract class BaseRoom {
       );
     }
     this.connectionsChanged();
-    this.sendRoom();
+    this.sendRoomSoon();
   }
 
   /** Odadan kesin çıkış. Lobide koltuk boşalır; oyunda yerine yapay zekâ oynar. */
@@ -308,7 +328,7 @@ export abstract class BaseRoom {
     }
     if (seat === this.host && others.length > 0) this.host = others[0]!;
     this.connectionsChanged();
-    this.sendRoom();
+    this.sendRoomSoon();
     if (this.phase === "playing") {
       this.schedule();
       this.sendGame();
@@ -342,6 +362,7 @@ export abstract class BaseRoom {
     this.closed = true;
     this.clearStep();
     this.clearRematch();
+    if (this.roomTimer !== null) clearTimeout(this.roomTimer);
     if (this.idleTimer !== null) clearTimeout(this.idleTimer);
     for (const slot of this.seats) {
       if (slot.kind !== "human") continue;
@@ -367,7 +388,7 @@ export abstract class BaseRoom {
   acceptsInviteFrom(token: string): boolean {
     if (this.closed || this.phase !== "lobby") return false;
     const member = this.seats.some((s) => s.kind === "human" && !s.left && s.token === token);
-    return member && this.seats.some((s) => s.kind === "empty");
+    return member && (this.seats.some((s) => s.kind === "empty") || (this.openMax !== null && this.seats.length < this.openMax));
   }
 
   // ------------------------------------------------------------ mesajlar
@@ -404,6 +425,7 @@ export abstract class BaseRoom {
 
   /** Sesli mesajı odadaki öbür bağlı insanlara iletir (saklanmaz). Yapay zekâ koltuklarına gitmez. */
   private voice(seat: number, message: Extract<ClientMessage, { type: "voice" }>): ErrorCode | null {
+    if (this.seats.length > VOICE_MAX_SEATS) return "notAllowed";
     const now = this.now();
     const recent = (this.voiceTimes.get(seat) ?? []).filter((at) => now - at < 60_000);
     const last = recent[recent.length - 1];
@@ -440,10 +462,34 @@ export abstract class BaseRoom {
   private start(seat: number): ErrorCode | null {
     if (seat !== this.host) return "notHost";
     if (this.phase !== "lobby") return "notAllowed";
-    this.seats = this.seats.map((s) => (s.kind === "empty" ? { kind: "bot" } : s));
+    if (this.openMax !== null) this.compact();
+    else this.seats = this.seats.map((s) => (s.kind === "empty" ? { kind: "bot" } : s));
     this.newGame();
     this.onStart(this);
     return null;
+  }
+
+  /**
+   * Açık oda, oyun başlarken: yalnız masadaki insanlar kalır (boşalan koltuklar, çıkanlar ve yapay zekâ ayıklanır),
+   * tek başına kalana bir yapay zekâ rakip oturur. Koltuğu değişene yeni numarası `welcome` ile gider.
+   */
+  private compact(): void {
+    const kept = this.seats.flatMap((slot, seat) => (slot.kind === "human" && !slot.left ? [{ slot, seat }] : []));
+    this.host = Math.max(0, kept.findIndex((k) => k.seat === this.host));
+    this.series = kept.map((k) => this.series[k.seat] ?? 0);
+    this.seats = kept.map((k) => k.slot);
+    this.voiceTimes.clear();
+    this.reactTimes.clear();
+    this.strikes.clear();
+    kept.forEach(({ slot, seat }, to) => {
+      // Bağlı olmayan yarışı bekletmesin: dönene dek pas geçilir.
+      if (slot.conn === null) slot.away = true;
+      else if (seat !== to && slot.token !== null) slot.conn.send({ type: "welcome", code: this.code, seat: to, token: slot.token });
+    });
+    if (kept.filter((k) => k.slot.conn !== null).length <= 1) {
+      this.seats.push({ kind: "bot" });
+      this.series.push(0);
+    }
   }
 
   /**
@@ -458,7 +504,7 @@ export abstract class BaseRoom {
       return null;
     }
     this.planRematch();
-    this.sendRoom();
+    this.sendRoomSoon(this.connOf(seat));
     return null;
   }
 
@@ -500,10 +546,11 @@ export abstract class BaseRoom {
     // Odadan çıkanların koltuğuna yapay zekâ oturur; cevap vermeyenin yerine dönene dek yapay zekâ oynar.
     this.seats = this.seats.map((slot, seat) => {
       if (slot.kind !== "human") return slot;
-      if (slot.left) return { kind: "bot" };
+      if (slot.left) return this.openMax === null ? { kind: "bot" } : slot;
       if (!this.rematchAsks.has(seat)) slot.away = true;
       return slot;
     });
+    if (this.openMax !== null) this.compact();
     this.rematchAsks.clear();
     this.strikes.clear();
     this.newGame();
@@ -579,7 +626,7 @@ export abstract class BaseRoom {
     const slot = this.seats[seat];
     if (slot?.kind === "human" && slot.away && !slot.left && slot.conn !== null && slot.graceTimer === null) {
       slot.away = false;
-      this.sendRoom();
+      this.sendRoomSoon(slot.conn);
       if (this.phase === "playing") this.update();
     } else if (back && this.hasGame) {
       this.sendGameTo(seat);
@@ -656,7 +703,19 @@ export abstract class BaseRoom {
     return slot.kind === "human" ? slot.conn : null;
   }
 
+  /**
+   * Oda bilgisi değişti. Kalabalık odada herkese her değişiklikte değil, toplu gider; `first` (değişikliği yapan)
+   * hemen alır.
+   */
+  private sendRoomSoon(first: Conn | null = null): void {
+    if (this.seats.length <= CROWD) return this.sendRoom();
+    first?.send({ type: "room", room: this.info() });
+    this.roomTimer ??= setTimeout(() => this.guard(() => this.sendRoom()), CROWD_SEND_MS);
+  }
+
   protected sendRoom(): void {
+    if (this.roomTimer !== null) clearTimeout(this.roomTimer);
+    this.roomTimer = null;
     const message: ServerMessage = { type: "room", room: this.info() };
     for (const slot of this.seats) if (slot.kind === "human") slot.conn?.send(message);
   }

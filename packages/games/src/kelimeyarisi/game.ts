@@ -9,8 +9,10 @@ import {
   KELIMEYARISI_FIELDS,
   YARIS_AFTER_FIRST,
   YARIS_HINTS,
-  YARIS_POINTS,
+  YARIS_MAX_PLAYERS,
   YARIS_REVEAL,
+  lettersKey,
+  pointsFor,
   parseKelimeYarisiMove,
   type KelimeYarisiMove,
   type KelimeYarisiRules,
@@ -75,17 +77,31 @@ function ask(state: KelimeYarisiState): void {
   emit(state, "ask", -1, state.question + 1);
 }
 
-function create(rules: KelimeYarisiRules, players: number, seed: number): KelimeYarisiState {
+/** Bundan kalabalıkta "buldu" olayı yalnız bulana ve ilk bulan için herkese gider. */
+const QUIET_FROM = 9;
+
+/**
+ * Sorulacak kelimeler. Yakında sorulanlar (`recent`) atlanır; o uzunlukta yeterince yeni kelime kalmadıysa
+ * listenin başındakilerden (en eski) yeniden kullanılır.
+ */
+function pickOrder(state: KelimeYarisiState, recent: readonly string[]): void {
+  const age = new Map(recent.map((k, i) => [k, i]));
+  const ageOf = PUZZLES.map((p) => age.get(lettersKey(p[0]!)));
+  for (let i = 0; i < state.rules.words; i++) {
+    const lengths = lengthAt(state.rules, i);
+    const pool = PUZZLES.flatMap((p, k) => (lengths.includes(p[0]!.length) && !state.order.includes(k) ? [k] : []));
+    const fresh = pool.filter((k) => ageOf[k] === undefined);
+    state.order.push(fresh.length > 0 ? fresh[randomInt(state, fresh.length)]! : pool.reduce((a, b) => (ageOf[b]! < ageOf[a]! ? b : a)));
+  }
+}
+
+function create(rules: KelimeYarisiRules, players: number, seed: number, recent: readonly string[] = []): KelimeYarisiState {
   const zero = () => Array.from({ length: players }, () => 0);
   const state: KelimeYarisiState = {
     rules, players, rng: seed >>> 0, phase: "play", round: 0, scores: zero(), order: [], question: 0, stage: "solve", clock: 0, limit: 0, letters: "", found: [], gaveUp: [], wrong: [], ready: [], gained: [], times: zero(), luck: [], fastest: null, result: null, winners: null, events: [], eventId: 0,
   };
   randomInt(state, 2);
-  for (let i = 0; i < rules.words; i++) {
-    const lengths = lengthAt(rules, i);
-    const pool = PUZZLES.flatMap((p, k) => (lengths.includes(p[0]!.length) && !state.order.includes(k) ? [k] : []));
-    state.order.push(pool[randomInt(state, pool.length)]!);
-  }
+  pickOrder(state, recent);
   ask(state);
   return state;
 }
@@ -96,7 +112,7 @@ function reveal(state: KelimeYarisiState): void {
   order.forEach(({ seat, ms }) => {
     // Aynı anda bulanlar aynı puanı alır.
     const rank = order.filter((o) => o.ms < ms).length;
-    state.gained[seat] = YARIS_POINTS[rank]!;
+    state.gained[seat] = pointsFor(rank);
   });
   state.gained.forEach((g, seat) => (state.scores[seat]! += g));
   state.found.forEach((f, seat) => (state.times[seat]! += f ? f.ms : state.rules.time * 1000));
@@ -174,7 +190,7 @@ function viewFor(state: KelimeYarisiState, seat: number): KelimeYarisiView {
     round: state.round,
     scores: state.scores,
     rules: state.rules,
-    events: state.events,
+    events: state.players < QUIET_FROM ? state.events : state.events.filter((e) => e.seat === seat || (e.type !== "found" && e.type !== "giveUp")),
     result: state.result,
     winners: state.winners,
     stage: state.stage,
@@ -183,12 +199,12 @@ function viewFor(state: KelimeYarisiState, seat: number): KelimeYarisiView {
     clock: state.clock,
     limit: state.limit,
     hint: hintFor(state),
-    found: state.found.map((f, s) => (f ? { ms: f.ms, word: open || s === seat ? f.word : null } : null)),
-    gaveUp: state.gaveUp,
+    found: state.found.map((f) => f?.ms ?? null),
+    word: state.found[seat]?.word ?? null,
+    passed: state.gaveUp.flatMap((g, s) => (g ? [s] : [])),
     wrong: state.wrong[seat]!,
     answers: open ? PUZZLES[state.order[state.question]!]! : null,
     gained: open ? state.gained : null,
-    ready: state.ready,
     times: state.times,
   };
 }
@@ -205,8 +221,11 @@ export const kelimeYarisiGame: GameModule<KelimeYarisiState, KelimeYarisiView, K
   },
   phase: (state) => state.phase,
   viewFor,
+  question: (view) => lettersKey(view.letters),
+  open: { max: YARIS_MAX_PLAYERS, sitOut: (state) => ({ type: state.stage === "solve" ? "giveUp" : "ready" }) },
   parseMove: parseKelimeYarisiMove,
   live: {
+    stage: (state) => `${state.question}-${state.stage}-${state.phase}`,
     advance(input, ms) {
       if (input.phase !== "play" || ms <= 0) return input;
       const state = clone(input);

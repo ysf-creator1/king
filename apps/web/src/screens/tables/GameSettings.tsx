@@ -18,6 +18,28 @@ export function GameSettings() {
   return isModuleId(game) ? <ModuleSettings game={game} online={online} onBack={() => store.getState().closeScreen()} /> : null;
 }
 
+/** Masa ayarlarına girmeden seçilenler (`quick`; ör. kaç kelime): oyun sayfasında ve oda kurarken. */
+export function QuickFields({ game }: { game: ModuleId }) {
+  const tables = useTablesStore();
+  const options = useTables((st) => st.options[game]);
+  return moduleOf(game).fields.map((field) => {
+    if (field.kind !== "choice" || !field.quick) return null;
+    const text = fieldText(game, field.key);
+    return (
+      <Segmented
+        key={field.key}
+        id={`quick-${field.key}`}
+        label={text.name}
+        options={field.options.map(String)}
+        value={String(options.rules[field.key])}
+        labelOf={String}
+        ariaLabelOf={(v) => optionText(text, v)}
+        onChange={(v) => tables.getState().setOptions(game, { rules: { ...options.rules, [field.key]: field.options.find((o) => String(o) === v)! } })}
+      />
+    );
+  });
+}
+
 function ModuleSettings({ game, online, onBack }: { game: ModuleId; online: boolean; onBack(): void }) {
   const tables = useTablesStore();
   const options = useTables((st) => st.options[game]);

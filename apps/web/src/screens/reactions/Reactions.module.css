@@ -692,3 +692,16 @@
     animation: none !important;
   }
 }
+
+/* Kalabalık masada tepkiyi gönderenin adı. */
+.who {
+  display: block;
+  width: fit-content;
+  margin: 0 auto 2px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--color-felt-deep);
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 700;
+}

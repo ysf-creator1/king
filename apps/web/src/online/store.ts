@@ -29,6 +29,7 @@ import {
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { HeldTrick, ScoreFlash } from "../game/store";
 import { checkForUpdateNow } from "../pwa/update";
+import { recentQuestions } from "../tables/recentQuestions";
 
 /** Uygulama bundan uzun süre arka planda kaldıysa öne gelince bağlantı yenilenir. */
 const RESUME_AFTER_HIDDEN_MS = 15_000;
@@ -383,6 +384,8 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
           return;
         }
         case "room":
+          // Açık odada yeni maça kişi sayısı değişerek girilebilir: eski masa yeni koltuklarla çizilmesin.
+          if (get().table !== null && message.room.game !== "king" && message.room.phase === "playing" && message.room.seats.length !== get().table!.view.players) set({ table: null });
           set({ room: message.room, rematchAt: message.room.rematchMs == null ? null : now() + message.room.rematchMs });
           return;
         case "game":
@@ -460,6 +463,12 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
       open(message);
     };
 
+    /** Yakında sorulan kelimeler: oda bunları yeniden sormasın. */
+    const seen = () => {
+      const list = recentQuestions(storage, now());
+      return list.length > 0 ? { seen: list } : {};
+    };
+
     return {
       status: "idle",
       problem: deps.url === null ? "noServer" : null,
@@ -481,12 +490,12 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
 
       create(options) {
         rememberName(options.name);
-        enter({ type: "create", v: PROTOCOL_VERSION, gv: GAME_VERSIONS, ...options });
+        enter({ type: "create", v: PROTOCOL_VERSION, gv: GAME_VERSIONS, ...options, ...seen() });
       },
 
       join(code, name) {
         rememberName(name);
-        enter({ type: "join", v: PROTOCOL_VERSION, gv: GAME_VERSIONS, code, name });
+        enter({ type: "join", v: PROTOCOL_VERSION, gv: GAME_VERSIONS, code, name, ...seen() });
       },
 
       resume() {

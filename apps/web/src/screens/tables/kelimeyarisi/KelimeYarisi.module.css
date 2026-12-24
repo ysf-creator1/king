@@ -432,3 +432,88 @@ button.tile {
     grid-column: 1 / -1;
   }
 }
+
+/* Kalabalık yarış: tek şeritte sıram, bulan sayısı ve öndekiler. */
+.crowd {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.place {
+  flex: none;
+  display: grid;
+  font-size: calc(14px * var(--table-text));
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.place b {
+  font-size: calc(19px * var(--table-text));
+  color: var(--color-accent);
+}
+
+.leaders {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+  font-size: calc(14px * var(--table-text));
+}
+
+.leaders > span {
+  display: grid;
+  grid-template-columns: 1.3em minmax(0, 1fr) auto;
+  gap: 5px;
+  align-items: baseline;
+}
+
+.leaders > span > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leaders i {
+  font-style: normal;
+  color: var(--color-text-muted);
+}
+
+.leadMe {
+  font-weight: 700;
+  color: var(--color-accent);
+}
+
+.full {
+  width: 100%;
+}
+
+/* Dar sağ sütun: öndekiler alt satırda. */
+@media (orientation: landscape) and (max-height: 560px), (min-width: 960px) and (min-aspect-ratio: 5/4) {
+  .crowd {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    min-height: 0;
+    padding: 5px 10px;
+  }
+
+  .leaders {
+    flex: 1 1 100%;
+    order: 1;
+  }
+
+  .place {
+    flex: 1;
+  }
+}

@@ -5,7 +5,7 @@ import { isWord } from "../src/words/dictionary";
 import { botTime } from "../src/kelimeyarisi/ai";
 import { PUZZLES, answersFor } from "../src/kelimeyarisi/bank";
 import { kelimeYarisiGame as G, type KelimeYarisiState } from "../src/kelimeyarisi/game";
-import { KELIMEYARISI_FIELDS, YARIS_AFTER_FIRST, YARIS_REVEAL, sameLetters, type KelimeYarisiRules } from "../src/kelimeyarisi/view";
+import { KELIMEYARISI_FIELDS, YARIS_AFTER_FIRST, YARIS_REVEAL, lettersKey, sameLetters, standing, type KelimeYarisiRules } from "../src/kelimeyarisi/view";
 import { expectNoLeak, playOut } from "./harness";
 
 const RULES = defaultRules<KelimeYarisiRules>(KELIMEYARISI_FIELDS);
@@ -80,7 +80,7 @@ describe("kelime yarışı kuralları", () => {
   });
 
   it("ayarlar: kelime sayısı, süre ve uzunluk", () => {
-    for (const words of [5, 8, 10, 15])
+    for (const words of [5, 10, 15, 20])
       for (const length of ["short", "mixed", "long"] as const) {
         const s = G.create({ words, length, time: 30 }, 2, words);
         const sizes = s.order.map((k) => PUZZLES[k]![0]!.length);
@@ -99,6 +99,51 @@ describe("kelime yarışı kuralları", () => {
     s = G.apply(G.apply(s, 0, { type: "ready" }), 1, { type: "ready" });
     expect(s.scores).toEqual([10, 10]);
     expect(s.winners).toEqual([1]);
+  });
+});
+
+describe("kelime yarışı: kalabalık ve tekrar", () => {
+  it("varsayılan 10 kelime", () => expect(RULES.words).toBe(10));
+
+  it("100 kişi: ilk dörtten sonra 10. sıraya kadar 2, sonrası 1 puan; pas diyen 0", () => {
+    let s = G.create(RULES, 100, 5);
+    for (let seat = 0; seat < 99; seat++) s = guess(s, seat, 100);
+    s = G.apply(s, 99, { type: "giveUp" });
+    expect(s.gained.slice(0, 12)).toEqual([10, 7, 5, 3, 2, 2, 2, 2, 2, 2, 1, 1]);
+    expect(s.gained.slice(97)).toEqual([1, 1, 0]);
+    const view = G.viewFor(s, 99);
+    expect(view.passed).toEqual([99]);
+    expect([standing(view, 0), standing(view, 11), standing(view, 99)]).toEqual([0, 11, 99]);
+    expect(JSON.stringify(view).length).toBeLessThan(4000);
+  });
+
+  it("kalabalıkta başkasının bulması olay olarak gitmez, ilk bulan herkese gider", () => {
+    const s = guess(guess(G.create(RULES, 20, 5), 3, 1000), 4, 1000);
+    const types = (seat: number) => G.viewFor(s, seat).events.map((e) => `${e.type}${e.seat}`);
+    expect(types(0)).toEqual(["ask-1", "foundFirst3"]);
+    expect(types(4)).toEqual(["ask-1", "foundFirst3", "found4"]);
+  });
+
+  it("yakında sorulan kelime yeniden sorulmaz", () => {
+    const seen = new Set<string>();
+    // 40 oyun art arda, her uzunluk ayarında: havuz yettiği sürece hiçbir kelime ikinci kez çıkmaz.
+    for (let i = 0; i < 40; i++) {
+      const s = G.create(RULES, 2, i, [...seen]);
+      for (const k of s.order) {
+        const id = lettersKey(PUZZLES[k]![0]!);
+        expect(seen.has(id)).toBe(false);
+        seen.add(id);
+      }
+    }
+    const s = G.create(RULES, 2, 7);
+    expect(G.question!(G.viewFor(s, 0))).toBe(lettersKey(word(s)));
+  });
+
+  it("yeni kelime kalmadıysa listenin başındaki (en eski) kullanılır; aynı oyunda yine tekrar yok", () => {
+    const all = PUZZLES.map((p) => lettersKey(p[0]!));
+    const s = G.create({ ...RULES, length: "long" }, 2, 3, all);
+    const long = PUZZLES.flatMap((p, k) => (p[0]!.length >= 7 ? [k] : []));
+    expect(s.order).toEqual(long.slice(0, 10));
   });
 });
 

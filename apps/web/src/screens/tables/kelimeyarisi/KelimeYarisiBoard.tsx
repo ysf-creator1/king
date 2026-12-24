@@ -1,6 +1,7 @@
-import { YARIS_POINTS, upperTr, type KelimeYarisiMove, type KelimeYarisiView } from "@king/games";
+import { YARIS_CROWD, YARIS_POINTS, standing, upperTr, type KelimeYarisiMove, type KelimeYarisiView } from "@king/games";
 import { useEffect, useRef, useState } from "react";
-import { BackspaceIcon } from "../../../components/icons";
+import { BackspaceIcon, ChevronIcon } from "../../../components/icons";
+import { Sheet } from "../../../components/Sheet";
 import { motionScale } from "../../../game/motion";
 import { format, strings } from "../../../i18n";
 import { ReactionSlot } from "../../reactions/ReactionSlot";
@@ -77,6 +78,51 @@ function ShuffleButton({ open, onShuffle }: { open: boolean; onShuffle(): void }
   );
 }
 
+/** Kalabalık yarışta cevap ekranında en çok bu kadar kişi (ben yoksam bir satır da ben). */
+const TOP = 5;
+
+/** Kalabalık yarış: herkesin plakası yerine benim sıram, kaç kişinin bulduğu ve öndeki üç kişi. Dokununca bütün sıralama. */
+function CrowdStrip({ view, names }: { view: KelimeYarisiView; names: readonly string[] }) {
+  const [open, setOpen] = useState(false);
+  const order = Array.from({ length: view.players }, (_, seat) => ({ seat, rank: standing(view, seat) })).sort((a, b) => a.rank - b.rank);
+  const found = view.found.filter((f) => f !== null).length;
+  const started = view.scores.some((n) => n > 0);
+  return (
+    <>
+      <button type="button" className={y.crowd} data-seat="*" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <span className={y.place}>
+          <b>{started ? format(t.place, { n: order.find((o) => o.seat === view.me)!.rank + 1 }) : format(t.racers, { n: view.players })}</b>
+          <span>{format(t.foundCount, { n: found, total: view.players })}</span>
+        </span>
+        <span className={y.leaders} aria-label={t.leaders}>
+          {started &&
+            order.slice(0, 3).map(({ seat, rank }) => (
+              <span key={seat} className={seat === view.me ? y.leadMe : undefined}>
+                <i>{rank + 1}</i>
+                <span>{names[seat]}</span>
+                <b>{view.scores[seat]}</b>
+              </span>
+            ))}
+        </span>
+        <ChevronIcon size={18} />
+      </button>
+      {open && (
+        <Sheet title={t.standings} subtitle={format(t.racers, { n: view.players })} onClose={() => setOpen(false)}>
+          <ol className={[y.ranking, y.full].join(" ")}>
+            {order.map(({ seat, rank }) => (
+              <li key={seat} className={seat === view.me ? y.mine : undefined}>
+                <span>{format(t.rankRow, { n: rank + 1, name: names[seat]! })}</span>
+                <span>{view.found[seat] === null ? "" : format(t.foundIn, { n: seconds(view.found[seat]!) })}</span>
+                <b>{view.scores[seat]}</b>
+              </li>
+            ))}
+          </ol>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
 /** Kelime Yarışı masası: üstte rakiplerin durumu, ortada cevap yerleri, altta karışık harfler. */
 export function KelimeYarisiBoard({ view, seats, canAct, act, settings }: BoardProps<KelimeYarisiView, KelimeYarisiMove>) {
   const letters = [...view.letters];
@@ -86,6 +132,7 @@ export function KelimeYarisiBoard({ view, seats, canAct, act, settings }: BoardP
   const { chosen, order } = state;
   const solving = view.stage === "solve" && view.phase === "play";
   const mine = view.found[view.me]!;
+  const crowd = view.players > YARIS_CROWD;
   const open = solving && canAct;
   const wrongId = view.wrong ? `${view.question}-${view.wrong.n}` : "";
 
@@ -136,15 +183,17 @@ export function KelimeYarisiBoard({ view, seats, canAct, act, settings }: BoardP
   }, []);
 
   const stateOf = (seat: number) => {
-    const f = view.found[seat];
-    if (f) return <span className={y.done}>{format(t.foundIn, { n: seconds(f.ms) })}</span>;
-    if (view.gaveUp[seat]) return <span className={y.gave}>{t.gaveUp}</span>;
+    const f = view.found[seat]!;
+    if (f !== null) return <span className={y.done}>{format(t.foundIn, { n: seconds(f) })}</span>;
+    if (view.passed.includes(seat)) return <span className={y.gave}>{t.gaveUp}</span>;
     return <span className={y.gave}>{solving ? t.thinking : t.notFound}</span>;
   };
   const others = Array.from({ length: view.players - 1 }, (_, i) => (view.me + 1 + i) % view.players);
   const answer = view.answers?.[0] ?? null;
-  const shown = answer !== null && !solving ? [...answer] : mine?.word ? [...mine.word] : null;
-  const ranking = Array.from({ length: view.players }, (_, seat) => seat).sort((a, b) => (view.found[a]?.ms ?? Infinity) - (view.found[b]?.ms ?? Infinity));
+  const shown = answer !== null && !solving ? [...answer] : view.word ? [...view.word] : null;
+  const ranking = Array.from({ length: view.players }, (_, seat) => seat).sort((a, b) => (view.found[a] ?? Infinity) - (view.found[b] ?? Infinity) || a - b);
+  /** Kalabalıkta ilk beş ve ben. */
+  const rows = crowd ? ranking.filter((seat, i) => (i < TOP && view.found[seat] !== null) || seat === view.me) : ranking;
   const still = motionScale(settings) === 0;
 
   let status = "";
@@ -153,12 +202,16 @@ export function KelimeYarisiBoard({ view, seats, canAct, act, settings }: BoardP
 
   return (
     <>
-      <div className={y.others} data-players={view.players}>
-        {others.map((seat) => (
-          <Plate key={seat} view={view} seats={seats} seat={seat} score={view.scores[seat]!}>
-            {stateOf(seat)}
-          </Plate>
-        ))}
+      <div className={y.others} data-players={Math.min(view.players, YARIS_CROWD + 1)}>
+        {crowd ? (
+          <CrowdStrip view={view} names={seats.names} />
+        ) : (
+          others.map((seat) => (
+            <Plate key={seat} view={view} seats={seats} seat={seat} score={view.scores[seat]!}>
+              {stateOf(seat)}
+            </Plate>
+          ))
+        )}
       </div>
       <div className={y.play}>
         {solving && (canAct || !shown) ? <Clock key={key} view={view} /> : <div className={y.clockSpace} />}
@@ -206,7 +259,7 @@ export function KelimeYarisiBoard({ view, seats, canAct, act, settings }: BoardP
           )}
           {solving && !open && (
             <p className={y.message}>
-              {mine ? format(t.youFound, { n: seconds(mine.ms) }) : t.youGaveUp}
+              {mine !== null ? format(t.youFound, { n: seconds(mine) }) : t.youGaveUp}
               <small>{t.waiting}</small>
             </p>
           )}
@@ -214,10 +267,10 @@ export function KelimeYarisiBoard({ view, seats, canAct, act, settings }: BoardP
             <>
               {view.answers!.length > 1 && <p className={y.also}>{format(t.also, { words: view.answers!.slice(1).map(upperTr).join(", ") })}</p>}
               <ol className={y.ranking}>
-                {ranking.map((seat) => (
+                {rows.map((seat) => (
                   <li key={seat} className={seat === view.me ? y.mine : undefined}>
-                    <span>{seats.names[seat]}</span>
-                    <span>{view.found[seat] ? format(t.secondsOf, { n: seconds(view.found[seat]!.ms) }) : view.gaveUp[seat] ? t.gaveUp : t.notFound}</span>
+                    <span>{crowd && view.found[seat] !== null ? format(t.rankRow, { n: ranking.indexOf(seat) + 1, name: seats.names[seat]! }) : seats.names[seat]}</span>
+                    <span>{view.found[seat] !== null ? format(t.secondsOf, { n: seconds(view.found[seat]!) }) : view.passed.includes(seat) ? t.gaveUp : t.notFound}</span>
                     <b>+{view.gained![seat]}</b>
                   </li>
                 ))}

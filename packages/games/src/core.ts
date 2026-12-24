@@ -65,6 +65,8 @@ export type RuleField<R = Rules> = (
       readonly kind: "choice";
       readonly options: readonly (string | number)[];
       readonly fallback: string | number;
+      /** Masa ayarlarına girmeden de seçilir: oyun sayfasında ve oda kurarken görünür. */
+      readonly quick?: true;
       /** Bu seçenek seçilince öbür ayarların alacağı olağan değerler (oyuncu sonra değiştirebilir). */
       readonly implies?: Readonly<Record<string, Partial<Record<keyof R & string, boolean | number | string>>>>;
     }
@@ -87,7 +89,12 @@ export interface GameModule<S = unknown, V extends BaseView<R> = BaseView<never>
   /** Seçilebilen kişi sayıları; ilki varsayılan. */
   readonly seats: readonly number[];
   readonly fields: readonly RuleField<R>[];
-  create(rules: R, players: number, seed: number): S;
+  /** `recent`: bu oyunculara yakın saatlerde sorulanlar (`question` anahtarları), yeniden kullanılacaksa önce baştakiler. */
+  create(rules: R, players: number, seed: number, recent?: readonly string[]): S;
+  /** Şu an sorulan sorunun anahtarı (kelime oyunu): masa sahibi saklar, yeni oyunda `create`e verir. */
+  question?(view: V): string;
+  /** Çevrimiçinde açık oda: koltuk sayısı baştan belli değildir, gelen eklenir. */
+  readonly open?: OpenRoom<S, M>;
   /** Kararı beklenen koltuklar; el ya da oyun bittiyse boş. */
   acting(state: S): readonly number[];
   /** Hamleyi uygular; geçersizse `IllegalMove` atar. Girdi değişmez. */
@@ -112,6 +119,14 @@ export interface GameModule<S = unknown, V extends BaseView<R> = BaseView<never>
   decide(view: V, level: Level, random: () => number): M;
 }
 
+/** Açık oda: boş koltuk görünmez, yapay zekâ yalnız tek başına kalana rakip olur. */
+export interface OpenRoom<S, M> {
+  /** En çok kaç kişi. */
+  readonly max: number;
+  /** Masada olmayan oyuncunun hamlesi (yapay zekâ onun adına yarışmaz). */
+  sitOut(state: S): M;
+}
+
 /**
  * Gerçek zamanlı oyunun saati. Motor saf kalır: süreyi masa sahibi (cihaz ya da sunucu) ölçer ve `advance` ile
  * verir; masadan kalkılınca süre ilerlemez. Süreler milisaniye.
@@ -123,6 +138,8 @@ export interface LiveClock<S> {
   wakeIn(state: S): number | null;
   /** Bu koltuktaki botun hamlesine kalan; hamle yapmayacaksa null. */
   botIn(state: S, seat: number, level: Level): number | null;
+  /** Aşama: değişince haber herkese aynı anda gider. Aynı aşamadaki değişiklik kalabalıkta toplu gönderilebilir. */
+  stage(state: S): string;
 }
 
 /** Hamleden sonraki bekleme katı: 0 beklemez, 1 olağan (`holds` true). */

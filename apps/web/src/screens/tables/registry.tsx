@@ -1,4 +1,4 @@
-import { kastetPartners, partnerOf, type DamaView, type DominoView, type KastetView, type KelimeDizmeView, type KelimeYarisiView, type PerisanView, type SatrancView, type BatakView, type BaseView, type PistiView, type PisYediliView, type TavlaView, type TurnuvaView, type KizView, type ModuleId, type OkeyView, type PapazView, type UcBesSekizView, type YuzBirView } from "@king/games";
+import { kastetPartners, partnerOf, standing, type DamaView, type DominoView, type KastetView, type KelimeDizmeView, type KelimeYarisiView, type PerisanView, type SatrancView, type BatakView, type BaseView, type PistiView, type PisYediliView, type TavlaView, type TurnuvaView, type KizView, type ModuleId, type OkeyView, type PapazView, type UcBesSekizView, type YuzBirView } from "@king/games";
 import type { ComponentType } from "react";
 import { format, formatTotal, strings } from "../../i18n";
 import { lazyPart, loader, type LazyLoader } from "./lazyPart";
@@ -16,6 +16,8 @@ export interface GameUi {
   /** Özetteki son sütun (varsayılan "Toplam"). */
   readonly totalLabel?: string;
   scoreText?(view: BaseView, seat: number): string;
+  /** Oyun sonu sırası (0'dan); puan eşitliğini de çözer. Yoksa puana göre. */
+  rank?(view: BaseView, seat: number): number;
   /** Az puan iyi mi (101). */
   readonly lowWins?: boolean;
   /** Bir turun adı (özet başlığı ve "Sonraki" düğmesi); varsayılan "el". */
@@ -32,6 +34,7 @@ const ui = <V extends BaseView>(entry: {
   Reveal?: ComponentType<{ readonly view: V; readonly names: readonly string[] }>;
   totalLabel?: string;
   scoreText?(view: V, seat: number): string;
+  rank?(view: V, seat: number): number;
   lowWins?: boolean;
   roundWord?: "game" | "deal";
   summaryHold?: number;
@@ -176,6 +179,7 @@ export const GAME_UI: Readonly<Record<ModuleId, GameUi>> = {
     load: kelimeyarisiFiles,
     Board: lazyPart(kelimeyarisiFiles, (m) => m.KelimeYarisiBoard),
     roundWord: "game",
+    rank: standing,
     subtitle: (view) => format(strings.kelimeYarisi.subtitle, { n: view.question + 1, total: view.rules.words }),
   }),
   // yeni-oyun: ekran

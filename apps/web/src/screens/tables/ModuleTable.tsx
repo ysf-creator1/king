@@ -20,7 +20,9 @@ import type { SeatsInfo } from "./types";
 import { GuideContext, NEWCOMER_GAMES } from "./guide";
 import { Celebration } from "./Celebration";
 import { useTables } from "../../tables/useTables";
-import type { ReactionId } from "@king/protocol";
+import { VOICE_MAX_SEATS, type ReactionId } from "@king/protocol";
+import { moduleOf } from "../../tables/store";
+import { rememberQuestion } from "../../tables/recentQuestions";
 import { BIG_EVENTS, BIG_NOTES, moduleMoment } from "../../reactions/moments";
 import { Reactions } from "../reactions/Reactions";
 
@@ -126,6 +128,11 @@ export function ModuleTable({
   const hold = Math.max(700, ui.summaryHold ?? 0, timingFor(settings).trickHold);
   const summary = useSummaryOpen(view, hold);
   useCues(view, canAct, settings);
+  // Sorulan kelime yakın saatlerde yeniden çıkmasın (bilgisayara karşı ve çevrimiçi).
+  const question = moduleOf(game).question?.(view as never);
+  useEffect(() => {
+    if (question !== undefined) rememberQuestion(question);
+  }, [question]);
   const finished = useTables((st) => st.results.filter((r) => r.game === game && !r.abandoned).length);
   const newcomer = !online && finished < NEWCOMER_GAMES;
   const guide = useMemo(() => ({ online }), [online]);
@@ -174,14 +181,14 @@ export function ModuleTable({
       <GuideContext.Provider value={guide}>
         <main ref={rootRef} className={[ts.screen, s.moduleScreen].join(" ")} data-testid="module-table" data-game={game} data-info={settings.infoTexts ? "on" : "off"}>
           <header className={s.topBar}>
-            <ExitButton className={[ts.roundButton, ts.barButton, s.exitButton].join(" ")} online={online} onExit={onExit} />
+            <ExitButton className={[ts.roundButton, ts.barButton, s.exitButton].join(" ")} online={online} text={online && moduleOf(game).open ? strings.exitGame.race : undefined} onExit={onExit} />
             <div className={s.chip}>
               <h1 className={s.chipTitle}>{strings.games[game].name}</h1>
               <span className={s.chipSub}>{ui.subtitle(view)}</span>
               <span ref={setHeadSlot} className={s.headSlot} />
             </div>
             <span className={ts.topButtons}>
-              {online && <VoiceButton className={[ts.roundButton, ts.barButton].join(" ")} />}
+              {online && view.players <= VOICE_MAX_SEATS && <VoiceButton className={[ts.roundButton, ts.barButton].join(" ")} />}
               <MailButton className={[ts.roundButton, ts.barButton].join(" ")} onlyWithMail />
               <button type="button" className={[ts.roundButton, ts.barButton].join(" ")} aria-label={strings.table.menu} onClick={() => setMenuOpen(true)}>
                 <MenuIcon size={20} />
@@ -297,11 +304,15 @@ function RoundSummary({
   }
   const order = names.map((_, seat) => seat).slice(0, view.players);
   if (over) order.sort((a, b) => Number(winners.includes(b)) - Number(winners.includes(a)) || (ui.lowWins ? 1 : -1) * (view.scores[a]! - view.scores[b]!));
+  if (over && ui.rank) order.sort((a, b) => ui.rank!(view, a) - ui.rank!(view, b));
+  /** Kalabalıkta satırlar numaralı, kendi sıran başta yazar. */
+  const ranked = over && ui.rank !== undefined && view.players > 4;
   const Reveal = ui.Reveal;
   return (
     <Sheet title={title} {...(over ? { subtitle: strings.gameOver.title } : {})}>
       {over && rematch}
       <ul className={s.notes}>
+        {ranked && !winners.includes(view.me) && <li>{format(t.finalPlace, { n: ui.rank!(view, view.me) + 1, total: view.players })}</li>}
         {result.notes.map((note, i) => (
           <li key={i}>{noteText(game, note, names, view.me)}</li>
         ))}
@@ -324,9 +335,9 @@ function RoundSummary({
         </thead>
         <tbody>
           {order.map((seat) => (
-            <tr key={seat} className={winners.includes(seat) ? ts.winnerRow : undefined}>
+            <tr key={seat} className={winners.includes(seat) ? ts.winnerRow : ranked && seat === view.me ? s.myRow : undefined}>
               <th scope="row">
-                <span className={ts.rowName}>{names[seat]}</span>
+                <span className={ts.rowName}>{ranked ? `${ui.rank!(view, seat) + 1}. ${names[seat]}` : names[seat]}</span>
               </th>
               <td>{formatScore(result.deltas[seat] ?? 0)}</td>
               <td className={ts.totalCell}>{ui.scoreText ? ui.scoreText(view, seat) : formatTotal(view.scores[seat]!)}</td>

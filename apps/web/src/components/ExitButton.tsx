@@ -7,7 +7,7 @@ import { Sheet } from "./Sheet";
 const e = strings.exitGame;
 
 /** Üst çubuktaki çıkış düğmesi: dokununca onay sorulur, "Çık" denince `onExit` çağrılır. */
-export function ExitButton({ className, online = false, onExit }: { className: string | undefined; online?: boolean; onExit(): void }) {
+export function ExitButton({ className, online = false, text, onExit }: { className: string | undefined; online?: boolean; /** Onay metni; yoksa olağan. */ text?: string | undefined; onExit(): void }) {
   const [asking, setAsking] = useState(false);
   return (
     <>
@@ -16,7 +16,7 @@ export function ExitButton({ className, online = false, onExit }: { className: s
       </button>
       {asking && (
         <Sheet title={e.title} onClose={() => setAsking(false)} fixed>
-          <p className={t.sheetText}>{online ? e.online : e.saved}</p>
+          <p className={t.sheetText}>{text ?? (online ? e.online : e.saved)}</p>
           <div className={t.buttonRow}>
             <button type="button" className={t.secondary} onClick={() => setAsking(false)}>
               {e.cancel}

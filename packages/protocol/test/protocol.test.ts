@@ -59,7 +59,7 @@ describe("parseClientMessage", () => {
       "x",
       { type: "nope" },
       { type: "sit" },
-      { type: "sit", seat: 4 },
+      { type: "sit", seat: 100 },
       { type: "sit", seat: "1" },
       create({ v: "1" }),
       create({ v: undefined }),
@@ -201,7 +201,7 @@ describe("parseServerMessage", () => {
     const token = "0123456789abcdef0123456789abcdef";
     expect(parseServerMessage(JSON.stringify({ type: "welcome", code: "123456", seat: 2, token }))).toMatchObject({ seat: 2 });
     expect(parseServerMessage(JSON.stringify({ type: "error", code: "full" }))).toEqual({ type: "error", code: "full" });
-    expect(parseServerMessage(JSON.stringify({ type: "welcome", code: "123456", seat: 7, token }))).toBeNull();
+    expect(parseServerMessage(JSON.stringify({ type: "welcome", code: "123456", seat: 100, token }))).toBeNull();
     expect(parseServerMessage(JSON.stringify({ type: "game", view: {}, events: [] }))).toBeNull();
     expect(parseServerMessage(JSON.stringify({ type: "hack" }))).toBeNull();
     expect(parseServerMessage("{")).toBeNull();

@@ -4,7 +4,8 @@ Motorun doğru kaynağı. Kod: `packages/games/src/kelimeyarisi/`. Kullanıcın�
 
 ## Oynanış
 
-- 2, 3 ya da 4 kişi (varsayılan 2); **herkes aynı anda** oynar, sıra yoktur.
+- Bilgisayara karşı 2, 3 ya da 4 kişi (varsayılan 2). Çevrimiçinde **100 kişiye kadar** (24.12.2026): odada boş koltuk görünmez, gelen listeye eklenir. **Herkes aynı anda** oynar, sıra yoktur.
+- Çevrimiçinde tek başına başlatana bir yapay zekâ rakip olur. Masada olmayan oyuncunun yerine yapay zekâ yarışmaz, kelimeleri pas geçilir; dönünce kaldığı yerden sürer. Yarış başladıktan sonra odaya yeni kişi giremez.
 - Herkese aynı karışık harfler gelir. Harflerin hepsi kullanılınca kelime denenir; yanlışın cezası yok.
 - Aynı harflerden kurulan başka bir sözlük kelimesi de doğrudur (KALP / PLAK).
 - Sürenin yarısında ilk harf, dörtte üçünde son harf herkese açılır.
@@ -14,19 +15,21 @@ Motorun doğru kaynağı. Kod: `packages/games/src/kelimeyarisi/`. Kullanıcın�
 
 ## Puan
 
-Bulma sırasına göre **10, 7, 5, 3**; bulamayan 0. Aynı anda bulanlar aynı puanı alır. Sonda en çok puan kazanır; eşitse toplam süresi kısa olan.
+Bulma sırasına göre **10, 7, 5, 3**; 5.–10. sıra **2**, sonrası **1**; bulamayan 0. Aynı anda bulanlar aynı puanı alır. Sonda en çok puan kazanır; eşitse toplam süresi kısa olan.
 
 ## Ayarlar
 
 | Ayar | Varsayılan | Seçenek |
 |---|---|---|
-| Kaç kelime | 8 | 5, 10, 15 |
+| Kaç kelime (oyun sayfasında ve oda kurarken de seçilir) | 10 | 5, 15, 20 |
 | Süre | 60 sn | 30, 45, 90 |
 | Kelimeler | Karışık (kısa başlar, uzar) | Kısa (4–5 harf), Uzun (7–9 harf) |
 
 ## Kelimeler
 
 1 025 bilinen kelime `scripts/yaris-kelimeleri.txt` içinde elle seçildi; `scripts/sozluk.mjs` her birinin öbür cevaplarını sözlükten bulup `puzzles.ts` dosyasını yazar.
+
+**Tekrar yok:** cihaz, son 24 saatte sorulan kelimeleri (en çok 400) saklar; yeni oyunda bunlar sorulmaz. Odaya girerken liste sunucuya gider: odadakilerden birinin yakında gördüğü ve o odada sorulmuş kelimeler de çıkmaz. Yeni kelime kalmazsa en az kişinin gördüğü, sonra en eskisi kullanılır. Bulunmadan bırakılan kelime de sorulmuş sayılır.
 
 ## Süre nasıl işler
 

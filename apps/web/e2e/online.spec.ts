@@ -275,3 +275,33 @@ test("rövanş: iki tarafta da aynı panel; biri ister, öbürü kabul eder, yen
   await host.context().close();
   await guest.context().close();
 });
+
+test("Kelime Yarışı odası: boş koltuk görünmez, gelen eklenir; kelime sayısı oda kurarken seçilir", async ({ browser }) => {
+  const [host, second, third] = [await player(browser), await player(browser), await player(browser)];
+  await host.goto("/");
+  await openGame(host, { name: "Kelime Yarışı", section: "Kelime oyunları" });
+  await expect(host.getByRole("radio", { name: "10 kelime" })).toBeChecked();
+  await host.getByRole("button", { name: "Arkadaşlarla oyna" }).click();
+  await host.getByRole("radio", { name: "15 kelime" }).click();
+  await host.getByLabel("Takma adın").fill("Ayla");
+  await host.getByRole("button", { name: "Oda kur" }).click();
+  const seats = host.getByTestId("lobby-seats").getByRole("listitem");
+  await expect(seats).toHaveCount(1);
+  await expect(host.getByText("15 kelime")).toBeVisible();
+  const code = (await host.getByRole("heading", { name: /^Oda/ }).textContent())!.replace(/\D/g, "");
+  for (const [page, name] of [[second, "Barış"], [third, "Ceren"]] as const) {
+    await page.goto(`/?oda=${code}`);
+    await page.getByLabel("Takma adın").fill(name);
+    await page.getByRole("button", { name: "Katıl" }).click();
+  }
+  await expect(seats).toHaveCount(3);
+  // Ortadaki çıkar: başlayınca kalan ikisi aynı kelimeyle yarışır, yapay zekâ oturmaz.
+  await host.getByRole("button", { name: "Barış oyuncusunu masadan çıkar" }).click();
+  await expect(seats).toHaveCount(2);
+  await host.getByRole("button", { name: /Oyunu başlat/ }).click();
+  for (const page of [host, third]) await expect(page.getByText("Kelime 1/15")).toBeVisible();
+  await expect(third.getByTestId("module-table")).toContainText("Ayla");
+  await third.getByRole("button", { name: "Pas", exact: true }).click();
+  await expect(host.getByTestId("module-table")).toContainText("pas dedi");
+  for (const page of [host, second, third]) await page.context().close();
+});

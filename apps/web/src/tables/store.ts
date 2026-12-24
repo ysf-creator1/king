@@ -8,6 +8,7 @@ import { createRandom } from "@king/engine";
 import { GAME_MODULES, IllegalMove, LEVELS, holdFactor, MODULE_IDS, normalizeRules, type BaseView, type GameModule, type Level, type ModuleId, type Rules } from "@king/games";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { Timing } from "../game/settings";
+import { recentQuestions } from "./recentQuestions";
 import { CHARACTERS, castFor, isCharacterId, type CharacterId } from "../bots/characters";
 
 export type AnyModule = GameModule<unknown, BaseView<Rules>, unknown, Rules>;
@@ -338,7 +339,7 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
         const { players, level, rules } = get().options[game];
         const gameSeed = seed();
         const cast = castFor(Array.from({ length: players - 1 }, () => level), gameSeed);
-        put({ game, players, level, cast, state: moduleOf(game).create(rules, players, gameSeed), savedAt: now() }, 0);
+        put({ game, players, level, cast, state: moduleOf(game).create(rules, players, gameSeed, recentQuestions(storage, now())), savedAt: now() }, 0);
       },
 
       resume(game) {

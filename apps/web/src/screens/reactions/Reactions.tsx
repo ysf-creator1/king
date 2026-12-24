@@ -65,7 +65,7 @@ type Tab = "recent" | "stickers" | "emojis";
 let bubbleUid = 0;
 
 function seatEl(root: HTMLElement | null, seat: number): HTMLElement | null {
-  return root?.querySelector<HTMLElement>(`[data-seat="${seat}"]`) ?? null;
+  return root?.querySelector<HTMLElement>(`[data-seat="${seat}"]`) ?? root?.querySelector<HTMLElement>('[data-seat="*"]') ?? null;
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -255,13 +255,17 @@ export function Reactions({ rootRef, game, me, place = same, names, bots, incomi
 function ReactionBubble({ rootRef, bubble, plate: plateSeat, game, name }: { rootRef: RefObject<HTMLElement | null>; bubble: Bubble; plate: number; game: GameId; name: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  /** Kalabalık masada ortak şeritten çıkar: kimden geldiği yazılır. */
+  const [named, setNamed] = useState(false);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const own = el.getBoundingClientRect();
-    const plate = seatEl(rootRef.current, plateSeat)?.getBoundingClientRect();
+    const anchor = seatEl(rootRef.current, plateSeat);
+    setNamed(anchor?.dataset.seat === "*");
+    const plate = anchor?.getBoundingClientRect();
     const cx = plate ? plate.left + plate.width / 2 : vw / 2;
     let top = plate ? plate.top - own.height - 4 : vh / 2 - own.height / 2;
     if (plate && top < EDGE) top = plate.bottom + 4;
@@ -278,6 +282,11 @@ function ReactionBubble({ rootRef, bubble, plate: plateSeat, game, name }: { roo
       data-reaction={bubble.r}
     >
       <span className={s.srOnly}>{format(t.from, { name, text })}</span>
+      {named && (
+        <span className={s.who} aria-hidden="true">
+          {name}
+        </span>
+      )}
       {def.kind === "phrase" ? (
         <span aria-hidden="true">{text}</span>
       ) : def.kind === "emoji" ? (

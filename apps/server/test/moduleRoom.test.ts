@@ -220,7 +220,7 @@ describe("modül odası", () => {
   });
 
   it("gerçek zamanlı oyun (Kelime Yarışı): süreyi sunucu tutar, cevap ağdan gitmez, kimse yokken saat durur", async () => {
-    type Race = { stage: string; clock: number; question: number; answers: unknown; wrong: unknown; found: ({ ms: number; word: string | null } | null)[] };
+    type Race = { stage: string; clock: number; question: number; answers: unknown; wrong: unknown; found: (number | null)[]; word: string | null };
     const race = (conn: FakeConn) => viewOf(conn) as unknown as Race;
     const { manager, send } = setup();
     const ali = new FakeConn();
@@ -242,8 +242,9 @@ describe("modül odası", () => {
     // Doğru cevabın süresi sunucunun saatidir; bulunan kelime kelime kapanana kadar başkasına gitmez.
     const word = answerFor(letters);
     send(banu, { type: "move", move: { type: "guess", word } });
-    expect(race(ali).found[1]).toEqual({ ms: 4_000, word: null });
-    expect(race(banu).found[1]).toEqual({ ms: 4_000, word });
+    expect(race(ali).found[1]).toBe(4_000);
+    expect(JSON.stringify(race(ali))).not.toContain(`"${word}"`);
+    expect(race(banu)).toMatchObject({ found: [null, 4_000], word });
 
     // İkisi de koparsa saat durur; dönünce kaldığı yerden sürer.
     manager.disconnect(ali);
@@ -324,6 +325,22 @@ describe("bir maç daha", () => {
     expect(roomOf(cem).seats[2]).toMatchObject({ away: false });
   });
 
+  it("açık oda: çıkan, yeni maçta koltuğuyla birlikte gider; kalanlar yan yana oturur, seri korunur", async () => {
+    const { send, conns } = await finished("kelimeYarisi", 3, { rules: { ...defaultRules<Rules>(moduleOf("kelimeYarisi").fields), words: 5 } });
+    const [ali, banu, cem] = conns as [FakeConn, FakeConn, FakeConn];
+    const wins = roomOf(cem).series![2]!;
+    send(ali, { type: "leave" });
+    for (const conn of [banu, cem]) send(conn, { type: "rematch" });
+    await vi.advanceTimersByTimeAsync(2200);
+    expect(roomOf(cem)).toMatchObject({ phase: "playing", host: 0, seats: [{ name: "Oyuncu 1" }, { name: "Oyuncu 2" }] });
+    expect(roomOf(cem).series![1]).toBe(wins);
+    expect(cem.last("welcome")!.seat).toBe(1);
+    expect(viewOf(cem)).toMatchObject({ me: 1, players: 2 });
+    // Koltuğu değişen oyuncunun hamlesi doğru koltuğa yazılır.
+    send(cem, { type: "move", move: { type: "giveUp" } });
+    expect((viewOf(cem) as unknown as { passed: number[] }).passed).toEqual([1]);
+  });
+
   it("üç kişi: üçüncü de kabul edince beklemeden başlar", async () => {
     const { send, conns } = await finished("kelimeYarisi", 3, { players: 3, rules: { ...defaultRules<Rules>(moduleOf("kelimeYarisi").fields), words: 5 } });
     for (const conn of conns) send(conn, { type: "rematch" });
@@ -331,5 +348,100 @@ describe("bir maç daha", () => {
     await vi.advanceTimersByTimeAsync(2200);
     expect(roomOf(conns[2]!).seats.every((x) => x.kind === "human" && !x.away)).toBe(true);
     expect(roomOf(conns[2]!).phase).toBe("playing");
+  });
+});
+
+describe("açık oda (Kelime Yarışı)", () => {
+  type Race = { stage: string; question: number; letters: string; found: (number | null)[]; passed: number[] };
+  const race = (conn: FakeConn) => viewOf(conn) as unknown as Race;
+  const roomOf = (conn: FakeConn) => conn.last("room")!.room;
+  const key = (letters: string) => [...letters].sort().join("");
+  function crowd(n: number, patch: object = {}, seen: (i: number) => string[] = () => []) {
+    const { manager, send } = setup();
+    const conns = Array.from({ length: n }, () => new FakeConn());
+    send(conns[0]!, create("kelimeYarisi", { seen: seen(0), ...patch }));
+    const { code } = conns[0]!.last("welcome")!;
+    const join = (conn: FakeConn, name: string, list: string[] = []) => send(conn, { type: "join", v: PROTOCOL_VERSION, code, name, seen: list });
+    conns.forEach((conn, i) => i > 0 && join(conn, `Oyuncu ${i}`, seen(i)));
+    return { manager, send, conns, join, code };
+  }
+
+  it("boş koltuk yok, gelen eklenir; 100 kişi oturur, 101. giremez, herkes aynı harflerle yarışır", async () => {
+    const { manager, send, conns, join } = crowd(1);
+    expect(roomOf(conns[0]!).seats).toHaveLength(1);
+    for (let i = 1; i < 100; i++) {
+      conns.push(new FakeConn());
+      join(conns[i]!, `Oyuncu ${i}`);
+    }
+    const late = new FakeConn();
+    join(late, "Geç");
+    expect(late.last("error")!.code).toBe("full");
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(roomOf(conns[0]!).seats).toHaveLength(100);
+    send(conns[0]!, { type: "start" });
+    expect(new Set(conns.map((c) => race(c).letters)).size).toBe(1);
+    expect(viewOf(conns[99]!)).toMatchObject({ me: 99, players: 100 });
+
+    // Kalabalıkta bulan hemen görür, öbürleri toplu görür; aşama değişince herkes hemen görür.
+    const tables = () => conns[5]!.messages.filter((m) => m.type === "table").length;
+    const before = tables();
+    const word = answerFor(race(conns[0]!).letters);
+    for (const conn of conns.slice(0, 50)) if (conn !== conns[5]) send(conn, { type: "move", move: { type: "guess", word } });
+    expect(race(conns[7]!).found[7]).toBe(0);
+    expect(tables()).toBe(before);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(tables()).toBe(before + 1);
+    for (const conn of conns) send(conn, { type: "move", move: { type: "giveUp" } });
+    expect(conns.every((c) => race(c).stage === "reveal")).toBe(true);
+    manager.closeAll();
+  });
+
+  it("lobiden çıkanın yeri boşalır; başlayınca kalanlar yan yana gelir, eski koltuğun zamanlayıcısı kimseyi atmaz", async () => {
+    const { manager, send, conns } = crowd(4);
+    const [ali, banu, cem, deniz] = conns as [FakeConn, FakeConn, FakeConn, FakeConn];
+    send(banu, { type: "leave" });
+    manager.disconnect(cem);
+    send(ali, { type: "start" });
+    expect(deniz.last("welcome")!.seat).toBe(2);
+    expect(roomOf(ali).seats).toMatchObject([{ name: "Ali" }, { name: "Oyuncu 2", away: true }, { name: "Oyuncu 3", away: false }]);
+    await vi.advanceTimersByTimeAsync(1);
+    // Bağlı olmayanın yerine yapay zekâ yarışmaz, pas geçilir.
+    expect(race(ali).passed).toEqual([1]);
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(roomOf(ali).seats).toMatchObject([{ name: "Ali" }, { name: "Oyuncu 2", left: true }, { name: "Oyuncu 3", away: false }]);
+    manager.closeAll();
+  });
+
+  it("tek başına başlatan bir yapay zekâyla yarışır", () => {
+    const { manager, send, conns } = crowd(1);
+    send(conns[0]!, { type: "start" });
+    expect(roomOf(conns[0]!).seats.map((x) => x.kind)).toEqual(["human", "bot"]);
+    manager.closeAll();
+  });
+
+  it("oyuncuların yakında gördüğü ve odada sorulan kelimeler sorulmaz", async () => {
+    // Aynı tohumda ilk sorulacak kelimeyi ikinci oyuncu daha önce görmüş olsun.
+    const words = { ...defaultRules<Rules>(moduleOf("kelimeYarisi").fields), words: 5 };
+    const probe = crowd(2, { rules: words });
+    probe.send(probe.conns[0]!, { type: "start" });
+    const first = key(race(probe.conns[0]!).letters);
+    probe.manager.closeAll();
+    seed = 1;
+    const again = crowd(2, { rules: words }, (i) => (i === 1 ? [first] : []));
+    again.send(again.conns[0]!, { type: "start" });
+    const asked: string[] = [];
+    for (let game = 0; game < 4; game++) {
+      while (roomOf(again.conns[0]!).phase !== "over") {
+        const id = key(race(again.conns[0]!).letters);
+        if (asked.at(-1) !== id) asked.push(id);
+        for (const conn of again.conns) act(again.send, "kelimeYarisi", conn);
+        await vi.advanceTimersByTimeAsync(5);
+      }
+      for (const conn of again.conns) again.send(conn, { type: "rematch" });
+      await vi.advanceTimersByTimeAsync(2200);
+    }
+    expect(asked).toHaveLength(20);
+    expect(new Set([first, ...asked]).size).toBe(21);
+    again.manager.closeAll();
   });
 });

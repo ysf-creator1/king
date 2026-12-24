@@ -23,7 +23,9 @@ import { gameInfo } from "../../games/catalog";
 import { useGame, useGameStore } from "../../game/useGame";
 import { format, strings } from "../../i18n";
 import { leaveOnlineScreen } from "../../nav/appNav";
-import { gameChoice } from "../../online/lobbyLink";
+import { gameChoice, openMax } from "../../online/lobbyLink";
+import { isModuleId, moduleOf } from "../../tables/store";
+import { QuickFields } from "../tables/GameSettings";
 import { useOnline, useOnlineStore } from "../../online/useOnline";
 import { useTablesStore } from "../../tables/useTables";
 import s from "./Online.module.css";
@@ -67,6 +69,9 @@ export function OnlineHome() {
     kind !== "king" &&
     gameInfo(kind).players[0] === 2 &&
     gameInfo(kind).players[1] === 2;
+  /** Açık oda (Kelime Yarışı): koltuk ve yapay zekâ seçilmez; gerçek zamanlı oyunda sıra süresi de yoktur. */
+  const max = openMax(kind);
+  const live = isModuleId(kind) && moduleOf(kind).live !== undefined;
   const busy = status === "connecting";
 
   const back = () => leaveOnlineScreen(game, online);
@@ -179,7 +184,9 @@ export function OnlineHome() {
           <h2 className={f.section}>
             {format(t.createSection, { game: gameName })}
           </h2>
+          {max !== null && <p className={f.rowHint}>{format(t.openHint, { n: max })}</p>}
           <ul className={f.list}>
+            {isModuleId(kind) && <QuickFields game={kind} />}
             {kind === "king" ? (
               <LinkRow
                 name={strings.newGame.tableRules}
@@ -192,7 +199,7 @@ export function OnlineHome() {
                 onClick={() => game.getState().openScreen("gameSettings")}
               />
             )}
-            {!twoOnly && !(kind !== "king" && gameInfo(kind).chance) && (
+            {!twoOnly && max === null && !(kind !== "king" && gameInfo(kind).chance) && (
               <Segmented
                 id="online-bots"
                 label={t.botLevel}
@@ -203,7 +210,7 @@ export function OnlineHome() {
                 onChange={setBotLevel}
               />
             )}
-            <Segmented
+            {!live && <Segmented
               id="online-timer"
               label={t.turnTime}
               options={TURN_SECONDS.map(String) as readonly string[]}
@@ -213,7 +220,7 @@ export function OnlineHome() {
               }
               onChange={(o) => setTurnSeconds(Number(o) as TurnSeconds)}
               hint={t.turnTimeHint}
-            />
+            />}
           </ul>
           <button
             type="button"

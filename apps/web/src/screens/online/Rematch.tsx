@@ -4,11 +4,17 @@ import { createPortal } from "react-dom";
 import { playSound, vibrate } from "../../game/feedback";
 import { useGame } from "../../game/useGame";
 import { format, strings } from "../../i18n";
+import { openMax } from "../../online/lobbyLink";
 import { rematchInfo, type RematchInfo } from "../../online/rematch";
 import { useOnline, useOnlineStore } from "../../online/useOnline";
 import s from "./Rematch.module.css";
 
 const t = strings.online.rematch;
+
+/** Bundan kalabalıkta oyuncular tek tek değil sayıyla gösterilir. */
+const FACES = 6;
+/** Uzun listede ilk iki ad, sonra "ve 12 kişi". */
+const shortList = (names: readonly string[]) => (names.length <= 3 ? names.join(", ") : format(strings.online.andMore, { names: names.slice(0, 2).join(", "), n: names.length - 2 }));
 
 export interface RematchPanelProps {
   readonly room: RoomInfo;
@@ -59,7 +65,8 @@ export function RematchPanel({ room, mySeat, names, winners, onLeave }: RematchP
   const info = rematchInfo(room, mySeat);
   useRematchCues(info);
   const { step, seats, wanting, deciding, missing } = info;
-  const list = (who: readonly number[]) => who.map((seat) => names[seat]).join(", ");
+  const list = (who: readonly number[]) => shortList(who.map((seat) => names[seat]!));
+  const race = openMax(room.game) !== null;
   const others = [...wanting, ...deciding];
   const lost = winners.length > 0 && !winners.includes(mySeat);
   const joining = at !== null && step !== "starting";
@@ -69,10 +76,10 @@ export function RematchPanel({ room, mySeat, names, winners, onLeave }: RematchP
   if (step === "asked") {
     const revenge = winners.length > 0 && wanting.every((seat) => !winners.includes(seat));
     title = format(revenge ? t.wantsRevenge : t.wantsMore, { names: list(wanting) });
-    hint = joining ? t.joinHint : deciding.length === 0 ? t.wantsHint : t.hintMany;
+    hint = joining ? (race ? t.joinHintRace : t.joinHint) : deciding.length === 0 ? t.wantsHint : t.hintMany;
   } else if (step === "waiting") {
     title = t.sent;
-    hint = format(joining ? t.joinWait : t.sentHint, { names: list(deciding) });
+    hint = format(joining ? (race ? t.joinWaitRace : t.joinWait) : t.sentHint, { names: list(deciding) });
   } else if (step === "alone" && missing.length > 0) {
     const allLeft = missing.every((seat) => seats[seat] === "gone");
     title = format(allLeft ? t.left : t.offline, { names: list(missing) });
@@ -87,7 +94,13 @@ export function RematchPanel({ room, mySeat, names, winners, onLeave }: RematchP
 
   return (
     <section className={s.panel} data-step={step} data-testid="rematch" aria-label={t.label}>
-      <Seats room={room} mySeat={mySeat} names={names} info={info} />
+      {room.seats.length > FACES ? (
+        <p className={s.crowd}>
+          <b>{format(t.crowdReady, { n: info.seats.filter((x) => x === "ready").length, total: info.seats.filter((x) => x === "ready" || x === "deciding").length })}</b> {t.crowdReadyHint}
+        </p>
+      ) : (
+        <Seats room={room} mySeat={mySeat} names={names} info={info} />
+      )}
       <p className={s.words} role="status">
         <b>{title}</b>
         {hint && <span>{hint}</span>}
@@ -154,6 +167,7 @@ function Seats({ room, mySeat, names, info }: { room: RoomInfo; mySeat: number; 
 /** Herkes kabul etti: oyuncular iki yandan gelir, ortada "2. maç"; sunucu bu sırada yeni maçı kurar. */
 function Versus({ room, mySeat, names, next }: { room: RoomInfo; mySeat: number; names: readonly string[]; next: number }) {
   const order = room.seats.map((_, i) => (mySeat + i) % room.seats.length);
+  if (order.length > FACES) order.length = 0;
   const half = Math.floor(order.length / 2);
   const side = (seats: readonly number[], className: string | undefined) => (
     <span className={[s.side, className].join(" ")}>

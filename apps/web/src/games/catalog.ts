@@ -58,7 +58,7 @@ export const GAMES: readonly GameInfo[] = [
   { id: "domino", section: "tiles", ready: true, players: [2, 4] },
   { id: "kastet", section: "tiles", ready: true, players: [2, 4] },
   { id: "kelimeDizme", section: "words", ready: true, players: [2, 4] },
-  { id: "kelimeYarisi", section: "words", ready: true, players: [2, 4] },
+  { id: "kelimeYarisi", section: "words", ready: true, players: [2, 100] },
   // yeni-oyun: katalog
 ];
 

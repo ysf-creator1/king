@@ -19,6 +19,8 @@ export const PLAYER_CODE_LENGTH = 5;
 export const INVITE_TTL_MS = 10 * 60_000;
 /** Bir oyuncunun aynı anda bekleyen en çok teklifi. Koltuktan çok kişi çağrılabilir: ilk gelen oturur. */
 export const MAX_OUTGOING_INVITES = 8;
+/** Açık odaya (100 kişilik yarış) daha çok kişi çağrılabilir. */
+export const outgoingInvitesFor = (game: GameKind): number => (game === "kelimeYarisi" ? 99 : MAX_OUTGOING_INVITES);
 /** Listede en çok bu kadar oyuncu gönderilir. */
 export const MAX_LISTED_PLAYERS = 200;
 
