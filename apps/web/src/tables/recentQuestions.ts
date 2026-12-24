@@ -1,11 +1,11 @@
 /**
- * Bu cihazda yakın saatlerde sorulan sorular (kelime yarışı, `GameModule.question`): yeni oyunda yeniden
+ * Bu cihazda son günlerde sorulan sorular (kelime yarışı, `GameModule.question`): yeni oyunda yeniden
  * çıkmasınlar. Bilgisayara karşı ve çevrimiçi oyunlar aynı listeyi kullanır.
  */
 import { MAX_SEEN } from "@king/protocol";
 
 /** Bir soru bu kadar süre yeniden sorulmaz. */
-export const RECENT_MS = 24 * 60 * 60_000;
+export const RECENT_MS = 7 * 24 * 60 * 60_000;
 const KEY = "king.games.recentQuestions";
 
 type Entry = readonly [key: string, at: number];

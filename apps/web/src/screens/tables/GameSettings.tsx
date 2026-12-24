@@ -1,5 +1,5 @@
-import { LEVELS, type ModuleId, type Rules } from "@king/games";
-import { NumberRow, ScreenHeader, Segmented, SwitchRow, ValueRow, formStyles as f } from "../../components/Form";
+import { LEVELS, multiPicked, multiValue, type ModuleId, type RuleField, type Rules } from "@king/games";
+import { MultiRow, NumberRow, ScreenHeader, Segmented, SwitchRow, ValueRow, formStyles as f } from "../../components/Form";
 import { useGame, useGameStore } from "../../game/useGame";
 import { gameInfo } from "../../games/catalog";
 import { format, strings } from "../../i18n";
@@ -18,11 +18,32 @@ export function GameSettings() {
   return isModuleId(game) ? <ModuleSettings game={game} online={online} onBack={() => store.getState().closeScreen()} /> : null;
 }
 
+/** Çoklu seçim satırı (ör. kelime kategorileri). */
+function MultiField({ game, field, value, onChange }: { game: ModuleId; field: Extract<RuleField, { kind: "multi" }>; value: unknown; onChange(next: string): void }) {
+  const text = fieldText(game, field.key);
+  const picked = multiPicked(value);
+  return (
+    <MultiRow
+      name={text.name}
+      {...(text.hint === undefined ? {} : { hint: text.hint })}
+      options={field.options}
+      picked={picked}
+      allText={optionText(text, "all")}
+      countText={format(t.multiCount, { n: picked.length })}
+      doneText={t.numberDone}
+      labelOf={(o) => optionText(text, o)}
+      onChange={(next) => onChange(multiValue(field.options, next))}
+    />
+  );
+}
+
 /** Masa ayarlarına girmeden seçilenler (`quick`; ör. kaç kelime): oyun sayfasında ve oda kurarken. */
 export function QuickFields({ game }: { game: ModuleId }) {
   const tables = useTablesStore();
   const options = useTables((st) => st.options[game]);
   return moduleOf(game).fields.map((field) => {
+    if (field.kind === "multi" && field.quick)
+      return <MultiField key={field.key} game={game} field={field} value={options.rules[field.key]} onChange={(v) => tables.getState().setOptions(game, { rules: { ...options.rules, [field.key]: v } })} />;
     if (field.kind !== "choice" || !field.quick) return null;
     const text = fieldText(game, field.key);
     return (
@@ -102,6 +123,7 @@ function ModuleSettings({ game, online, onBack }: { game: ModuleId; online: bool
                 onChange={(v) => setRule(field.key, v)}
               />
             );
+          if (field.kind === "multi") return <MultiField key={field.key} game={game} field={field} value={options.rules[field.key]} onChange={(v) => setRule(field.key, v)} />;
           return field.kind === "toggle" ? (
             <SwitchRow key={field.key} id={field.key} name={text.name} {...hint} checked={options.rules[field.key] as boolean} onChange={(v) => setRule(field.key, v)} />
           ) : (

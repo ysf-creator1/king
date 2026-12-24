@@ -276,13 +276,22 @@ test("rövanş: iki tarafta da aynı panel; biri ister, öbürü kabul eder, yen
   await guest.context().close();
 });
 
-test("Kelime Yarışı odası: boş koltuk görünmez, gelen eklenir; kelime sayısı oda kurarken seçilir", async ({ browser }) => {
+test("Kelime Yarışı odası: boş koltuk görünmez, gelen eklenir; kelime sayısı, kategori ve seviye oda kurarken seçilir", async ({ browser }) => {
   const [host, second, third] = [await player(browser), await player(browser), await player(browser)];
   await host.goto("/");
   await openGame(host, { name: "Kelime Yarışı", section: "Kelime oyunları" });
   await expect(host.getByRole("radio", { name: "10 kelime" })).toBeChecked();
   await host.getByRole("button", { name: "Arkadaşlarla oyna" }).click();
   await host.getByRole("radio", { name: "15 kelime" }).click();
+  await host.getByRole("button", { name: /^Kategoriler/ }).click();
+  await expect(host.getByRole("checkbox", { name: "Hepsi (karışık)" })).toBeChecked();
+  await host.getByRole("checkbox", { name: "Hayvanlar" }).click();
+  await host.getByRole("checkbox", { name: "Spor ve oyun" }).click();
+  await expect(host.getByRole("checkbox", { name: "Hepsi (karışık)" })).not.toBeChecked();
+  await host.getByRole("button", { name: "Tamam" }).click();
+  await host.getByRole("button", { name: /^Kelime seviyesi/ }).click();
+  await host.getByRole("checkbox", { name: "Kolay" }).click();
+  await host.getByRole("button", { name: "Tamam" }).click();
   await host.getByLabel("Takma adın").fill("Ayla");
   await host.getByRole("button", { name: "Oda kur" }).click();
   const seats = host.getByTestId("lobby-seats").getByRole("listitem");
@@ -295,6 +304,8 @@ test("Kelime Yarışı odası: boş koltuk görünmez, gelen eklenir; kelime say
     await page.getByRole("button", { name: "Katıl" }).click();
   }
   await expect(seats).toHaveCount(3);
+  // Katılan da neyle oynayacağını görür.
+  await expect(third.getByText("Kategoriler: Hayvanlar, Spor ve oyun · Kelime seviyesi: Kolay")).toBeVisible();
   // Ortadaki çıkar: başlayınca kalan ikisi aynı kelimeyle yarışır, yapay zekâ oturmaz.
   await host.getByRole("button", { name: "Barış oyuncusunu masadan çıkar" }).click();
   await expect(seats).toHaveCount(2);
@@ -303,5 +314,7 @@ test("Kelime Yarışı odası: boş koltuk görünmez, gelen eklenir; kelime say
   await expect(third.getByTestId("module-table")).toContainText("Ayla");
   await third.getByRole("button", { name: "Pas", exact: true }).click();
   await expect(host.getByTestId("module-table")).toContainText("pas dedi");
+  // Kategori 10 saniye sonra harflerin üstünde herkese görünür.
+  for (const page of [host, third]) await expect(page.getByText(/^Kategori: (Hayvanlar|Spor ve oyun)$/)).toBeVisible({ timeout: 15_000 });
   for (const page of [host, second, third]) await page.context().close();
 });

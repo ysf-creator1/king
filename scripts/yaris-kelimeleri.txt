@@ -1,35 +1,517 @@
-# Kelime Yarışı'nda sorulan yaygın kelimeler (elle yazıldı). Sözlükte olmayanı betik söyler. 4-9 harf.
-kalem defter kitap silgi çanta okul sınıf tahta öğrenci öğretmen ders ödev sınav harf hece kelime cümle paragraf roman hikaye masal şiir destan dergi gazete sayfa kapak kütüphane sözlük
-masa sandalye koltuk kanepe dolap yatak yastık yorgan battaniye çarşaf perde halı kilim ayna lamba avize vazo çerçeve saat takvim sehpa raf çekmece anahtar kilit kapı pencere duvar tavan zemin balkon mutfak banyo salon oda koridor merdiven asansör çatı baca bahçe garaj bodrum
-tabak kaşık çatal bıçak bardak fincan sürahi tencere tava kapak kepçe süzgeç rende tepsi demlik çaydanlık cezve kavanoz şişe kova leğen sepet fırın ocak buzdolabı ütü süpürge sünger sabun şampuan havlu tarak fırça ayakkabı terlik çorap
-ekmek peynir zeytin yumurta reçel tereyağı süt yoğurt ayran kaymak sucuk salam sosis pastırma simit poğaça börek çörek kurabiye pasta kek baklava künefe kadayıf lokum helva dondurma çikolata şeker bisküvi pilav makarna çorba köfte kebap döner lahmacun pide mantı sarma dolma güveç menemen omlet turşu salata cacık humus tarhana mercimek nohut fasulye bezelye bulgur pirinç irmik nişasta şerbet kahve çay limonata şalgam
-elma armut kiraz vişne çilek üzüm karpuz kavun şeftali kayısı erik incir nar ayva muz portakal mandalina limon greyfurt ananas kivi böğürtlen ahududu hurma dut kestane fındık fıstık ceviz badem leblebi
-domates biber patlıcan kabak salatalık havuç patates soğan sarımsak marul maydanoz dereotu nane roka ıspanak lahana karnabahar brokoli pırasa kereviz enginar bamya turp pancar mantar mısır
-kedi köpek tavşan hamster kaplumbağa papağan muhabbet kanarya serçe güvercin karga martı leylek kartal şahin baykuş ördek kaz tavuk horoz civciv hindi inek boğa buzağı koyun kuzu keçi oğlak eşek katır deve aslan kaplan leopar panter kurt tilki çakal sincap kirpi fare maymun goril zürafa zebra gergedan timsah yılan kertenkele kurbağa balina yunus karınca kelebek uğurböceği sivrisinek sinek örümcek akrep balık hamsi palamut lüfer levrek çipura ahtapot midye karides ıstakoz istiridye penguen kanguru
-ağaç çiçek yaprak dal kök gövde tohum fidan orman çimen papatya gelincik menekşe karanfil lale sümbül nergis zambak orkide begonya kaktüs sarmaşık çınar meşe çam kavak söğüt ıhlamur defne
-güneş yıldız gezegen dünya gökyüzü bulut yağmur fırtına rüzgar şimşek dolu buzul sis deniz okyanus göl nehir dere şelale pınar kaynak dalga kumsal plaj sahil ada yarımada liman körfez boğaz dağ tepe vadi ova yayla çöl mağara volkan deprem toprak kaya çakıl maden altın gümüş bakır demir çelik elmas inci mercan
-kırmızı mavi sarı yeşil turuncu mor pembe beyaz siyah kahverengi lacivert bordo turkuaz eflatun gri
-anne baba kardeş abla dede nine teyze hala dayı amca kuzen yeğen torun damat gelin kayınvalide enişte görümce bebek çocuk genç yaşlı insan komşu arkadaş dost misafir akraba aile nişan düğün
-doktor hemşire eczacı avukat hakim savcı polis asker itfaiyeci pilot kaptan şoför makinist mühendis mimar ressam heykeltıraş müzisyen şarkıcı oyuncu yönetmen yazar şair gazeteci muhabir fotoğrafçı aşçı garson kasap manav bakkal fırıncı berber kuaför terzi ayakkabıcı marangoz tesisatçı elektrikçi tamirci çiftçi çoban balıkçı bahçıvan postacı muhtar vali kaymakam başkan bakan memur müdür sekreter muhasebeci
-araba otobüs kamyon kamyonet minibüs taksi tramvay metro tren vapur gemi yelken kayık sandal feribot uçak helikopter bisiklet motosiklet traktör ambulans tekerlek direksiyon fren motor lastik benzin yol köprü tünel kavşak trafik durak istasyon havalimanı bilet bavul valiz yolcu yolculuk otel pansiyon tatil harita pusula
-baş saç alın kaş kirpik göz kulak burun ağız dudak dil diş çene yanak boyun omuz kol dirsek bilek parmak tırnak göğüs karın sırt bel kalça bacak diz ayak topuk kalp ciğer mide böbrek beyin kemik kas damar deri iskelet
-gömlek pantolon etek elbise ceket kazak hırka yelek mont palto kaban pardösü tişört şort pijama eldiven atkı şapka bere kemer kravat papyon gözlük kolye küpe yüzük bilezik cüzdan düğme fermuar iğne iplik kumaş yün pamuk ipek kadife
-futbol basketbol voleybol tenis yüzme koşu güreş okçuluk satranç dama tavla okey domino bilardo bovling maç hakem kaleci forvet takım antrenör stadyum tribün kupa madalya şampiyon turnuva rekor galibiyet mağlubiyet beraberlik penaltı
-müzik şarkı türkü gitar piyano keman bağlama saz davul zurna klarnet flüt kemençe kanun tambur zil orkestra koro konser sahne tiyatro sinema film dizi perde sergi müze resim heykel tablo fotoğraf kamera
-sabah öğle akşam gece gündüz dakika saniye hafta yüzyıl mevsim ilkbahar yaz sonbahar kış ocak şubat mart nisan mayıs haziran temmuz ağustos eylül ekim kasım aralık pazartesi salı çarşamba perşembe cuma cumartesi pazar bayram ramazan
-sevgi mutluluk neşe umut hayal rüya özlem hasret merak heyecan korku öfke hüzün gurur sabır cesaret güven saygı dostluk barış özgürlük adalet vicdan merhamet şefkat hoşgörü sır söz yemin karar düşünce fikir akıl zeka bilgi hafıza anı gelecek geçmiş zaman tarih kültür gelenek
-bilgisayar telefon televizyon radyo ekran klavye yazıcı internet program robot makine cihaz pil kablo priz ampul fener çekiç testere tornavida pense çivi vida matkap kerpeten merdiven kürek kazma tırmık balta halat zincir boya cetvel pergel makas yapıştırıcı zımba ataş mürekkep
-para banka kredi fatura market dükkan mağaza çarşı pazar alışveriş müşteri satıcı kasiyer indirim fiyat etiket borç maaş emekli sigorta vergi ticaret fabrika işçi patron sendika üretim
-şehir köy kasaba mahalle sokak cadde meydan park belediye hastane eczane postane karakol itfaiye mahkeme cami minare kilise saray kale kule anıt türbe çeşme hamam han kervansaray apartman site villa gecekondu
-kahvehane garson fincan telve nargile sohbet iskambil kağıt deste koz ıstaka gösterge zar pul kupa maça karo sinek papaz vale oyun oyuncak bulmaca bilmece tekerleme saklambaç körebe salıncak kaydırak tahterevalli balon uçurtma topaç misket bebek kukla
-sıcak soğuk ılık serin kuru ıslak temiz kirli yeni eski büyük küçük uzun kısa geniş dar kalın ince ağır hafif yumuşak sert hızlı yavaş kolay zor güzel çirkin iyi kötü doğru yanlış tatlı acı ekşi tuzlu taze bayat dolu boş açık kapalı aydınlık karanlık zengin fakir cömert cimri çalışkan tembel akıllı cesur korkak dürüst nazik kibar kaba sakin sinirli mutlu üzgün yorgun dinç sağlıklı hasta
-gelmek gitmek koşmak yürümek oturmak kalkmak uyumak uyanmak yemek içmek pişirmek yıkamak silmek okumak yazmak çizmek konuşmak dinlemek gülmek ağlamak sevmek özlemek beklemek aramak bulmak vermek almak satmak açmak kapamak kesmek dikmek örmek atmak tutmak çekmek itmek kırmak yapmak bozmak düşünmek anlamak bilmek unutmak hatırlamak sormak öğrenmek başlamak bitirmek kazanmak kaybetmek oynamak yüzmek uçmak binmek inmek girmek çıkmak
-hastalık nezle grip öksürük ateş ağrı ilaç şurup hap merhem aşı reçete ameliyat tedavi muayene vitamin
-bayrak vatan millet ulus devlet meclis seçim anayasa kanun cumhuriyet başkent asker ordu zafer kahraman sınır
-kapıcı sucu sütçü simitçi çaycı kahveci kitapçı gözlükçü saatçi anahtarcı çiçekçi kuyumcu halıcı
-bardak kulübe çadır kamp ateş odun kömür kibrit çakmak duman kül soba şömine mangal ızgara
-haber mektup zarf pul mesaj davet kutlama hediye paket kurdele sürpriz şenlik festival panayır sirk palyaço sihirbaz
-hesap toplam çarpım bölüm sayı rakam çift kare üçgen daire küp silindir çember açı kenar köşe ölçü metre santim kilo gram litre terazi
-soru cevap örnek konu başlık liste not belge imza mühür dilekçe kimlik pasaport diploma karne sertifika
-gölge ışık ses yankı koku tat renk şekil desen çizgi nokta leke iz parça bütün yarım çeyrek yığın
-kuyruk kanat gaga pençe tüy post boynuz yuva kovan ahır ağıl kümes kafes akvaryum
+# Kelime Yarışı soruları (elle seçildi). Değiştirince: node scripts/yaris.mjs
+# Bölüm: "## kategori seviye" (kolay, orta, zor, ekstra). İkili kelimede arası "_". Bir kelime birden çok kategoride
+# olabilir ama seviyesi aynı kalır. Tek kelime 4-11 harf; ikili kelime 5-12 harf, her parçası en çok 9.
+
+# Çocuklar
+## cocuk kolay
+abla anne baba dede nine teyze amca dayı hala bebek aile kedi köpek kuzu inek ördek tavuk horoz aslan zebra tilki kurt
+balık yunus böcek uğur serçe kirpi deve eşek keçi koyun panda koala elma armut çilek kiraz üzüm limon erik kivi havuç
+mısır ekmek reçel çorba köfte pilav pizza pasta şeker sakız ayran okul kalem kitap silgi çanta boya resim harf sayı
+sınıf masal şarkı oyun balon kukla araba tren uçak gemi roket kapı masa yatak lamba ayna saat tabak kaşık çatal çorap
+şapka mont atkı kazak güneş bulut deniz orman ağaç çiçek gece sabah mavi sarı yeşil pembe beyaz siyah kral prens cadı
+peri robot polis burun kulak ayak ağız karın kale kule köprü park bahçe çadır davul gitar
+## cocuk orta
+kardeş arkadaş civciv tavşan kaplan zürafa maymun balina penguen kurbağa kelebek karınca papağan baykuş dinozor sincap
+ejderha karpuz domates patates peynir yumurta makarna defter oyuncak uçurtma misket otobüs kamyon traktör yastık
+bardak eldiven pijama şemsiye yıldız yağmur kumsal yaprak papatya gündüz kırmızı turuncu kraliçe prenses korsan
+palyaço doktor itfaiye bayram parmak tablet hazine define harita macera
+## cocuk zor
+kurabiye çikolata dondurma öğretmen salıncak kaydırak bisiklet sandalye battaniye ayakkabı gökkuşağı doğum_günü
+çizgi_film pamuk_şeker lunapark sihirbaz
+
+# Nostalji
+## nostalji kolay
+kukla plak testi sini gazoz jeton macun lokum bekçi çeyiz fener saban kilim yazma pikap teyp kaset atari topaç konak
+köşk yalı ahşap avlu kuyu çeşme hamam kese boza cezve turşu albüm zarf karne gazi büfe tütün önlük keman türkü mani
+ninni ozan çarşı basma hırka yelek sarık vapur lira kuruş telve odun
+## nostalji orta
+misket sandık mendil fayton mangal tespih daktilo sedir semaver kasket tulumba telgraf antika bakkal postacı dantel
+gaz_yağı kandil dokuma baston kravat papyon cep_saati taş_plak tombala körebe beş_taş uzun_eşek seksek mahalle hamamcı
+karagöz hacivat gazino macuncu bozacı simitçi eskici bakırcı muhtar nargile tandır tarhana erişte pekmez leblebi
+hatıra eski_dost mektup santral madalya çarşaf karyola komodin konsol vitrin fincan çakmak tebeşir bilmece masalcı
+destan kervan kadife şalvar kaftan kayıkçı tramvay dolmuş kumbara ızgara
+## nostalji zor
+lunapark ibrik gramofon heybe cumba naftalin gaz_lambası kağnı değirmen yemeni çarık potin fötr_şapka fötr köstek
+siyah_beyaz çelik_çomak saklambaç sebil nalın kurna göbek_taşı natır orta_oyunu yeşilçam bayram_yeri dönme_dolap
+şerbetçi nalbant çerçi kahvehane ocakbaşı güğüm sofra_bezi yer_sofrası istiklal yorgancı tabaka enfiye hokka divit
+mürekkep dolma_kalem kara_tahta siyah_önlük beslenme fasıl pazen kavuk işlik faytoncu kamyonet bozuk_para metelik akçe
+## nostalji ekstra
+takunya bakraç akide_şekeri tulumbacı kanaviçe çıkrık kundura redingot köstekli_saat guguklu_saat kasetçalar
+transistör peştamal külhan tellak meddah atlıkarınca hallaç kalaycı semerci arzuhalci maşrapa lenger kartpostal
+cibinlik gümüşlük mandolin kervansaray arasta bedesten kapalıçarşı entari ferace tellal çatana troleybüs kaptıkaçtı
+hesap_cüzdanı mecidiye
+
+# Mutfak ve yemek
+## mutfak kolay
+elma armut çilek kiraz üzüm limon erik kivi havuç mısır ekmek reçel çorba köfte pilav pizza pasta şeker ayran tabak
+kaşık çatal gazoz lokum boza cezve turşu bıçak tava kepçe rende tepsi fırın ocak havan kase güveç maşa huni kapak elek
+sofra sucuk salam sosis simit börek çörek helva kebap döner pide mantı sarma dolma omlet cacık humus nohut irmik kahve
+açma krep tost sirke salça nane kekik sumak susam defne maya hamur yufka aşure ekler lokma tatlı krema jöle tahin
+kaşar türlü ezme meze kıyma ciğer kola soda hoşaf şurup çerez cips vişne kavun incir ayva hurma ceviz badem biber
+kabak soğan marul roka bamya turp aşçı iftar sahur ikram iştah telve
+## mutfak orta
+karpuz domates patates peynir yumurta makarna bardak tulumba tarhana erişte pekmez leblebi fincan sürahi tencere
+süzgeç demlik kavanoz oklava tuzluk mikser blender termos kürdan peçete mutfak servis tezgah zeytin yoğurt kaymak
+poğaça baklava künefe kadayıf bisküvi menemen salata fasulye bezelye bulgur pirinç nişasta şerbet şalgam gevrek
+sandviç ketçap mayonez hardal baharat pul_biber kimyon tarçın köri çörek_otu haşhaş vanilya sütlaç güllaç puding tulum
+süt_tozu pastane çiğ_köfte şiş_kebap kokoreç paça et_suyu su_böreği gözleme pirzola biftek kuşbaşı kavurma jambon füme
+dalak kokteyl ıhlamur ada_çayı yeşil_çay sahlep kuru_üzüm şeftali kayısı ananas ahududu kestane fındık fıstık avokado
+mango dereotu ıspanak lahana brokoli pırasa kereviz enginar pancar mantar tere garson lokanta ziyafet lezzet ızgara
+## mutfak zor
+kurabiye çikolata dondurma çaydanlık buzdolabı kaşıklık çay_kaşığı çay_bardağı çay_tabağı biberlik şekerlik düdüklü
+spatula tirbuşon tereyağı pastırma lahmacun mercimek limonata şalgam_suyu hamburger limon_suyu nar_ekşisi karabiber
+zencefil karanfil safran fesleğen reyhan un_helvası muhallebi marmelat bal_kaymak labne içli_köfte adana_kebap
+urfa_kebap döner_kebap midye_dolma balık_ekmek pişmaniye işkembe kelle_paça tavuk_suyu suböreği kol_böreği lavaş piyaz
+fava bonfile sakatat meyve_suyu maden_suyu bitki_çayı sade_kahve komposto salamura çekirdek kuruyemiş kuru_kayısı
+portakal mandalina greyfurt böğürtlen ahlat iğde papaya alıç yer_fıstığı kaju dut_kurusu patlıcan salatalık sarımsak
+maydanoz bakla yeşil_soğan taze_soğan kuru_soğan sivri_biber dolma_biber pazı rezene restoran kahvaltı öğle_yemeği
+porsiyon kafeterya
+## mutfak ekstra
+kevgir merdane ekmek_sepeti nihale şişe_açacağı tost_makinesi kuru_fasulye taze_fasulye kruvasan zerdeçal biberiye
+kabartma_tozu irmik_helvası kazandibi profiterol tiramisu kabak_tatlısı revani şekerpare kremşanti tahin_pekmez
+kaşar_peyniri beyaz_peynir çökelek hellim iskender mücver imambayıldı karnıyarık musakka keşkek cezerye ezogelin
+yayla_çorbası katmer bazlama pilaki barbunya haydari zeytinyağı ayçiçek_yağı türk_kahvesi garnitür nektarin muşmula
+yenidünya frambuaz yaban_mersini kızılcık kuşburnu antep_fıstığı karnabahar semizotu kuşkonmaz börülce asma_yaprağı
+kırmızı_biber akşam_yemeği yemek_masası sofra_örtüsü yemek_tarifi çoban_salata
+
+# Hayvanlar
+## hayvan kolay
+kedi köpek kuzu inek ördek tavuk horoz aslan zebra tilki kurt balık yunus serçe kirpi deve eşek keçi koyun panda koala
+karga martı şahin hindi boğa oğlak katır çakal fare goril yılan sinek akrep hamsi midye geyik öküz dana sığır rakun
+mamut kobra kovan pire kuğu doğan somon yavru sürü pençe gaga kanat post tasma mama ahır kafes evcil yuva
+## hayvan orta
+civciv tavşan kaplan zürafa maymun balina penguen kurbağa kelebek karınca papağan baykuş dinozor sincap yumurta
+hamster kanarya leylek kartal buzağı leopar panter timsah örümcek palamut levrek çipura ahtapot karides ıstakoz
+kanguru çita jaguar puma ceylan bizon manda aygır midilli beygir kunduz mors su_samuru su_aygırı yarasa lama solucan
+sülük tırtıl çekirge bal_arısı kene güve bülbül saka keklik sülün turna akbaba çaylak guguk angut deniz_atı sazan
+yengeç kuyruk tırnak boynuz hortum kümes kulübe ev_kedisi av_köpeği tazı kaniş yarış_atı yırtıcı memeli boz_ayı miyav
+su_kuşu
+## hayvan zor
+güvercin gergedan uğur_böceği lüfer istiridye vaşak sırtlan karaca antilop kısrak samur vizon gelincik kokarca porsuk
+köstebek kemirgen lemur şempanze piton engerek boa_yılanı iguana bukalemun salyangoz ateş_böceği ipek_böceği
+eşek_arısı termit flamingo pelikan tavus_kuşu devekuşu kuzgun ağaçkakan ispinoz kırlangıç atmaca kumru deniz_anası
+vatoz kalamar mezgit uskumru alabalık torik kefal kerevit pirana ton_balığı kaya_balığı yele akvaryum ağıl veteriner
+van_kedisi kurt_köpeği buldog sürüngen kutup_ayısı dağ_keçisi göçmen_kuş
+## hayvan ekstra
+barbunya kaplumbağa muhabbet_kuşu kertenkele sivrisinek deniz_aslanı suaygırı orangutan tembel_hayvan armadillo alpaka
+semender hamam_böceği cırcır_böceği yusufçuk hanım_böceği mayıs_böceği kırkayak albatros saksağan sığırcık bıldırcın
+balıkçıl karabatak ibibik köpek_balığı kılıç_balığı balon_balığı yılan_balığı deniz_yıldızı sardalya istavrit çinekop
+turna_balığı japon_balığı sokak_köpeği ankara_kedisi kangal sokak_kedisi çoban_köpeği tarla_faresi
+
+# Doğa
+## doga kolay
+güneş bulut deniz orman ağaç çiçek burun bahçe defne gövde tohum fidan çimen lale çınar meşe kavak söğüt diken kabuk
+çalı çayır tarla sera koru dünya dolu nehir dere dalga plaj sahil liman boğaz tepe vadi yayla kaya maden altın gümüş
+bakır demir çelik elmas inci tipi hilal ufuk şafak gölge ışık duman hava iklim bahar baraj delta kıyı zirve çukur
+çamur kömür doğa kuzey güney odun
+## doga orta
+yıldız yağmur kumsal yaprak papatya sedir ıhlamur mantar hortum menekşe sümbül nergis zambak orkide kaktüs yasemin
+lavanta ladin kayın palmiye bambu çam_ağacı kozalak yosun kamış polen maki ağaçlık gezegen gökyüzü fırtına rüzgar
+şimşek buzul okyanus şelale pınar kaynak körfez mağara volkan deprem toprak çakıl mercan kasırga esinti gün_ışığı
+ay_ışığı dolunay göktaşı tan_yeri mevsim gölet kaplıca resif doruk plato kireç mermer petrol doğal_gaz kristal yakut
+safir oltu_taşı manzara serap kar_topu ilk_kar
+## doga zor
+gökkuşağı karanfil gelincik sarmaşık leylak ortanca manolya kamelya fulya mimoza nilüfer akasya köknar ardıç selvi
+servi ayçiçeği ısırgan ısırgan_otu eğrelti_otu nektar filiz reçine budak funda bozkır mera otlak bostan yeşillik
+yarımada yıldırım tayfun kar_tanesi çiğ_tanesi sağanak ayaz lodos meltem imbat gün_batımı gün_doğumu samanyolu seher
+karanlık ilkbahar sonbahar sıcaklık heyelan erozyon krater yanardağ dağ_havası göl_kenarı ırmak çay_kenarı akarsu
+lagün yamaç uçurum kanyon patika kum_tanesi balçık granit zümrüt akik kuvars yağmur_suyu kır_çiçeği çiçek_tozu
+gül_yaprağı vaha bataklık milli_park temiz_hava
+## doga ekstra
+begonya petunya sardunya açelya kasımpatı hanımeli erguvan dişbudak karaağaç akağaç çam_kozalağı karahindiba papirüs
+sazlık tomurcuk fundalık fidanlık gök_gürültüsü kar_fırtınası kırağı çisenti poyraz karayel yarımay kutup_yıldızı
+kuraklık fiyort bazalt kehribar pırlanta firuze ametist nehir_yatağı deniz_kabuğu deniz_kıyısı orman_yangını
+yağmur_ormanı piknik_alanı
+
+# Ev ve giyim
+## ev kolay
+çanta boya kapı masa yatak lamba ayna saat çorap şapka mont atkı kazak bahçe fener kilim kese büfe önlük hırka yelek
+rende dolap perde halı avize vazo sehpa kilit duvar tavan zemin banyo salon çatı baca garaj şişe kova leğen sepet
+sabun havlu tarak fırça ampul priz kablo düğme soba klima kombi villa daire site konut kira komşu pike etek ceket
+palto kaban şort bere kemer kolye küpe yüzük iğne iplik kumaş pamuk ipek atlet mayo toka yaka dikiş makas terzi moda
+çizme kürk deri valiz çekiç çivi vida kürek kazma balta halat zımba bant keser saksı tablo askı
+## ev orta
+yastık eldiven pijama şemsiye kravat papyon çarşaf karyola komodin konsol vitrin çakmak kadife mutfak tulum kulübe
+koltuk kanepe yorgan çerçeve takvim çekmece anahtar pencere balkon koridor asansör bodrum süpürge sünger şampuan
+paspas toz_bezi çamaşır mandal kol_saati uzatma şömine musluk lavabo küvet karo kapı_kolu kapı_zili kiler teras kiracı
+ev_sahibi ev_işi çatı_katı zemin_kat divan beşik ranza bornoz kolonya gömlek elbise tişört gözlük bilezik cüzdan
+fermuar terlik smokin eşofman bluz gecelik bikini broş eşarp manken topuklu keten saten testere matkap zincir cetvel
+silikon somun malzeme el_feneri kibrit kumanda paravan
+## ev zor
+salıncak sandalye battaniye ayakkabı spatula kamelya merdiven çöp_kutusu çöp_kovası çamaşır_ipi deterjan duvar_saati
+çalar_saat abajur kalorifer petek klozet fayans parke muşamba badana stor_perde perde_rayı kapı_eşiği eşik antre
+veranda çardak apartman yatak_odası çocuk_odası kitaplık çekyat tabure döşek minder masa_örtüsü el_havlusu diş_fırçası
+diş_macunu cımbız törpü pantolon gelinlik frak süveter triko tunik kol_düğmesi kolluk fular astar toplu_iğne bağcık
+şifon kaşmir üniforma yağmurluk el_çantası tornavida pense tırmık koli_bandı conta cıvata mengene zımpara şamdan
+kül_tablası biblo ütü_masası
+## ev ekstra
+yumuşatıcı çamaşır_suyu kurutucu masa_lambası gece_lambası radyatör vantilatör termosifon şofben duşakabin
+duvar_kağıdı panjur jaluzi sandık_odası oturma_odası misafir_odası giriş_kapısı elbise_dolabı gardırop şifonyer berjer
+kırlent nevresim yatak_örtüsü sabunluk tırnak_makası pardösü güneş_gözlüğü takım_elbise damatlık kot_pantolon sabahlık
+çengelli_iğne mezura sandalet spor_ayakkabı rüzgarlık sırt_çantası anahtarlık kerpeten yapıştırıcı alet_çantası mumluk
+çiçeklik televizyon çamaşırlık elbise_askısı portmanto ayakkabılık bahçe_kapısı bahçe_hortumu
+
+# İnsan ve sağlık
+## insan kolay
+abla anne baba dede nine teyze amca dayı hala bebek aile burun kulak ayak ağız karın ciğer şurup kabuk komşu iğne deri
+kuzen yeğen torun damat gelin çocuk genç yaşlı insan dost nişan düğün yenge ikiz evlat bekar evli sözlü ergen halk
+alın dudak çene yanak boyun omuz bilek göğüs sırt kalça bacak topuk kalp mide beyin kemik damar avuç göbek sinir hücre
+nabız nefes surat vücut beden bıyık sakal gamze nezle grip ateş ağrı ilaç serum astım virüs diyet uyku kırık yara
+dişçi şifa sevgi neşe umut hayal rüya özlem merak korku öfke hüzün gurur sabır güven saygı barış yemin karar fikir
+akıl zeka bilgi keder telaş panik utanç tutku huzur stres onur şeref irade inat hırs moral ilham gönül şükür öğüt
+kucak
+## insan orta
+kardeş arkadaş doktor parmak dalak tırnak enişte misafir akraba ağabey üvey_anne ikizler nişanlı karı_koca sevgili
+can_dostu yurttaş toplum gençlik evlilik balayı kirpik dirsek böbrek iskelet akciğer diş_eti gözyaşı kaburga uyluk
+avuç_içi yumruk eklem kan_grubu tükürük favori akıl_dişi süt_dişi öksürük reçete tedavi muayene vitamin sağlık hemşire
+eczane hastane sargı alçı sedye verem sıtma mikrop bakteri aspirin nasır röntgen tahlil teşhis hasret heyecan cesaret
+dostluk adalet vicdan şefkat hoşgörü düşünce hafıza gelecek geçmiş ilk_aşk sevinç üzüntü kaygı endişe nefret coşku
+mutsuz sıkıntı hayret minnet sadakat iyilik kötülük namus azim kibir anlayış nezaket kişilik kahkaha gözü_kara
+güler_yüz tatlı_dil iyi_niyet özgüven öz_güven sezgi dürtü bilinç teselli nasihat sohbet tavsiye öpücük gözlem
+## insan zor
+doğum_günü anneanne babaanne büyükanne büyükbaba baldız elti üvey_kardeş üçüz evlatlık aile_dostu yakın_dost delikanlı
+beyefendi vatandaş kalabalık çocukluk yaşlılık kına_gecesi karaciğer bağırsak gırtlak göz_bebeği göz_kapağı kafatası
+omurga baldır baş_parmak orta_parmak şakak ense koltuk_altı kas_ağrısı tansiyon sima kakül zülüf kırışık parmak_izi
+hastalık merhem ameliyat acil_servis ilk_yardım yara_bandı ambulans baş_ağrısı diş_ağrısı bel_ağrısı kan_basıncı
+kan_bağışı alerji bronşit zatürre kızamık boğmaca migren ağrı_kesici perhiz hıçkırık esneme horlama çıkık morluk
+egzama siğil sivilce göz_doktoru aile_hekimi kalp_krizi kalp_atışı mutluluk özgürlük merhamet pişmanlık haset
+yalnızlık hayranlık vefa dürüstlük tevazu bencillik empati zarafet karizma mizaç karakter gülümseme iyi_kalpli
+kötü_niyet hayal_gücü önsezi altıncı_his içgüdü dedikodu sarılmak
+## insan ekstra
+kayınvalide görümce bacanak kayınpeder arkadaşlık hanımefendi pankreas yemek_borusu soluk_borusu bademcik kulak_memesi
+omurilik kürek_kemiği köprücük leğen_kemiği kaval_kemiği bilek_güreşi serçe_parmak yüzük_parmağı kıkırdak gözbebeği
+perçem karın_ağrısı şeker_hastası kabakulak suçiçeği kansızlık bağışıklık antibiyotik uykusuzluk hapşırık baygınlık
+burkulma çocuk_doktoru geçmiş_olsun kıskançlık can_sıkıntısı şaşkınlık fedakarlık cömertlik alçak_gönüllü haysiyet
+alışkanlık motivasyon bilinçaltı
+
+# Meslekler ve para
+## meslek kolay
+polis bekçi çarşı lira kuruş aşçı altın terzi hakim savcı asker pilot şoför mimar yazar şair kasap manav çoban vali
+bakan memur müdür sucu sütçü çaycı hakem işçi kurye elçi casus subay albay çavuş aktör usta çırak para banka kredi
+pazar fiyat borç maaş vergi nakit kefil faiz zarar gelir gider bütçe borsa hisse dolar avro kargo depo marka ilan iade
+peşin ortak ofis mesai izin terfi ücret imza mühür dosya grev nöbet kasa fakir
+## meslek orta
+palyaço doktor bakkal postacı simitçi muhtar kumbara servis garson manken hemşire eczacı avukat kaptan ressam şarkıcı
+oyuncu muhabir fırıncı berber kuaför tamirci çiftçi balıkçı başkan hostes kapıcı kahveci kitapçı saatçi çiçekçi
+kuyumcu halıcı dansçı boyacı kasiyer satıcı emlakçı noter komiser yüzbaşı binbaşı general amiral komutan onbaşı
+denizci tayfa rehber editör sunucu yapımcı cerrah çöpçü patron stajyer emekli fatura market dükkan mağaza müşteri
+indirim etiket sigorta ticaret fabrika sendika üretim harçlık bahşiş senet kar_payı kazanç yatırım döviz ekonomi
+piyasa rekabet ihale gümrük toptan reklam garanti taksit şirket iş_yeri iş_günü iş_adamı iş_kadını istifa prim randevu
+meslek kariyer vardiya zengin sermaye
+## meslek zor
+öğretmen sihirbaz bozuk_para veteriner itfaiyeci mühendis müzisyen yönetmen gazeteci marangoz tesisatçı bahçıvan
+sekreter psikolog diş_hekimi diş_doktoru gözlükçü anahtarcı astronot dalgıç antrenör futbolcu balerin cambaz madenci
+demirci camcı kamyoncu taksici kargocu bankacı borsacı büyükelçi müfettiş dedektif gardiyan zabıta astsubay gemici
+miço uçak_pilotu çevirmen spiker besteci biyolog fizikçi jeolog profesör modacı kalfa işveren alışveriş kredi_kartı
+banka_kartı nakit_para kağıt_para tasarruf birikim döviz_kuru ihracat ithalat ambalaj patent kampanya hediye_çeki
+holding iş_makinesi fazla_mesai yıllık_izin tazminat emeklilik ikramiye sözleşme kaşe toplantı gece_nöbeti pazar_yeri
+pazarlık yazar_kasa milyoner kazanmak
+## meslek ekstra
+makinist heykeltıraş fotoğrafçı ayakkabıcı elektrikçi kaymakam muhasebeci kondüktör cankurtaran ormancı inşaatçı
+badanacı kaynakçı çilingir nakliyeci tezgahtar pazarlamacı sigortacı ekonomist diplomat konsolos jandarma kaptan_pilot
+tercüman senarist kameraman orkestra_şefi arkeolog kimyager astronom akademisyen araştırmacı bilim_insanı yazılımcı
+programcı grafiker tasarımcı diyetisyen hasta_bakıcı temizlikçi hizmetli garsonluk memurluk banka_hesabı cep_harçlığı
+hisse_senedi çeyrek_altın enflasyon perakende veresiye açık_artırma müzayede iş_başvurusu iş_görüşmesi özgeçmiş
+asgari_ücret kartvizit
+
+# Okul ve tarih
+## okul kolay
+okul kalem kitap silgi çanta resim harf sayı sınıf masal kral kale kule zarf karne gazi önlük kapak daire zımba sözlü
+dosya tahta ders ödev sınav hece cümle roman şiir dergi sayfa sıra forma lise yurt burs mezun kurs ünlü nokta nesne
+isim deyim özet konu örnek soru cevap test tarih müzik kopya hesap bölüm bölme kare üçgen küre kenar köşe çevre alan
+yüzde rakam sıfır metre litre gram kilo vatan ulus seçim kanun ordu zafer sınır savaş kılıç zırh müze şehit antik taht
+ataş ölçü kağıt
+## okul orta
+defter kraliçe harita tebeşir destan kervan cetvel öğrenci kelime hikaye gazete sözlük kuru_boya sulu_boya diploma
+takdir ders_notu yaz_okulu ilkokul kampüs kreş atlas ünlem sıfat fiil ek_fiil başlık boşluk türkçe yazılı başarı
+toplam çarpım çarpma toplama çıkarma çember piramit yamuk dik_açı dar_açı geniş_açı oran tek_sayı çift_sayı asal_sayı
+milyon milyar cebir santim bayrak millet devlet meclis anayasa başkent sultan vezir fetih krallık kalkan mızrak hançer
+anıt efsane firavun mumya şövalye orta_çağ yüzyıl devrim taş_devri
+## okul zor
+öğretmen istiklal kara_tahta beslenme paragraf kütüphane pastel_boya kalemlik gönye ataç raptiye okul_sırası teneffüs
+teşekkür not_defteri ders_kitabı yaz_tatili yarıyıl sömestr okul_müdürü kantin öğle_arası anaokulu fakülte mezuniyet
+spor_salonu alfabe ünsüz virgül özne zamir edat eş_anlamlı zıt_anlamlı atasözü yabancı_dil matematik fen_bilgisi
+ders_saati kesir payda koni prizma altıgen hacim yarıçap doğal_sayı formül denklem grafik kilometre kahraman kurtuluş
+milli_marş atatürk padişah şehzade kuşatma imparator hanedan osmanlı gürz hisar antik_kent yazıt ferman demokrasi
+oy_pusulası tarihi_eser
+## okul ekstra
+kurşun_kalem keçeli_kalem kalem_kutusu kalemtıraş pergel açıölçer iletki tahta_kalemi sertifika ders_programı
+okul_servisi sınıf_başkanı ortaokul üniversite dershane laboratuvar ansiklopedi soru_işareti ünlem_işareti
+kesme_işareti parantez yüklem tümleç bağlaç kompozisyon geometri coğrafya beden_eğitimi ödev_defteri dikdörtgen
+silindir beşgen kerrat cumhuriyet sadrazam yeniçeri antlaşma saltanat selçuklu mitoloji arkeoloji kitabe gladyatör
+uygarlık medeniyet seçim_sandığı vatandaşlık tarih_öncesi
+
+# Bilim ve teknoloji
+## bilim kolay
+roket robot fener fare demir ampul priz kablo hücre virüs dosya sayfa hesap gram radyo ekran cihaz şarj disk şifre
+mesaj video veri devre uydu uzay füze venüs mars evren atom asit metal sıvı katı buhar kütle akım yankı ışın lazer
+optik deney teori keşif icat buluş bilim fizik kimya doku organ evrim fosil canlı motor vites dişli alarm
+## bilim orta
+tablet konsol mantar gezegen bakteri telefon klavye yazıcı program makine dürbün pusula terazi kamera dizüstü bellek
+yazılım simge indirme yükleme ana_kart drone anten galaksi jüpiter satürn meteor ışık_hızı ışık_yılı karışım oksijen
+karbon azot sodyum çinko civa kurşun nikel krom plazma donma erime ağırlık basınç kuvvet enerji nükleer gerilim volt
+frekans mor_ötesi mucit genetik enzim protein ozon ivme derece ölçüm kum_saati
+## bilim zor
+çekirdek astronot virgül prizma internet büyüteç mercek şarj_aleti şarj_cihazı mikrofon akıllı_saat monitör işlemci
+donanım uygulama klasör imleç bağlantı ekran_kartı yapay_zeka barkod kodlama veri_tabanı kısa_devre modem kablosuz_ağ
+ağ_kablosu uzay_gemisi uzay_aracı yörünge merkür uranüs neptün plüton kara_delik yer_çekimi yerçekimi molekül element
+bileşik çözelti hidrojen helyum kükürt fosfor uranyum kaynama rüzgar_gülü elektrik proton nötron radyasyon amper
+direnç iletken manyetik dalga_boyu ses_dalgası deney_tüpü hipotez kuram bilim_kurgu biyoloji hücre_zarı habitat
+sera_etkisi teknoloji makara piston jeneratör türbin motor_yağı denizaltı sayaç sensör sarkaç
+## bilim ekstra
+transistör televizyon laboratuvar bilgisayar mıknatıs mikroskop teleskop termometre barometre kulaklık hoparlör
+cep_telefonu fare_altlığı hafıza_kartı kullanıcı_adı posta_kutusu tarayıcı arama_motoru sosyal_medya robot_süpürge
+oyun_konsolu karekod algoritma asteroit güneş_sistemi kalsiyum potasyum alüminyum ametal buharlaşma yoğunluk
+hava_basıncı sürtünme güneş_paneli elektron yalıtkan manyetik_alan röntgen_ışını astronomi kromozom klorofil
+fotosentez ekosistem ozon_tabakası geri_dönüşüm kaldıraç nanometre milimetre kronometre
+
+# Yol ve şehir
+## yol kolay
+balon araba tren uçak gemi kale kule köprü park çadır çeşme hamam büfe vapur kepçe fırın kanat liman garaj villa site
+valiz kürek halat pilot müze motor vites taksi metro kayık fren tünel durak bilet bavul yolcu otel tatil şehir sokak
+cadde cami saray bagaj korna plaka paten vagon pist iniş kabin vize uçuş tekne dümen rota mola gezi kamp plaza ilçe
+kent nüfus adres bank havuz kaza
+## yol orta
+otobüs kamyon traktör itfaiye harita mahalle tramvay dolmuş lokanta eczane hastane hostes rehber gümrük başkent anıt
+pusula minibüs yelken sandal feribot lastik benzin kavşak trafik kasaba meydan postane karakol mahkeme minare kilise
+sarı_ışık asfalt otoyol kara_yolu gişe park_yeri otopark dizel ön_cam emniyet sinyal ruhsat ehliyet sürücü el_freni
+egzoz çekici karavan vinç kaykay kara_tren tren_yolu tren_garı peron son_durak rötar kalkış paraşüt iskele marina kano
+çapa güverte mola_yeri tabela ana_cadde ara_sokak yokuş viraj rampa üst_geçit alt_geçit köy_yolu dağ_yolu gezgin
+turist seyahat semt tiyatro sinema stadyum heykel
+## yol zor
+bisiklet kamyonet patika apartman ambulans iş_makinesi pazar_yeri kütüphane tekerlek istasyon yolculuk belediye türbe
+yaya_geçidi yeşil_ışık kaldırım otoban çevre_yolu mazot kaporta arka_koltuk silecek gaz_pedalı kriko römork otomobil
+çöp_arabası çöp_kamyonu dozer kazıcı scooter banliyö hızlı_tren demir_yolu aktarma uçak_bileti tren_bileti gidiş_dönüş
+pasaport uçuş_kartı sıcak_balon zeplin planör rıhtım yük_gemisi gondol pruva can_simidi can_yeleği dönemeç kamp_ateşi
+uyku_tulumu oda_servisi tatil_köyü hatıra_eşya çocuk_parkı kentsel posta_kodu fıskiye
+## yol ekstra
+kartpostal kervansaray sırt_çantası makinist okul_servisi silindir helikopter motosiklet direksiyon havalimanı
+pansiyon gecekondu trafik_ışığı kırmızı_ışık trafik_polisi trafik_kazası bordür köprü_ücreti benzinlik dikiz_aynası
+hava_yastığı şoför_koltuğu debriyaj yedek_lastik stepne yarış_arabası polis_arabası motorlu_taşıt metrobüs teleferik
+füniküler lokomotif terminal otogar metro_durağı otobüs_durağı hareket_saati otobüs_bileti deniz_feneri deniz_otobüsü
+yolcu_gemisi yelkenli sürat_teknesi kaptan_köşkü şamandıra çıkmaz_sokak karavan_kampı bungalov resepsiyon deniz_tatili
+rezervasyon konaklama gökdelen banka_şubesi şehir_merkezi kapı_numarası sokak_lambası kırtasiye
+
+# Spor ve oyun
+## spor kolay
+oyun kukla robot kale kule topaç sinek kanat baraj mayo kürek hakem forma mars paten havuz tenis yüzme koşu güreş
+tavla okey takım kupa rekor golf hokey boks yoga dalış sörf kayak puan faul hücum yedek blok düdük skor amigo final
+mekik saha raunt galip bahis yarış ödül papaz joker vale kart poker hamle dart maça
+## spor orta
+kelebek oyuncak uçurtma misket eldiven tombala körebe seksek madalya bilmece servis uzatma karo kaptan oyuncu vezir
+ağırlık yelken kaykay paraşüt kano stadyum futbol satranç dama bilardo bovling kaleci forvet turnuva penaltı deste
+bulmaca beyzbol kriket su_topu boksör judo karate kızak at_yarışı jokey cirit süper_lig gol_kralı taç_atışı sarı_kart
+ilk_yarı savunma defans orta_saha kafa_golü file smaç raket birinci ikinci üçüncü şınav sporcu kulaç bone çim_saha
+halı_saha ring nakavt mağlup yarışma kupa_kızı maça_kızı şah_mat piyon pişti briç okey_taşı lego bebek_evi yakan_top
+zeka_küpü
+## spor zor
+salıncak kaydırak saklambaç dönme_dolap kahvehane minder antrenör spor_salonu basketbol voleybol okçuluk domino tribün
+şampiyon galibiyet hentbol ragbi buz_hokeyi masa_tenisi halter eskrim aikido maraton jimnastik pilates rafting
+buz_pateni ralli formula yağlı_güreş güreşçi olimpiyat derbi puan_durumu golcü ofsayt devre_arası ikinci_yarı çalım
+vole frikik kale_direği pota turnike manşet pasör tezahürat holigan yarı_final kürsü barfiks koşu_bandı antrenman
+egzersiz spor_kulübü yüzücü palet şnorkel kort rövanş oyun_kağıdı oyun_hamuru oyun_parkı batak strateji yapboz
+oyuncak_ayı peluş ip_atlamak istop isim_şehir sudoku langırt oyun_salonu kartopu kardan_adam
+## spor ekstra
+kronometre mağlubiyet beraberlik iskambil ıstaka gösterge tekerleme badminton tekvando atletizm cimnastik rüzgar_sörfü
+dağcılık tırmanış binicilik bisiklet_turu motokros pehlivan dünya_kupası şampiyonluk şampiyona fikstür korner
+serbest_vuruş kırmızı_kart libero stoper santrfor yedek_oyuncu röveşata ribaund serbest_atış servis_atışı krampon
+tekmelik skor_tabelası taraftar çeyrek_final altın_madalya gümüş_madalya bronz_madalya dambıl ısınma_koşusu kondisyon
+sırtüstü kurbağalama tramplen kanasta konken oyuncak_araba hulahop köşe_kapmaca sessiz_sinema kelime_oyunu
+
+# Müzik, sinema ve sanat
+## sanat kolay
+resim şarkı kukla davul gitar plak kaset albüm keman türkü mani ninni perde fırça moda tablo yazar şair aktör roman
+şiir dergi müzik bölüm kanun müze bilet flüt koro sahne film dizi sergi nota ritim solo opera bale dans tango halay
+ilahi marş alkış kurgu çizim desen flaş öykü kıta sirk
+## sanat orta
+macera karagöz destan tulum çerçeve alçı ressam oyuncu dansçı yapımcı sulu_boya kamera gerilim tiyatro sinema heykel
+piyano bağlama zurna konser çello kaval bas_gitar tempo melodi beste düet koro_şefi alto vals pop_müzik turne dekor
+kostüm makyaj başrol aktris senaryo altyazı alt_yazı afiş gala aşk_filmi kısa_film komedi dram trajedi seyirci tuval
+oyma galeri sanatçı estetik soyut tasarım deneme dize koşma imza_günü
+## sanat zor
+çizgi_film sihirbaz yönetmen balerin besteci grafik mikrofon bilim_kurgu palet klarnet orkestra fotoğraf trompet
+trombon ukulele mızıka gayda cümbüş bateri kemancı davulcu müzik_aleti akor nakarat güfte söz_yazarı solist soprano
+tenor bariton balet horon halk_oyunu halk_müziği arabesk türk_müziği şarkı_sözü festival sahne_ışığı kulis figüran
+dublör dublaj fragman gişe_rekoru korku_filmi savaş_filmi belgesel yerli_dizi jenerik senfoni sonat gölge_oyunu
+izleyici ödül_töreni yağlı_boya kara_kalem pastel portre eskiz çizgi_roman motif ebru çini seramik mozaik fresk
+ahşap_oyma büst atölye sanat_eseri zanaat mimari barok soyut_resim grafiti edebiyat romancı mısra beyit kafiye uyak
+redif gazel rubai fabl kitap_fuarı önsöz
+## sanat ekstra
+meddah mandolin heykeltıraş fotoğrafçı senarist hoparlör kemençe tambur saksafon viyola kontrbas akordeon melodika
+ksilofon darbuka baterist gitarist piyanist elektro_gitar klasik_gitar nota_defteri sol_anahtarı armoni operet zeybek
+kolbastı klasik_müzik perde_arkası kırmızı_halı film_yıldızı komedi_filmi animasyon sezon_finali konçerto kantat
+pandomim illüzyon sinema_salonu sinema_bileti mısır_patlağı paspartu manzara_resmi natürmort karikatür hattat minyatür
+tezhip vitray gravür kabartma mermer_heykel sergi_salonu koleksiyon sanatkar rönesans kübizm kadraj portre_çekimi
+masal_kitabı hikaye_kitabı kaside mesnevi yayınevi
+
+# İller ve ülkeler
+## yer kolay
+mısır çeşme ağrı ordu izmir bursa adana konya aydın muğla afyon uşak tokat rize kars hatay sivas bosna isveç rusya
+malta küba şili peru nepal tunus libya sudan kenya ürdün katar yemen paris roma atina prag münih zürih oslo kiev kudüs
+mekke dubai tokyo pekin seul delhi miami asya truva
+## yer orta
+bodrum ankara antalya trabzon samsun kayseri mersin edirne denizli yalova erzurum malatya mardin batman türkiye
+almanya fransa italya ispanya belçika isviçre polonya romanya norveç izlanda irlanda iskoçya galler ukrayna kıbrıs
+amerika kanada meksika jamaika bolivya panama japonya çin_seddi tayland vietnam malezya cezayir nijerya somali angola
+suriye lübnan kuveyt londra berlin madrid viyana varşova bükreş sofya belgrad lizbon milano venedik napoli hamburg
+brüksel cenevre dublin moskova tahran bağdat beyrut medine kahire şanghay bangkok sidney toronto şikago boston havana
+avrupa afrika akdeniz ölü_deniz van_gölü tuz_gölü taksim ağrı_dağı everest anadolu fırat nil_nehri amazon ekvator
+## yer zor
+istanbul gaziantep eskişehir manisa ısparta burdur kütahya bilecik bolu düzce sakarya kocaeli tekirdağ bartın karabük
+sinop çankırı çorum amasya giresun bayburt artvin ardahan erzincan ığdır tunceli bingöl elazığ adıyaman kilis osmaniye
+siirt şırnak hakkari bitlis yozgat kırşehir nevşehir aksaray niğde karaman portekiz ingiltere hollanda avusturya
+sırbistan karadağ çekya danimarka belarus moldova letonya estonya brezilya arjantin kolombiya venezuela ekvador
+uruguay guatemala hindistan pakistan endonezya singapur güney_kore kuzey_kore etiyopya uganda gana senegal kamerun
+filistin umman budapeşte üsküp tiran barselona floransa frankfurt köln amsterdam stokholm kopenhag helsinki bakü
+tiflis amman doha los_angeles kuzey_kutbu güney_kutbu karadeniz marmara ege_denizi boğaziçi haliç kız_kulesi ayasofya
+topkapı kadıköy üsküdar beşiktaş eminönü ortaköy efes nemrut_dağı uludağ erciyes alpler toroslar sümela marmaris
+fethiye alanya kuşadası datça olimpos ihlara trakya çukurova dicle meriç tuna_nehri pisa_kulesi sahra_çölü bozcaada
+gökçeada büyükada
+## yer ekstra
+kapalıçarşı şanlıurfa diyarbakır çanakkale balıkesir kırklareli zonguldak kastamonu gümüşhane kırıkkale macaristan
+bulgaristan yunanistan arnavutluk hırvatistan slovenya slovakya finlandiya litvanya paraguay bangladeş filipinler
+moğolistan avustralya yeni_zelanda tanzanya güney_afrika madagaskar afganistan azerbaycan gürcistan ermenistan
+kazakistan özbekistan kırgızistan tacikistan saraybosna petersburg antarktika okyanusya kızıldeniz hazar_denizi
+galata_kulesi sultanahmet kapadokya pamukkale everest_dağı himalayalar anıtkabir göbeklitepe safranbolu kızılırmak
+yeşilırmak sakarya_nehri mississippi eyfel_kulesi büyük_okyanus hint_okyanusu heybeliada
+
+# Deyimler ve ikilemeler
+## deyim orta
+adım_adım tane_tane lapa_lapa eş_dost bağ_bahçe ev_bark mal_mülk güle_güle çok_yaşa hoşça_kal sık_sık ara_sıra er_geç
+zar_zor güç_bela baş_başa yan_yana el_ele göz_göze yüz_yüze diz_dize kol_kola dip_dibe iç_içe art_arda üst_üste
+peş_peşe uçtan_uca elden_ele ayrı_ayrı renk_renk boy_boy sıra_sıra dizi_dizi kat_kat bol_bol kara_kara uzun_uzun
+ağır_ağır usul_usul koşa_koşa seve_seve bile_bile sağ_salim taze_taze iyi_kötü az_çok yaz_kış alt_üst bire_bir
+kıyı_köşe çer_çöp toz_duman toz_pembe göz_nuru baş_tacı bal_gibi eli_açık eli_sıkı gözü_aç gözü_tok gözü_pek dili_uzun
+ağzı_sıkı can_ciğer yüz_akı akıl_küpü açık_kapı el_emeği kör_talih kör_düğüm ayak_üstü kıl_payı apaçık masmavi dümdüz
+upuzun kocaman sımsıkı yepyeni bomboş incecik küçücük minicik ufacık sıcacık
+## deyim zor
+can_simidi gıcır_gıcır mışıl_mışıl pırıl_pırıl şırıl_şırıl fısır_fısır kıpır_kıpır yavaş_yavaş hızlı_hızlı damla_damla
+dilim_dilim parça_parça tıkır_tıkır harıl_harıl horul_horul mırıl_mırıl çatır_çatır çıtır_çıtır şapur_şupur apar_topar
+abur_cubur ıvır_zıvır eğri_büğrü ufak_tefek saçma_sapan derme_çatma çoluk_çocuk konu_komşu hoş_geldin hoş_bulduk
+günaydın iyi_geceler omuz_omuza sırt_sırta arka_arkaya baştan_başa baştan_sona günden_güne yıldan_yıla teker_teker
+birer_birer türlü_türlü çeşit_çeşit tatlı_tatlı derin_derin sakin_sakin tıpış_tıpış güle_oynaya akıllı_uslu
+canlı_canlı sıcak_sıcak düşe_kalka gece_gündüz sabah_akşam delik_deşik didik_didik kırık_dökük püf_noktası can_kulağı
+baş_belası can_damarı çam_sakızı ateş_pahası ağzı_bozuk taş_kalpli saman_alevi yüz_karası açık_sözlü tatlı_bela
+baba_ocağı göz_kararı kabak_tadı çürük_elma altın_kural dil_yarası sudan_ucuz sudan_sebep kuş_bakışı son_dakika
+bir_çırpıda bembeyaz simsiyah yemyeşil sapsarı mosmor kapkara tertemiz dopdolu apayrı bambaşka daracık kısacık
+yumuşacık
+## deyim ekstra
+geçmiş_olsun paldır_küldür allak_bullak eften_püften yalan_yanlış yarım_yamalak hısım_akraba kılık_kıyafet
+iyi_akşamlar iyi_bayramlar kolay_gelsin afiyet_olsun eline_sağlık arada_sırada ister_istemez burun_buruna
+ikişer_ikişer sessiz_sessiz ağlaya_ağlaya aşağı_yukarı irili_ufaklı doğru_dürüst devede_kulak tilki_uykusu
+kalın_kafalı bamteli dört_dörtlük gönül_yarası kördüğüm pamuk_ipliği altın_kalpli diken_üstünde birdenbire kıpkırmızı
+pespembe sırılsıklam çırılçıplak paramparça darmadağın sapasağlam güpegündüz yapayalnız ipince
+
+# Diğer: eylemler
+## eylem kolay
+almak anmak asmak atmak açmak aşmak demek etmek ezmek eğmek inmek itmek içmek olmak oymak ummak uymak uçmak yemek
+ölmek öpmek örmek övmek üzmek
+## eylem orta
+acımak adamak aklamak alınmak alışmak anlamak aramak arınmak atlamak avlamak ayırmak ağlamak bakmak basmak batmak
+bilmek binmek bitmek biçmek boyamak bozmak bulmak bölmek büyümek dalmak delmek denemek dikmek dilemek dolmak doymak
+doğmak durmak duymak dökmek dönmek dövmek düşmek edinmek eklemek elemek eritmek erişmek eğitmek gelmek gezmek geçmek
+girmek gitmek giymek gömmek görmek gülmek iletmek inanmak istemek izlemek işlemek kalkmak kalmak kapamak kapmak katmak
+kazmak kazımak kaçmak kesmek konmak kopmak korkmak korumak kovmak koymak koşmak kurmak kırmak kızmak okumak okşamak
+onarmak oturmak oynamak sarmak sarsmak satmak saymak sermek sevmek sezmek seçmek silmek sormak soymak sunmak susmak
+sökmek sürmek sıkmak sınamak sızmak takmak tanımak taramak tatmak taşımak tutmak ulaşmak unutmak utanmak uyanmak
+uyarmak uyumak uzanmak uzatmak uçurmak uğramak varmak vermek vurmak yakmak yalamak yanmak yapmak yaramak yatmak yaymak
+yazmak yaşamak yenmek yormak yutmak yürümek yüzmek yıkamak yıkmak yırtmak çalmak çarpmak çekmek çizmek çökmek çözmek
+çıkmak ödemek ödeşmek ölçmek önermek önlemek örtmek övünmek özlemek üremek üretmek üzülmek ısınmak ısırmak ısıtmak
+## eylem zor
+affetmek aktarmak aldatmak aldırmak alıkoymak anlatmak anlaşmak arttırmak artırmak ateşlemek atlatmak avlanmak
+ayarlamak ayartmak ayrılmak azaltmak açıklamak ağırlamak bahsetmek barışmak bastırmak batırmak bağlamak bağırmak
+başarmak başlamak başvurmak beklemek belirtmek benzemek benzetmek beslemek beğenmek bildirmek birleşmek bitirmek
+boşanmak bulaşmak bulunmak buluşmak büyütmek bırakmak danışmak davranmak dayanmak dağıtmak delirmek devirmek devralmak
+devretmek değişmek dindirmek dinlemek dinlenmek direnmek dokunmak dolaşmak doldurmak doyurmak durdurmak duyurmak
+dönüşmek dövüşmek düzeltmek düşünmek düşürmek ertelemek etkilemek evlenmek eğlenmek fethetmek gelişmek getirmek
+gevşemek gezinmek geçinmek geçirmek gidermek giyinmek gizlemek göndermek görünmek görüşmek göstermek götürmek gözükmek
+güldürmek güreşmek güvenmek haklamak halletmek hapsetmek harcamak haykırmak hissetmek hoşlanmak hükmetmek ilerlemek
+imzalamak incelemek incitmek indirmek kaldırmak kandırmak kapanmak kapatmak kapışmak karışmak katlanmak katletmek
+katılmak kavramak kavuşmak kaybetmek kaybolmak kaydetmek kaçınmak kaçırmak keşfetmek kiralamak kirletmek koklamak
+kollamak konuşmak koparmak korkutmak kovalamak kullanmak kurtarmak kurtulmak kutlamak kıskanmak mahvetmek nakletmek
+onaylamak oyalamak oynatmak patlamak paylaşmak pişirmek planlamak rastlamak reddetmek saklamak saklanmak sakınmak
+saldırmak sallamak saplamak saptamak savaşmak savunmak sağlamak seyretmek soyunmak susturmak suçlamak söndürmek
+söylemek sürdürmek süslemek sıkışmak sığınmak takılmak tanışmak tartışmak tavlamak tazelemek taşınmak toplamak
+tutunmak tükenmek tüketmek tükürmek tırmanmak uydurmak uygulamak uğratmak uğraşmak varsaymak vazgeçmek vurulmak
+yakalamak yaklaşmak yalvarmak yaralamak yaratmak yarışmak yatırmak yaşlanmak yenilemek yerleşmek yetinmek yetişmek
+yollamak yönetmek yüklemek yükselmek yürütmek yüzleşmek yıkanmak zorlamak zıplamak çabalamak çalışmak çağırmak
+çekilmek çevirmek çiğnemek çıkarmak çıkartmak çıldırmak öldürmek özetlemek öğrenmek öğretmek üstlenmek
+## eylem ekstra
+araştırmak atıştırmak aydınlatmak aşağılamak bağışlamak belirlemek bulundurmak bıçaklamak cevaplamak denetlemek
+dengelemek desteklemek doğrulamak düzenlemek eleştirmek engellemek faydalanmak geliştirmek gözetlemek gözlemlemek
+gülümsemek hatırlamak hazırlamak hesaplamak ilgilenmek ispatlamak kabullenmek kanıtlamak karşılamak karşılaşmak
+kilitlemek kopyalamak kucaklamak kurcalamak küçümsemek kışkırtmak parçalamak rahatlamak selamlamak sergilemek
+sorgulamak sürüklemek tamamlamak tanımlamak tasarlamak tekmelemek tekrarlamak temizlemek tokatlamak toparlamak
+tutuklamak uzaklaşmak vazgeçirmek vurgulamak yanıtlamak yararlanmak yargılamak yumruklamak zehirlemek ısmarlamak
+
+# Diğer: sıfatlar
+## sifat kolay
+sıcak soğuk ılık serin kuru ıslak temiz kirli yeni eski büyük küçük uzun kısa geniş kalın ince ağır hafif sert hızlı
+yavaş kolay güzel kötü doğru ekşi tuzlu taze bayat açık cimri cesur nazik kibar kaba sakin mutlu üzgün hasta uslu
+komik ciddi sadık zalim masum suçlu yerli özel genel gizli çürük bozuk eksik fazla yarım bütün sivri derin alçak uzak
+yakın erken hazır sesli ıssız rahat sahte doğal yapay ucuz nadir enfes nefis acılı yağlı sulu susuz zayıf minik ufak
+cüce şirin zarif titiz sakar ukala arsız zeki aptal bilge cahil acemi güçlü narin esnek tüylü buzlu karlı nemli kesin
+basit çetin sıkı ayrı aynı eşit eşsiz tuhaf garip haklı adil özgür resmi yasal asil soylu sade aşırı uygun yoğun ebedi
+meşru metin somut özgün kadim olgun
+## sifat orta
+yumuşak çirkin yanlış kapalı cömert tembel akıllı korkak dürüst sinirli yorgun dinç yaramaz meraklı neşeli şaşkın
+utangaç inatçı kıskanç bencil sabırlı saygılı kurnaz uyanık suçsuz meşhur tanıdık yabancı şanslı şanssız önemli
+önemsiz gerekli faydalı zararlı güvenli sağlam parlak renkli çizgili eğri keskin yüksek meşgul geveze sessiz tenha
+modern klasik gerçek hakiki pahalı bedava değerli sıradan olağan harika müthiş tatsız şekerli uykusuz bitkin şişman
+tombul sevimli dağınık düzenli çevik atılgan samimi kararlı hırslı azimli kibirli gururlu küstah şımarık iyimser
+umutsuz huzurlu gergin öfkeli kızgın hüzünlü kederli cansız durgun enerjik bilgili amatör güçsüz kaygan dikenli tozlu
+paslı güneşli sisli kurak verimli sonsuz sınırlı kısıtlı gevşek farklı benzer acayip ilginç sıkıcı korkunç gizemli
+sihirli büyülü lanetli kutsal uğurlu uğursuz ücretli haksız tutsak bağımlı sorumlu gönüllü istekli mecbur zorunlu
+köklü yeterli münasip pratik muazzam devasa sürekli geçici kalıcı ölümsüz ölümlü mevcut hayali mümkün olumlu olumsuz
+çeşitli yaygın şahane ketum mahcup mert köhne yavan
+## sifat zor
+aydınlık çalışkan sağlıklı heyecanlı sabırsız saygısız terbiyeli güvenilir vefalı acımasız açıkgöz becerikli yetenekli
+başarılı başarısız talihsiz gereksiz zararsız tehlikeli saydam şeffaf renksiz desenli kareli puanlı yuvarlak suskun
+gürültülü rahatsız çağdaş orijinal değersiz kıymetli muhteşem mükemmel lezzetli tuzsuz baharatlı yağsız uykulu
+kısa_boylu uzun_boylu yakışıklı bakımlı düzensiz pasaklı dikkatli dikkatsiz atik konuşkan kararsız iddialı tutumlu
+mütevazı alıngan duygusal duygusuz romantik gerçekçi umutlu huzursuz kırgın dargın dertli neşesiz hareketli uyuşuk
+miskin tecrübeli deneyimli kuvvetli dayanıklı kırılgan yapışkan pürüzlü pürüzsüz çamurlu lekeli lekesiz yağmurlu
+bulutlu rüzgarlı sınırsız belirsiz karmaşık bitişik benzersiz eğlenceli ürkütücü eğitimli ücretsiz bağımsız yasadışı
+sorumsuz görkemli abartılı yetersiz uygunsuz işlek şiddetli seyrek imkansız fevkalade naif vakur mağrur muzip mahzun
+münzevi izafi özerk körpe
+## sifat ekstra
+merhametli beceriksiz boşboğaz konforlu olağanüstü şekersiz tertipli çekingen girişken sıcakkanlı soğukkanlı savurgan
+kaprisli hayalperest kötümser karamsar bilgisiz kültürlü profesyonel verimsiz bereketli adaletli adaletsiz isteksiz
+ihtişamlı gösterişli elverişli kullanışlı müstesna heybetli namert kallavi müphem
+
+# Diğer: isimler
+## isim kolay
+böcek uğur sakız gece sabah mavi sarı yeşil pembe beyaz siyah prens cadı peri ihmal ihlal idrak kuşku şüphe ahlak
+hedef amaç sebep neden sonuç etki tepki ilgi alaka haber tören vaiz melek büyü sihir ipucu tuzak tüfek fişek bomba
+barut mermi siper rozet belge evrak rapor kural yasa ceza tanık kanıt delil kavga rakip lider kulüp vakıf kurul ekip
+grup liste plan proje model kalıp parça yarı dilim damla zerre alev hafta öğle akşam bugün yarın şubat mart nisan
+mayıs eylül ekim kasım salı cuma zaman şimdi önce sonra koku renk şekil biçim boyut ileri geri aşağı orta çizgi leke
+delik yarık düğüm halka çubuk sopa boru kutu paket poşet torba çuval fıçı şans talih kader yalan şaka bordo krem lila
+kızıl esmer görev çaba emek uğraş hobi ödün öneri istek dilek rica emir yasak onay özür selam veda adım varış giriş
+çıkış geçiş dönüş bakış tavır kriz düzen araç alet eşya hurda atık bakım tamir yapı bina temel tuğla beton lakap doğum
+ölüm hayat yaşam ömür mezar miras nesil kuşak cins çeşit tıraş köpük peruk kanca siren davet yığın çift
+## isim orta
+ejderha gündüz kırmızı turuncu prenses korsan bayram hazine define ironi mecaz tecrübe istisna itibar itiraf itiraz
+ittifak ihtimal ihtiyaç ihsan ihanet iftira ibret ön_yargı erdem gaye ilişki ayrılık gürültü seda çığlık duyuru
+kutlama şenlik ramazan namaz oruç imam kurban şeytan cennet uçan_halı kapan olta kılıf sancak damga dilekçe mahkum
+hırsız soygun ateşkes düşman önder komite heyet küme taslak numune çeyrek yangın saniye dakika asır haziran temmuz
+ağustos aralık hafta_içi yeni_yıl yılbaşı noel_baba son_gün ilk_gün mesafe yukarı merkez çatlak ilmek kamçı sicim koli
+varil tıpa hediye sürpriz nazar tesadüf mucize sarışın açık_mavi yardım destek gayret deneyim taviz anlaşma uzlaşma
+teklif merhaba yürüyüş gülüş duruş tutum hareket gösteri afet felaket kargaşa karmaşa sistem yöntem gereç hizmet
+inşaat kolon harç kimlik soyadı soy_isim takma_ad unvan vasiyet gelenek kültür köken parfüm pudra jilet ölçek pompa
+çark panayır
+## isim zor
+pamuk_şeker hikmet muamma nüans kasvet meziyet metanet tezat müsamaha teşebbüs tezahür telaffuz tedirgin mertebe
+menfaat muhasebe istismar itimat ihtilaf ihtilal ihtiras ihtişam ihtiyat iftihar ikilem çelişki önyargı öngörü sağduyu
+fazilet netice kavuşma sıla sessizlik fısıltı feryat ağıt davetiye söylenti rivayet muhabbet ezan cehennem tılsım
+pinokyo ganimet misina miğfer arma flama makbuz tutanak müttefik yönetici dernek çizelge tasarı kırıntı kıvılcım
+pazartesi çarşamba perşembe cumartesi hafta_sonu gece_yarısı öğle_vakti uzunluk yükseklik kıvrım değnek bidon kurdele
+fiyonk boncuk şans_eseri kısmet alın_yazısı rastlantı gariplik lacivert turkuaz eflatun gümüş_rengi haki fuşya kumral
+yenilgi tartışma davranış onarım kiriş çimento menşe yelpaze rimel allık ustura tartı pervane çengel sürgü menteşe
+asma_kilit
+## isim ekstra
+feraset paradoks tahayyül aforizma tasavvur tefekkür mukavemet muvaffak mübalağa teferruat tekamül temayül teyakkuz
+meşakkat mesuliyet muhakeme müsabaka münakaşa münazara mütalaa müşahede mukayese mutabakat istikrar ihtimam duyarlılık
+vuslat hicran gurbet haykırış mevlit sihirli_lamba külkedisi dekont yönetmelik anneler_günü geçmiş_zaman gelecek_zaman
+genişlik derinlik hediye_paketi nazar_boncuğu kahverengi vişne_çürüğü gökmavisi yavruağzı hardal_rengi münasebet
+bekleyiş kimlik_kartı görenek çuvaldız fondöten kantar baskül fırıldak çıngırak

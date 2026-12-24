@@ -168,6 +168,67 @@ export function ValueRow<T extends string | number>({
   );
 }
 
+/** Birden çok seçenek: panelde "hepsi" ve işaretlenen kutular. `picked` boşsa hepsi. */
+export function MultiRow({
+  name,
+  hint,
+  options,
+  picked,
+  allText,
+  countText,
+  doneText,
+  labelOf,
+  onChange,
+}: {
+  name: string;
+  hint?: string;
+  options: readonly string[];
+  picked: readonly string[];
+  allText: string;
+  /** Birden çok seçiliyken satırda yazan ("3 seçili"). */
+  countText: string;
+  doneText: string;
+  labelOf(option: string): string;
+  onChange(next: readonly string[]): void;
+}) {
+  const [open, setOpen] = useState(false);
+  const all = picked.length === 0;
+  const toggle = (o: string) => onChange(picked.includes(o) ? picked.filter((x) => x !== o) : [...picked, o]);
+  const box = (key: string, label: string, on: boolean, onClick: () => void, wide = false) => (
+    <button key={key} type="button" role="checkbox" aria-checked={on} className={[on ? f.choiceOn : f.choice, f.check, wide ? f.wide : ""].join(" ")} onClick={onClick}>
+      <span className={f.box} aria-hidden="true" />
+      {label}
+    </button>
+  );
+  return (
+    <li>
+      <button type="button" className={f.rowButton} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <span className={f.rowText}>
+          <span className={f.rowName}>{name}</span>
+          {picked.length > 1 && <span className={f.rowHint}>{picked.map(labelOf).join(", ")}</span>}
+        </span>
+        <span className={f.value}>
+          {all ? allText : picked.length === 1 ? labelOf(picked[0]!) : countText}
+          <ChevronIcon size={14} />
+        </span>
+      </button>
+      {open && (
+        <Sheet fixed title={name} subtitle={hint} onClose={() => setOpen(false)}>
+          <div className={f.checks} role="group" aria-label={name}>
+            {box("all", allText, all, () => onChange([]), true)}
+            {options.map((o) => box(o, labelOf(o), picked.includes(o), () => toggle(o)))}
+          </div>
+          <div className={f.checksFoot}>
+            <button type="button" className={f.primary} onClick={() => setOpen(false)}>
+              {doneText}
+            </button>
+          </div>
+        </Sheet>
+      )}
+    </li>
+  );
+}
+
 /** Serbest tam sayı: hızlı seçenekler ve − / + ile istenen sayı. */
 export function NumberRow({
   name,

@@ -71,6 +71,14 @@ export type RuleField<R = Rules> = (
       readonly implies?: Readonly<Record<string, Partial<Record<keyof R & string, boolean | number | string>>>>;
     }
   | {
+      /** Birden çok seçenek: değer `MULTI_ALL` (hepsi) ya da virgülle ayrılmış seçilenler, `options` sırasıyla. */
+      readonly key: keyof R & string;
+      readonly kind: "multi";
+      readonly options: readonly string[];
+      readonly fallback: typeof MULTI_ALL;
+      readonly quick?: true;
+    }
+  | {
       /** Serbest tam sayı (`min`–`max`); `presets` ayar ekranında hızlı seçenek olarak çıkar. */
       readonly key: keyof R & string;
       readonly kind: "number";
@@ -156,6 +164,16 @@ export class IllegalMove extends Error {
   }
 }
 
+/** `multi` ayarda hepsi seçili (varsayılan). */
+export const MULTI_ALL = "all";
+/** `multi` ayarın değeri → seçilenler; hepsi seçiliyse boş. */
+export const multiPicked = (value: unknown): string[] => (typeof value !== "string" || value === MULTI_ALL ? [] : value.split(","));
+/** Seçilenler → değer. Hiçbiri ya da hepsi seçiliyse `MULTI_ALL`. */
+export function multiValue(options: readonly string[], picked: readonly string[]): string {
+  const list = options.filter((o) => picked.includes(o));
+  return list.length === 0 || list.length === options.length ? MULTI_ALL : list.join(",");
+}
+
 export function defaultRules<R>(fields: readonly RuleField<R>[]): R {
   return Object.fromEntries(fields.map((f) => [f.key, f.fallback])) as R;
 }
@@ -171,7 +189,9 @@ export function normalizeRules<R>(fields: readonly RuleField<R>[], raw: unknown)
           ? typeof value === "boolean"
           : f.kind === "number"
             ? Number.isInteger(value) && (value as number) >= f.min && (value as number) <= f.max
-            : f.options.includes(value as string | number);
+            : f.kind === "multi"
+              ? value === MULTI_ALL || (typeof value === "string" && value === multiValue(f.options, multiPicked(value)))
+              : f.options.includes(value as string | number);
       return [f.key, ok ? value : f.fallback];
     }),
   ) as R;

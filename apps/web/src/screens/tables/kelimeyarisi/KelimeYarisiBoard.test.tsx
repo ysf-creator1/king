@@ -8,7 +8,7 @@ import { GameStoreProvider } from "../../../game/useGame";
 import { strings } from "../../../i18n";
 import { KelimeYarisiBoard } from "./KelimeYarisiBoard";
 
-const view = (question: number) =>
+const view = (question: number, patch: Partial<KelimeYarisiView> = {}) =>
   ({
     players: 2,
     me: 0,
@@ -19,10 +19,12 @@ const view = (question: number) =>
     events: [],
     result: null,
     winners: null,
-    rules: { words: 8, time: 60, length: "mixed" },
+    rules: { words: 8, time: 60, categories: "all", level: "all" },
     stage: "solve",
     question,
     letters: question === 0 ? "kalp" : "masa",
+    gap: 0,
+    category: null,
     clock: 0,
     limit: 60_000,
     hint: [null, null, null, null],
@@ -33,11 +35,12 @@ const view = (question: number) =>
     wrong: null,
     answers: null,
     gained: null,
+    ...patch,
   }) as unknown as KelimeYarisiView;
 
-const board = (question: number) => (
+const board = (question: number, patch: Partial<KelimeYarisiView> = {}) => (
   <GameStoreProvider store={store}>
-    <KelimeYarisiBoard view={view(question)} seats={{ names: ["Sen", "Sabri"], note: () => null, timer: null }} canAct act={vi.fn()} settings={DEFAULT_SETTINGS} say={vi.fn()} />
+    <KelimeYarisiBoard view={view(question, patch)} seats={{ names: ["Sen", "Sabri"], note: () => null, timer: null }} canAct act={vi.fn()} settings={DEFAULT_SETTINGS} say={vi.fn()} />
   </GameStoreProvider>
 );
 let store: ReturnType<typeof createGameStore>;
@@ -80,5 +83,17 @@ describe("Kelime Yarışı masası", () => {
     expect(screen.getAllByRole("button", { name: /harfini geri al/ })).toHaveLength(1);
     fireEvent.click(erase);
     expect(erase).toBeDisabled();
+  });
+
+  it("ikili kelimenin uzunlukları söylenir, kategori gelince harflerin üstünde yazar", () => {
+    const two = { letters: "tuanyısuş", gap: 5, hint: Array.from({ length: 9 }, () => null) };
+    const { rerender, container } = render(board(0, two));
+    expect(screen.getByRole("group", { name: "Cevap yerleri. İki kelime: 5 ve 4 harf" })).toBeInTheDocument();
+    expect(container.querySelector('[data-words="2"]')!.children).toHaveLength(2);
+    expect(screen.queryByText(/^Kategori:/)).toBeNull();
+    rerender(board(0, { ...two, category: "mutfak" }));
+    expect(screen.getByText("Kategori: Mutfak ve yemek")).toBeInTheDocument();
+    rerender(board(0, { ...two, category: "eylem" }));
+    expect(screen.getByText("Kategori: Eylem")).toBeInTheDocument();
   });
 });

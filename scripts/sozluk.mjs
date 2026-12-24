@@ -5,7 +5,7 @@
  * - master-dictionary.dict, non-tdk.dict: Zemberek-NLP (Apache-2.0), kelime kökleri
  * - tr_TR.dic: hunspell-tr (MPL-2.0); yalnız süzgeç: kuralla türetilen kelime (kitaplık, geliş) burada da varsa alınır
  *
- * Çıktı: packages/games/src/words/data.ts (sıkıştırılmış sözlük) ve kelimeyarisi/puzzles.ts (sorular ve eş dizilişleri).
+ * Çıktı: packages/games/src/words/data.ts (sıkıştırılmış sözlük). Kelime Yarışı soruları ayrıdır: scripts/yaris.mjs.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -85,21 +85,4 @@ writeFileSync(
   join(root, "packages/games/src/words/data.ts"),
   `/** Üretildi: \`node scripts/sozluk.mjs\` (elle değiştirme). ${sorted.length} kelime; kaynak ve lisans: KAYNAK.md. */\nexport const WORD_DATA =\n  "${data}";\n`,
 );
-
-const key = (w) => [...w].sort().join("");
-const byKey = new Map();
-for (const w of sorted) byKey.set(key(w), [...(byKey.get(key(w)) ?? []), w]);
-const asked = [...new Set(readFileSync(join(root, "scripts/yaris-kelimeleri.txt"), "utf8").split("\n").filter((l) => !l.startsWith("#")).join(" ").split(/\s+/).filter((w) => w.length >= 4 && w.length <= 9))];
-const missing = asked.filter((w) => !words.has(w));
-if (missing.length > 0) console.log("Sözlükte yok (soru olmaz):", missing.join(" "));
-// Aynı harflerden iki soru varsa biri yeter; öbürü zaten doğru cevap sayılır.
-const groups = new Map();
-for (const w of asked.filter((x) => words.has(x))) if (!groups.has(key(w))) groups.set(key(w), [w, ...byKey.get(key(w)).filter((x) => x !== w)]);
-const puzzles = [...groups.values()].sort((a, b) => a[0].length - b[0].length || (a[0] < b[0] ? -1 : 1));
-writeFileSync(
-  join(root, "packages/games/src/kelimeyarisi/puzzles.ts"),
-  `/**\n * Üretildi: \`node scripts/sozluk.mjs\` (sorular: scripts/yaris-kelimeleri.txt). "kelime" ya da "kelime/aynı harflerden öbür kelimeler".\n */\nexport const PUZZLE_DATA =\n  "${puzzles.map((p) => p.join("/")).join(" ")}";\n`,
-);
-const by = {};
-for (const p of puzzles) by[p[0].length] = (by[p[0].length] ?? 0) + 1;
-console.log(`${sorted.length} kelime (${Math.round(data.length / 1024)} KB), ${puzzles.length} soru, uzunluklar`, by);
+console.log(`${sorted.length} kelime (${Math.round(data.length / 1024)} KB). Yarış soruları için: node scripts/yaris.mjs`);

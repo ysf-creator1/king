@@ -1,5 +1,5 @@
 /** Kelime Yarışı: görüş, hamleler ve masa ayarları (docs/kurallar/kelimeyarisi.md). */
-import { isRecord, type BaseView, type RuleField } from "../core.js";
+import { MULTI_ALL, isRecord, multiPicked, type BaseView, type RuleField } from "../core.js";
 import { ALPHABET } from "../words/dictionary.js";
 
 export interface KelimeYarisiRules {
@@ -7,14 +7,23 @@ export interface KelimeYarisiRules {
   readonly words: number;
   /** Bir kelimenin süresi, saniye. */
   readonly time: number;
-  /** Kelimeler: `short` 4–5 harf, `mixed` giderek uzar, `long` 7–9 harf. */
-  readonly length: "short" | "mixed" | "long";
+  /** Seçilen kategoriler (`YARIS_CATEGORIES`); hepsi `MULTI_ALL`. */
+  readonly categories: string;
+  /** Seçilen seviyeler (`YARIS_LEVELS`); `MULTI_ALL` kolaydan zora karışık. */
+  readonly level: string;
 }
+
+export const YARIS_CATEGORIES = ["cocuk", "nostalji", "mutfak", "hayvan", "doga", "ev", "insan", "meslek", "okul", "bilim", "yol", "spor", "sanat", "yer", "deyim", "diger"] as const;
+export type YarisCategory = (typeof YARIS_CATEGORIES)[number];
+export const YARIS_LEVELS = ["easy", "medium", "hard", "extreme"] as const;
+/** İpucunda yazan: kategori; "Diğer" kelimelerde kelimenin türü. */
+export type YarisLabel = Exclude<YarisCategory, "cocuk" | "diger"> | "eylem" | "sifat" | "isim";
 
 export const KELIMEYARISI_FIELDS: readonly RuleField<KelimeYarisiRules>[] = [
   { key: "words", kind: "choice", options: [5, 10, 15, 20], fallback: 10, quick: true },
+  { key: "categories", kind: "multi", options: YARIS_CATEGORIES, fallback: MULTI_ALL, quick: true },
+  { key: "level", kind: "multi", options: YARIS_LEVELS, fallback: MULTI_ALL, quick: true },
   { key: "time", kind: "choice", options: [30, 45, 60, 90], fallback: 60 },
-  { key: "length", kind: "choice", options: ["short", "mixed", "long"], fallback: "mixed" },
 ];
 
 /** Çevrimiçi yarışta en çok kişi. */
@@ -31,6 +40,14 @@ export const YARIS_AFTER_FIRST = 20_000;
 export const YARIS_REVEAL = 7_000;
 /** Sürenin bu kadarı geçince ilk, sonra son harf görünür. */
 export const YARIS_HINTS = [0.5, 0.75] as const;
+/** Kelimenin kategorisi bu kadar sonra görünür, ms. */
+export const YARIS_CATEGORY_AT = 10_000;
+
+/** Tek bir konu seçiliyse kategori zaten bellidir: baştan yazılır. ("Çocuklar" ve "Diğer" konu söylemez.) */
+export function knownCategory(rules: Pick<KelimeYarisiRules, "categories">): boolean {
+  const picked = multiPicked(rules.categories);
+  return picked.length === 1 && picked[0] !== "cocuk" && picked[0] !== "diger";
+}
 
 export type KelimeYarisiMove = { readonly type: "guess"; readonly word: string } | { readonly type: "giveUp" } | { readonly type: "ready" };
 
@@ -40,6 +57,10 @@ export interface KelimeYarisiView extends BaseView<KelimeYarisiRules> {
   readonly question: number;
   /** Karışık harfler. */
   readonly letters: string;
+  /** İkili kelimede ilk kelimenin harf sayısı; tek kelimede 0. */
+  readonly gap: number;
+  /** Kelimenin kategorisi; henüz açılmadıysa null. */
+  readonly category: YarisLabel | null;
   /** Bu aşamada geçen süre ve aşamanın sonu, ms. */
   readonly clock: number;
   readonly limit: number;
@@ -53,7 +74,7 @@ export interface KelimeYarisiView extends BaseView<KelimeYarisiRules> {
   readonly passed: readonly number[];
   /** Benim son yanlış denemem ve kaçıncı olduğu. */
   readonly wrong: { readonly word: string; readonly n: number } | null;
-  /** Kelime açıklanınca: sorulan kelime (sonra aynı harflerden öbürleri) ve bu kelimede alınan puanlar. */
+  /** Kelime açıklanınca: sorulan kelime, boşluksuz (sonra aynı harflerden öbürleri) ve bu kelimede alınan puanlar. */
   readonly answers: readonly string[] | null;
   readonly gained: readonly number[] | null;
   /** Oyuncuların bütün kelimelerdeki toplam süresi (bulamadığı kelime tam süre sayılır), ms. */

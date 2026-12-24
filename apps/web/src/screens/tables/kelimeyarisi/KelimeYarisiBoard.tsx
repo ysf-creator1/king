@@ -1,4 +1,4 @@
-import { YARIS_CROWD, YARIS_POINTS, standing, upperTr, type KelimeYarisiMove, type KelimeYarisiView } from "@king/games";
+import { YARIS_CROWD, YARIS_POINTS, standing, upperTr, type KelimeYarisiMove, type KelimeYarisiView, type YarisLabel } from "@king/games";
 import { useEffect, useRef, useState } from "react";
 import { BackspaceIcon, ChevronIcon } from "../../../components/icons";
 import { Sheet } from "../../../components/Sheet";
@@ -13,6 +13,8 @@ import y from "./KelimeYarisi.module.css";
 const t = strings.kelimeYarisi;
 /** 8300 → "8,3". */
 const seconds = (ms: number) => (Math.round(ms / 100) / 10).toFixed(1).replace(".", ",");
+
+const labelText = (label: YarisLabel): string => (label === "eylem" || label === "sifat" || label === "isim" ? t.kinds[label] : strings.gameFields.kelimeYarisi.categories.options[label]);
 
 /** Aşamanın kalan süresi: çubuk CSS ile akar, sayı saniyede bir yazılır. */
 function Clock({ view }: { view: KelimeYarisiView }) {
@@ -77,6 +79,9 @@ function ShuffleButton({ open, onShuffle }: { open: boolean; onShuffle(): void }
     </button>
   );
 }
+
+/** Dik telefonda ikili kelime en çok bu kadar harfle tek sıraya sığar; uzununda ikinci kelime alta iner. */
+const ONE_ROW = 8;
 
 /** Kalabalık yarışta cevap ekranında en çok bu kadar kişi (ben yoksam bir satır da ben). */
 const TOP = 5;
@@ -196,6 +201,35 @@ export function KelimeYarisiBoard({ view, seats, canAct, act, settings }: BoardP
   const rows = crowd ? ranking.filter((seat, i) => (i < TOP && view.found[seat] !== null) || seat === view.me) : ranking;
   const still = motionScale(settings) === 0;
 
+  /** Yerler, kelime kelime: ikili kelimede araları açık durur. */
+  const places = letters.map((_, at) => at);
+  const words = view.gap > 0 ? [places.slice(0, view.gap), places.slice(view.gap)] : [places];
+  const slotAt = (at: number) => {
+    const i = chosen[at];
+    const text = shown ? shown[at]! : i === undefined ? null : letters[i]!;
+    if (text === null) {
+      const hint = view.hint[at] ?? null;
+      return (
+        <span key={at} className={y.slot} role="img" aria-label={hint ? format(t.hintAt, { n: at + 1, letter: upperTr(hint) }) : format(t.emptyAt, { n: at + 1 })}>
+          {hint && (
+            <span className={y.ghost} aria-hidden="true">
+              {upperTr(hint)}
+            </span>
+          )}
+        </span>
+      );
+    }
+    return shown ? (
+      <span key={at} className={y.tile} style={{ animationDelay: `calc(${at} * 45ms * var(--motion, 2))` }}>
+        {upperTr(text)}
+      </span>
+    ) : (
+      <button key={at} type="button" className={y.tile} aria-label={format(t.takeBack, { letter: upperTr(text) })} onClick={() => remove(at)}>
+        {upperTr(text)}
+      </button>
+    );
+  };
+
   let status = "";
   if (open) status = view.hint.some((h) => h !== null) ? t.hintShown : t.pick;
   else if (solving) status = t.waiting;
@@ -216,36 +250,28 @@ export function KelimeYarisiBoard({ view, seats, canAct, act, settings }: BoardP
       <div className={y.play}>
         {solving && (canAct || !shown) ? <Clock key={key} view={view} /> : <div className={y.clockSpace} />}
         <div className={y.stage}>
-          <div className={[y.slots, clearing ? y.wrong : "", shown ? y.solved : ""].join(" ")} data-still={still || undefined} style={{ ["--n" as string]: letters.length }} role="group" aria-label={shown ? upperTr(shown.join("")) : t.answer} key={`${key}-${shown ? "on" : "off"}`}>
-            {letters.map((_, at) => {
-              const i = chosen[at];
-              const text = shown ? shown[at]! : i === undefined ? null : letters[i]!;
-              if (text === null) {
-                const hint = view.hint[at] ?? null;
-                return (
-                  <span key={at} className={y.slot} role="img" aria-label={hint ? format(t.hintAt, { n: at + 1, letter: upperTr(hint) }) : format(t.emptyAt, { n: at + 1 })}>
-                    {hint && (
-                      <span className={y.ghost} aria-hidden="true">
-                        {upperTr(hint)}
-                      </span>
-                    )}
-                  </span>
-                );
-              }
-              return shown ? (
-                <span key={at} className={y.tile} style={{ animationDelay: `calc(${at} * 45ms * var(--motion, 2))` }}>
-                  {upperTr(text)}
-                </span>
-              ) : (
-                <button key={at} type="button" className={y.tile} aria-label={format(t.takeBack, { letter: upperTr(text) })} onClick={() => remove(at)}>
-                  {upperTr(text)}
-                </button>
-              );
-            })}
+          <p className={y.category} data-open={view.category !== null || undefined}>
+            {view.category !== null && <span key={key}>{format(t.category, { name: labelText(view.category) })}</span>}
+          </p>
+          <div
+            className={[y.slots, clearing ? y.wrong : "", shown ? y.solved : ""].join(" ")}
+            data-still={still || undefined}
+            data-words={words.length}
+            data-long={letters.length > ONE_ROW || undefined}
+            style={{ ["--n" as string]: letters.length, ["--longest" as string]: Math.max(...words.map((w) => w.length)) }}
+            role="group"
+            aria-label={shown ? upperTr(words.map((w) => w.map((at) => shown[at]).join("")).join(" ")) : [t.answer, view.gap > 0 ? format(t.twoWords, { a: view.gap, b: letters.length - view.gap }) : ""].filter(Boolean).join(". ")}
+            key={`${key}-${shown ? "on" : "off"}`}
+          >
+            {words.map((places) => (
+              <span key={places[0]} className={y.word}>
+                {places.map(slotAt)}
+              </span>
+            ))}
           </div>
           {solving && open && (
             <div className={y.pool}>
-              <div className={y.letters} style={{ ["--n" as string]: letters.length }} role="group" aria-label={t.letters}>
+              <div className={y.letters} data-many={letters.length > 9 || undefined} data-long={letters.length > ONE_ROW || undefined} style={{ ["--n" as string]: letters.length, ["--cols" as string]: letters.length <= 5 ? letters.length : Math.ceil(letters.length / 2) }} role="group" aria-label={t.letters}>
                 {order.map((i) => (
                   <button key={i} type="button" data-letter={letters[i]} className={[y.tile, y.source, chosen.includes(i) ? y.used : ""].join(" ")} disabled={chosen.includes(i)} onClick={() => add(i)}>
                     {upperTr(letters[i]!)}

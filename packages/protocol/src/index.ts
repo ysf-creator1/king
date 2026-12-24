@@ -40,7 +40,7 @@ export const PROTOCOL_VERSION = 3;
 export const ROOM_CODE_LENGTH = 6;
 export const NAME_MAX_LENGTH = 16;
 /** Tek mesajın en büyük boyu (bayt). En büyük istemci mesajı `create` (≈ 1 KB). */
-export const MAX_CLIENT_MESSAGE_BYTES = 8 * 1024;
+export const MAX_CLIENT_MESSAGE_BYTES = 16 * 1024;
 /** Sesli mesajın en uzun süresi (ms). İstemci kaydı bu sürede keser. */
 export const VOICE_MAX_MS = 10_000;
 /** Sesli mesajın base64 sesi en çok bu kadar karakter (≈ 190 KB ses; 10 sn, 32–128 kbps). */
@@ -53,8 +53,8 @@ const VOICE_MIME = /^audio\/(mp4|webm|ogg|aac|mpeg)(;\s?codecs="?[a-z0-9.]{1,16}
 export const MAX_SEATS = 100;
 /** Bundan kalabalık odada sesli mesaj kapalı: her mesaj herkese iletilir. */
 export const VOICE_MAX_SEATS = 8;
-/** `create` ve `join` ile giden "yakında gördüğüm sorular" listesinin en uzunu (8 KB sınırına sığar). */
-export const MAX_SEEN = 400;
+/** `create` ve `join` ile giden "yakında gördüğüm sorular" listesinin en uzunu (`MAX_CLIENT_MESSAGE_BYTES` sınırına sığar). */
+export const MAX_SEEN = 1000;
 /** Sıra süresi seçenekleri (saniye); 0: süre yok. */
 export const TURN_SECONDS = [0, 15, 30, 60] as const;
 export type TurnSeconds = (typeof TURN_SECONDS)[number];

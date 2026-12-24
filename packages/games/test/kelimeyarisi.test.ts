@@ -1,26 +1,46 @@
 import { describe, expect, it } from "vitest";
-import { LEVELS, defaultRules } from "../src/core";
+import { LEVELS, defaultRules, multiValue, normalizeRules, parseRules } from "../src/core";
 import "../src/words/index";
 import { isWord } from "../src/words/dictionary";
 import { botTime } from "../src/kelimeyarisi/ai";
 import { PUZZLES, answersFor } from "../src/kelimeyarisi/bank";
 import { kelimeYarisiGame as G, type KelimeYarisiState } from "../src/kelimeyarisi/game";
-import { KELIMEYARISI_FIELDS, YARIS_AFTER_FIRST, YARIS_REVEAL, lettersKey, sameLetters, standing, type KelimeYarisiRules } from "../src/kelimeyarisi/view";
+import { KELIMEYARISI_FIELDS, YARIS_AFTER_FIRST, YARIS_CATEGORIES, YARIS_CATEGORY_AT, YARIS_LEVELS, YARIS_REVEAL, lettersKey, sameLetters, standing, type KelimeYarisiRules } from "../src/kelimeyarisi/view";
 import { expectNoLeak, playOut } from "./harness";
 
 const RULES = defaultRules<KelimeYarisiRules>(KELIMEYARISI_FIELDS);
 const live = G.live!;
-const word = (s: KelimeYarisiState) => PUZZLES[s.order[s.question]!]![0]!;
+const word = (s: KelimeYarisiState) => PUZZLES[s.order[s.question]!]!.answers[0]!;
+/** İlk kelimesi tek kelime olan aynı oyun. */
+const single = (s: KelimeYarisiState): KelimeYarisiState => {
+  const at = PUZZLES.findIndex((p) => p.answers[0] === "kalem");
+  return { ...s, order: [at, ...s.order.slice(1)], letters: "lakem" };
+};
 const guess = (s: KelimeYarisiState, seat: number, ms: number) => G.apply(live.advance(s, ms), seat, { type: "guess", word: word(s) });
 
 describe("kelime yarışı soruları", () => {
-  it("her soru sözlükte, 4–9 harf; öbür cevaplar aynı harflerden", () => {
-    expect(PUZZLES.length).toBeGreaterThan(900);
-    for (const [first, ...others] of PUZZLES) {
-      expect([first, isWord(first!)]).toEqual([first, true]);
-      expect(first!.length).toBeGreaterThanOrEqual(4);
-      for (const o of others) expect(sameLetters(first!, o) && isWord(o)).toBe(true);
+  it("tek kelime 4–11, ikili 5–12 harf; harfleri aynı iki soru yok; öbür cevaplar aynı harflerden ve sözlükte", () => {
+    expect(PUZZLES.length).toBeGreaterThan(4500);
+    expect(new Set(PUZZLES.map((p) => lettersKey(p.answers[0]!))).size).toBe(PUZZLES.length);
+    for (const { answers, gap, categories, level } of PUZZLES) {
+      const [first, ...others] = answers as [string, ...string[]];
+      const ok = gap === 0 ? first.length >= 4 && first.length <= 11 : first.length >= 5 && first.length <= 12 && Math.max(gap, first.length - gap) <= 9;
+      expect([first, ok, categories.length > 0, level in YARIS_LEVELS]).toEqual([first, true, true, true]);
+      for (const o of others) expect([o, sameLetters(first, o)]).toEqual([o, true]);
+      if (gap > 0) expect(others).toEqual([]);
     }
+    // Özel adlar dışında sorulanların neredeyse hepsi oyunun sözlüğünde.
+    const plain = PUZZLES.filter((p) => p.gap === 0 && !p.categories.includes("yer"));
+    expect(plain.filter((p) => !isWord(p.answers[0]!)).length / plain.length).toBeLessThan(0.05);
+  });
+
+  it("her kategoride ve seviyede bol kelime var; çocuk kelimelerinin başka bir kategorisi de var", () => {
+    for (const c of YARIS_CATEGORIES) expect([c, PUZZLES.filter((p) => p.categories.includes(c)).length > 150]).toEqual([c, true]);
+    YARIS_LEVELS.forEach((_, l) => expect(PUZZLES.filter((p) => p.level === l).length).toBeGreaterThan(800));
+    for (const p of PUZZLES) if (p.categories.includes("cocuk")) expect([p.answers[0], p.categories.length > 1]).toEqual([p.answers[0], true]);
+  });
+
+  it("aynı harflerden kurulan kelimeler bulunur", () => {
     expect(answersFor("malek")).toContain("kalem");
   });
 });
@@ -64,32 +84,31 @@ describe("kelime yarışı kuralları", () => {
   });
 
   it("ipuçları: yarısında ilk, dörtte üçünde son harf", () => {
-    const s = G.create(RULES, 2, 5);
+    const s = single(G.create(RULES, 2, 5));
     const w = word(s);
     const open = (ms: number) => G.viewFor(live.advance(s, ms), 0).hint.map((h) => h ?? "_").join("");
     expect(open(29_000)).toBe("_".repeat(w.length));
-    expect(live.wakeIn(s)).toBe(30_000);
+    expect(live.wakeIn(s)).toBe(YARIS_CATEGORY_AT);
+    expect(live.wakeIn(live.advance(s, YARIS_CATEGORY_AT))).toBe(20_000);
     expect(open(30_000)).toBe(w[0] + "_".repeat(w.length - 1));
     expect(open(45_000)).toBe(w[0] + "_".repeat(w.length - 2) + w.at(-1));
   });
 
   it("aynı harflerden kurulan başka kelime de doğru", () => {
-    const at = PUZZLES.findIndex((p) => p.length > 1);
-    const s: KelimeYarisiState = { ...G.create(RULES, 2, 5), order: [at], letters: PUZZLES[at]![0]! };
-    expect(G.apply(s, 0, { type: "guess", word: PUZZLES[at]![1]! }).found[0]!.word).toBe(PUZZLES[at]![1]);
+    const at = PUZZLES.findIndex((p) => p.answers.length > 1);
+    const s: KelimeYarisiState = { ...G.create(RULES, 2, 5), order: [at], letters: PUZZLES[at]!.answers[0]! };
+    expect(G.apply(s, 0, { type: "guess", word: PUZZLES[at]!.answers[1]! }).found[0]!.word).toBe(PUZZLES[at]!.answers[1]);
   });
 
-  it("ayarlar: kelime sayısı, süre ve uzunluk", () => {
-    for (const words of [5, 10, 15, 20])
-      for (const length of ["short", "mixed", "long"] as const) {
-        const s = G.create({ words, length, time: 30 }, 2, words);
-        const sizes = s.order.map((k) => PUZZLES[k]![0]!.length);
-        expect(new Set(s.order).size).toBe(words);
-        if (length === "short") expect(Math.max(...sizes)).toBeLessThanOrEqual(5);
-        if (length === "long") expect(Math.min(...sizes)).toBeGreaterThanOrEqual(7);
-        if (length === "mixed") expect(sizes).toEqual([...sizes].sort());
-        expect(s.limit).toBe(30_000);
-      }
+  it("ayarlar: kelime sayısı ve süre; karışıkta kolaydan zora gider", () => {
+    for (const words of [5, 10, 15, 20]) {
+      const s = G.create({ ...RULES, words, time: 30 }, 2, words);
+      const levels = s.order.map((k) => PUZZLES[k]!.level);
+      expect(new Set(s.order).size).toBe(words);
+      expect(levels).toEqual([...levels].sort());
+      expect([levels[0], levels.at(-1)]).toEqual([0, 3]);
+      expect(s.limit).toBe(30_000);
+    }
   });
 
   it("puan eşitse toplam süresi kısa olan kazanır", () => {
@@ -130,7 +149,7 @@ describe("kelime yarışı: kalabalık ve tekrar", () => {
     for (let i = 0; i < 40; i++) {
       const s = G.create(RULES, 2, i, [...seen]);
       for (const k of s.order) {
-        const id = lettersKey(PUZZLES[k]![0]!);
+        const id = lettersKey(PUZZLES[k]!.answers[0]!);
         expect(seen.has(id)).toBe(false);
         seen.add(id);
       }
@@ -140,10 +159,82 @@ describe("kelime yarışı: kalabalık ve tekrar", () => {
   });
 
   it("yeni kelime kalmadıysa listenin başındaki (en eski) kullanılır; aynı oyunda yine tekrar yok", () => {
-    const all = PUZZLES.map((p) => lettersKey(p[0]!));
-    const s = G.create({ ...RULES, length: "long" }, 2, 3, all);
-    const long = PUZZLES.flatMap((p, k) => (p[0]!.length >= 7 ? [k] : []));
-    expect(s.order).toEqual(long.slice(0, 10));
+    const all = PUZZLES.map((p) => lettersKey(p.answers[0]!));
+    const s = G.create({ ...RULES, categories: "mutfak", level: "hard" }, 2, 3, all);
+    const mine = PUZZLES.flatMap((p, k) => (p.categories.includes("mutfak") && p.level === 2 ? [k] : []));
+    expect(s.order).toEqual(mine.slice(0, 10));
+  });
+});
+
+describe("kelime yarışı kategorileri ve seviyeleri", () => {
+  const picks = (rules: Partial<KelimeYarisiRules>, seed: number) => G.create({ ...RULES, ...rules }, 2, seed).order.map((k) => PUZZLES[k]!);
+
+  it("seçilen kategorilerden eşit pay gelir; başka kategoriden gelmez", () => {
+    for (let seed = 0; seed < 20; seed++) {
+      const list = picks({ categories: "mutfak,spor" }, seed);
+      const s = G.create({ ...RULES, categories: "mutfak,spor" }, 2, seed);
+      expect(s.labels.filter((l) => l === "mutfak")).toHaveLength(5);
+      expect(s.labels.filter((l) => l === "spor")).toHaveLength(5);
+      for (const p of list) expect(p.categories.some((c) => c === "mutfak" || c === "spor")).toBe(true);
+    }
+  });
+
+  it("seçilen seviyenin dışına çıkılmaz; birden çok seviye kolaydan zora dizilir", () => {
+    for (let seed = 0; seed < 10; seed++) {
+      expect(new Set(picks({ level: "easy" }, seed).map((p) => p.level))).toEqual(new Set([0]));
+      expect(picks({ level: "medium,extreme" }, seed).map((p) => p.level)).toEqual([1, 1, 1, 1, 1, 3, 3, 3, 3, 3]);
+    }
+  });
+
+  it("seçilenlerde yeterli kelime yoksa en yakın seviyeden tamamlanır; her seçimde oyun kurulur", () => {
+    for (const category of YARIS_CATEGORIES)
+      for (const level of YARIS_LEVELS) {
+        const list = picks({ words: 20, categories: category, level }, 3);
+        expect([category, level, new Set(list).size]).toEqual([category, level, 20]);
+        expect(list.every((p) => p.categories.includes(category))).toBe(true);
+      }
+    // Tamamlama da rastgele: farklı oyunda aynı kelimeler gelmez.
+    const [a, b] = [1, 2].map((seed) => new Set(picks({ categories: "deyim", level: "easy" }, seed)));
+    expect([...a!].filter((p) => b!.has(p)).length).toBeLessThan(5);
+  });
+
+  it("10 kelimede birkaç ikili kelime çıkar; yalnız Kolay'da çıkmaz", () => {
+    for (let seed = 0; seed < 20; seed++) {
+      const many = picks({}, seed).filter((p) => p.gap > 0).length;
+      expect(many).toBeGreaterThanOrEqual(1);
+      expect(many).toBeLessThanOrEqual(4);
+      expect(picks({ level: "easy" }, seed).filter((p) => p.gap > 0)).toEqual([]);
+    }
+  });
+
+  it("kategori 10 saniye sonra görünür; tek konu seçiliyse baştan; Çocuklar'da kelimenin konusu", () => {
+    const at = (categories: string, ms: number) => G.viewFor(live.advance(G.create({ ...RULES, categories }, 2, 4), ms), 0).category;
+    expect(at("all", YARIS_CATEGORY_AT - 1)).toBeNull();
+    expect(at("all", YARIS_CATEGORY_AT)).not.toBeNull();
+    expect(at("spor", 0)).toBe("spor");
+    expect(at("cocuk", 0)).toBeNull();
+    expect(at("cocuk", YARIS_CATEGORY_AT)).not.toBe("cocuk");
+    expect(["eylem", "sifat", "isim"]).toContain(at("diger", YARIS_CATEGORY_AT));
+  });
+
+  it("ikili kelime: uzunluklar görünür, iki kelimenin ilk ve son harfi açılır, bitişik yazılınca doğru sayılır", () => {
+    const k = PUZZLES.findIndex((p) => p.answers[0] === "dişfırçası");
+    const s: KelimeYarisiState = { ...G.create(RULES, 2, 5), order: [k], letters: "dişfırçası" };
+    expect(G.viewFor(s, 0).gap).toBe(3);
+    const open = (ms: number) => G.viewFor(live.advance(s, ms), 0).hint.map((h) => h ?? "_").join("");
+    expect(open(30_000)).toBe("d__f______");
+    expect(open(45_000)).toBe("d_şf_____ı");
+    expect(G.apply(s, 0, { type: "guess", word: "dişfırçası" }).found[0]).not.toBeNull();
+  });
+
+  it("çoklu ayar: bozuk, sırasız ve hepsi seçili değer kabul edilmez", () => {
+    const parse = (categories: unknown) => parseRules(KELIMEYARISI_FIELDS, { ...RULES, categories });
+    expect(parse("mutfak,spor")).toEqual({ ...RULES, categories: "mutfak,spor" });
+    for (const bad of ["", "spor,mutfak", "spor,spor", "xyz", "mutfak,xyz", YARIS_CATEGORIES.join(","), 3, null]) expect(parse(bad)).toBeNull();
+    expect(multiValue(YARIS_CATEGORIES, ["spor", "mutfak"])).toBe("mutfak,spor");
+    expect(multiValue(YARIS_CATEGORIES, YARIS_CATEGORIES)).toBe("all");
+    // Eski kayıttaki "Kısa / Uzun kelimeler" ayarı düşer.
+    expect(normalizeRules(KELIMEYARISI_FIELDS, { words: 5, time: 45, length: "short" })).toEqual({ ...RULES, words: 5, time: 45 });
   });
 });
 
@@ -170,6 +261,7 @@ describe("kelime yarışı botları", () => {
       copy.rng ^= 0xffff;
       copy.luck = [];
       copy.order = copy.order.map((k: number, i: number) => (i === copy.question ? k : 0));
+      copy.labels = [];
       if (seat !== 0) copy.found[0].word = "xxxx";
     });
     expect(JSON.stringify(G.viewFor(s, 1))).not.toContain(`"${word(s)}"`);

@@ -2,21 +2,27 @@
  * Kelime Yarışı motoru (docs/kurallar/kelimeyarisi.md): herkese aynı karışık harfler, kelimeyi önce bulan çok puan
  * alır. Gerçek zamanlıdır: süreyi masa sahibi `live.advance` ile verir.
  */
-import { IllegalMove, clone, emit, nextLuck, randomInt, shuffled, type GameEvent, type GameModule, type Phase, type RoundNote, type RoundResult } from "../core.js";
+import { IllegalMove, clone, emit, multiPicked, nextLuck, randomInt, shuffled, type GameEvent, type GameModule, type Phase, type RoundNote, type RoundResult } from "../core.js";
 import { botTime, decideKelimeYarisi } from "./ai.js";
-import { PUZZLES, answersFor } from "./bank.js";
+import { PUZZLES, type Puzzle } from "./bank.js";
 import {
   KELIMEYARISI_FIELDS,
   YARIS_AFTER_FIRST,
+  YARIS_CATEGORIES,
+  YARIS_CATEGORY_AT,
   YARIS_HINTS,
+  YARIS_LEVELS,
   YARIS_MAX_PLAYERS,
   YARIS_REVEAL,
+  knownCategory,
   lettersKey,
   pointsFor,
   parseKelimeYarisiMove,
   type KelimeYarisiMove,
   type KelimeYarisiRules,
   type KelimeYarisiView,
+  type YarisCategory,
+  type YarisLabel,
 } from "./view.js";
 
 export interface KelimeYarisiState {
@@ -28,6 +34,8 @@ export interface KelimeYarisiState {
   scores: number[];
   /** Sorulacak kelimelerin `PUZZLES`teki sırası. */
   order: number[];
+  /** Her kelimenin ipucunda yazan kategorisi. */
+  labels: YarisLabel[];
   question: number;
   stage: "solve" | "reveal";
   clock: number;
@@ -49,16 +57,24 @@ export interface KelimeYarisiState {
   eventId: number;
 }
 
-/** Sıradaki kelimenin uzunluğu. */
-function lengthAt(rules: KelimeYarisiRules, i: number): readonly number[] {
-  if (rules.length === "short") return [4, 5];
-  if (rules.length === "long") return [7, 8, 9];
+const ALL_LEVELS = YARIS_LEVELS.map((_, i) => i);
+/** Seçilen seviyeler, kolaydan zora. */
+const levelsOf = (rules: KelimeYarisiRules): readonly number[] => {
+  const picked = multiPicked(rules.level);
+  return picked.length === 0 ? ALL_LEVELS : ALL_LEVELS.filter((i) => picked.includes(YARIS_LEVELS[i]!));
+};
+
+/** `i`. kelimenin seviyesi: oyun kolay başlar, giderek zorlaşır. */
+function levelAt(rules: KelimeYarisiRules, levels: readonly number[], i: number): number {
+  if (multiPicked(rules.level).length > 0) return levels[Math.floor((i * levels.length) / rules.words)]!;
   const part = i / Math.max(1, rules.words - 1);
-  return part < 0.2 ? [4] : part < 0.5 ? [5] : part < 0.75 ? [6] : part < 0.95 ? [7] : [8, 9];
+  return part < 0.3 ? 0 : part < 0.6 ? 1 : part < 0.95 ? 2 : 3;
 }
 
+const current = (state: KelimeYarisiState): Puzzle => PUZZLES[state.order[state.question]!]!;
+
 function ask(state: KelimeYarisiState): void {
-  const answers = PUZZLES[state.order[state.question]!]!;
+  const { answers } = current(state);
   const word = answers[0]!;
   let letters = word;
   // Karışık hâli kelimenin kendisi (ya da başka bir cevap) olmasın.
@@ -80,25 +96,70 @@ function ask(state: KelimeYarisiState): void {
 /** Bundan kalabalıkta "buldu" olayı yalnız bulana ve ilk bulan için herkese gider. */
 const QUIET_FROM = 9;
 
+/** İkili kelimelerin payı ("Deyimler" kategorisi dışında): 10 kelimede 1–2. */
+const PHRASE_SHARE = 0.15;
+
 /**
- * Sorulacak kelimeler. Yakında sorulanlar (`recent`) atlanır; o uzunlukta yeterince yeni kelime kalmadıysa
- * listenin başındakilerden (en eski) yeniden kullanılır.
+ * Sorulacak kelimeler: seçilen kategorilere eşit pay, seviye kolaydan zora. Yakında sorulanlar (`recent`) atlanır;
+ * önce aynı kategorinin seçilen öbür seviyelerine, sonra seçilen öbür kategorilere bakılır. Hiç yeni kelime
+ * kalmadıysa en eski sorulan, seçilenlerde o kadar kelime yoksa seçilmeyen seviyeler kullanılır.
  */
 function pickOrder(state: KelimeYarisiState, recent: readonly string[]): void {
+  const { rules } = state;
   const age = new Map(recent.map((k, i) => [k, i]));
-  const ageOf = PUZZLES.map((p) => age.get(lettersKey(p[0]!)));
-  for (let i = 0; i < state.rules.words; i++) {
-    const lengths = lengthAt(state.rules, i);
-    const pool = PUZZLES.flatMap((p, k) => (lengths.includes(p[0]!.length) && !state.order.includes(k) ? [k] : []));
-    const fresh = pool.filter((k) => ageOf[k] === undefined);
-    state.order.push(fresh.length > 0 ? fresh[randomInt(state, fresh.length)]! : pool.reduce((a, b) => (ageOf[b]! < ageOf[a]! ? b : a)));
-  }
+  const ageOf = PUZZLES.map((p) => age.get(lettersKey(p.answers[0]!)));
+  const picked = multiPicked(rules.categories) as YarisCategory[];
+  // Çocuk kelimelerinin hepsi başka bir kategoride de var: "Hepsi"nde ayrıca pay almaz.
+  const categories = picked.length > 0 ? picked : YARIS_CATEGORIES.filter((c) => c !== "cocuk");
+  const levels = levelsOf(rules);
+  const deck: YarisCategory[] = [];
+  while (deck.length < rules.words) deck.push(...shuffled(state, categories));
+  const targets = Array.from({ length: rules.words }, (_, i) => levelAt(rules, levels, i));
+  const phraseAt = new Set(shuffled(state, targets.flatMap((level, i) => (level > 0 ? [i] : []))).slice(0, Math.round(rules.words * PHRASE_SHARE)));
+
+  const used = new Set<number>();
+  const chosenWords: { k: number; label: YarisLabel }[] = [];
+  const search = (fit: (p: Puzzle) => boolean): number[] => PUZZLES.flatMap((p, k) => (!used.has(k) && fit(p) ? [k] : []));
+  targets.forEach((target, i) => {
+    const category = deck[i]!;
+    const near = [...levels].sort((a, b) => Math.abs(a - target) - Math.abs(b - target) || a - b);
+    const rest = ALL_LEVELS.filter((l) => !levels.includes(l)).sort((a, b) => Math.abs(a - target) - Math.abs(b - target) || a - b);
+    const mine = (p: Puzzle) => p.categories.includes(category);
+    const chosen = (p: Puzzle) => p.categories.some((c) => categories.includes(c));
+    const kind = (p: Puzzle) => category === "deyim" || p.gap > 0 === phraseAt.has(i);
+    const tiers: ((p: Puzzle) => boolean)[] = [
+      ...near.map((l) => (p: Puzzle) => p.level === l && mine(p) && kind(p)),
+      ...near.map((l) => (p: Puzzle) => p.level === l && mine(p)),
+      (p) => levels.includes(p.level) && chosen(p),
+    ];
+    const fallback: ((p: Puzzle) => boolean)[] = [(p) => levels.includes(p.level) && mine(p), (p) => levels.includes(p.level) && chosen(p), ...rest.map((l) => (p: Puzzle) => p.level === l && chosen(p)), () => true];
+    let k = -1;
+    for (const tier of tiers) {
+      const fresh = search(tier).filter((j) => ageOf[j] === undefined);
+      if (fresh.length === 0) continue;
+      k = fresh[randomInt(state, fresh.length)]!;
+      break;
+    }
+    for (let t = 0; k < 0; t++) {
+      const pool = search(fallback[t]!);
+      const fresh = pool.filter((j) => ageOf[j] === undefined);
+      if (fresh.length > 0) k = fresh[randomInt(state, fresh.length)]!;
+      else if (pool.length > 0) k = pool.reduce((a, b) => (ageOf[b]! < ageOf[a]! ? b : a));
+    }
+    used.add(k);
+    const label = PUZZLES[k]!.categories.includes(category) && category !== "cocuk" && category !== "diger" ? category : PUZZLES[k]!.label;
+    chosenWords.push({ k, label });
+  });
+  // Kategoride o seviyeden kelime yoksa komşusu seçilmiştir: oyun yine kolaydan zora gitsin.
+  chosenWords.sort((a, b) => PUZZLES[a.k]!.level - PUZZLES[b.k]!.level);
+  state.order = chosenWords.map((w) => w.k);
+  state.labels = chosenWords.map((w) => w.label);
 }
 
 function create(rules: KelimeYarisiRules, players: number, seed: number, recent: readonly string[] = []): KelimeYarisiState {
   const zero = () => Array.from({ length: players }, () => 0);
   const state: KelimeYarisiState = {
-    rules, players, rng: seed >>> 0, phase: "play", round: 0, scores: zero(), order: [], question: 0, stage: "solve", clock: 0, limit: 0, letters: "", found: [], gaveUp: [], wrong: [], ready: [], gained: [], times: zero(), luck: [], fastest: null, result: null, winners: null, events: [], eventId: 0,
+    rules, players, rng: seed >>> 0, phase: "play", round: 0, scores: zero(), order: [], labels: [], question: 0, stage: "solve", clock: 0, limit: 0, letters: "", found: [], gaveUp: [], wrong: [], ready: [], gained: [], times: zero(), luck: [], fastest: null, result: null, winners: null, events: [], eventId: 0,
   };
   randomInt(state, 2);
   pickOrder(state, recent);
@@ -121,7 +182,7 @@ function reveal(state: KelimeYarisiState): void {
   state.stage = "reveal";
   state.clock = 0;
   state.limit = YARIS_REVEAL;
-  emit(state, "reveal", first ? first.seat : -1, PUZZLES[state.order[state.question]!]![0]!);
+  emit(state, "reveal", first ? first.seat : -1, current(state).answers[0]!);
 }
 
 function proceed(state: KelimeYarisiState): void {
@@ -158,7 +219,7 @@ function apply(input: KelimeYarisiState, seat: number, move: KelimeYarisiMove): 
   if (move.type === "giveUp") {
     state.gaveUp[seat] = true;
     emit(state, "giveUp", seat);
-  } else if (answersFor(state.letters).includes(move.word)) {
+  } else if (current(state).answers.includes(move.word)) {
     const first = state.found.every((f) => f === null);
     state.found[seat] = { ms: state.clock, word: move.word };
     if (first) state.limit = Math.min(state.limit, state.clock + YARIS_AFTER_FIRST);
@@ -174,10 +235,19 @@ function apply(input: KelimeYarisiState, seat: number, move: KelimeYarisiMove): 
 
 const hintTimes = (state: KelimeYarisiState): number[] => YARIS_HINTS.map((part) => part * state.rules.time * 1000);
 
+/** Kategorinin görüneceği an. */
+const categoryAt = (state: KelimeYarisiState): number => (knownCategory(state.rules) ? 0 : YARIS_CATEGORY_AT);
+
+/** İkili kelimede iki kelimenin de ilk (sonra son) harfi açılır. */
 function hintFor(state: KelimeYarisiState): (string | null)[] {
-  const word = [...PUZZLES[state.order[state.question]!]![0]!];
+  const { answers, gap } = current(state);
+  const word = [...answers[0]!];
   const [first, last] = hintTimes(state) as [number, number];
-  return word.map((ch, i) => (state.stage === "solve" && ((i === 0 && state.clock >= first) || (i === word.length - 1 && state.clock >= last)) ? ch : null));
+  return word.map((ch, i) => {
+    const starts = i === 0 || (gap > 0 && i === gap);
+    const ends = i === word.length - 1 || (gap > 0 && i === gap - 1);
+    return state.stage === "solve" && ((starts && state.clock >= first) || (ends && state.clock >= last)) ? ch : null;
+  });
 }
 
 function viewFor(state: KelimeYarisiState, seat: number): KelimeYarisiView {
@@ -196,6 +266,8 @@ function viewFor(state: KelimeYarisiState, seat: number): KelimeYarisiView {
     stage: state.stage,
     question: state.question,
     letters: state.letters,
+    gap: current(state).gap,
+    category: open || categoryAt(state) <= state.clock ? state.labels[state.question]! : null,
     clock: state.clock,
     limit: state.limit,
     hint: hintFor(state),
@@ -203,7 +275,7 @@ function viewFor(state: KelimeYarisiState, seat: number): KelimeYarisiView {
     word: state.found[seat]?.word ?? null,
     passed: state.gaveUp.flatMap((g, s) => (g ? [s] : [])),
     wrong: state.wrong[seat]!,
-    answers: open ? PUZZLES[state.order[state.question]!]! : null,
+    answers: open ? current(state).answers : null,
     gained: open ? state.gained : null,
     times: state.times,
   };
@@ -239,7 +311,7 @@ export const kelimeYarisiGame: GameModule<KelimeYarisiState, KelimeYarisiView, K
     },
     wakeIn(state) {
       if (state.phase !== "play") return null;
-      const marks = [state.limit, ...(state.stage === "solve" ? hintTimes(state) : [])].filter((t) => t > state.clock);
+      const marks = [state.limit, ...(state.stage === "solve" ? [...hintTimes(state), categoryAt(state)] : [])].filter((t) => t > state.clock);
       return Math.max(0, Math.min(...marks) - state.clock);
     },
     botIn(state, seat, level) {

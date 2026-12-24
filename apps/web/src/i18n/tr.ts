@@ -108,6 +108,8 @@ export const tr = {
     numberOther: "Başka bir sayı ({min}–{max})",
     numberLess: "Azalt",
     numberMore: "Artır",
+    /** Çoklu seçimde birden çok seçenek. */
+    multiCount: "{n} seçili",
     numberDone: "Tamam",
     lowWins: "Az olan iyidir: oyunun sonunda en azı olan kazanır.",
     /** Masada kısa süre yazılan olaylar. */
@@ -676,6 +678,10 @@ export const tr = {
     notFound: "bulamadı",
     pick: "Harflere sırayla dokun",
     hintShown: "İpucu açıldı",
+    /** Harflerin üstündeki ipucu: kelimenin kategorisi ("Diğer"de türü). */
+    category: "Kategori: {name}",
+    kinds: { eylem: "Eylem", sifat: "Sıfat", isim: "İsim" },
+    twoWords: "İki kelime: {a} ve {b} harf",
     waiting: "Diğerleri arıyor…",
     youFound: "Buldun! {n} saniye",
     youGaveUp: "Bu kelimede pas dedin",
@@ -772,7 +778,34 @@ export const tr = {
     kelimeYarisi: {
       words: { name: "Kaç kelime", hint: "Sonunda en çok puanı olan kazanır", option: "{n} kelime" },
       time: { name: "Süre", hint: "Bir kelime için en çok", option: "{n} saniye" },
-      length: { name: "Kelimeler", hint: "Karışıkta kısa başlar, giderek uzar", options: { short: "Kısa (4–5 harf)", mixed: "Karışık", long: "Uzun (7–9 harf)" } },
+      categories: {
+        name: "Kategoriler",
+        hint: "Bir ya da birden çok seçebilirsin; kelimeler eşit dağılır",
+        options: {
+          all: "Hepsi (karışık)",
+          cocuk: "Çocuklar",
+          nostalji: "Nostalji",
+          mutfak: "Mutfak ve yemek",
+          hayvan: "Hayvanlar",
+          doga: "Doğa",
+          ev: "Ev ve giyim",
+          insan: "İnsan ve sağlık",
+          meslek: "Meslekler ve para",
+          okul: "Okul ve tarih",
+          bilim: "Bilim ve teknoloji",
+          yol: "Yol ve şehir",
+          spor: "Spor ve oyun",
+          sanat: "Müzik, sinema ve sanat",
+          yer: "İller ve ülkeler",
+          deyim: "Deyimler ve ikilemeler",
+          diger: "Diğer",
+        },
+      },
+      level: {
+        name: "Kelime seviyesi",
+        hint: "Karışıkta kolay başlar, giderek zorlaşır",
+        options: { all: "Karışık", easy: "Kolay", medium: "Orta", hard: "Zor", extreme: "Ekstra zor" },
+      },
     },
     // yeni-oyun: gameFields
   },
@@ -1128,15 +1161,15 @@ export const tr = {
     kelimeYarisi: [
       {
         title: "Amaç",
-        lines: ["Herkese aynı karışık harfler gelir. Kelimeyi önce bulan çok puan alır.", "Arkadaşlarla 100 kişiye kadar birlikte yarışılır.", "Çıkan kelime 24 saat içinde yeniden sorulmaz."],
+        lines: ["Herkese aynı karışık harfler gelir. Kelimeyi önce bulan çok puan alır.", "Arkadaşlarla 100 kişiye kadar birlikte yarışılır.", "Çıkan kelime 7 gün boyunca yeniden sorulmaz.", "Kelime sayısını, kategorileri ve seviyeyi oyuna girerken ya da oda kurarken seçersin."],
       },
       {
         title: "Bulmak",
-        lines: ["Harflere sırayla dokun; hepsini kullanınca kelime denenir. Yanlış denemenin cezası yok.", "Aynı harflerden kurulan başka bir kelime de doğru sayılır."],
+        lines: ["Harflere sırayla dokun; hepsini kullanınca kelime denenir. Yanlış denemenin cezası yok.", "Aynı harflerden kurulan başka bir kelime de doğru sayılır.", "Bazıları iki kelimedir: kutuların arası ayrıdır, harfler birlikte karışır."],
       },
       {
         title: "Süre ve ipucu",
-        lines: ["Sürenin yarısında ilk harf, dörtte üçünde son harf açılır.", "Biri bulunca öbürlerine en çok 20 saniye kalır.", "Bulamayacaksan Pas diyebilirsin.", "Karıştır her basışta biraz daha uzun bekletir: önce 3, sonra 5, 7 ve 9 saniye. Yeni kelimede baştan başlar."],
+        lines: ["10 saniye sonra kelimenin kategorisi görünür.", "Sürenin yarısında ilk harf, dörtte üçünde son harf açılır. İki kelimeyse ikisinin de.", "Biri bulunca öbürlerine en çok 20 saniye kalır.", "Bulamayacaksan Pas diyebilirsin.", "Karıştır her basışta biraz daha uzun bekletir: önce 3, sonra 5, 7 ve 9 saniye. Yeni kelimede baştan başlar."],
       },
       {
         title: "Puan",

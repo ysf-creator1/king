@@ -8,7 +8,9 @@ Motorun doğru kaynağı. Kod: `packages/games/src/kelimeyarisi/`. Kullanıcın�
 - Çevrimiçinde tek başına başlatana bir yapay zekâ rakip olur. Masada olmayan oyuncunun yerine yapay zekâ yarışmaz, kelimeleri pas geçilir; dönünce kaldığı yerden sürer. Yarış başladıktan sonra odaya yeni kişi giremez.
 - Herkese aynı karışık harfler gelir. Harflerin hepsi kullanılınca kelime denenir; yanlışın cezası yok.
 - Aynı harflerden kurulan başka bir sözlük kelimesi de doğrudur (KALP / PLAK).
-- Sürenin yarısında ilk harf, dörtte üçünde son harf herkese açılır.
+- **Kategori ipucu:** 10. saniyede kelimenin kategorisi harflerin üstünde yazar ("Diğer" kelimelerde türü: Eylem, Sıfat, İsim). Tek konu seçiliyse baştan görünür; "Çocuklar" ve "Diğer" konu söylemediği için onlarda da 10. saniyede çıkar.
+- Sürenin yarısında ilk harf, dörtte üçünde son harf herkese açılır; ikili kelimede iki kelimenin de.
+- **İkili kelime** (diş fırçası): harfler birlikte karışır, kutuların arası açıktır; dik telefonda 8 harften uzunsa ikinci kelime alt satırdadır. 10 kelimede 1–2 tane ("Deyimler" payı hariç).
 - Biri bulunca öbürlerine en çok 20 saniye kalır. "Pas" diyen o kelimeyi bırakır.
 - "Karıştır" her basışta biraz daha uzun bekletir (3, 5, 7, sonra hep 9 saniye); yeni kelimede baştan başlar. Art arda basıp kelimeyi harflere buldurmak olmasın diye (24.12.2026). Bekleme yalnız ekrandadır, hamle değildir.
 - Kelime kapanınca cevap ve süreler en çok 7 saniye görünür; herkes "Sıradaki kelime" derse hemen geçilir.
@@ -23,13 +25,18 @@ Bulma sırasına göre **10, 7, 5, 3**; 5.–10. sıra **2**, sonrası **1**; bu
 |---|---|---|
 | Kaç kelime (oyun sayfasında ve oda kurarken de seçilir) | 10 | 5, 15, 20 |
 | Süre | 60 sn | 30, 45, 90 |
-| Kelimeler | Karışık (kısa başlar, uzar) | Kısa (4–5 harf), Uzun (7–9 harf) |
+| Kategoriler (oyun sayfasında ve oda kurarken) | Hepsi | 16 kategoriden bir ya da birden çok |
+| Kelime seviyesi (oyun sayfasında ve oda kurarken) | Karışık (kolay başlar, zorlaşır) | Kolay, Orta, Zor, Ekstra zor; bir ya da birden çok |
 
 ## Kelimeler
 
-1 025 bilinen kelime `scripts/yaris-kelimeleri.txt` içinde elle seçildi; `scripts/sozluk.mjs` her birinin öbür cevaplarını sözlükten bulup `puzzles.ts` dosyasını yazar.
+Yaklaşık 5 000 kelime (800 kadarı ikili) `scripts/yaris-kelimeleri.txt` içinde kategori ve seviyesiyle elle seçildi (24.12.2026). `node scripts/yaris.mjs` her birinin öbür cevaplarını sözlükten bulup `puzzles.ts` dosyasını yazar. Bir kelime birden çok kategoride olabilir.
 
-**Tekrar yok:** cihaz, son 24 saatte sorulan kelimeleri (en çok 400) saklar; yeni oyunda bunlar sorulmaz. Odaya girerken liste sunucuya gider: odadakilerden birinin yakında gördüğü ve o odada sorulmuş kelimeler de çıkmaz. Yeni kelime kalmazsa en az kişinin gördüğü, sonra en eskisi kullanılır. Bulunmadan bırakılan kelime de sorulmuş sayılır.
+- **Kategoriler:** Çocuklar, Nostalji, Mutfak ve yemek, Hayvanlar, Doğa, Ev ve giyim, İnsan ve sağlık, Meslekler ve para, Okul ve tarih, Bilim ve teknoloji, Yol ve şehir, Spor ve oyun, Müzik/sinema/sanat, İller ve ülkeler, Deyimler ve ikilemeler, Diğer.
+- **Seviye** bilinirliğe ve uzunluğa bakar: bilinen 4–5 harf kolay, 6–7 orta, 8–9 zor, 10–11 ekstra zor; az bilinen kelime bir ya da iki basamak yukarıda. İkili kelime 8 harfe kadar orta, 10'a kadar zor, üstü ekstra zor.
+- **Seçim:** seçilen kategorilere eşit pay. Kategoride o seviyeden yeni kelime yoksa önce seçilen öbür seviyelere, sonra seçilen öbür kategorilere bakılır. Seçilenlerde hiç yeterli kelime yoksa (ör. Deyimler + Kolay) en yakın seviyeden tamamlanır.
+
+**Tekrar yok:** cihaz, son 7 günde sorulan kelimeleri (en çok 1 000) saklar; yeni oyunda bunlar sorulmaz. Odaya girerken liste sunucuya gider: odadakilerden birinin yakında gördüğü ve o odada sorulmuş kelimeler de çıkmaz. Yeni kelime kalmazsa en az kişinin gördüğü, sonra en eskisi kullanılır. Bulunmadan bırakılan kelime de sorulmuş sayılır.
 
 ## Süre nasıl işler
 
