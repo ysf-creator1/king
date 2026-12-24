@@ -31,3 +31,33 @@ describe("ıstaka: okey taşı", () => {
     expect(screen.getByRole("button", { name: tileName(other, okey) }).querySelector("[data-color]")).not.toBeNull();
   });
 });
+
+describe("ıstaka: taşla birlikte giden per", () => {
+  const okey = kindFrom(1, 5);
+  const [a, b, c] = [kindFrom(0, 3), kindFrom(0, 4), kindFrom(3, 9)];
+
+  it("masanın üstündeyken `together` taşları da kalkar, ıstakanın üstündeyken yalnız tutulan", () => {
+    const onDrop = vi.fn();
+    render(
+      <>
+        <div data-drop="table" data-testid="yer" />
+        <Rack slots={[a, b, c]} cols={3} okey={okey} selected={[]} onSelect={() => {}} onMove={() => {}} onDrop={onDrop} together={() => [a, b]} />
+      </>,
+    );
+    const tile = (id: number) => screen.getByRole("button", { name: tileName(id, okey) });
+    let under: Element = tile(c);
+    document.elementFromPoint = () => under;
+    // jsdom yapay dokunuşu etkin saymaz: yakalama testte boş.
+    HTMLElement.prototype.setPointerCapture = () => {};
+    const lifted = () => [a, b, c].filter((id) => tile(id).style.transform !== "");
+    fireEvent.pointerDown(tile(a), { button: 0, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(tile(a), { clientX: 40, clientY: 0 });
+    expect(lifted()).toEqual([a]);
+    under = screen.getByTestId("yer");
+    fireEvent.pointerMove(tile(a), { clientX: 40, clientY: -80 });
+    expect(lifted()).toEqual([a, b]);
+    fireEvent.pointerUp(tile(a), { clientX: 40, clientY: -80 });
+    expect(onDrop).toHaveBeenCalledWith(a, "table");
+    expect(lifted()).toEqual([]);
+  });
+});

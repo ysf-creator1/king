@@ -216,4 +216,36 @@
   .others > * > :last-child > :first-child {
     grid-column: 1 / -1;
   }
+
+  /* Rakipler tek sırada, bilgileri alt alta: iki sıra olunca durum satırına yer kalmıyor, "Sıra sende" kesiliyordu. */
+  .others:is([data-players="3"], [data-players="4"]) {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .others:is([data-players="3"], [data-players="4"]) > * {
+    flex: 1 1 auto;
+    padding: 2px 5px;
+    border-radius: 11px;
+  }
+
+  .others:is([data-players="3"], [data-players="4"]) > * > :last-child {
+    display: block;
+  }
+
+  .others:is([data-players="3"], [data-players="4"]) > * > :last-child > * {
+    display: block;
+    font-size: calc(13px * var(--table-text));
+    line-height: 1.25;
+  }
+
+  /* En dar telefonda "Eşin · 14 taş" kutudan taşmasın. */
+  .others:is([data-players="3"], [data-players="4"]) .state {
+    white-space: normal;
+  }
+
+  .play + * > [data-seat] {
+    padding: 2px 12px;
+    row-gap: 1px;
+  }
 }

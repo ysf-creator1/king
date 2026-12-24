@@ -30,6 +30,7 @@ import { tileName } from "../tiles";
 import type { BoardProps } from "../types";
 import { useRack, useRackShape } from "../useRack";
 import k from "./Kastet.module.css";
+import { readyMelds } from "./ready";
 
 const t = strings.kastet;
 type Groups = readonly (readonly number[])[];
@@ -38,8 +39,9 @@ type Groups = readonly (readonly number[])[];
 const crowd = (n: number) => (n <= 18 ? "few" : n <= 36 ? "some" : n <= 60 ? "many" : "full");
 
 /**
- * Kastet masası: yer herkesin. Istakadan ve yerden taş seçilir, yanan pere eklenir, yeni per kurulur ya da
- * "Yerleştir" yeri kendisi dizer; hepsi "Onayla"ya kadar geri alınabilir.
+ * Kastet masası: yer herkesin. "Yere indir" ıstakadaki hazır perleri (taş seçiliyse seçilenleri, gerekirse yeri
+ * yeniden dizerek) indirir; perin bir taşı ortaya sürüklenince bütün per iner. Taş yanan pere de eklenir, yerdeki
+ * taşlarla yeni per de kurulur; hepsi "Onayla"ya kadar geri alınabilir.
  */
 export function KastetBoard({ view, seats, canAct, act, say }: BoardProps<KastetView, KastetMove>) {
   const [ROWS, COLS] = useRackShape([3, 10], [2, 14]);
@@ -54,6 +56,7 @@ export function KastetBoard({ view, seats, canAct, act, say }: BoardProps<Kastet
   const [slots, setSlots] = useRack(`kastet-${view.round}`, left, () => arrangeRack(left, okey, "melds", ROWS, COLS, "tiles", false), ROWS, COLS);
   const [picked, setPicked] = useState<readonly number[]>([]);
   const selected = canAct ? picked.filter((x) => left.includes(x) || down.has(x)) : picked.filter((x) => view.hand.includes(x));
+  const ready = useMemo(() => readyMelds(slots, COLS, okey), [slots, COLS, okey]);
   const { available, show, hint } = useHint<KastetMove>("kastet", view, "hard");
   useFlightHints(tileFlights(view));
 
@@ -69,12 +72,21 @@ export function KastetBoard({ view, seats, canAct, act, say }: BoardProps<Kastet
   const smart = (tiles: readonly number[]) => {
     const next = placeKastet(groups, tiles, okey);
     if (next) change(next);
-    else say(t.noPlace);
+    else say(tiles.length === 1 ? t.noPlaceOne : t.noPlace);
+  };
+  /** Istakadan ortaya bırakılan taş: uyduğu pere tek başına; yoksa seçilenlerle ya da hazır periyle birlikte iner. */
+  const landing = (tile: number, target: string): { readonly group: number | null; readonly tiles: readonly number[] } => {
+    const i = target.startsWith("group:") ? Number(target.slice(6)) : -1;
+    if (i >= 0 && kastetMeld([...groups[i]!, tile], okey)) return { group: i, tiles: [tile] };
+    if (selected.length > 1 && selected.includes(tile)) return { group: null, tiles: selected.filter((x) => left.includes(x)) };
+    return { group: null, tiles: ready.find((g) => g.includes(tile)) ?? [tile] };
   };
   const toggle = (tile: number) => setPicked(selected.includes(tile) ? selected.filter((x) => x !== tile) : [...selected, tile]);
 
   const problem = steps.length > 0 ? kastetProblem(view.table, view.hand, groups, okey) : null;
   const canDraw = canDrawKastet(view);
+  /** Seçim yokken "Yere indir": ıstakadaki hazır perlerin hepsi. */
+  const canLay = canAct && selected.length === 0 && ready.length > 0;
   const onlyHand = selected.length > 0 && selected.every((x) => left.includes(x));
   const fresh = new Set(steps.length > 0 ? view.hand.filter((x) => down.has(x)) : view.laid && view.laid.seat !== view.me ? view.laid.tiles : []);
 
@@ -98,7 +110,7 @@ export function KastetBoard({ view, seats, canAct, act, say }: BoardProps<Kastet
   if (canAct) {
     if (steps.length > 0) status = problem === "meld" ? t.broken : problem === null ? t.confirmHint : t.layOne;
     else if (drawBest) status = t.nothingToLay;
-    else status = selected.length > 0 ? t.placeHint : canDraw ? t.turnHint : t.passHint;
+    else status = selected.length > 0 ? t.placeHint : ready.length > 0 ? t.readyHint : canDraw ? t.turnHint : t.passHint;
   } else if (view.turn !== null) status = format(strings.tables.playing, { name: seats.names[view.turn]! });
 
   const partners = kastetPartners(view.rules, view.players);
@@ -179,10 +191,11 @@ export function KastetBoard({ view, seats, canAct, act, say }: BoardProps<Kastet
         }}
         onDrop={(tile, target) => {
           if (!canAct) return say(strings.okey.notYourTurn);
-          const i = target.startsWith("group:") ? Number(target.slice(6)) : -1;
-          if (i >= 0 && kastetMeld([...groups[i]!, tile], okey)) return addTo(i, [tile]);
-          smart(selected.includes(tile) ? selected.filter((x) => left.includes(x)) : [tile]);
+          const { group, tiles } = landing(tile, target);
+          if (group !== null) addTo(group, tiles);
+          else smart(tiles);
         }}
+        together={(tile, target) => (canAct ? landing(tile, target).tiles : [])}
       />
       <div className={s.actions}>
         {steps.length > 0 && (
@@ -215,10 +228,15 @@ export function KastetBoard({ view, seats, canAct, act, say }: BoardProps<Kastet
           </button>
         ) : (
           selected.length === 0 && (
-            <button type="button" className={[s.main, canAct ? "" : s.idle].join(" ")} disabled={!canAct} onClick={() => act({ type: canDraw ? "draw" : "pass" })}>
+            <button type="button" className={canLay ? s.small : [s.main, canAct ? "" : s.idle].join(" ")} disabled={!canAct} onClick={() => act({ type: canDraw ? "draw" : "pass" })}>
               {canDraw ? strings.okey.drawButton : strings.tables.pass}
             </button>
           )
+        )}
+        {canLay && (
+          <button type="button" className={steps.length > 0 ? s.small : s.main} onClick={() => change([...groups, ...ready])}>
+            {t.place}
+          </button>
         )}
       </div>
     </>

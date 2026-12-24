@@ -20,6 +20,8 @@ interface Drag {
   readonly dx: number;
   readonly dy: number;
   readonly moved: boolean;
+  /** Masaya bırakılırsa birlikte gidecek taşlar (`together`). */
+  readonly mates: readonly number[];
 }
 
 /** Parmağın altındaki hedef: ıstakada yuva (`slot`) ya da masada `data-drop` alanı. */
@@ -44,6 +46,7 @@ export function Rack({
   onSelect,
   onMove,
   onDrop,
+  together,
 }: {
   slots: Slots;
   cols: number;
@@ -54,6 +57,8 @@ export function Rack({
   onSelect(tile: number): void;
   onMove(from: number, to: number): void;
   onDrop(tile: number, target: string): void;
+  /** Taş masadaki bu yere bırakılırsa onunla giden taşlar: sürüklerken onlar da birlikte kalkar. */
+  together?(tile: number, target: string): readonly number[];
 }) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const suppressClick = useRef(false);
@@ -76,18 +81,16 @@ export function Rack({
       dx: 0,
       dy: 0,
       moved: false,
+      mates: [],
     });
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
   const move = (e: PointerEvent<HTMLButtonElement>) => {
     if (drag === null) return;
     const [dx, dy] = [e.clientX - drag.x0, e.clientY - drag.y0];
-    setDrag({
-      ...drag,
-      dx,
-      dy,
-      moved: drag.moved || Math.hypot(dx, dy) > DRAG_START,
-    });
+    const moved = drag.moved || Math.hypot(dx, dy) > DRAG_START;
+    const over = together && moved ? targetAt(e.clientX, e.clientY) : null;
+    setDrag({ ...drag, dx, dy, moved, mates: together && over && "drop" in over ? together(drag.tile, over.drop) : [] });
   };
   const up = (e: PointerEvent<HTMLButtonElement>) => {
     if (drag === null) return;
@@ -129,7 +132,7 @@ export function Rack({
     >
       {slots.map((tile, i) => {
         const chosen = tile !== null && selected.includes(tile);
-        const dragging = drag !== null && drag.moved && drag.tile === tile;
+        const dragging = drag !== null && drag.moved && tile !== null && (drag.tile === tile || drag.mates.includes(tile));
         return (
           <div key={i} className={s.slot} data-slot={i}>
             {tile !== null && (
