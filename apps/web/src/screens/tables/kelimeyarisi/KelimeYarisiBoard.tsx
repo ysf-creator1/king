@@ -1,5 +1,6 @@
 import { YARIS_POINTS, upperTr, type KelimeYarisiMove, type KelimeYarisiView } from "@king/games";
 import { useEffect, useRef, useState } from "react";
+import { BackspaceIcon } from "../../../components/icons";
 import { motionScale } from "../../../game/motion";
 import { format, strings } from "../../../i18n";
 import { ReactionSlot } from "../../reactions/ReactionSlot";
@@ -31,6 +32,48 @@ function Clock({ view }: { view: KelimeYarisiView }) {
       </span>
       <b data-n={Math.ceil(now / 1000)} />
     </div>
+  );
+}
+
+/** Karıştırınca bekleme: her basışta uzar (art arda basıp kelimeyi harflere buldurmak olmasın). */
+const SHUFFLE_WAITS = [3000, 5000, 7000, 9000];
+
+/** "Karıştır": basınca düğme soldan dolar, dolana dek yeniden basılmaz. Yeni kelimede bekleme baştan başlar (`key`). */
+function ShuffleButton({ open, onShuffle }: { open: boolean; onShuffle(): void }) {
+  const [uses, setUses] = useState(0);
+  const [left, setLeft] = useState(0);
+  const wait = SHUFFLE_WAITS[Math.min(uses, SHUFFLE_WAITS.length) - 1] ?? 0;
+  useEffect(() => {
+    if (uses === 0) return;
+    const end = performance.now() + wait;
+    const id = setInterval(() => {
+      const rest = Math.max(0, end - performance.now());
+      setLeft(rest);
+      if (rest === 0) clearInterval(id);
+    }, 100);
+    return () => clearInterval(id);
+  }, [uses, wait]);
+  const cooling = left > 0;
+  const shuffle = () => {
+    setLeft(SHUFFLE_WAITS[Math.min(uses, SHUFFLE_WAITS.length - 1)]!);
+    setUses(uses + 1);
+    onShuffle();
+  };
+  const n = Math.ceil(left / 1000);
+  return (
+    <button
+      type="button"
+      className={[s.main, y.shuffle, open ? "" : s.idle].join(" ")}
+      disabled={!open || cooling}
+      aria-label={cooling ? format(t.shuffleWait, { n }) : undefined}
+      onClick={shuffle}
+    >
+      {cooling && <span className={y.fill} style={{ transform: `scaleX(${1 - left / wait})` }} />}
+      <span className={y.shuffleText}>
+        {strings.kelimeDizme.shuffle}
+        {cooling && <b>{n}</b>}
+      </span>
+    </button>
   );
 }
 
@@ -148,12 +191,17 @@ export function KelimeYarisiBoard({ view, seats, canAct, act, settings }: BoardP
             })}
           </div>
           {solving && open && (
-            <div className={y.letters} style={{ ["--n" as string]: letters.length }} role="group" aria-label={t.letters}>
-              {order.map((i) => (
-                <button key={i} type="button" data-letter={letters[i]} className={[y.tile, y.source, chosen.includes(i) ? y.used : ""].join(" ")} disabled={chosen.includes(i)} onClick={() => add(i)}>
-                  {upperTr(letters[i]!)}
-                </button>
-              ))}
+            <div className={y.pool}>
+              <div className={y.letters} style={{ ["--n" as string]: letters.length }} role="group" aria-label={t.letters}>
+                {order.map((i) => (
+                  <button key={i} type="button" data-letter={letters[i]} className={[y.tile, y.source, chosen.includes(i) ? y.used : ""].join(" ")} disabled={chosen.includes(i)} onClick={() => add(i)}>
+                    {upperTr(letters[i]!)}
+                  </button>
+                ))}
+              </div>
+              <button type="button" className={y.erase} aria-label={t.erase} disabled={chosen.length === 0 || clearing} onClick={() => remove(chosen.length - 1)}>
+                <BackspaceIcon size={30} />
+              </button>
             </div>
           )}
           {solving && !open && (
@@ -187,18 +235,13 @@ export function KelimeYarisiBoard({ view, seats, canAct, act, settings }: BoardP
           {status}
         </p>
       </div>
-      <div className={s.actions}>
+      <div className={[s.actions, y.actions].join(" ")}>
         {solving ? (
           <>
-            <button type="button" className={[s.small, open ? "" : s.idle].join(" ")} disabled={!open} onClick={() => act({ type: "giveUp" })}>
+            <button type="button" className={[s.small, y.pass, open ? "" : s.idle].join(" ")} disabled={!open} onClick={() => act({ type: "giveUp" })}>
               {t.giveUp}
             </button>
-            <button type="button" className={[s.small, open ? "" : s.idle].join(" ")} disabled={!open || chosen.length === 0} onClick={() => remove(chosen.length - 1)}>
-              {t.erase}
-            </button>
-            <button type="button" className={[s.main, open ? "" : s.idle].join(" ")} disabled={!open} onClick={shuffle}>
-              {strings.kelimeDizme.shuffle}
-            </button>
+            <ShuffleButton key={key} open={open} onShuffle={shuffle} />
           </>
         ) : (
           <button type="button" className={[s.main, canAct ? "" : s.idle].join(" ")} disabled={!canAct} onClick={() => act({ type: "ready" })}>

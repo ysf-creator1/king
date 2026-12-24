@@ -116,6 +116,71 @@
   gap: 9px;
 }
 
+/* Harfler ve sağ altlarında silme tuşu. */
+.pool {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.2vh, 16px);
+  max-width: 100%;
+}
+
+.erase {
+  align-self: flex-end;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 52px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.erase:active {
+  transform: translateY(2px);
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.erase:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* "Pas" yanlışlıkla basılmasın: "Karıştır"dan ayrı durur. */
+.actions.actions {
+  gap: 28px;
+}
+
+.pass.pass {
+  min-width: 92px;
+  font-size: calc(17px * var(--table-text));
+}
+
+.shuffle {
+  position: relative;
+  overflow: hidden;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  background: rgba(232, 180, 60, 0.32);
+  transform-origin: left;
+  transition: transform 100ms linear;
+}
+
+.shuffleText {
+  position: relative;
+}
+
+.shuffleText b {
+  display: inline-block;
+  min-width: 1.6ch;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
 .slot {
   display: grid;
   place-items: center;
@@ -291,6 +356,11 @@ button.tile {
   .letters {
     --size: min(92px, calc(60vw / var(--n) - 10px));
   }
+
+  .erase {
+    width: 104px;
+    height: 64px;
+  }
 }
 
 @media (orientation: landscape) and (max-height: 560px) {
@@ -314,6 +384,40 @@ button.tile {
 
   .stage {
     gap: 12px;
+  }
+
+  /* Yükseklik az: silme tuşu harflerin sağında. */
+  .pool {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .erase {
+    flex: none;
+    align-self: center;
+    width: 60px;
+    height: 48px;
+  }
+
+  /* Tuşa yer kalsın; dar ekranda uzun kelime iki sıraya bölünür. */
+  .letters {
+    --size: clamp(44px, calc((62vw - 80px) / var(--n) - 9px), 56px);
+  }
+
+  /* İki düğme tek sırada: puan ve tepkilere yer kalsın. */
+  .actions.actions {
+    flex-wrap: nowrap;
+    gap: 14px;
+  }
+
+  .actions.actions > .pass {
+    flex: none;
+    min-width: 58px;
+  }
+
+  .actions.actions > .shuffle {
+    flex: 1 1 0;
   }
 
   /* Dar sütun: puan ile durum tek satırda, plakalar iki sıraya sığsın. */

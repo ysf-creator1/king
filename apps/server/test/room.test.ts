@@ -14,6 +14,8 @@ const TIMING: RoomTiming = {
   readyMs: 5_000,
   idleMs: 60_000,
   announceMs: 500,
+  rematchStartMs: 2_000,
+  rematchJoinMs: 20_000,
 };
 
 function makeRoom(

@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { expectHome, openKing, reload } from "./helpers";
+import { openGame } from "./tableGames";
 
 /**
  * Çevrimiçi oyun (M7): iki tarayıcı aynı odada, boş koltuklarda yapay zekâ. Oyun sunucusu
@@ -228,4 +229,49 @@ test("bilgisayarda iki sekme: bağlantı son açılana geçer, eski sekme dokunu
   await second.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(second.getByRole("button", { name: /çevrimiçi: oyuncu listesini aç/ })).toBeVisible();
   await first.context().close();
+});
+
+test("rövanş: iki tarafta da aynı panel; biri ister, öbürü kabul eder, yeni maç kendiliğinden başlar", async ({ browser }) => {
+  const host = await player(browser);
+  const guest = await player(browser);
+  await host.goto("/");
+  await openGame(host, { name: "Satranç", section: "Tahta oyunları" });
+  await host.getByRole("button", { name: "Arkadaşlarla oyna" }).click();
+  await host.getByLabel("Takma adın").fill("Ayla");
+  await host.getByRole("button", { name: "Oda kur" }).click();
+  const title = host.getByRole("heading", { name: /^Oda \d{3} \d{3}$/ });
+  await expect(title).toBeVisible();
+  await guest.goto(`/?oda=${(await title.textContent())!.replace(/\D/g, "")}`);
+  await guest.getByLabel("Takma adın").fill("Barış");
+  await guest.getByRole("button", { name: "Katıl" }).click();
+  await expect(host.getByTestId("lobby-seats")).toContainText("Barış");
+  await host.getByRole("button", { name: /Oyunu başlat/ }).click();
+
+  // Sırası gelen pes eder: maç biter.
+  for (const page of [host, guest]) await expect(page.getByTestId("module-table")).toBeVisible();
+  const [loser, winner, name] = (await host.getByRole("button", { name: "Pes et" }).isEnabled()) ? [host, guest, "Ayla"] : [guest, host, "Barış"];
+  await loser.getByRole("button", { name: "Pes et" }).click();
+  await loser.getByRole("button", { name: "Pes ediyorum, eminim" }).click();
+
+  // Kazanan da aynı paneli görür; kaybeden ister, kazanana net bir soru çıkar.
+  await expect(winner.getByTestId("rematch").getByRole("button", { name: "Tekrar oyna" })).toBeVisible();
+  await loser.getByRole("button", { name: "Rövanş iste" }).click();
+  await expect(loser.getByTestId("rematch")).toContainText("İsteğin gitti");
+  await expect(winner.getByTestId("rematch")).toContainText(`${name} rövanş istiyor!`);
+  await winner.getByRole("button", { name: "Kabul et" }).click();
+  for (const page of [host, guest]) await expect(page.getByTestId("rematch-starting")).toContainText("2. maç");
+  for (const page of [host, guest]) {
+    await expect(page.getByTestId("rematch-starting")).toHaveCount(0);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+
+  // İkinci maçtan sonra biri kalkarsa öbürüne söylenir.
+  const second = (await host.getByRole("button", { name: "Pes et" }).isEnabled()) ? host : guest;
+  await second.getByRole("button", { name: "Pes et" }).click();
+  await second.getByRole("button", { name: "Pes ediyorum, eminim" }).click();
+  await guest.getByRole("button", { name: "Masadan kalk" }).click();
+  await expect(host.getByTestId("rematch")).toContainText("Barış masadan kalktı");
+  await expect(host.getByRole("button", { name: "Yapay zekâyla oyna" })).toBeVisible();
+  await host.context().close();
+  await guest.context().close();
 });

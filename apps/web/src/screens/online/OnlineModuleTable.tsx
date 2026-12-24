@@ -4,8 +4,9 @@ import { format, strings } from "../../i18n";
 import type { OnlineModuleTable as TableState } from "../../online/store";
 import { useOnline, useOnlineStore } from "../../online/useOnline";
 import { ModuleTable } from "../tables/ModuleTable";
-import { IdleBanner, RematchExtra, useRejectNotice } from "./OnlineExtras";
+import { IdleBanner, useRejectNotice } from "./OnlineExtras";
 import { botSeats, OnlineMenu, seatCharacters, seatNames } from "./OnlineTable";
+import { RematchPanel } from "./Rematch";
 
 const t = strings.online;
 
@@ -15,7 +16,7 @@ export function OnlineModuleTable({ room, table, mySeat }: { room: ModuleRoomInf
   const online = useOnlineStore();
   const settings = useGame((st) => st.settings);
   const { view, pending, wait, deadline } = table;
-  const { move, ready, rematch } = online.getState();
+  const { move, ready } = online.getState();
   const notice = useRejectNotice();
   const reactIn = useOnline((st) => st.reactIn);
   const names = seatNames(room.seats);
@@ -43,13 +44,12 @@ export function OnlineModuleTable({ room, table, mySeat }: { room: ModuleRoomInf
       settings={settings}
       act={move}
       onNext={ready}
-      onNewGame={room.host === mySeat ? rematch : undefined}
       onExit={leave}
       online
       banner={<IdleBanner room={room} mySeat={mySeat} />}
       notice={notice}
       reactions={{ bots, incoming: reactIn, send: online.getState().sendReact }}
-      overExtra={<RematchExtra room={room} mySeat={mySeat} names={names} />}
+      rematch={<RematchPanel room={room} mySeat={mySeat} names={names} winners={view.winners ?? []} onLeave={leave} />}
       exitLabel={strings.gameOver.mainMenu}
       waiting={view.phase === "roundOver" && wait === "ready" && !pending.includes(mySeat) ? format(t.waitingPlayers, { n: pending.length }) : null}
       renderMenu={(close) => (

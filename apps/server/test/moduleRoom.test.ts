@@ -262,3 +262,74 @@ describe("modül odası", () => {
     manager.closeAll();
   });
 });
+
+describe("bir maç daha", () => {
+  /** `n` insanlı masa; ilk oyuncu pes edene ya da oyun bitene dek oynanır. */
+  async function finished(game: ModuleGameKind, n: number, patch: object = {}) {
+    const { send } = setup();
+    const conns = Array.from({ length: n }, () => new FakeConn());
+    send(conns[0]!, create(game, patch));
+    const { code } = conns[0]!.last("welcome")!;
+    for (const [i, conn] of conns.entries()) if (i > 0) send(conn, { type: "join", v: PROTOCOL_VERSION, code, name: `Oyuncu ${i}` });
+    send(conns[0]!, { type: "start" });
+    for (let i = 0; i < 5000 && roomOf(conns[0]!).phase !== "over"; i++) {
+      if (game === "satranc") send(conns[tableOf(conns[0]!).pending[0]!]!, { type: "move", move: { type: "resign" } });
+      else for (const conn of conns) act(send, game, conn);
+      await vi.advanceTimersByTimeAsync(30);
+    }
+    expect(roomOf(conns[0]!).phase).toBe("over");
+    return { send, conns };
+  }
+  const roomOf = (conn: FakeConn) => conn.last("room")!.room;
+
+  it("iki kişi: kurucu da isteyince öbürünün onayı beklenir; ikisi kabul edince kısa duyurudan sonra başlar", async () => {
+    const { send, conns } = await finished("satranc", 2);
+    const [ali, banu] = conns as [FakeConn, FakeConn];
+    expect(roomOf(ali)).toMatchObject({ matches: 1, rematchAsks: [], rematchMs: null });
+    send(ali, { type: "rematch" });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(roomOf(banu)).toMatchObject({ phase: "over", rematchAsks: [0], rematchMs: null });
+    send(banu, { type: "rematch" });
+    expect(roomOf(ali)).toMatchObject({ phase: "over", rematchAsks: [0, 1], rematchMs: 2200 });
+    await vi.advanceTimersByTimeAsync(2200);
+    expect(roomOf(ali)).toMatchObject({ phase: "playing", rematchAsks: [], rematchMs: null });
+    expect(viewOf(banu)).toMatchObject({ phase: "play", scores: [0, 0] });
+  });
+
+  it("isteyen masadan kalkarsa istek düşer; kalan, yerine yapay zekâyla hemen oynar", async () => {
+    const { send, conns } = await finished("satranc", 2);
+    const [ali, banu] = conns as [FakeConn, FakeConn];
+    send(ali, { type: "rematch" });
+    send(banu, { type: "rematch" });
+    send(ali, { type: "leave" });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(roomOf(banu)).toMatchObject({ phase: "over", rematchAsks: [1], rematchMs: null });
+    expect(roomOf(banu).seats[0]).toMatchObject({ kind: "human", left: true });
+    send(banu, { type: "rematch" });
+    expect(roomOf(banu)).toMatchObject({ phase: "playing" });
+    expect(roomOf(banu).seats[0]!.kind).toBe("bot");
+  });
+
+  it("üç kişi: ikisi kabul edince üçüncü 20 sn beklenir; katılmazsa yerine yapay zekâ oynar, dönebilir", async () => {
+    const { send, conns } = await finished("kelimeYarisi", 3, { players: 3, rules: { ...defaultRules<Rules>(moduleOf("kelimeYarisi").fields), words: 5 } });
+    const [ali, banu, cem] = conns as [FakeConn, FakeConn, FakeConn];
+    send(ali, { type: "rematch" });
+    expect(roomOf(cem).rematchMs).toBeNull();
+    send(banu, { type: "rematch" });
+    expect(roomOf(cem)).toMatchObject({ phase: "over", rematchMs: 20_000 });
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(roomOf(cem)).toMatchObject({ phase: "playing" });
+    expect(roomOf(cem).seats[2]).toMatchObject({ kind: "human", away: true, connected: true });
+    send(cem, { type: "back" });
+    expect(roomOf(cem).seats[2]).toMatchObject({ away: false });
+  });
+
+  it("üç kişi: üçüncü de kabul edince beklemeden başlar", async () => {
+    const { send, conns } = await finished("kelimeYarisi", 3, { players: 3, rules: { ...defaultRules<Rules>(moduleOf("kelimeYarisi").fields), words: 5 } });
+    for (const conn of conns) send(conn, { type: "rematch" });
+    expect(roomOf(conns[2]!).rematchMs).toBe(2200);
+    await vi.advanceTimersByTimeAsync(2200);
+    expect(roomOf(conns[2]!).seats.every((x) => x.kind === "human" && !x.away)).toBe(true);
+    expect(roomOf(conns[2]!).phase).toBe("playing");
+  });
+});

@@ -110,6 +110,8 @@ export interface OnlineState {
   /** Oda bilgisi (mutlak koltuklarla). */
   readonly room: RoomInfo | null;
   readonly game: OnlineGame | null;
+  /** Yeni partinin başlayacağı an (yerel saat); rövanş kararlaşmadıysa null. */
+  readonly rematchAt: number | null;
   /** King dışında bir oyun oynanıyorsa masası. */
   readonly table: OnlineModuleTable | null;
   readonly heldTrick: HeldTrick | null;
@@ -145,7 +147,7 @@ export interface OnlineState {
   move(move: unknown): void;
   keepHand(): void;
   ready(): void;
-  /** Kurucu başlatır; misafirde "rövanş isterim" olarak kurucuya görünür. */
+  /** Aynı masayla bir maç daha ister ya da isteği kabul eder; herkes isteyince parti başlar. */
   rematch(): void;
   /** Kurucu, oyun başlamadan bir oyuncuyu masadan çıkarır. */
   kick(seat: number): void;
@@ -251,7 +253,7 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
       if (holdTimer !== null) clearTimeout(holdTimer);
       holdTimer = null;
       save(null);
-      set({ status: "idle", session: null, room: null, game: null, table: null, heldTrick: null, flash: null, voiceIn: null, reactIn: null, problem });
+      set({ status: "idle", session: null, room: null, rematchAt: null, game: null, table: null, heldTrick: null, flash: null, voiceIn: null, reactIn: null, problem });
     };
 
     const send = (message: ClientMessage) => {
@@ -381,7 +383,7 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
           return;
         }
         case "room":
-          set({ room: message.room });
+          set({ room: message.room, rematchAt: message.room.rematchMs == null ? null : now() + message.room.rematchMs });
           return;
         case "game":
           onGame(message);
@@ -453,7 +455,7 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
     };
 
     const enter = (message: ClientMessage) => {
-      set({ status: "connecting", problem: null, session: null, room: null, game: null, table: null, heldTrick: null, flash: null });
+      set({ status: "connecting", problem: null, session: null, room: null, rematchAt: null, game: null, table: null, heldTrick: null, flash: null });
       attempts = 0;
       open(message);
     };
@@ -463,6 +465,7 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
       problem: deps.url === null ? "noServer" : null,
       session: null,
       room: null,
+      rematchAt: null,
       game: null,
       table: null,
       heldTrick: null,
@@ -516,7 +519,7 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
         entry = null;
         if (holdTimer !== null) clearTimeout(holdTimer);
         holdTimer = null;
-        set({ status: "idle", session: null, room: null, game: null, table: null, heldTrick: null, flash: null, voiceIn: null, reactIn: null, saved: loadSaved(storage, now()) });
+        set({ status: "idle", session: null, room: null, rematchAt: null, game: null, table: null, heldTrick: null, flash: null, voiceIn: null, reactIn: null, saved: loadSaved(storage, now()) });
       },
 
       setInvite(code) {

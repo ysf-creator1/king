@@ -161,8 +161,8 @@ export interface TableOnline {
   readonly summaryWaiting: string | null;
   /** Masanın üstünde şerit ("Masaya dön"). */
   readonly banner?: ReactNode;
-  /** Oyun sonu penceresine ek (rövanş isteği, seri skoru). */
-  readonly overExtra?: ReactNode;
+  /** Oyun sonu penceresinde "bir maç daha" paneli (kendi düğmeleriyle). */
+  readonly rematch?: ReactNode;
 }
 
 /** Masada tepkiler (koltuklar mutlak: çevrimiçinde her istemci aynı bot tepkisini görsün). Yoksa bilgisayara karşı: ben 0, öbürleri bot. */
@@ -610,7 +610,7 @@ export function TableView({
             onMenu={actions.toMenu}
             onShare={() => setPanel("share")}
             waiting={online?.summaryWaiting ?? null}
-            extra={online?.overExtra}
+            rematch={online?.rematch}
           />
         )}
         {panel === "share" && view.phase === "gameOver" && <GameShare view={view} names={names} date={createdAt} onClose={() => setPanel(null)} />}

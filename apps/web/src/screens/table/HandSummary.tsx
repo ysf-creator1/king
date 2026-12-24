@@ -12,19 +12,19 @@ export interface HandSummaryProps {
   /** Eğitici mod açıksa "El analizi" düğmesi. */
   readonly onAnalysis?: () => void;
   onNext(): void;
-  /** Oyun sonunda "Yeni oyun"; yoksa düğme görünmez (çevrimiçinde yalnız kurucu başlatır). */
+  /** Oyun sonunda "Yeni oyun" (bilgisayara karşı). */
   readonly onNewGame?: () => void;
   onMenu(): void;
   /** Çevrimiçi: "hazır" denildi, diğer oyuncular bekleniyor (düğme yerine bu metin). */
   readonly waiting?: string | null;
   /** Oyun sonunda "Görsel olarak paylaş". */
   readonly onShare?: () => void;
-  /** Oyun sonunda düğmelerin üstüne ek (çevrimiçi rövanş isteği, seri skoru). */
-  readonly extra?: ReactNode;
+  /** Çevrimiçi oyun sonu: "bir maç daha" paneli; en üstte durur, düğmelerin yerini alır. */
+  readonly rematch?: ReactNode;
 }
 
 /** El sonu özeti; son elden sonra oyun sonu sıralaması (SPEC §4). */
-export function HandSummary({ view, names, onAnalysis, onNext, onNewGame, onMenu, onShare, waiting, extra }: HandSummaryProps) {
+export function HandSummary({ view, names, onAnalysis, onNext, onNewGame, onMenu, onShare, waiting, rematch }: HandSummaryProps) {
   const last = view.history[view.history.length - 1];
   if (!last) return null;
   const over = view.phase === "gameOver";
@@ -48,6 +48,7 @@ export function HandSummary({ view, names, onAnalysis, onNext, onNewGame, onMenu
       subtitle={contractName(last.contract, last.trump)}
     >
       {over && <p className={s.headline}>{headline}</p>}
+      {over && rematch}
       {early && <p className={s.note}>{strings.summary.early}</p>}
       <table className={s.scoreTable}>
         <thead>
@@ -94,8 +95,7 @@ export function HandSummary({ view, names, onAnalysis, onNext, onNewGame, onMenu
           {strings.calc.shareImage}
         </button>
       )}
-      {over && extra}
-      {over ? (
+      {over && rematch ? null : over ? (
         <div className={s.buttonRow}>
           <button type="button" className={s.secondary} onClick={onMenu}>
             {strings.gameOver.mainMenu}

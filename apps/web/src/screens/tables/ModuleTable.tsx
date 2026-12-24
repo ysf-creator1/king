@@ -35,7 +35,7 @@ export interface ModuleTableProps {
   act(move: unknown): void;
   /** El özetinde "Sonraki el". */
   onNext(): void;
-  /** Oyun sonunda "Yeni oyun"; yoksa düğme görünmez (çevrimiçinde yalnız kurucu başlatır). */
+  /** Oyun sonunda "Tekrar oyna" (bilgisayara karşı). */
   readonly onNewGame?: (() => void) | undefined;
   onExit(): void;
   readonly exitLabel: string;
@@ -43,8 +43,8 @@ export interface ModuleTableProps {
   readonly waiting?: string | null;
   /** Çevrimiçi masa: çıkış onayında "yerine bilgisayar oynar" yazar. */
   readonly online?: boolean;
-  /** Oyun sonu penceresinin altına (rövanş isteği, seri skoru). */
-  readonly overExtra?: ReactNode;
+  /** Çevrimiçi oyun sonu: "bir maç daha" paneli; en üstte durur, düğmelerin yerini alır. */
+  readonly rematch?: ReactNode;
   /** Masanın üstünde duran şerit (ör. "Yerine yapay zekâ oynuyor · Masaya dön"). */
   readonly banner?: ReactNode;
   /** Dışarıdan gelen kısa not (ör. "Hamle kabul edilmedi"): `id` değişince gösterilir. */
@@ -111,7 +111,7 @@ export function ModuleTable({
   exitLabel,
   waiting = null,
   online = false,
-  overExtra,
+  rematch,
   banner,
   notice,
   reactions,
@@ -227,7 +227,7 @@ export function ModuleTable({
               onExit={onExit}
               exitLabel={exitLabel}
               waiting={waiting}
-              extra={overExtra}
+              rematch={rematch}
             />
           )}
           {menuOpen && renderMenu(() => setMenuOpen(false))}
@@ -273,12 +273,12 @@ function RoundSummary({
   onExit,
   exitLabel,
   waiting,
-  extra,
+  rematch,
 }: Pick<ModuleTableProps, "game" | "view" | "onNext" | "onExit" | "exitLabel"> & {
   names: readonly string[];
   onNewGame: (() => void) | undefined;
   waiting: string | null;
-  extra?: ReactNode;
+  rematch?: ReactNode;
 }) {
   const ui = GAME_UI[game];
   const result = view.result!;
@@ -300,6 +300,7 @@ function RoundSummary({
   const Reveal = ui.Reveal;
   return (
     <Sheet title={title} {...(over ? { subtitle: strings.gameOver.title } : {})}>
+      {over && rematch}
       <ul className={s.notes}>
         {result.notes.map((note, i) => (
           <li key={i}>{noteText(game, note, names, view.me)}</li>
@@ -333,15 +334,14 @@ function RoundSummary({
           ))}
         </tbody>
       </table>
-      {over && extra}
-      {over ? (
+      {over && rematch ? null : over ? (
         <div className={ts.buttonRow}>
           <button type="button" className={ts.secondary} onClick={onExit}>
             {exitLabel}
           </button>
           {onNewGame && (
             <button type="button" className={ts.primary} onClick={onNewGame} autoFocus>
-              {strings.gameOver.newGame}
+              {strings.gameOver.playAgain}
             </button>
           )}
         </div>

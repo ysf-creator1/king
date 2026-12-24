@@ -1,4 +1,4 @@
-import type { Seat } from "@king/engine";
+import { SEATS, type Seat } from "@king/engine";
 import { unrotateSeat, type RoomInfo, type SeatStatus } from "@king/protocol";
 import { useState } from "react";
 import { Sheet } from "../../components/Sheet";
@@ -11,7 +11,8 @@ import type { CharacterId } from "../../bots/characters";
 import { characterByName } from "../../bots/characterNames";
 import ts from "../table/Table.module.css";
 import { LeaveSheet } from "./LeaveSheet";
-import { IdleBanner, RematchExtra } from "./OnlineExtras";
+import { IdleBanner } from "./OnlineExtras";
+import { RematchPanel } from "./Rematch";
 
 const t = strings.online;
 
@@ -98,6 +99,8 @@ export function OnlineTable({ room, game, mySeat }: { room: RoomInfo; game: Onli
   let waitNote: string | null = null;
   if (wait === "redeal" && !pending.includes(0)) waitNote = t.waitingRedeal;
   const summaryWaiting = wait === "ready" && view.phase === "handComplete" && !pending.includes(0) ? format(t.waitingPlayers, { n: pending.length }) : null;
+  const best = Math.max(...view.totals);
+  const winners = SEATS.filter((seat) => (view.kingBy !== null ? view.kingBy === seat : view.totals[seat] === best)).map((seat) => unrotateSeat(seat, mySeat));
   const timerSeats = wait === "ready" ? [] : pending;
 
   return (
@@ -118,7 +121,6 @@ export function OnlineTable({ room, game, mySeat }: { room: RoomInfo; game: Onli
         requestRedeal: actions.requestRedeal,
         declineRedeal: actions.keepHand,
         nextHand: actions.ready,
-        ...(room.host === mySeat ? { newGame: actions.rematch } : {}),
         toMenu: leave,
       }}
       coach={null}
@@ -133,7 +135,7 @@ export function OnlineTable({ room, game, mySeat }: { room: RoomInfo; game: Onli
         waitNote,
         summaryWaiting,
         banner: <IdleBanner room={room} mySeat={mySeat} />,
-        overExtra: <RematchExtra room={room} mySeat={mySeat} names={allNames} />,
+        rematch: <RematchPanel room={room} mySeat={mySeat} names={allNames} winners={winners} onLeave={leave} />,
       }}
       renderMenu={(close) => (
         <OnlineMenu

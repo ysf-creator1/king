@@ -188,3 +188,11 @@ export const MedalIcon = (p: IconProps) => (
     <path d="m12 12 1 2h2l-1.6 1.3.6 2.2-2-1.3-2 1.3.6-2.2L9 14h2z" />
   </Icon>
 );
+
+/** Bilgisayar klavyesindeki silme tuşu: sola ok biçimli kutu, içinde çarpı. */
+export const BackspaceIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M9 5h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-7-7z" />
+    <path d="m12.5 9.5 5 5M17.5 9.5l-5 5" />
+  </Icon>
+);

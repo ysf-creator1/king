@@ -119,6 +119,7 @@ Dama (Türk daması), Satranç, Domino, Kastet, Kelime Dizmece ve Kelime Yarış
 
 - **Tahta** `screens/tables/squares/`: dama ve satranç aynı 8×8 tahtayı, dokun-seç ve sürüklemeyi, taş çizimlerini kullanır. "Pes et" (`ResignButton`) ikinci dokunuşta onaylanır.
 - **İpucu** (`useHint.ts`): bilgisayara karşı, botun kendi hamlesini gösterir; çevrimiçinde yoktur.
+- **Bir maç daha (rövanş, 24.12.2026)**: çevrimiçi oyun sonunda bütün oyunlarda aynı panel (`screens/online/Rematch.tsx`). Kurucu ayrıcalığı yok: masadaki insanların hepsi "Rövanş iste / Tekrar oyna / Kabul et" deyince maç kendiliğinden başlar. İki kişide karşı taraf onaylamadan başlamaz; üç-dört kişide iki kişi isteyince öbürleri 20 sn beklenir, katılmayanın yerine yapay zekâ oynar ("Masaya dön" ile geri gelir). Kalkan ya da bağlı olmayan beklenmez. Kural `baseRoom.ts` → `planRematch`.
 - **Gerçek zamanlı oyun**: `GameModule.live` (`advance`, `wakeIn`, `botIn`). Saati bilgisayara karşı `tables/store.ts`, çevrimiçinde `moduleRoom.ts` işletir; motor kendisi saate bakmaz. Kelime Yarışı kullanır.
 - **Sözlük**: `packages/games/src/words/` (Zemberek, Apache 2.0). `needsWords: true` olan oyundan önce `@king/games/words` ayrı parça olarak iner. Üretici: `scripts/sozluk.mjs`.
 - **Beraberlik**: `winners: []` maçın berabere bittiği anlamına gelir; istatistikte kayıp sayılmaz.

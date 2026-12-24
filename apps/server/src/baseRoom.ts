@@ -31,6 +31,10 @@ export interface RoomTiming {
   readonly readyMs: number;
   /** Bağlı oyuncu kalmayan oda bu süreden sonra kapanır. */
   readonly idleMs: number;
+  /** Rövanşı herkes kabul edince yeni parti bu kadar sonra başlar (ekranda "2. maç başlıyor"). */
+  readonly rematchStartMs: number;
+  /** Üç-dört kişide: iki oyuncu "bir maç daha" deyince öbürleri bu kadar beklenir. */
+  readonly rematchJoinMs: number;
   /** King: kontrat seçilince ortadaki duyuru süresi; ilk kart ondan önce atılmaz (bot). */
   readonly announceMs: number;
 }
@@ -56,6 +60,8 @@ export const DEFAULT_TIMING: RoomTiming = {
   lobbyGraceMs: 10 * 60_000,
   readyMs: 30_000,
   idleMs: 10 * 60_000,
+  rematchStartMs: 2_200,
+  rematchJoinMs: 20_000,
   announceMs: 1_600,
 };
 
@@ -92,7 +98,7 @@ export type SeatSlot = { readonly kind: "empty" } | { readonly kind: "bot" } | H
 const EMPTY: SeatSlot = { kind: "empty" };
 
 /** Oyuncunun kendi yaptığı eylemler: süre aşımı sayacını sıfırlar, "uzakta"dan döndürür. */
-const PLAYER_ACTIONS: ReadonlySet<string> = new Set(["move", "playCard", "selectContract", "ready", "requestRedeal", "keepHand", "back"]);
+const PLAYER_ACTIONS: ReadonlySet<string> = new Set(["move", "playCard", "selectContract", "ready", "requestRedeal", "keepHand", "back", "rematch"]);
 
 export abstract class BaseRoom {
   readonly code: string;
@@ -128,8 +134,13 @@ export abstract class BaseRoom {
   private readonly kicked = new Set<string>();
   /** Bu odada biten oyunlarda koltuk başına kazanma (rövanşlar dahil). */
   protected series: number[];
-  /** Parti bitince rövanş isteyen koltuklar (kurucu başlatır). */
-  private rematchAsks = new Set<number>();
+  /** Bu odada biten parti sayısı. */
+  private matches = 0;
+  /** Parti bitince "bir maç daha" diyen koltuklar. */
+  private readonly rematchAsks = new Set<number>();
+  /** Yeni partinin başlayacağı an ve zamanlayıcısı (herkes kabul etti ya da kalanlar bekleniyor). */
+  private rematchAt: number | null = null;
+  private rematchTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(options: BaseRoomOptions, players: number) {
     this.code = options.code;
@@ -236,6 +247,7 @@ export abstract class BaseRoom {
     slot.conn = conn;
     const wasAway = slot.away;
     slot.away = false;
+    this.planRematch();
     conn.send({ type: "welcome", code: this.code, seat, token });
     this.connectionsChanged();
     this.sendRoom();
@@ -259,6 +271,7 @@ export abstract class BaseRoom {
           this.guard(() => {
             slot.graceTimer = null;
             slot.away = true;
+            this.planRematch();
             this.sendRoom();
             this.schedule();
             this.sendGame();
@@ -284,6 +297,8 @@ export abstract class BaseRoom {
       slot.away = true;
       slot.token = null;
       slot.conn = null;
+      this.rematchAsks.delete(seat);
+      this.planRematch();
     }
     conn?.send({ type: "closed", reason: "left" });
     const others = this.humans().filter((s) => !(this.seats[s] as HumanSeat).left);
@@ -326,6 +341,7 @@ export abstract class BaseRoom {
     if (this.closed) return;
     this.closed = true;
     this.clearStep();
+    this.clearRematch();
     if (this.idleTimer !== null) clearTimeout(this.idleTimer);
     for (const slot of this.seats) {
       if (slot.kind !== "human") continue;
@@ -430,19 +446,67 @@ export abstract class BaseRoom {
     return null;
   }
 
+  /**
+   * "Bir maç daha": kurucu ayrıcalığı yoktur, masadaki insanların hepsi kabul edince yeni parti başlar.
+   * Masada başka insan kalmadıysa hemen başlar (kalkanların yerine yapay zekâ oturur).
+   */
   private rematch(seat: number): ErrorCode | null {
     if (this.phase !== "over") return "notAllowed";
-    if (seat !== this.host) {
-      // Misafir rövanş ister: kurucuya görünür, başlatmak kurucuya kalır.
-      this.rematchAsks.add(seat);
-      this.sendRoom();
+    this.rematchAsks.add(seat);
+    if (this.present().length <= 1) {
+      this.startRematch();
       return null;
     }
-    this.rematchAsks.clear();
-    // Odadan çıkanların koltuğuna yapay zekâ oturur.
-    this.seats = this.seats.map((s) => (s.kind === "human" && s.left ? { kind: "bot" } : s));
-    this.newGame();
+    this.planRematch();
+    this.sendRoom();
     return null;
+  }
+
+  /** Rövanş için cevabı beklenen insanlar: masadan kalkanlar ve uzun süredir bağlı olmayanlar sayılmaz. */
+  private present(): number[] {
+    return this.humans().filter((s) => {
+      const slot = this.seats[s] as HumanSeat;
+      return !slot.left && !(slot.away && slot.conn === null);
+    });
+  }
+
+  /**
+   * İstekler ya da masadakiler değişti: başlama zamanı yeniden belirlenir. Herkes kabul ettiyse kısa
+   * duyurudan sonra; en az iki kişi kabul ettiyse öbürleri `rematchJoinMs` beklenir. Tek istekle başlamaz.
+   */
+  private planRematch(): void {
+    if (this.phase !== "over") return;
+    const present = this.present();
+    const asked = present.filter((s) => this.rematchAsks.has(s));
+    if (asked.length < 2) {
+      this.clearRematch();
+      return;
+    }
+    const ms = asked.length === present.length ? this.timing.rematchStartMs : this.timing.rematchJoinMs;
+    const at = Math.min(this.rematchAt ?? Infinity, this.now() + ms);
+    this.clearRematch();
+    this.rematchAt = at;
+    this.rematchTimer = setTimeout(() => this.guard(() => this.startRematch()), Math.max(0, at - this.now()));
+  }
+
+  private clearRematch(): void {
+    if (this.rematchTimer !== null) clearTimeout(this.rematchTimer);
+    this.rematchTimer = null;
+    this.rematchAt = null;
+  }
+
+  private startRematch(): void {
+    this.clearRematch();
+    // Odadan çıkanların koltuğuna yapay zekâ oturur; cevap vermeyenin yerine dönene dek yapay zekâ oynar.
+    this.seats = this.seats.map((slot, seat) => {
+      if (slot.kind !== "human") return slot;
+      if (slot.left) return { kind: "bot" };
+      if (!this.rematchAsks.has(seat)) slot.away = true;
+      return slot;
+    });
+    this.rematchAsks.clear();
+    this.strikes.clear();
+    this.newGame();
   }
 
   // ------------------------------------------------------------ oyun akışı
@@ -524,12 +588,18 @@ export abstract class BaseRoom {
 
   /** Parti bitti: kazananları seriye yazar (rövanş skoru). */
   protected recordWinners(winners: readonly number[]): void {
+    this.matches++;
     for (const seat of winners) if (seat >= 0 && seat < this.series.length) this.series[seat]!++;
   }
 
   /** Oda bilgisinin oyundan bağımsız ek alanları. */
-  protected extraInfo(): { series: readonly number[]; rematchAsks: readonly number[] } {
-    return { series: [...this.series], rematchAsks: [...this.rematchAsks] };
+  protected extraInfo(): { series: readonly number[]; matches: number; rematchAsks: readonly number[]; rematchMs: number | null } {
+    return {
+      series: [...this.series],
+      matches: this.matches,
+      rematchAsks: [...this.rematchAsks],
+      rematchMs: this.rematchAt === null ? null : Math.max(0, this.rematchAt - this.now()),
+    };
   }
 
   /** Yerine yapay zekâ oynayan koltuk mu. */
@@ -575,7 +645,7 @@ export abstract class BaseRoom {
 
   protected seatStatuses(): SeatStatus[] {
     return this.seats.map((slot): SeatStatus => {
-      if (slot.kind === "human") return { kind: "human", name: slot.name, connected: slot.conn !== null, away: slot.away };
+      if (slot.kind === "human") return { kind: "human", name: slot.name, connected: slot.conn !== null, away: slot.away, ...(slot.left ? { left: true } : {}) };
       if (slot.kind === "bot") return { kind: "bot", level: this.botLevel };
       return { kind: "empty" };
     });

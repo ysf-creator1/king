@@ -8,7 +8,8 @@ Motorun doğru kaynağı. Kod: `packages/games/src/kelimeyarisi/`. Kullanıcın�
 - Herkese aynı karışık harfler gelir. Harflerin hepsi kullanılınca kelime denenir; yanlışın cezası yok.
 - Aynı harflerden kurulan başka bir sözlük kelimesi de doğrudur (KALP / PLAK).
 - Sürenin yarısında ilk harf, dörtte üçünde son harf herkese açılır.
-- Biri bulunca öbürlerine en çok 20 saniye kalır. "Geç" diyen o kelimeyi bırakır.
+- Biri bulunca öbürlerine en çok 20 saniye kalır. "Pas" diyen o kelimeyi bırakır.
+- "Karıştır" her basışta biraz daha uzun bekletir (3, 5, 7, sonra hep 9 saniye); yeni kelimede baştan başlar. Art arda basıp kelimeyi harflere buldurmak olmasın diye (24.12.2026). Bekleme yalnız ekrandadır, hamle değildir.
 - Kelime kapanınca cevap ve süreler en çok 7 saniye görünür; herkes "Sıradaki kelime" derse hemen geçilir.
 
 ## Puan

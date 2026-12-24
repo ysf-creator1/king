@@ -248,7 +248,7 @@ export const GAMES: readonly Game[] = [
       if (await tap(page, /^(Sıradaki kelime|Sonuçlar)$/)) return;
       const turn = (turns.get(page) ?? 0) + 1;
       turns.set(page, turn);
-      if (turn % 4 === 0) return tap(page, "Geç");
+      if (turn % 4 === 0) return tap(page, "Pas");
       try {
         await page.getByRole("group", { name: "Karışık harfler" }).locator("button:enabled").first().click({ timeout: 300 });
       } catch {
@@ -324,7 +324,7 @@ async function playSquares(page: Page, label: string): Promise<void> {
 
 export const table = (page: Page) => page.getByTestId("module-table");
 
-export async function openGame(page: Page, game: Game): Promise<void> {
+export async function openGame(page: Page, game: Pick<Game, "name" | "section">): Promise<void> {
   await page.getByRole("button", { name: game.section }).click();
   await page.getByRole("button", { name: new RegExp(`^${game.name}`) }).click();
   await expect(page.getByRole("heading", { name: game.name, level: 1 })).toBeVisible();

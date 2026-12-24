@@ -103,7 +103,7 @@ export type GameClientMessage =
   | { readonly type: "keepHand" }
   /** El özeti görüldü, sonraki ele hazır. */
   | { readonly type: "ready" }
-  /** Kurucu, parti bitince aynı masayla yeni parti başlatır. */
+  /** Parti bitti, aynı masayla bir maç daha: masadaki insanların hepsi isteyince yeni parti başlar. */
   | { readonly type: "rematch" }
   /** Odadan kesin çıkış: koltuk yapay zekâya kalır, jeton geçersizleşir. */
   | { readonly type: "leave" }
@@ -125,6 +125,8 @@ export type SeatStatus =
       readonly connected: boolean;
       /** Bağlantı uzun süre koptu ya da oyuncu çıktı: yerine yapay zekâ oynuyor. */
       readonly away: boolean;
+      /** Oyuncu odadan kesin çıktı (dönmeyecek). */
+      readonly left?: boolean;
     }
   | { readonly kind: "bot"; readonly level: BotLevel };
 
@@ -138,8 +140,12 @@ interface RoomCommon {
   readonly turnSeconds: TurnSeconds;
   /** Bu odada biten partilerde koltuk başına kazanma (rövanş skoru). Eski sunucuda yok. */
   readonly series?: readonly number[];
-  /** Parti bittikten sonra rövanş isteyen koltuklar (kurucu başlatır). */
+  /** Bu odada biten parti sayısı (berabere bitenler dahil). */
+  readonly matches?: number;
+  /** Parti bittikten sonra "bir maç daha" diyen koltuklar; insanların hepsi deyince parti başlar. */
   readonly rematchAsks?: readonly number[];
+  /** Yeni partinin başlamasına kalan süre (ms); henüz belli değilse null. */
+  readonly rematchMs?: number | null;
 }
 
 export interface KingRoomInfo extends RoomCommon {

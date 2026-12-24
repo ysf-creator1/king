@@ -439,7 +439,7 @@ describe("Okey masası", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("oyun bitince kazanan yazar, Yeni oyun hemen başlar", async () => {
+  it("oyun bitince kazanan yazar, Tekrar oyna hemen başlar", async () => {
     readyToFinish([5, 2, 9, 9]);
     const { tables } = open();
     fireEvent.click(button(strings.okey.finish));
@@ -447,7 +447,7 @@ describe("Okey masası", () => {
     expect(tables.getState().saved).toEqual({});
     // En çok puanı kalan kazanır: 9 − 2 = 7 ile iki rakip berabere.
     expect(screen.getByRole("heading", { name: format(strings.tables.winners, { names: "Mert, Zeynep" }) })).toBeInTheDocument();
-    fireEvent.click(button(strings.gameOver.newGame));
+    fireEvent.click(button(strings.gameOver.playAgain));
     expect(tables.getState().view).toMatchObject({ round: 0, phase: "play", scores: [20, 20, 20, 20] });
   });
 
