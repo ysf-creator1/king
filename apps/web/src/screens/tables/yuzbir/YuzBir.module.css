@@ -65,8 +65,8 @@
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
-  /* Sıralar arası dar: orta alan çok per alsın (yanlar ayrık kalsın). */
-  gap: 2px 8px;
+  /* Sıralar arası dar (çiftlerle aynı): orta alan çok per alsın (yanlar ayrık kalsın). */
+  gap: 3px 8px;
   margin: 0;
   padding: 8px;
   overflow-y: auto;
@@ -79,7 +79,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  max-width: 45%;
+  max-width: 54%;
   border-left: 1px solid rgba(255, 255, 255, 0.14);
 }
 
@@ -95,10 +95,12 @@
 
 .pairs > ul {
   flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
+  /* Çift çoksa yan yana iki (yer varsa üç) çift: sütun sayısını fitTiles.ts yere göre seçer. */
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 1), max-content);
+  align-content: start;
+  justify-content: center;
+  gap: 3px 6px;
   margin: 0;
   padding: 5px 6px 8px;
   overflow-y: auto;
@@ -110,20 +112,9 @@
   --tile: var(--tile-fit);
 }
 
-/* Yatayda sütun iki çift genişliğinde. */
-@media (orientation: landscape) and (max-height: 560px), (min-width: 960px) and (min-height: 561px) and (min-aspect-ratio: 5/4) {
-  .pairs > ul {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-content: flex-start;
-    justify-content: flex-start;
-    max-width: calc(var(--tile-fit) * 4 + 36px);
-  }
-}
-
 .meld {
   display: block;
-  padding: 1px 2px;
+  padding: 0 2px;
   border: 0;
   border-radius: 7px;
   background: none;
@@ -430,7 +421,7 @@
   }
 
   .melds {
-    gap: 2px 6px;
+    gap: 3px 6px;
     padding: 4px 6px;
   }
 
@@ -439,7 +430,6 @@
   }
 
   .pairs > ul {
-    gap: 3px;
     padding: 3px 5px 5px;
   }
 

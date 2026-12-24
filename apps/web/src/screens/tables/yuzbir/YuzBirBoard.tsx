@@ -79,7 +79,7 @@ function MeldItem({
   const swap = target !== null && swapFor(meld, target, view.okey) !== null;
   // Okey gerçek masadaki gibi ters konur: ıstakadaki gibi rakamsız yüzü (arkası) görünür.
   const tiles = (
-    <span className={ti.group}>
+    <span className={ti.group} data-size={meld.tiles.length}>
       {meld.tiles.map((tile) =>
         faceOf(tile, view.okey) === WILD ? (
           <TileBack key={tile} fly={tile} className={ti.turned} />
@@ -175,7 +175,9 @@ function Melds({
           <h3 className={y.pairsTitle} aria-hidden="true">
             {t.pairsTitle}
           </h3>
-          <ul className={ti.fit} tabIndex={0} data-fit>{pairs.map(item)}</ul>
+          <ul className={ti.fit} tabIndex={0} data-fit data-columns={3}>
+            {pairs.map(item)}
+          </ul>
         </section>
       )}
     </>

@@ -1,4 +1,4 @@
-/** Yerdeki taşların boyu: taş sayısına değil, kapladıkları yere göre (Kastet, 101). */
+/** Yerdeki taşların boyu ve çiftlerin sütun sayısı: taş sayısına değil, kapladıkları yere göre (Kastet, 101). */
 import { useLayoutEffect, type RefObject } from "react";
 
 /** Bir boyda yerin hâli: taşlar kaydırmadan sığıyor mu, perler alanın ne kadarını kaplıyor. */
@@ -30,9 +30,29 @@ export function pickScale(current: number, probe: (scale: number) => Fill): numb
   return fitting ?? SCALES.at(-1)!;
 }
 
+/** Sütun sayısı değişsin diye taşların en az bu kat büyümesi gerekir: her çiftte dizilim oynamasın. */
+export const WORTH = 1.08;
+
+/** Bir sütun sayısında yerdeki en küçük taşın eni ve listelerin görünmeyen (kaydırılan) boyu; 0 ise hepsi sığıyor. */
+export interface Columns {
+  readonly cols: number;
+  readonly tile: number;
+  readonly hidden: number;
+}
+
+/** Çiftlerin sütun sayısı: önce en az kaydıran, sonra taşları belirgin büyüten; eşitse şimdiki, o da yoksa en az sütun. */
+export function pickColumns(current: number, options: readonly Columns[]): number {
+  const better = (a: Columns, b: Columns) => (a.hidden !== b.hidden ? a.hidden < b.hidden : a.tile > b.tile * WORTH);
+  let best = options.find((o) => o.cols === current) ?? options[0]!;
+  for (const option of options) if (better(option, best)) best = option;
+  // Yer açılınca (yeni el) az sütun da aynı boyu veriyorsa ona dönülür: perlere en çok yer kalsın.
+  return options.find((o) => o.hidden === best.hidden && o.tile >= best.tile)!.cols;
+}
+
 const scales = new WeakMap<HTMLElement, number>();
 
-function fitList(list: HTMLElement): void {
+/** Taşları sığdırır, boyu döndürür; `keep` false ise yalnız dener (sonraki seçim için hatırlanmaz). */
+function fitList(list: HTMLElement, keep = true): void {
   const css = getComputedStyle(list);
   const px = (value: string) => parseFloat(value) || 0;
   const width = list.offsetWidth - px(css.paddingLeft) - px(css.paddingRight);
@@ -47,19 +67,21 @@ function fitList(list: HTMLElement): void {
   const scale = pickScale(scales.get(list) ?? 1, (tried) => {
     apply(tried);
     const covered = items.reduce((sum, el) => sum + (el.offsetWidth + gapX) * (el.offsetHeight + gapY), 0);
-    return { fits: list.scrollHeight <= list.clientHeight, area: covered / ((width + gapX) * (height + gapY)) };
+    return { fits: fitsIn(list), area: covered / ((width + gapX) * (height + gapY)) };
   });
   apply(scale);
   // Son boy geçişler açılmadan yerleşsin.
   void list.offsetHeight;
   delete list.dataset.measuring;
-  scales.set(list, scale);
+  if (keep) scales.set(list, scale);
 }
+
+const fitsIn = (list: HTMLElement) => list.scrollHeight <= list.clientHeight && list.scrollWidth <= list.clientWidth;
 
 /**
  * `box` içindeki `data-fit` listelerinin taşlarını yere sığdırır (stil: Tiles.module.css `.fit`). Her çizimde,
  * uçuşlar ölçülmeden önce ve kutunun boyu değişince çalışır. Yan sütun (çiftler) ana listenin enini
- * değiştirdiği için sondan başa gidilir.
+ * değiştirdiği için sondan başa gidilir. `data-columns` (en çok sütun) olan listenin sütun sayısı da seçilir (`--cols`).
  */
 export function useFitTiles(box: RefObject<HTMLElement | null>): void {
   useLayoutEffect(() => {
@@ -75,5 +97,21 @@ export function useFitTiles(box: RefObject<HTMLElement | null>): void {
 }
 
 function fitAll(box: HTMLElement): void {
-  for (const list of [...box.querySelectorAll<HTMLElement>("[data-fit]")].reverse()) fitList(list);
+  const lists = [...box.querySelectorAll<HTMLElement>("[data-fit]")].reverse();
+  const side = lists.find((list) => list.dataset.columns);
+  if (side && side.clientHeight > 0) {
+    const max = Math.min(Number(side.dataset.columns), side.children.length);
+    const setColumns = (cols: number) => side.style.setProperty("--cols", String(cols));
+    const options = Array.from({ length: max }, (_, i): Columns => {
+      setColumns(i + 1);
+      for (const list of lists) fitList(list, false);
+      // Perler de sayılır: geniş çift sütunu onları daraltıyorsa büyüyen çiftin faydası yok.
+      const tiles = lists.flatMap((list) => [...list.querySelectorAll<HTMLElement>("[data-size]")]);
+      const hidden = lists.reduce((sum, el) => sum + (el.scrollHeight - el.clientHeight) + (el.scrollWidth - el.clientWidth), 0);
+      return { cols: i + 1, tile: Math.min(...tiles.map((el) => el.offsetWidth / Number(el.dataset.size))), hidden };
+    });
+    setColumns(pickColumns(Number(side.dataset.cols ?? 1), options));
+    side.dataset.cols = side.style.getPropertyValue("--cols");
+  }
+  for (const list of lists) fitList(list);
 }
