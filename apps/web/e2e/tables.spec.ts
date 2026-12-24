@@ -142,6 +142,7 @@ test("davet ederken oyun seçilir; kabul eden o oyunun masasına gelir", async (
   await ali.getByRole("button", { name: /çevrimiçi: oyuncu listesini aç/ }).click();
   await ali.getByRole("button", { name: `Banu-${tag} oyuncusunu davet et` }).click();
   await ali.getByRole("dialog").getByRole("button", { name: "Okey" }).click();
+  await ali.getByRole("button", { name: "Davet gönder" }).click();
   await expect(ali.getByRole("heading", { name: /^Oda \d{3} \d{3}$/ })).toBeVisible();
   const offer = banu.getByRole("alertdialog", { name: `Ali-${tag} seni Okey oynamaya çağırıyor` });
   await offer.getByRole("button", { name: "Kabul et" }).click();
@@ -152,4 +153,22 @@ test("davet ederken oyun seçilir; kabul eden o oyunun masasına gelir", async (
   await expectHome(ali);
   await ali.context().close();
   await banu.context().close();
+});
+
+test("ana ekran: öbür yarım oyunlar tek düğmenin listesinde, seçilen kaldığı yerden sürer", async ({ page }) => {
+  await page.goto("/");
+  for (const game of [{ name: "Okey", section: "Taş oyunları" }, { name: "Tavla", section: "Tahta oyunları" }]) {
+    await openGame(page, game);
+    await page.getByRole("button", { name: /^Oyna/ }).click();
+    await expect(table(page)).toBeVisible();
+    await page.goto("/");
+  }
+  await expect(page.getByRole("button", { name: /^Devam et Tavla/ })).toBeVisible();
+  await page.getByRole("button", { name: /^Yarım kalan oyunlar\s*1/ }).click();
+  const problems: Problem[] = [];
+  await audit(page, "yarım kalan oyunlar", problems);
+  expect(problems, report(problems)).toEqual([]);
+  await page.getByRole("dialog").getByRole("button", { name: /^Okey/ }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(table(page)).toBeVisible();
 });

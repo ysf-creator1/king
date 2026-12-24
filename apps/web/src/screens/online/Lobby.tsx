@@ -98,6 +98,7 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
   const [leaving, setLeaving] = useState(false);
   const [calling, setCalling] = useState(false);
   const lobbyOn = useLobby((st) => st.status === "on");
+  const onlineCount = useLobby((st) => st.count);
   const hasEmpty = hasRoomLeft(room);
   const max = openMax(room.game);
   const live = room.game !== "king" && moduleOf(room.game).live !== undefined;
@@ -147,8 +148,8 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
         <span className={s.bigCode} aria-label={`${t.codeLabel}: ${room.code.split("").join(" ")}`}>
           {formatCode(room.code)}
         </span>
-        <button type="button" className={f.secondary} onClick={() => void invite()}>
-          <ShareIcon size={18} /> {t.invite}
+        <button type="button" className={s.inviteButton} onClick={() => void invite()}>
+          <ShareIcon size={30} /> {t.invite}
         </button>
         {copied && (
           <span className={s.status} role="status">
@@ -156,8 +157,15 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
           </span>
         )}
         {lobbyOn && hasEmpty && (
-          <button type="button" className={f.secondary} onClick={() => setCalling(true)}>
-            <FriendsIcon size={18} /> {strings.lobby.callPlayers}
+          <button type="button" className={s.callButton} onClick={() => setCalling(true)}>
+            <FriendsIcon size={22} />
+            <span>{strings.lobby.callPlayers}</span>
+            {onlineCount !== null && (
+              <span className={s.callCount}>
+                <span className={s.callDot} aria-hidden="true" />
+                {onlineCount} {strings.lobby.countUnit}
+              </span>
+            )}
           </button>
         )}
       </div>

@@ -6,6 +6,7 @@ import { useGameStore } from "../../game/useGame";
 import { format, strings } from "../../i18n";
 import { displayName, type OutgoingInvite } from "../../online/lobby";
 import { gameChoice, hasRoomLeft, inviteToTable } from "../../online/lobbyLink";
+import { OfferSetup } from "./OfferSetup";
 import { useLobby, useLobbyStore } from "../../online/useLobby";
 import { useOnline, useOnlineStore } from "../../online/useOnline";
 import { GameEmblem } from "../../components/GameEmblem";
@@ -29,6 +30,8 @@ export function PlayersSheet({ onClose }: { onClose(): void }) {
   const tables = useTablesStore();
   /** Masan yoksa davetten önce oyun seçilir. */
   const [picking, setPicking] = useState<LobbyPlayer | null>(null);
+  /** Seçilen oyun: davetten önce ayarları gösterilir. */
+  const [setup, setSetup] = useState<GameKind | null>(null);
   const status = useLobby((st) => st.status);
   const me = useLobby((st) => st.me);
   const count = useLobby((st) => st.count);
@@ -54,12 +57,24 @@ export function PlayersSheet({ onClose }: { onClose(): void }) {
 
   const offer = (player: LobbyPlayer, kind: GameKind) => inviteToTable(player, gameChoice(kind, game, tables), game, online, lobby);
 
+  if (picking !== null && setup !== null) {
+    return (
+      <OfferSetup
+        key={setup}
+        kind={setup}
+        name={displayName(picking, t.anonymous)}
+        onClose={() => setSetup(null)}
+        onSend={(choice, extras) => inviteToTable(picking, choice, game, online, lobby, extras)}
+      />
+    );
+  }
+
   if (picking !== null) {
     return (
-      <Sheet title={t.pickGame} subtitle={format(t.pickGameHint, { name: displayName(picking, t.anonymous) })} onClose={() => setPicking(null)} fixed>
+      <Sheet key="pick" title={t.pickGame} subtitle={format(t.pickGameHint, { name: displayName(picking, t.anonymous) })} onClose={() => setPicking(null)} fixed>
         <div className={s.games}>
           {GAME_KINDS.filter((kind) => gameInfo(kind).ready).map((kind) => (
-            <button key={kind} type="button" className={s.gamePick} onClick={() => offer(picking, kind)}>
+            <button key={kind} type="button" className={s.gamePick} onClick={() => setSetup(kind)}>
               <GameEmblem game={kind} />
               {strings.games[kind].name}
             </button>

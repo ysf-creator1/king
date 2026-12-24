@@ -291,3 +291,11 @@ button.chipMuted {
   background: var(--color-text-muted);
   box-shadow: none;
 }
+
+/* Oyun ayarlarının altında, hep görünür. */
+.send {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}

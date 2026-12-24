@@ -12,7 +12,7 @@ import type { GameStore, GameStoreState } from "../game/store";
 import { strings } from "../i18n";
 import { displayName, type LobbyStore } from "./lobby";
 import { moduleOf, type TablesStore } from "../tables/store";
-import type { GameChoice, OnlineState, OnlineStore } from "./store";
+import type { CreateOptions, GameChoice, OnlineState, OnlineStore } from "./store";
 
 export interface LobbyEnvironment {
   /** navigator.onLine */
@@ -126,17 +126,21 @@ export function gameChoice(kind: GameKind, game: GameStore, tables: TablesStore)
   return { game: kind, rules, players };
 }
 
+/** Davetle kurulan odanın oyun dışındaki seçenekleri. */
+export type RoomExtras = Pick<CreateOptions, "botLevel" | "turnSeconds">;
+export const DEFAULT_EXTRAS: RoomExtras = { botLevel: "medium", turnSeconds: 30 };
+
 /**
- * "Davet et": lobideysen teklif hemen gider; değilsen `choice` oyunu için oda kurulur (Orta yapay
- * zekâ, 30 sn) ve lobiye girilince gider. Çevrimiçi bölüme geçilir.
+ * "Davet et": lobideysen teklif hemen gider; değilsen `choice` oyunu için oda kurulur (`extras`: yapay
+ * zekâ seviyesi, sıra süresi) ve lobiye girilince gider. Çevrimiçi bölüme geçilir.
  */
-export function inviteToTable(target: LobbyPlayer, choice: GameChoice, game: GameStore, online: OnlineStore, lobby: LobbyStore): void {
+export function inviteToTable(target: LobbyPlayer, choice: GameChoice, game: GameStore, online: OnlineStore, lobby: LobbyStore, extras: RoomExtras = DEFAULT_EXTRAS): void {
   const list = queued.get(lobby) ?? [];
   queued.set(lobby, list);
   if (!list.some((p) => p.id === target.id)) list.push(target);
   const o = online.getState();
   if (o.session === null && o.status !== "connecting") {
-    online.getState().create({ ...choice, name: seatName(o, lobby), botLevel: "medium", turnSeconds: 30 });
+    online.getState().create({ ...choice, name: seatName(o, lobby), ...extras });
   }
   flushQueue(online, lobby);
   if (game.getState().screen !== "online") game.getState().goTo("online");

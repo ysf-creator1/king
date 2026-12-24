@@ -16,7 +16,9 @@ export const tr = {
     continueTitle: "Devam et",
     replayTitle: "Tekrar oyna",
     replayHint: "{game} · {level}",
-    otherSaved: "Yarım kalan öbür oyunlar",
+    otherSaved: "Yarım kalan oyunlar",
+    otherSavedHint: "Dokununca kaldığın yerden sürer.",
+    otherSavedRound: "{n}. el",
     /** Ana ekranda hangi oyun olduğu da yazar. */
     continueHint: "{game} · El {hand}/{total} · Sen {score}",
     onlineContinue: "Çevrimiçi odaya dön",
@@ -2139,6 +2141,9 @@ export const tr = {
     pickGame: "Hangi oyunu oynayalım?",
     pickGameHint: "{name} için masa kurulur.",
     callPlayers: "Çevrimiçi oyuncuları çağır",
+    /** Davetten önce: seçilen oyunun ayarları. */
+    setupHint: "{name} davet edilecek. Masayı kur, sonra gönder.",
+    sendInvite: "Davet gönder",
     invitedTitle: "{name} seni {game} oynamaya çağırıyor",
     accept: "Kabul et",
     decline: "Hayır",

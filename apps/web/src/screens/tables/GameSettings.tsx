@@ -61,18 +61,84 @@ export function QuickFields({ game }: { game: ModuleId }) {
   });
 }
 
-function ModuleSettings({ game, online, onBack }: { game: ModuleId; online: boolean; onBack(): void }) {
+/** Kaç kişi: kişi sayısı seçilebilen oyunlarda. */
+export function PlayersField({ game }: { game: ModuleId }) {
+  const tables = useTablesStore();
+  const players = useTables((st) => st.options[game].players);
+  return (
+    <Segmented
+      id="players"
+      label={t.players}
+      options={[...moduleOf(game).seats].sort().map(String)}
+      value={String(players)}
+      labelOf={(n) => format(strings.gameMenu.players, { n })}
+      onChange={(n) => tables.getState().setOptions(game, { players: Number(n) })}
+    />
+  );
+}
+
+/** Oyunun kuralları (Masa ayarları ve davetten önceki panel). `withoutQuick`: `QuickFields` ayrıca gösteriliyorsa. */
+export function RuleFields({ game, withoutQuick = false }: { game: ModuleId; withoutQuick?: boolean }) {
   const tables = useTablesStore();
   const options = useTables((st) => st.options[game]);
-  const { seats, fields } = moduleOf(game);
-  const { setOptions } = tables.getState();
+  const { fields } = moduleOf(game);
   const setRule = (key: string, value: boolean | string | number) => {
     const field = fields.find((f) => f.key === key);
     const implied = field?.kind === "choice" ? field.implies?.[String(value)] : undefined;
-    setOptions(game, {
+    tables.getState().setOptions(game, {
       rules: { ...options.rules, ...implied, [key]: value } as Rules,
     });
   };
+  return fields.map((field) => {
+    if (field.shown && !field.shown(options.rules as never)) return null;
+    if (withoutQuick && (field.kind === "choice" || field.kind === "multi") && field.quick) return null;
+    const text = fieldText(game, field.key);
+    const hint = text.hint === undefined ? {} : { hint: text.hint };
+    if (field.kind === "number")
+      return (
+        <NumberRow
+          key={field.key}
+          name={text.name}
+          {...hint}
+          presets={field.presets ?? []}
+          min={field.min}
+          max={field.max}
+          value={options.rules[field.key] as number}
+          labelOf={(v) => optionText(text, v)}
+          text={{
+            other: format(t.numberOther, {
+              min: field.min,
+              max: field.max,
+            }),
+            less: t.numberLess,
+            more: t.numberMore,
+            done: t.numberDone,
+          }}
+          onChange={(v) => setRule(field.key, v)}
+        />
+      );
+    if (field.kind === "multi") return <MultiField key={field.key} game={game} field={field} value={options.rules[field.key]} onChange={(v) => setRule(field.key, v)} />;
+    return field.kind === "toggle" ? (
+      <SwitchRow key={field.key} id={field.key} name={text.name} {...hint} checked={options.rules[field.key] as boolean} onChange={(v) => setRule(field.key, v)} />
+    ) : (
+      <ValueRow
+        key={field.key}
+        name={text.name}
+        {...hint}
+        options={field.options}
+        value={options.rules[field.key] as string | number}
+        labelOf={(v) => optionText(text, v)}
+        onChange={(v) => setRule(field.key, v)}
+      />
+    );
+  });
+}
+
+function ModuleSettings({ game, online, onBack }: { game: ModuleId; online: boolean; onBack(): void }) {
+  const tables = useTablesStore();
+  const options = useTables((st) => st.options[game]);
+  const { seats } = moduleOf(game);
+  const { setOptions } = tables.getState();
   return (
     <main className={f.screen}>
       <ScreenHeader title={strings.gameMenu.tableSettings} subtitle={strings.games[game].name} onBack={onBack} />
@@ -82,62 +148,12 @@ function ModuleSettings({ game, online, onBack }: { game: ModuleId; online: bool
           {!gameInfo(game).chance && (
             <Segmented id="level" label={t.level} options={LEVELS} value={options.level} labelOf={(l) => strings.difficulty[l]} onChange={(level) => setOptions(game, { level })} />
           )}
-          {seats.length > 1 && (
-            <Segmented
-              id="players"
-              label={t.players}
-              options={[...seats].sort().map(String)}
-              value={String(options.players)}
-              labelOf={(n) => format(strings.gameMenu.players, { n })}
-              onChange={(n) => setOptions(game, { players: Number(n) })}
-            />
-          )}
+          {seats.length > 1 && <PlayersField game={game} />}
         </ul>
       )}
       <h2 className={f.section}>{t.rulesSection}</h2>
       <ul className={f.list}>
-        {fields.map((field) => {
-          if (field.shown && !field.shown(options.rules as never)) return null;
-          const text = fieldText(game, field.key);
-          const hint = text.hint === undefined ? {} : { hint: text.hint };
-          if (field.kind === "number")
-            return (
-              <NumberRow
-                key={field.key}
-                name={text.name}
-                {...hint}
-                presets={field.presets ?? []}
-                min={field.min}
-                max={field.max}
-                value={options.rules[field.key] as number}
-                labelOf={(v) => optionText(text, v)}
-                text={{
-                  other: format(t.numberOther, {
-                    min: field.min,
-                    max: field.max,
-                  }),
-                  less: t.numberLess,
-                  more: t.numberMore,
-                  done: t.numberDone,
-                }}
-                onChange={(v) => setRule(field.key, v)}
-              />
-            );
-          if (field.kind === "multi") return <MultiField key={field.key} game={game} field={field} value={options.rules[field.key]} onChange={(v) => setRule(field.key, v)} />;
-          return field.kind === "toggle" ? (
-            <SwitchRow key={field.key} id={field.key} name={text.name} {...hint} checked={options.rules[field.key] as boolean} onChange={(v) => setRule(field.key, v)} />
-          ) : (
-            <ValueRow
-              key={field.key}
-              name={text.name}
-              {...hint}
-              options={field.options}
-              value={options.rules[field.key] as string | number}
-              labelOf={(v) => optionText(text, v)}
-              onChange={(v) => setRule(field.key, v)}
-            />
-          );
-        })}
+        <RuleFields game={game} />
       </ul>
     </main>
   );

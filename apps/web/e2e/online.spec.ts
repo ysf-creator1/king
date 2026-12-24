@@ -1,3 +1,4 @@
+import { audit, report, type Problem } from "./audit";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { expectHome, openKing, reload } from "./helpers";
 import { openGame } from "./tableGames";
@@ -162,6 +163,7 @@ test("çevrimiçi oyuncular: sayı görünür, davet gönderilir, kabul eden ayn
   await expect(ali.getByRole("heading", { name: "Çevrimiçi oyuncular" })).toBeVisible();
   await ali.getByRole("button", { name: `Banu-${tag} oyuncusunu davet et` }).click();
   await ali.getByRole("dialog").getByRole("button", { name: "King" }).click();
+  await ali.getByRole("button", { name: "Davet gönder" }).click();
 
   // Ali için oda kendiliğinden kuruldu; Banu'ya teklif geldi.
   await expect(ali.getByRole("heading", { name: /^Oda \d{3} \d{3}$/ })).toBeVisible();
@@ -171,6 +173,37 @@ test("çevrimiçi oyuncular: sayı görünür, davet gönderilir, kabul eden ayn
 
   await expect(banu.getByRole("heading", { name: /^Oda \d{3} \d{3}$/ })).toBeVisible();
   await expect(ali.getByTestId("lobby-seats")).toContainText(`Banu-${tag}`);
+  await ali.context().close();
+  await banu.context().close();
+});
+
+test("ana ekrandan davet: oyunun ayarları gönderilmeden önce seçilir ve odada yazar, çağır düğmesinde sayı görünür", async ({ browser }) => {
+  const tag = Math.floor(Math.random() * 1e6).toString(36);
+  const ali = await player(browser);
+  const banu = await player(browser);
+  await ali.addInitScript((name) => localStorage.setItem("king.online.name", name), `Ali-${tag}`);
+  await banu.addInitScript((name) => localStorage.setItem("king.online.name", name), `Banu-${tag}`);
+  await ali.goto("/");
+  await banu.goto("/");
+  await ali.getByRole("button", { name: /çevrimiçi: oyuncu listesini aç/ }).click();
+  await ali.getByRole("button", { name: `Banu-${tag} oyuncusunu davet et` }).click();
+  // Ayarlar oyuna göre değişir; kapatınca oyun seçimine dönülür.
+  await ali.getByRole("dialog").getByRole("button", { name: "Tavla", exact: true }).click();
+  await expect(ali.getByRole("dialog").getByText("Maç kaç sayı")).toBeVisible();
+  await ali.getByRole("dialog").getByRole("button", { name: "Kapat" }).click();
+  await ali.getByRole("dialog").getByRole("button", { name: "Kelime Yarışı" }).click();
+  await expect(ali.getByRole("dialog").getByText("Kategoriler")).toBeVisible();
+  await ali.getByRole("dialog").getByRole("radio", { name: /^15/ }).click();
+  const problems: Problem[] = [];
+  await audit(ali, "davet ayarları", problems);
+  expect(problems, report(problems)).toEqual([]);
+  await expect(banu.getByRole("alertdialog")).toHaveCount(0);
+  await ali.getByRole("button", { name: "Davet gönder" }).click();
+  await expect(ali.getByRole("heading", { name: /^Oda \d{3} \d{3}$/ })).toBeVisible();
+  await expect(ali.getByText(/15 kelime/)).toBeVisible();
+  await expect(ali.getByRole("button", { name: /Çevrimiçi oyuncuları çağır \d+ çevrimiçi/ })).toBeVisible();
+  await banu.getByRole("alertdialog").getByRole("button", { name: "Kabul et" }).click();
+  await expect(banu.getByText(/15 kelime/)).toBeVisible();
   await ali.context().close();
   await banu.context().close();
 });
@@ -192,6 +225,7 @@ test("meşgul oyuncuya davet: kart açılmaz, masadaki mektup simgesinden kabul 
   await expect(ali.getByRole("listitem").filter({ hasText: `Banu-${tag}` })).toContainText("Meşgul");
   await ali.getByRole("button", { name: `Banu-${tag} oyuncusunu davet et` }).click();
   await ali.getByRole("dialog").getByRole("button", { name: "King" }).click();
+  await ali.getByRole("button", { name: "Davet gönder" }).click();
   await expect(ali.getByRole("heading", { name: /^Oda \d{3} \d{3}$/ })).toBeVisible();
 
   const mail = banu.getByRole("button", { name: "Davetler, 1 yeni" });

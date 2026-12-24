@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { viewFor } from "@king/engine";
-import { FriendsIcon, MedalIcon, PlayIcon, SettingsIcon } from "../components/icons";
+import { LinkRow, formStyles as f } from "../components/Form";
+import { Sheet } from "../components/Sheet";
+import { ChevronIcon, FriendsIcon, MedalIcon, PlayIcon, SettingsIcon } from "../components/icons";
 import { ProgressSheet } from "./progress/ProgressSheet";
 import { HUMAN_SEAT } from "../game/session";
 import { useGame, useGameStore } from "../game/useGame";
 import { SECTION_ART } from "../games/art";
 import { latestSaved, moduleOf, HUMAN } from "../tables/store";
 import { useTables, useTablesStore } from "../tables/useTables";
-import { GAMES, SECTION_IDS, gameInfo, type SectionId } from "../games/catalog";
+import { GAMES, SECTION_IDS, gameInfo, type GameId, type SectionId } from "../games/catalog";
 import { format, formatScore, strings } from "../i18n";
 import { useOnline, useOnlineStore } from "../online/useOnline";
 import { formatCode } from "./online/OnlineHome";
@@ -19,9 +21,9 @@ const t = strings;
 function ResumeRow({ title, hint, online = false, onClick }: { title: string; hint: string; online?: boolean; onClick(): void }) {
   return (
     <button type="button" className={[s.resume, online ? s.resumeOnline : ""].join(" ")} onClick={onClick}>
-      {online ? <FriendsIcon size={24} /> : <PlayIcon size={24} />}
+      {online ? <FriendsIcon size={20} /> : <PlayIcon size={20} />}
       <span className={s.resumeText}>
-        <span className={s.resumeTitle}>{title}</span>
+        <span className={s.resumeTitle}>{title}</span>{" "}
         <span className={s.resumeHint}>{hint}</span>
       </span>
     </button>
@@ -63,8 +65,9 @@ function ContinueRow() {
   return <ResumeRow title={t.menu.continueTitle} hint={hint} onClick={() => store.getState().continueGame()} />;
 }
 
-/** En son oyunun dışındaki yarım oyunlar: küçük düğmeler (oyun sayfasına gitmeden sürer). */
+/** En son oyunun dışındaki yarım oyunlar: ince tek düğme, dokununca liste (oyun sayfasına gitmeden sürer). */
 function OtherSaved() {
+  const [open, setOpen] = useState(false);
   const store = useGameStore();
   const saved = useGame((st) => st.saved);
   const tables = useTables((st) => st.saved);
@@ -73,17 +76,34 @@ function OtherSaved() {
   const others = Object.values(tables)
     .filter((table) => kingFirst || table.game !== latest?.game)
     .sort((a, b) => b.savedAt - a.savedAt);
-  const items = [...others.map((table) => ({ id: table.game, onClick: () => store.getState().resumeTable(table.game) })), ...(saved !== null && !kingFirst ? [{ id: "king" as const, onClick: () => store.getState().continueGame() }] : [])];
+  const items = [
+    ...others.map((table) => ({
+      id: table.game as GameId,
+      round: moduleOf(table.game).viewFor(table.state, HUMAN).round + 1,
+      onClick: () => store.getState().resumeTable(table.game),
+    })),
+    ...(saved !== null && !kingFirst ? [{ id: "king" as GameId, round: viewFor(saved.state, HUMAN_SEAT).handIndex + 1, onClick: () => store.getState().continueGame() }] : []),
+  ];
   if (items.length === 0) return null;
   return (
-    <div className={s.others} role="group" aria-label={t.menu.otherSaved}>
-      <span className={s.othersLabel}>{t.menu.otherSaved}</span>
-      {items.map((item) => (
-        <button key={item.id} type="button" className={s.otherButton} onClick={item.onClick}>
-          {t.games[item.id].name}
-        </button>
-      ))}
-    </div>
+    <>
+      <button type="button" className={s.others} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <span className={s.othersPill}>
+          {t.menu.otherSaved}
+          <span className={s.othersCount}>{items.length}</span>
+          <ChevronIcon size={16} />
+        </span>
+      </button>
+      {open && (
+        <Sheet fixed title={t.menu.otherSaved} subtitle={t.menu.otherSavedHint} onClose={() => setOpen(false)}>
+          <ul className={f.list}>
+            {items.map((item) => (
+              <LinkRow key={item.id} name={t.games[item.id].name} value={format(t.menu.otherSavedRound, { n: item.round })} onClick={item.onClick} />
+            ))}
+          </ul>
+        </Sheet>
+      )}
+    </>
   );
 }
 
