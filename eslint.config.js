@@ -12,7 +12,7 @@ const GAME_AI_BOUNDARY = "Yapay zekâ yalnız oyuncunun görüşünü görür: o
 
 export default tseslint.config(
   {
-    ignores: ["**/node_modules/**", "**/dist/**", "**/dev-dist/**", "**/playwright-report/**", "**/test-results/**", "design/**"],
+    ignores: ["**/node_modules/**", "**/dist/**", "**/dev-dist/**", "**/playwright-report/**", "**/test-results/**", "design/**", "**/vitrin-sonuc/**"],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

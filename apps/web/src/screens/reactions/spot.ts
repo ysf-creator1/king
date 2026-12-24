@@ -47,6 +47,18 @@ function candidates(p: Box, vw: number, vh: number, btn: number): { left: number
   ];
 }
 
+/**
+ * Balonun yeri: plakanın üstünde; sığmazsa altında (ekranın alt üçte birine, düğmelere inmeden), o da olmazsa en üstte.
+ * `hand` verilirse (bilgisayarda kendi tepkim) elin ya da ıstakanın hemen önünde, ortada.
+ */
+export function bubbleSpot(size: { width: number; height: number }, plate: Box | undefined, hand: Box | undefined, vw: number, vh: number): { left: number; top: number } {
+  const at = hand ?? plate;
+  const cx = at ? (at.left + at.right) / 2 : vw / 2;
+  let top = at ? at.top - size.height - (hand ? 14 : 4) : vh / 2 - size.height / 2;
+  if (at && top < EDGE) top = at.bottom + 4 + size.height <= vh * 0.72 ? at.bottom + 4 : EDGE;
+  return { left: Math.max(EDGE, Math.min(vw - size.width - EDGE, cx - size.width / 2)), top: Math.max(EDGE, Math.min(vh - size.height - EDGE, top)) };
+}
+
 const overlaps = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 export function chooseSpot(plate: Box, obstacles: readonly Box[], vw: number, vh: number, previous: number | null, btn = BTN): Spot {

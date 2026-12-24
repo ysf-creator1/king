@@ -94,7 +94,7 @@ describe("karakterli bot tepkileri", () => {
     const loud = out.filter((r) => r.seat === 1).length;
     const quiet = out.filter((r) => r.seat === 2).length;
     expect(loud).toBeGreaterThan(quiet * 2.5);
-    const teasePool = ["p-acemi", "p-sans", "e-dusun", "p-hesapta-yok"];
+    const teasePool = ["p-acemi", "p-sans", "s-tukur", "p-hesapta-yok"];
     expect(out.filter((r) => r.seat === 1).every((r) => teasePool.includes(r.r))).toBe(true);
   });
 

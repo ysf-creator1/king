@@ -7,10 +7,12 @@ import { useBackLayer } from "../../nav/layers";
 import { botReaction, type Moment } from "../../reactions/bots";
 import { characterByName } from "../../bots/characterNames";
 import { useProgressStore } from "../../progress/useProgress";
-import { reactionDef, reactionsOf, reactionText } from "../../reactions/catalog";
+import { GROUPS, reactionDef, reactionsOf, reactionText, stickersOf, type ReactionGroup } from "../../reactions/catalog";
 import { loadPrefs, pushRecent, savePrefs, type ReactionPrefs } from "../../reactions/recent";
 import s from "./Reactions.module.css";
-import { buttonSize, chooseSpot, EDGE, obstaclesIn, type Spot } from "./spot";
+import "./reactionArt.css";
+import { MovingText } from "./MovingText";
+import { bubbleSpot, buttonSize, chooseSpot, DESKTOP_QUERY, EDGE, obstaclesIn, type Spot } from "./spot";
 import { Sticker } from "./Stickers";
 import { track } from "../../usage/track";
 
@@ -18,9 +20,9 @@ const t = strings.reactions;
 
 /** Gönderen bu kadar bekler (sunucu da sınırlar). */
 export const SEND_COOLDOWN_MS = 3000;
-/** Balonun ekranda kalma süresi; laf okunsun diye biraz uzun. */
-const SHOW_MS = 2500;
-const PHRASE_MS = 3200;
+/** Balonun ekranda kalma süresi: çıkartmanın bir sahnesi kadar (reactionArt.css); emoji daha kısa. */
+const SHOW_MS = 3600;
+const EMOJI_MS = 2500;
 /** İki bot tepkisi arası en az. */
 const BOT_GAP_MS = 6000;
 /** Sıra bende bu kadar kalırsa bot "Uyuma!" diyebilir. */
@@ -60,7 +62,7 @@ interface Bubble {
 }
 
 type Panel = null | "emoji" | "phrase";
-type Tab = "recent" | "stickers" | "emojis";
+type Tab = "recent" | ReactionGroup | "emojis";
 
 let bubbleUid = 0;
 
@@ -111,7 +113,7 @@ export function Reactions({ rootRef, game, me, place = same, names, bots, incomi
       if (seat !== live.current.me && live.current.prefs.hide) return;
       const uid = ++bubbleUid;
       setBubbles((list) => [...list.filter((b) => b.seat !== seat), { uid, seat, r }]);
-      later(() => setBubbles((list) => list.filter((b) => b.uid !== uid)), r.startsWith("p-") ? PHRASE_MS : SHOW_MS);
+      later(() => setBubbles((list) => list.filter((b) => b.uid !== uid)), r.startsWith("e-") ? EMOJI_MS : SHOW_MS);
     },
     [later],
   );
@@ -237,7 +239,7 @@ export function Reactions({ rootRef, game, me, place = same, names, bots, incomi
   );
 
   return (
-    <div ref={layerRef} className={[s.layer, still ? s.still : ""].join(" ")}>
+    <div ref={layerRef} className={[s.layer, still ? `${s.still} rx-still` : ""].join(" ")}>
       {slot ? createPortal(buttons, slot) : spot && (
         <div className={s.floating} style={{ left: spot.left, top: spot.top }}>
           {buttons}
@@ -245,14 +247,14 @@ export function Reactions({ rootRef, game, me, place = same, names, bots, incomi
       )}
       {panel && (slot || spot) && <ReactionPanel kind={panel} game={game} anchorRef={buttonsRef} prefs={prefs} onChoose={choose} onToggleHide={toggleHide} onClose={close} />}
       {bubbles.map((b) => (
-        <ReactionBubble key={b.uid} rootRef={rootRef} bubble={b} plate={place(b.seat)} game={game} name={names[b.seat] ?? ""} />
+        <ReactionBubble key={b.uid} rootRef={rootRef} bubble={b} own={b.seat === me} plate={place(b.seat)} game={game} name={names[b.seat] ?? ""} />
       ))}
     </div>
   );
 }
 
 /** Gönderenin plakasından çıkan balon: ekrana sığacak şekilde plakanın üstünde (yer yoksa altında). */
-function ReactionBubble({ rootRef, bubble, plate: plateSeat, game, name }: { rootRef: RefObject<HTMLElement | null>; bubble: Bubble; plate: number; game: GameId; name: string }) {
+function ReactionBubble({ rootRef, bubble, own: mine, plate: plateSeat, game, name }: { rootRef: RefObject<HTMLElement | null>; bubble: Bubble; own: boolean; plate: number; game: GameId; name: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   /** Kalabalık masada ortak şeritten çıkar: kimden geldiği yazılır. */
@@ -262,21 +264,23 @@ function ReactionBubble({ rootRef, bubble, plate: plateSeat, game, name }: { roo
     if (!el) return;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const own = el.getBoundingClientRect();
+    // Açılış animasyonu küçükten başlar: ölçekten etkilenmeyen boy.
+    const own = { width: el.offsetWidth, height: el.offsetHeight };
     const anchor = seatEl(rootRef.current, plateSeat);
     setNamed(anchor?.dataset.seat === "*");
     const plate = anchor?.getBoundingClientRect();
-    const cx = plate ? plate.left + plate.width / 2 : vw / 2;
-    let top = plate ? plate.top - own.height - 4 : vh / 2 - own.height / 2;
-    if (plate && top < EDGE) top = plate.bottom + 4;
-    setPos({ left: clamp(cx - own.width / 2, EDGE, vw - own.width - EDGE), top: clamp(top, EDGE, vh - own.height - EDGE) });
-  }, [rootRef, plateSeat]);
+    const desk = mine && typeof window.matchMedia === "function" && window.matchMedia(DESKTOP_QUERY).matches;
+    const held = desk ? rootRef.current?.querySelector('[data-my-hand], [data-zone="hand"]')?.getBoundingClientRect() : undefined;
+    // Eli olmayan oyun (tavla, dama): sağdaki sütunun solunda kalan oyun alanının alt ortası.
+    const hand = held ?? (desk ? { left: 0, right: plate && plate.left > vw * 0.6 ? plate.left : vw, top: vh - 40, bottom: vh } : undefined);
+    setPos(bubbleSpot(own, plate, hand, vw, vh));
+  }, [rootRef, plateSeat, mine]);
   const def = reactionDef(bubble.r);
   const text = reactionText(bubble.r, game);
   return (
     <div
       ref={ref}
-      className={[s.bubble, def.kind === "phrase" ? s.phrase : s.picture, def.kind === "sticker" ? s.withCaption : ""].join(" ")}
+      className={[s.bubble, def.kind === "phrase" ? `${s.phrase} rx-say` : s.picture, def.kind === "sticker" ? s.withCaption : ""].join(" ")}
       style={pos ? { left: pos.left, top: pos.top } : { visibility: "hidden" }}
       data-testid="reaction-bubble"
       data-reaction={bubble.r}
@@ -288,7 +292,7 @@ function ReactionBubble({ rootRef, bubble, plate: plateSeat, game, name }: { roo
         </span>
       )}
       {def.kind === "phrase" ? (
-        <span aria-hidden="true">{text}</span>
+        <MovingText text={text} fx={def.fx} />
       ) : def.kind === "emoji" ? (
         <span className={s.emoji} aria-hidden="true">
           {def.emoji}
@@ -298,8 +302,8 @@ function ReactionBubble({ rootRef, bubble, plate: plateSeat, game, name }: { roo
           <span className={s.sticker}>
             <Sticker id={bubble.r} />
           </span>
-          <span className={s.caption} aria-hidden="true">
-            {text}
+          <span className={s.caption}>
+            <MovingText text={text} fx={def.fx} />
           </span>
         </>
       )}
@@ -327,7 +331,7 @@ function ReactionPanel({
   onClose(): void;
 }) {
   const recent = prefs.recent.filter((r) => !r.startsWith("p-"));
-  const [tab, setTab] = useState<Tab>(recent.length > 0 ? "recent" : "stickers");
+  const [tab, setTab] = useState<Tab>(recent.length > 0 ? "recent" : GROUPS[0]);
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   useLayoutEffect(() => {
@@ -345,16 +349,16 @@ function ReactionPanel({
   }, [anchorRef, tab, kind]);
 
   const items =
-    kind === "phrase" ? reactionsOf("phrase").map((r) => r.id) : tab === "recent" ? recent : reactionsOf(tab === "stickers" ? "sticker" : "emoji").map((r) => r.id);
-  const tabs: Tab[] = recent.length > 0 ? ["recent", "stickers", "emojis"] : ["stickers", "emojis"];
-  const tabLabel: Record<Tab, string> = { recent: t.tabRecent, stickers: t.tabStickers, emojis: t.tabEmojis };
+    kind === "phrase" ? reactionsOf("phrase").map((r) => r.id) : tab === "recent" ? recent : (tab === "emojis" ? reactionsOf("emoji") : stickersOf(tab)).map((r) => r.id);
+  const tabs: Tab[] = [...(recent.length > 0 ? (["recent"] as const) : []), ...GROUPS, "emojis"];
+  const tabLabel: Record<Tab, string> = { recent: t.tabRecent, ...t.tabGroups, emojis: t.tabEmojis };
 
   return (
     <>
       <div className={s.backdrop} aria-hidden="true" onPointerDown={onClose} />
       <div
         ref={ref}
-        className={[s.panel, kind === "phrase" ? s.panelPhrases : ""].join(" ")}
+        className={[s.panel, "rx-still", kind === "phrase" ? s.panelPhrases : ""].join(" ")}
         style={pos ? { left: pos.left, top: pos.top } : { visibility: "hidden" }}
         role="dialog"
         aria-label={kind === "phrase" ? t.phrasesTitle : t.emojiButton}

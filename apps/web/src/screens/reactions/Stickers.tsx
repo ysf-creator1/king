@@ -1,8 +1,13 @@
 import type { ReactionId } from "@king/protocol";
+import type { CSSProperties } from "react";
+import { reactionDef } from "../../reactions/catalog";
+import { reactionArt } from "./reactionArt";
 import s from "./Reactions.module.css";
 
 /** Kendi çizimimiz animasyonlu çıkartmalar (emoji yazı tipine bağlı değil). Animasyonlar CSS'te; "hareketi azalt"ta durur. */
 export function Sticker({ id }: { id: ReactionId }) {
+  const art = reactionArt(id);
+  if (art !== null) return <span className={s.art} style={{ "--p": reactionDef(id).pose ?? 0.5 } as CSSProperties} dangerouslySetInnerHTML={{ __html: art }} />;
   switch (id) {
     case "s-cay":
       return (

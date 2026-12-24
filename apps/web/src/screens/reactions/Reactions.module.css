@@ -90,7 +90,7 @@
 .panel {
   position: fixed;
   z-index: 32;
-  width: min(296px, calc(100vw - 12px));
+  width: min(344px, calc(100vw - 12px));
   max-height: min(340px, calc(100dvh - 12px));
   overflow-y: auto;
   padding: 8px;
@@ -103,7 +103,7 @@
 }
 
 .panelPhrases {
-  width: min(320px, calc(100vw - 12px));
+  width: min(344px, calc(100vw - 12px));
 }
 
 @keyframes panelIn {
@@ -115,16 +115,17 @@
 
 .tabs {
   display: flex;
-  gap: 4px;
+  gap: 2px;
   margin-bottom: 6px;
 }
 
 .tab {
   flex: 1 1 0;
   min-height: 32px;
-  padding: 4px 6px;
+  padding: 4px 2px;
   border: 0;
   border-radius: 9px;
+  white-space: nowrap;
   background: transparent;
   color: #e7dcc4;
   font: inherit;
@@ -190,7 +191,7 @@
 }
 
 /* Panelde çıkartmalar durur (göz yormasın); balonda oynar. */
-.cell svg * {
+.cell svg:not(:global(.rx-art)) * {
   animation: none !important;
 }
 
@@ -245,21 +246,19 @@
 .bubble {
   position: fixed;
   z-index: 35;
+  width: max-content;
   pointer-events: none;
+  opacity: 0.7;
   animation: bubble 2.5s ease-out forwards;
 }
 
 .phrase {
-  max-width: min(220px, calc(100vw - 12px));
-  padding: 7px 12px;
-  border-radius: 14px 14px 14px 4px;
+  max-width: min(340px, calc(100vw - 12px));
+  padding: 12px 20px;
+  border-radius: 26px 26px 26px 7px;
   background: #f6f1e4;
-  color: #1c1c1c;
-  font-size: calc(14px * var(--table-text, 1));
-  font-weight: 700;
-  line-height: 1.25;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-  animation-duration: 3.2s;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.35);
+  animation-duration: 3.6s;
 }
 
 .picture {
@@ -268,7 +267,7 @@
 
 .emoji {
   display: block;
-  font-size: 40px;
+  font-size: 80px;
   line-height: 1;
 }
 
@@ -278,59 +277,32 @@
 
 .sticker svg {
   display: block;
-  width: 64px;
-  height: 64px;
+  width: 128px;
+  height: 128px;
   overflow: visible;
 }
 
-/* Çıkartmalı balon: resim ve altında zıplayarak çıkan yazı; okunsun diye biraz uzun kalır. */
+.art {
+  display: block;
+}
+
+.cell .art {
+  width: 40px;
+  height: 40px;
+}
+
+/* Çıkartmalı balon: resim ve altında kutusuz, harf harf oynayan yazı. */
 .withCaption {
   display: flex;
   flex-direction: column;
   align-items: center;
-  animation-duration: 3.4s;
+  gap: 14px;
+  animation-duration: 3.6s;
 }
 
 .caption {
   display: block;
-  max-width: min(170px, calc(100vw - 12px));
-  margin-top: 2px;
-  padding: 3px 10px 4px;
-  border-radius: 999px;
-  border: 2px solid #7a4a20;
-  background: #e8b43c;
-  color: #1c1c1c;
-  font-size: calc(14px * var(--table-text, 1));
-  font-weight: 800;
-  line-height: 1.15;
-  text-align: center;
-  animation:
-    captionIn 0.55s cubic-bezier(0.3, 1.7, 0.5, 1) 0.3s both,
-    captionWiggle 0.5s ease-in-out 1s 3;
-}
-
-@keyframes captionIn {
-  0% {
-    opacity: 0;
-    transform: translateY(-10px) scale(0.3) rotate(-10deg);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes captionWiggle {
-  0%,
-  100% {
-    transform: none;
-  }
-  30% {
-    transform: rotate(-4deg) scale(1.06);
-  }
-  70% {
-    transform: rotate(4deg) scale(1.06);
-  }
+  max-width: min(340px, calc(100vw - 12px));
 }
 
 @keyframes bubble {
@@ -339,14 +311,14 @@
     transform: scale(0.3);
   }
   12% {
-    opacity: 1;
+    opacity: 0.7;
     transform: scale(1.15);
   }
   22% {
     transform: scale(1);
   }
   85% {
-    opacity: 1;
+    opacity: 0.7;
     transform: translateY(-4px);
   }
   100% {
@@ -681,13 +653,13 @@
 }
 
 /* Hareket kapalıyken (Ayarlar ya da sistem): balon belirir ve kaybolur, çıkartmalar durur. */
-.still *,
+.still *:not(:global(.rx-art) *),
 .still .bubble {
   animation: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .layer *,
+  .layer *:not(:global(.rx-art) *),
   .bubble {
     animation: none !important;
   }

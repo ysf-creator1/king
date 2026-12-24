@@ -137,7 +137,7 @@ test("32_Tepkiler", async ({ page }, info) => {
   await page.getByRole("button", { name: "Emoji ya da çıkartma gönder" }).click();
   await expect(page.getByTestId("reaction-panel")).toBeVisible();
   await shoot(page, info.project.name, "32_Tepkiler_animasyonlar");
-  await page.getByTestId("reaction-panel").locator('[data-reaction="s-kaplumbaga"]').click();
+  await page.getByTestId("reaction-panel").locator('[data-reaction="s-duvar"]').click();
   await expect(page.getByTestId("reaction-bubble")).toBeVisible();
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${OUT}/${info.project.name}/32_Tepkiler_balon.png` });

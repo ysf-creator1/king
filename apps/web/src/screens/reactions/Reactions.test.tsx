@@ -63,7 +63,8 @@ describe("masada tepkiler", () => {
     const { send } = setup({ bots: [] });
     fireEvent.click(screen.getByRole("button", { name: t.emojiButton }));
     expect(screen.queryByRole("tab", { name: t.tabRecent })).toBeNull();
-    expect(screen.getByRole("tab", { name: t.tabStickers })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: t.tabGroups.of })).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(screen.getByRole("tab", { name: t.tabGroups.takil }));
     fireEvent.click(screen.getByRole("button", { name: t.stickers["s-cay"] }));
     expect(send).toHaveBeenCalledWith("s-cay");
     expect(screen.queryByTestId("reaction-panel")).toBeNull();
@@ -71,6 +72,8 @@ describe("masada tepkiler", () => {
     expect(screen.getByRole("button", { name: t.emojiButton })).toBeDisabled();
     act(() => vi.advanceTimersByTime(SEND_COOLDOWN_MS));
     expect(screen.getByRole("button", { name: t.emojiButton })).toBeEnabled();
+    // Balon sahnesi bitene kadar (3,6 sn) kalır.
+    act(() => vi.advanceTimersByTime(700));
     expect(bubbles()).toHaveLength(0);
     // Yeniden açınca son kullanılanlar sekmesi var ve onda açılır.
     fireEvent.click(screen.getByRole("button", { name: t.emojiButton }));

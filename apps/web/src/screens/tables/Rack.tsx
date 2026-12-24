@@ -126,6 +126,7 @@ export function Rack({
   return (
     <div
       className={[s.rack, turn ? tb.handTurn : ""].join(" ")}
+      data-my-hand
       style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
       role="group"
       aria-label={t.rack}

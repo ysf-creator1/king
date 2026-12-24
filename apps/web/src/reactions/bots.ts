@@ -45,15 +45,15 @@ type Pools = Record<Tone, readonly ReactionId[]>;
 const POOLS: Record<"big" | "round" | "over", { self: Pools; other: Pools }> & { slow: Pools; reply: Record<Tone, Pools> } = {
   big: {
     self: { sweet: ["e-ter", "e-parti"], hype: ["s-bomba", "s-ates", "e-ates", "p-benim"], tease: ["e-rahat", "e-sus"] },
-    other: { sweet: ["s-alkis", "e-alkis", "p-eline-saglik", "e-sok"], hype: ["p-usta", "p-atak", "e-sok"], tease: ["p-acemi", "p-hesapta-yok", "e-sok"] },
+    other: { sweet: ["s-alkis", "s-helal", "s-tebrik", "s-vaybe", "p-eline-saglik"], hype: ["p-usta", "s-yuru", "p-atak"], tease: ["p-acemi", "p-hesapta-yok", "s-yokartik", "s-sansli"] },
   },
   round: {
-    self: { sweet: ["e-ter", "e-ok", "e-gul"], hype: ["p-benim", "p-form", "s-ates", "p-bugun-benimle"], tease: ["e-rahat", "e-sus", "p-bugun-benimle"] },
-    other: { sweet: ["p-eline-saglik", "e-ok", "p-sans", "e-agla"], hype: ["p-atak", "e-dusun"], tease: ["p-acemi", "p-sans", "e-dusun", "p-hesapta-yok"] },
+    self: { sweet: ["e-ter", "s-ucuz", "e-gul"], hype: ["p-benim", "p-form", "s-keyif", "s-ates", "p-bugun-benimle"], tease: ["e-rahat", "e-sus", "p-bugun-benimle"] },
+    other: { sweet: ["p-eline-saglik", "s-helal", "s-agla", "s-bulut"], hype: ["p-atak", "s-bitmedi", "s-sigorta", "s-duvar"], tease: ["p-acemi", "p-sans", "s-tukur", "p-hesapta-yok"] },
   },
   over: {
     self: { sweet: ["p-iyi-oyun", "e-parti", "e-kalp"], hype: ["s-kupa", "e-parti", "p-form"], tease: ["s-kupa", "e-rahat", "p-bugun-benimle"] },
-    other: { sweet: ["p-iyi-oyun", "p-bir-el", "e-ok"], hype: ["p-rovans", "p-bir-el"], tease: ["p-rovans", "p-sans", "p-acemi"] },
+    other: { sweet: ["p-iyi-oyun", "p-bir-el", "s-tebrik", "s-kral"], hype: ["p-rovans", "p-bir-el", "s-bitmedi"], tease: ["p-rovans", "p-sans", "p-acemi"] },
   },
   slow: { sweet: ["s-cay", "e-cay", "e-dusun"], hype: ["s-saat", "e-kaplumbaga"], tease: ["s-uyuma", "s-tespih", "p-uyuma", "p-cay-soyle", "p-sabir", "e-uyku"] },
   /** Gelen tepkinin tonuna göre, botun tavrıyla cevap. */
