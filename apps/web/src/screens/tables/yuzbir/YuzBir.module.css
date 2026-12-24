@@ -349,13 +349,25 @@
     gap: 3px;
   }
 
-  /* Plaka alçak: taş da küçük, satır büyümesin. */
+  /* Sütunun bütün eni kullanılır. */
+  .side .players,
+  .side .deck {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
   .side .corner {
-    --tile: 17px;
+    --tile: 21px;
   }
 
   .side .players > :not(.corner) {
-    padding: 0 8px;
+    padding: 2px 6px;
+  }
+
+  /* Dört yazı yan yana, birbirine değmeden. */
+  .side .deck > button {
+    min-width: 40px;
+    padding: 4px 0;
   }
 
   .side .deck > * > span:last-child {
@@ -413,7 +425,8 @@
 
   .table {
     margin: 3px 6px;
-    --tile-max: 34px;
+    /* Az per varken büyük, yer dolunca kendiliğinden küçülür. */
+    --tile-max: 44px;
   }
 
   .melds {
@@ -430,8 +443,9 @@
     padding: 3px 5px 5px;
   }
 
-  .deck {
-    --tile: 22px;
+  .deck,
+  .side .deck {
+    --tile: 28px;
   }
 
 }
@@ -478,24 +492,12 @@
 
 /* Dar yatay telefon (667×375): plakalar ve deste sağ sütuna sığar, "Buraya at" kesilmez. */
 @media (orientation: landscape) and (max-width: 740px) and (max-height: 560px) {
-  .side .players,
-  .side .deck {
-    flex: 1 1 100%;
-    min-width: 0;
-  }
-
   .side .players > :not(.corner) {
     padding: 0 3px;
   }
 
   .side .players > :not(.corner) > span:not([aria-hidden]) {
-    flex-wrap: nowrap;
-    gap: 4px;
-  }
-
-  .side .deck > button {
-    min-width: 40px;
-    padding: 4px 0;
+    gap: 0 4px;
   }
 
   /* Göstergenin yeri belli; yazısı sığmıyor. */
@@ -510,6 +512,21 @@
 
   .actions .tools > button {
     padding: 0 3px;
+  }
+}
+
+/* Basık yatay telefon (360 px): sağ sütunun taşları biraz küçülür, tepki düğmeleri kesilmez. */
+@media (orientation: landscape) and (max-height: 370px) {
+  .side .corner {
+    --tile: 19px;
+  }
+
+  .side .deck {
+    --tile: 25px;
+  }
+
+  .side .players > :not(.corner) {
+    padding-block: 0;
   }
 }
 

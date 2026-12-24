@@ -170,3 +170,4 @@ Testçiler: Selin (arayüz, boyutlar: 360 → 2560 px), Ece (dikey telefon), Bur
 | --- | --- |
 | "At"ın soluna "Aç"; altında "eldeki sayı / 101", yetmiyorsa pasif, aşınca renkli, katlamalıda o anki sınır | Soluk (dokununca kaç puan eksik olduğunu söyler), yetince yeşil kenar, sıra sendeyken ve taş çekilince dolu yeşil. Açtıktan sonra yerine, inecek per varsa "Yere indir". Istakanın üstündeki sayaç hapı ve "Sıra sende" kalktı |
 | Sıranın kimde olduğu sarı çizgiyle belli olmuyor | Bütün oyunlarda mavi çerçeve (`color.turn`) ve üstünde yarı saydam üçgen; sıra sendeyken ıstaka da çerçevelenir. Kırmızı seçeneği de gösterildi, kullanıcı maviyi seçti |
+| 101 yatay telefonda çok boşluk varken yerdeki taşlar küçük | En büyük boy 34 → 44 px (yer dolunca yine kendiliğinden küçülür); sağ sütunda deste ve atılan taşlar büyüdü, "Gösterge" ile "Buraya at" bitişik değil |
