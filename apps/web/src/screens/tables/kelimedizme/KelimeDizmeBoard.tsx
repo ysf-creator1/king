@@ -254,7 +254,7 @@ export function KelimeDizmeBoard({ view, seats, canAct, act, say }: BoardProps<K
           {status}
         </p>
       </div>
-      <div className={w.rack} role="group" aria-label={t.rack}>
+      <div className={[w.rack, view.turn === view.me ? s.handTurn : ""].join(" ")} role="group" aria-label={t.rack}>
         {order.map((i) => {
           const letter = view.rack[i];
           if (letter === undefined) return null;

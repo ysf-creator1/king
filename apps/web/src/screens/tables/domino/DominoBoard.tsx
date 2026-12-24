@@ -124,7 +124,7 @@ export function DominoBoard({ view, seats, canAct, act, settings, say }: BoardPr
           {status}
         </p>
       </div>
-      <div className={d.hand} role="group" aria-label={t.hand} data-count={view.hand.length > 9 ? "many" : "few"} data-fan>
+      <div className={[d.hand, view.turn === view.me ? s.handTurn : ""].join(" ")} role="group" aria-label={t.hand} data-count={view.hand.length > 9 ? "many" : "few"} data-fan>
         {view.hand.map((tile) => {
           const fits = plays.some((p) => p.tile === tile);
           return (

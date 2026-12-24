@@ -56,7 +56,7 @@ Ekran 390×844 referans; diğer boyutlar orantılı.
 - **Üst sağ:** menü (☰): ayarlar, kurallar, oyunu bırak.
 - **Rakip plakaları:** üstte yatay, solda ve sağda dikey. Yalnız ad, toplam puan ve bu elde alınan el sayısı. Zorluk ve ayrıntı plakaya dokununca açılır.
 - **Orta:** yerdeki kartlar, atan oyuncuya doğru hafif kaymış ve döndürülmüş.
-- **Alt orta:** senin plakan. Sıra sendeyse altın halka + "Sıra sende".
+- **Alt orta:** senin plakan. Sıra sendeyse mavi halka + üstünde üçgen + "Sıra sende" (24.12.2026: altın halka ahşabın altın kenarından ayrılmıyordu; sıra rengi `color.turn`, bütün oyunlarda aynı. Istakalı oyunlarda ıstaka da bu renkle çerçevelenir).
 - **Alt sol:** Kart takibi düğmesi; rozet çıkan kart sayısı.
 - **Alt sağ:** Koç (ampul) düğmesi; açıkken altın dolgu.
 - **El:** iki sıralı yelpaze (aşağıda).
@@ -74,7 +74,7 @@ Ekran 390×844 referans; diğer boyutlar orantılı.
 ### Uygulama notları (M2, 14.12.2026)
 
 - **Koltuklar:** İnsan her zaman 0. koltukta (alt). 1. koltuk sağda, 2. üstte, 3. solda. `ccw` yönünde sıradaki oyuncu sağdaki, `cw` yönünde soldaki olur.
-- **Plakalar:** Sırası gelen ya da kontrat seçen rakibin plakasında altın halka. Bir el alınınca puan değişimi plakada kısa süre görünür (−30, +50).
+- **Plakalar:** Sırası gelen ya da kontrat seçen rakibin plakasında mavi halka ve üstünde yarı saydam üçgen. Bir el alınınca puan değişimi plakada kısa süre görünür (−30, +50).
 - **Kontrat seçimi:** Sıra sendeyse orta alanda bir panel açılır; el görünür kalır. Seçilemeyen kontratlar üstü çizili, nedeni yazılı ("2/2 oynandı", "Ceza hakkın bitti", "İlk 1 el ceza"). Koz seçilince renk satırı çıkar; varsayılan renk elde en uzun renk, her rengin yanında elindeki kart sayısı yazar.
 - **Yeniden dağıtım:** İnsan isteyebiliyorsa ("Yeniden dağıt" / "Böyle oyna") karar verene kadar botlar oynamaz.
 - **El toplama:** Dördüncü kart atılınca el yerde kalır (normal hızda 1 sn), sonra kazanana doğru toplanır. Bu sırada kimse oynamaz.

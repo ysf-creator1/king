@@ -24,7 +24,7 @@ import {
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { paceOf } from "../../../game/motion";
 import { format, strings } from "../../../i18n";
-import { MeChip, Plate } from "../Plate";
+import { Plate } from "../Plate";
 import { Rack } from "../Rack";
 import s from "../Tables.module.css";
 import { DiscardStack, Indicator, TileBack, TileFace } from "../Tile";
@@ -39,6 +39,7 @@ import { useRack, useRackShape } from "../useRack";
 import { DiscardHistory, PeekButton } from "../DiscardHistory";
 import y from "./YuzBir.module.css";
 import { ReactionSlot } from "../../reactions/ReactionSlot";
+import { Countdown } from "../../table/Table";
 
 const t = strings.yuzBir;
 
@@ -220,7 +221,6 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
   // Yere konabilecek gruplar: açtıysa aynı türden (per açan, yerde çift varsa çift de); açmadıysa önce per, olmazsa çift.
   const test = (groups: number[][]) => (groups.length > 0 && layProblem(view, groups) === null ? groups : null);
   const lay = !playing ? null : open === "pairs" ? test(ready.pairs) : (test(ready.melds) ?? test(ready.pairs));
-  const layIsPairs = lay !== null && lay === ready.pairs;
 
   const discard = (tile: number) => {
     if (!playing) return say(drawing ? strings.okey.drawFirst : strings.okey.notYourTurn);
@@ -322,45 +322,48 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
   else if (view.phase === "play" && view.turn !== null) status = format(strings.tables.playing, { name: seats.names[view.turn]! });
   else status = "";
 
-  // Elin anlık değeri: açmadan önce ıstakadaki perlerin toplamı ("87 / 101").
-  const counter =
-    open === null
-      ? ready.pairs.length > ready.melds.length && ready.pairs.length >= 3
-        ? format(t.pairCount, { n: ready.pairs.length, need: view.need.pairs })
-        : format(t.pointCount, { n: ready.points, need: view.need.points })
-      : open === "pairs"
-        ? t.openedPairsMe
-        : t.openedMe;
+  // Elin anlık değeri, açana dek "Aç" düğmesinin altında: ıstakadaki perlerin toplamı ("87 / 101"; katlamalıda sınır yükselir)
+  // ya da çifte gidiliyorsa çift sayısı. Yetince düğme renklenir.
+  const byPairs = ready.points < view.need.points && ready.pairs.length >= 3 && ready.pairs.length > ready.melds.length;
+  const count = byPairs
+    ? format(t.pairCount, { n: ready.pairs.length, need: view.need.pairs })
+    : format(t.pointCount, { n: ready.points, need: view.need.points });
+  const enough = byPairs ? ready.pairs.length >= view.need.pairs : ready.points >= view.need.points;
+  /** "Aç"a dokunuş: açar; açılamıyorsa nedenini söyler. */
+  const onOpen = () => {
+    if (lay !== null) return act({ type: "lay", groups: lay });
+    if (!enough) return say(byPairs ? format(t.needPairs, { n: view.need.pairs - ready.pairs.length }) : format(t.needPoints, { n: view.need.points - ready.points }));
+    if (!playing) return say(drawing ? strings.okey.drawFirst : strings.okey.notYourTurn);
+    say(view.must !== null ? format(t.useIt, { tile: tileName(view.must, view.okey) }) : t.keepLast);
+  };
+  const openButton =
+    open === null ? (
+      <button
+        type="button"
+        className={[s.small, y.open, lay !== null ? y.openNow : enough ? y.openReady : ""].join(" ")}
+        aria-disabled={lay === null || undefined}
+        onClick={onOpen}
+      >
+        <span>{t.openShort}</span>{" "}
+        <span className={y.count} data-testid="counter">
+          {count}
+        </span>
+      </button>
+    ) : (
+      lay !== null && (
+        <button type="button" className={[s.small, y.open, y.openNow].join(" ")} onClick={() => act({ type: "lay", groups: lay })}>
+          {t.lay}
+        </button>
+      )
+    );
 
-  // Sayaç (hep görünür; çevrimiçinde süre de onda) ve altında varsa "Aç"/"Yere indir" ya da "Geri koy":
-  // dikeyde destenin satırında (per alanına yer kalsın), yatayda sağ sütunda.
-  const meChip = (
-    <MeChip view={view} seats={seats} label={t.counterLabel} testId="counter">
-      {counter}
-    </MeChip>
-  );
-  const slotAction =
-    lay !== null ? (
-      <button type="button" className={[s.special, y.slotButton].join(" ")} onClick={() => act({ type: "lay", groups: lay })}>
-        {open !== null
-          ? t.lay
-          : layIsPairs
-            ? format(t.openPairs, { n: lay.length })
-            : ready.points >= view.need.points
-              ? format(t.open, { n: ready.points })
-              : t.openAll}
-      </button>
-    ) : view.must !== null && playing ? (
-      <button type="button" className={[s.special, y.slotButton].join(" ")} onClick={() => act({ type: "putBack" })}>
-        {t.putBack}
-      </button>
-    ) : null;
+  // Benim yerim (tepki düğmeleri, çevrimiçinde kalan süre): dikeyde destenin satırında, yatayda sağ sütunda.
   const slot = (
-    <>
-      {meChip}
-      {slotAction}
+    <div className={y.slot} data-seat={view.me} aria-current={view.turn === view.me || undefined}>
+      <ReactionSlot />
+      {seats.timer?.seats.includes(view.me) && <Countdown deadline={seats.timer.deadline} className={y.timer!} />}
       {peek && <DiscardHistory discards={view.discards} okey={view.okey} names={seats.names} me={view.me} onClose={() => setPeek(false)} />}
-    </>
+    </div>
   );
 
   // Rakip plakaları ve deste sırası: dikeyde per alanının üstünde ve altında; yatayda sağ sütunda (per alanı büyük kalsın).
@@ -422,7 +425,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
         <span className={ti.caption}>{format(strings.okey.pileCount, { n: view.pileCount })}</span>
       </button>
       <Indicator view={view} />
-      {!landscape && <div className={y.slot}>{slot}</div>}
+      {!landscape && slot}
       <div className={[ti.indicator, y.mine].join(" ")} data-drop="discard">
         <DiscardStack tiles={view.discards[view.me]!} okey={view.okey} zone={`corner-${view.me}`} />
         <span className={ti.caption}>{playing ? strings.okey.dropHere : t.mine}</span>
@@ -447,10 +450,10 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
         <p className={[s.statusText, canAct ? s.statusMine : ""].join(" ")} role="status">
           {status}
         </p>
-        <ReactionSlot />
       </div>
 
       <Rack
+        turn={view.turn === view.me}
         slots={slots}
         cols={COLS}
         okey={view.okey}
@@ -464,54 +467,64 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
         onDrop={drop}
       />
 
-      <div className={s.actions}>
-        <button type="button" className={s.small} onClick={() => arrange("melds")}>
-          {strings.okey.arrangeMelds}
-        </button>
-        <button type="button" className={s.small} onClick={() => arrange("pairs")}>
-          {strings.okey.arrangePairs}
-        </button>
-        {canSwap !== null ? (
-          <button type="button" className={s.small} onClick={() => swap(selected!, canSwap)}>
-            {t.swap}
+      <div className={[s.actions, y.actions].join(" ")}>
+        <div className={y.tools}>
+          <button type="button" className={s.small} onClick={() => arrange("melds")}>
+            {strings.okey.arrangeMelds}
           </button>
-        ) : canAdd !== null ? (
-          <button type="button" className={s.small} onClick={() => add(selected!, canAdd.meld, canAdd.end)}>
-            {t.add}
+          <button type="button" className={s.small} onClick={() => arrange("pairs")}>
+            {strings.okey.arrangePairs}
           </button>
-        ) : swapAny !== null ? (
-          <button type="button" className={s.small} onClick={() => swap(swapAny.tile, swapAny.meld)}>
-            {t.swap}
-          </button>
-        ) : (
-          addable !== null &&
-          auto === null && (
+          {canSwap !== null ? (
+            <button type="button" className={s.small} onClick={() => swap(selected!, canSwap)}>
+              {t.swap}
+            </button>
+          ) : canAdd !== null ? (
+            <button type="button" className={s.small} onClick={() => add(selected!, canAdd.meld, canAdd.end)}>
+              {t.add}
+            </button>
+          ) : swapAny !== null ? (
+            <button type="button" className={s.small} onClick={() => swap(swapAny.tile, swapAny.meld)}>
+              {t.swap}
+            </button>
+          ) : (
+            addable !== null &&
+            auto === null && (
+              <button
+                type="button"
+                className={s.small}
+                onClick={() => {
+                  pick(null);
+                  setAuto({ hand: view.hand.length });
+                }}
+              >
+                {t.addAll}
+              </button>
+            )
+          )}
+          {view.must !== null && playing && lay === null && (
+            <button type="button" className={s.small} onClick={() => act({ type: "putBack" })}>
+              {t.putBack}
+            </button>
+          )}
+        </div>
+        <div className={y.go}>
+          {openButton}
+          {drawing ? (
+            <button type="button" className={s.main} onClick={() => act({ type: "draw", from: "pile" })}>
+              {strings.okey.drawButton}
+            </button>
+          ) : (
             <button
               type="button"
-              className={s.small}
-              onClick={() => {
-                pick(null);
-                setAuto({ hand: view.hand.length });
-              }}
+              className={[s.main, playing ? "" : s.idle].join(" ")}
+              disabled={!playing}
+              onClick={() => (selected === null ? say(strings.okey.pickTile) : discard(selected))}
             >
-              {t.addAll}
+              {warned !== null && warned === selected ? t.discardAnyway : strings.okey.discard}
             </button>
-          )
-        )}
-        {drawing ? (
-          <button type="button" className={s.main} onClick={() => act({ type: "draw", from: "pile" })}>
-            {strings.okey.drawButton}
-          </button>
-        ) : (
-          <button
-            type="button"
-            className={[s.main, playing ? "" : s.idle].join(" ")}
-            disabled={!playing}
-            onClick={() => (selected === null ? say(strings.okey.pickTile) : discard(selected))}
-          >
-            {warned !== null && warned === selected ? t.discardAnyway : strings.okey.discard}
-          </button>
-        )}
+          )}
+        </div>
       </div>
     </>
   );

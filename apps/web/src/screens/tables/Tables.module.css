@@ -87,8 +87,8 @@
 }
 
 .meChipTurn {
-  box-shadow: inset 0 0 0 2px var(--color-accent);
-  color: var(--color-accent);
+  box-shadow: inset 0 0 0 2px var(--color-turn);
+  color: var(--color-turn);
 }
 
 .srOnly {
@@ -226,11 +226,11 @@
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
 }
 
-/* Sıradaki plaka: altın kenarın yanında ikinci işaret, baş harf altın zemine geçer (renk farkı tek başına zayıf). */
+/* Sıradaki plaka: mavi kenarın yanında baş harf de mavi zemine geçer, üstünde üçgen durur (renk farkı tek başına zayıf). */
 .plateTurn .avatar {
-  background: var(--color-accent);
+  background: var(--color-turn);
   color: var(--color-on-accent);
-  box-shadow: inset 0 0 0 2px #fff3cf;
+  box-shadow: inset 0 0 0 2px #e2f4ff;
 }
 
 /* "Sıra sende": bilgi yazıları kapalıyken de görünür, her oyunda aynı yerde. */
@@ -239,7 +239,7 @@
   margin-top: 2px;
   padding: 1px 8px;
   border-radius: 999px;
-  background: var(--color-accent);
+  background: var(--color-turn);
   color: var(--color-on-accent);
   font-size: calc(13px * var(--table-text));
   font-weight: 800;
@@ -257,10 +257,48 @@
 }
 
 .plateTurn {
-  border-color: var(--color-accent);
+  border-color: var(--color-turn);
   box-shadow:
-    0 0 0 2px var(--color-accent),
-    0 0 16px rgba(232, 180, 60, 0.55);
+    0 0 0 2px var(--color-turn),
+    0 0 14px var(--color-turn);
+}
+
+/* Sıra bende: ıstakanın çerçevesi aynı renkte. (Çift sınıf: `.rack` kendi gölgesini verir, sıra yüklemeye bağlı kalmasın.) */
+.handTurn.handTurn {
+  position: relative;
+  box-shadow:
+    inset 0 0 0 4px var(--color-turn),
+    0 0 14px var(--color-turn);
+}
+
+/* Sıra kimdeyse üstünde yarı saydam üçgen: aşağıyı gösterir, hafifçe iner çıkar; dokunmayı engellemez. */
+.plateTurn::before,
+.handTurn::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 3px);
+  z-index: 3;
+  width: 22px;
+  height: 13px;
+  margin-left: -11px;
+  background: var(--color-turn);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  opacity: 0.8;
+  pointer-events: none;
+  animation: turnMark 900ms ease-in-out infinite alternate;
+}
+
+.handTurn::before {
+  width: 28px;
+  height: 14px;
+  margin-left: -14px;
+}
+
+@keyframes turnMark {
+  from {
+    transform: translateY(-3px);
+  }
 }
 
 .avatar {

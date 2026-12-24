@@ -182,10 +182,10 @@
 }
 
 .plate.active {
-  border-color: var(--color-accent);
+  border-color: var(--color-turn);
   box-shadow:
-    0 0 0 2px var(--color-accent),
-    0 0 16px rgba(232, 180, 60, 0.55);
+    0 0 0 2px var(--color-turn),
+    0 0 14px var(--color-turn);
 }
 
 .plateTop {
@@ -531,16 +531,39 @@
 }
 
 .myTurn {
-  border-color: var(--color-accent);
+  border-color: var(--color-turn);
   box-shadow:
-    0 0 0 2px var(--color-accent),
-    0 0 16px rgba(232, 180, 60, 0.55);
+    0 0 0 2px var(--color-turn),
+    0 0 14px var(--color-turn);
+}
+
+/* Sıra kimdeyse üstünde yarı saydam üçgen (öteki oyunlardaki gibi: tables/Tables.module.css). */
+.plate.active::before,
+.myTurn::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 3px);
+  width: 22px;
+  height: 13px;
+  margin-left: -11px;
+  background: var(--color-turn);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  opacity: 0.8;
+  pointer-events: none;
+  animation: turnMark 900ms ease-in-out infinite alternate;
+}
+
+@keyframes turnMark {
+  from {
+    transform: translateY(-3px);
+  }
 }
 
 .turnText {
   font-size: calc(13px * var(--table-text));
   font-weight: 600;
-  color: var(--color-accent);
+  color: var(--color-turn);
 }
 
 /* Paneller */
@@ -818,7 +841,7 @@
   display: grid;
   place-items: center;
   border-radius: 12px;
-  background: var(--color-accent);
+  background: var(--color-turn);
   color: var(--color-on-accent);
   font-weight: 800;
   font-size: calc(13px * var(--table-text));

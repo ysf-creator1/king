@@ -17,6 +17,10 @@ export const color = {
   textOnCreamMuted: "#5B5B52",
   accent: "#E8B43C",
   onAccent: "#1B1405",
+  /** Sıra kimde: plaka ve ıstaka çerçevesi, üstündeki üçgen. Altın değil: ahşabın kenarı ve düğmeler zaten altın. */
+  turn: "#45B8FF",
+  /** 101'de el açmaya yetince "Aç" düğmesi. */
+  ready: "#6FE39B",
   suitRed: "#C0303A",
   suitBlack: "#1C1C1C",
   suitRedOnDark: "#F08A92",

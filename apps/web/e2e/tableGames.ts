@@ -53,7 +53,7 @@ export const GAMES: readonly Game[] = [
     section: "Taş oyunları",
     async step(page) {
       if (await tap(page, "Taş çek")) return;
-      if (await tap(page, /ile aç$|çiftle aç$|^Hepsini aç$|^Yere indir$/)) return;
+      if (await tap(page, /^Aç \d|^Yere indir$/)) return;
       if (await page.getByText("Şimdi At düğmesine dokun").first().isVisible()) {
         await tap(page, "At");
         await tap(page, "Yine de at");

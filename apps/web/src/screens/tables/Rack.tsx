@@ -3,6 +3,7 @@ import { kindOf } from "@king/games";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { format, strings } from "../../i18n";
 import { TileBack, TileFace } from "./Tile";
+import tb from "./Tables.module.css";
 import s from "./Tiles.module.css";
 import { tileName } from "./tiles";
 
@@ -43,6 +44,7 @@ export function Rack({
   okey,
   selected,
   fresh = null,
+  turn = false,
   onSelect,
   onMove,
   onDrop,
@@ -54,6 +56,8 @@ export function Rack({
   selected: readonly number[];
   /** Yeni çekilen taş (işaretlenir). */
   fresh?: number | null;
+  /** Sıra bende: çerçeve sıra renginde, üstünde üçgen. */
+  turn?: boolean;
   onSelect(tile: number): void;
   onMove(from: number, to: number): void;
   onDrop(tile: number, target: string): void;
@@ -121,7 +125,7 @@ export function Rack({
 
   return (
     <div
-      className={s.rack}
+      className={[s.rack, turn ? tb.handTurn : ""].join(" ")}
       style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
       role="group"
       aria-label={t.rack}

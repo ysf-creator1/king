@@ -230,10 +230,13 @@ describe("101 masası", () => {
   const rack = () => within(screen.getByRole("group", { name: strings.tiles.rack }));
   const tables = strings.yuzBir;
 
-  it("sayaç ıstakadaki perleri toplar; yetince Aç çıkar, perler yere iner", () => {
+  it("Aç düğmesi eldeki sayıyı gösterir; yetince renklenir, perler yere iner", () => {
     const made = seed([...run(0, 10, 4), ...run(2, 10, 4), ...run(3, 4, 3), kindFrom(0, 1), kindFrom(1, 9), kindFrom(2, 2), kindFrom(3, 12)]);
-    expect(screen.getByTestId("counter")).toHaveTextContent("Elin: 107 / 101");
-    fireEvent.click(button(format(tables.open, { n: 107 })));
+    expect(screen.getByTestId("counter")).toHaveTextContent("107 / 101");
+    expect(button(`${tables.openShort} 107 / 101`)).not.toHaveAttribute("aria-disabled");
+    fireEvent.click(button(`${tables.openShort} 107 / 101`));
+    // Açınca sayaç biter, düğme kalkar.
+    expect(screen.queryByTestId("counter")).toBeNull();
     expect(made.tables.getState().view).toMatchObject({ opened: ["melds", null, null, null] });
     expect(within(screen.getByRole("list", { name: tables.table })).getAllByRole("img")).toHaveLength(3);
     expect(rack().getAllByRole("button")).toHaveLength(4);
@@ -242,9 +245,52 @@ describe("101 masası", () => {
 
   it("elin anlık değeri hep görünür; bilgi yazıları kapalıyken boş masa açıklaması çıkmaz", () => {
     seed([...run(0, 10, 4), ...run(2, 10, 4), ...run(3, 4, 3), kindFrom(0, 1), kindFrom(1, 9), kindFrom(2, 2), kindFrom(3, 12)], {}, DEFAULT_TRAINING);
-    expect(screen.getByTestId("counter")).toHaveTextContent("Elin: 107 / 101");
+    expect(screen.getByTestId("counter")).toHaveTextContent("107 / 101");
     expect(screen.queryByText(/Henüz açan yok/)).toBeNull();
-    expect(button(format(tables.open, { n: 107 }))).toBeInTheDocument();
+    expect(button(`${tables.openShort} 107 / 101`)).toBeInTheDocument();
+  });
+
+  const strong = () => [...run(0, 10, 4), ...run(2, 10, 4), ...run(3, 4, 3), kindFrom(0, 1), kindFrom(1, 9), kindFrom(2, 2), kindFrom(3, 12)];
+  const passive = (count: string) => button(`${tables.openShort} ${count}`);
+
+  it("sayı yetmiyorsa Aç soluktur; dokununca kaç puan eksik olduğunu söyler, el açılmaz", () => {
+    const made = seed([...run(0, 10, 4), kindFrom(0, 1), kindFrom(1, 9), kindFrom(2, 2), kindFrom(3, 12)]);
+    expect(passive("46 / 101")).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(passive("46 / 101"));
+    expect(screen.getByText(format(tables.needPoints, { n: 55 }))).toBeInTheDocument();
+    expect(made.tables.getState().view).toMatchObject({ opened: [null, null, null, null] });
+  });
+
+  it("katlamalıda sınır yükselince Aç o sayıya göre çalışır", () => {
+    seed(strong(), { need: { points: 124, pairs: 5 }, opened: [null, "melds", null, null] });
+    fireEvent.click(passive("107 / 124"));
+    expect(screen.getByText(format(tables.needPoints, { n: 17 }))).toBeInTheDocument();
+  });
+
+  it("çifte giderken Aç çift sayısını gösterir ve yetince çiftleri açar", () => {
+    const pair = (color: number, n: number) => [kindFrom(color, n), kindFrom(color, n) + KINDS];
+    const four = [...pair(0, 1), ...pair(1, 3), ...pair(2, 9), ...pair(3, 11)];
+    const made = seed([...four, ...pair(0, 13), kindFrom(2, 5)]);
+    fireEvent.click(button(strings.okey.arrangePairs));
+    expect(screen.getByTestId("counter")).toHaveTextContent("5 / 5 çift");
+    fireEvent.click(button(`${tables.openShort} 5 / 5 çift`));
+    expect(made.tables.getState().view).toMatchObject({ opened: ["pairs", null, null, null] });
+  });
+
+  it("yeten el taş çekmeden açılmaz: Aç önce taş çektirir", () => {
+    const made = seed(strong(), { step: "draw" });
+    fireEvent.click(passive("107 / 101"));
+    expect(screen.getByText(strings.okey.drawFirst)).toBeInTheDocument();
+    expect(made.tables.getState().view).toMatchObject({ opened: [null, null, null, null] });
+  });
+
+  it("sıra bendeyken ıstaka sıra rengiyle çerçevelenir, rakipteyken çerçeve kalkar", () => {
+    const made = seed([kindFrom(0, 1), kindFrom(1, 9), kindFrom(2, 2), kindFrom(3, 12)]);
+    const frame = () => screen.getByRole("group", { name: strings.tiles.rack }).className;
+    expect(frame()).toContain("handTurn");
+    fireEvent.click(rack().getByRole("button", { name: "Sarı 1" }));
+    expect(made.tables.getState().view).toMatchObject({ turn: 1 });
+    expect(frame()).not.toContain("handTurn");
   });
 
   it("seçili taş parlayan pere işlenir; işleyen taşı atmak önce uyarır", () => {

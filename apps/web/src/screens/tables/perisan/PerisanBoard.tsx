@@ -296,6 +296,7 @@ export function PerisanBoard({
       </div>
 
       <Rack
+        turn={view.turn === view.me}
         slots={slots}
         cols={COLS}
         okey={view.okey}

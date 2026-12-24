@@ -45,6 +45,11 @@ const textPairs: [fg: ColorToken, bg: ColorToken][] = [
   ["tileBlue", "cream"],
   // M5: Hesaplayıcı "Sil" düğmesi.
   ["onAccent", "negative"],
+  // Sıra rengi ("Sıra sende", süre) ve 101'in "Aç" düğmesi.
+  ["onAccent", "turn"],
+  ["turn", "felt"],
+  ["onAccent", "ready"],
+  ["ready", "felt"],
 ];
 
 /** Büyük ve kalın yazı (≥ 18 px kalın): ölçüt 3:1 (WCAG 1.4.3). Okey taşının rakamı. */

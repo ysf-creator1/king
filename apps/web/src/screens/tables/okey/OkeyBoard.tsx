@@ -161,6 +161,7 @@ export function OkeyBoard({ view, seats, canAct, act, say, settings }: BoardProp
       </div>
 
       <Rack
+        turn={view.turn === view.me}
         slots={slots}
         cols={COLS}
         okey={view.okey}

@@ -159,39 +159,85 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 0 8px;
+  /* Altta ıstakanın üstündeki sıra üçgenine yer. */
+  padding: 0 8px 12px;
   --tile: 28px;
 }
 
 
-/* Sayaç ve altında (varsa) Aç / Geri koy düğmesi. */
+/* Benim yerim: tepki düğmeleri ve çevrimiçinde kalan süre. */
 .slot {
   flex: 1;
   min-width: 0;
   display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.slot > .timer {
+  position: static;
+}
+
+/* Alt düğmeler: solda dizme ve işleme, sağda "Aç" ile "At" hep yan yana. */
+.tools,
+.go {
+  display: flex;
+  gap: 8px;
+}
+
+.tools {
+  flex: 0 1 auto;
+}
+
+.go {
+  flex: 1;
+}
+
+/* Dar ekranda yazı iki satıra iner ("Hepsini / işle"), düğme taşmaz. */
+.actions .tools > button {
+  flex: 0 1 auto;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+/* "Aç": altında eldeki sayı. Yetmiyorsa soluk; yetince yeşil kenar, şimdi açılabiliyorsa dolu yeşil. */
+.go > .open {
+  flex: 0 1 auto;
+  display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  min-width: min-content;
+  padding: 0 10px;
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--color-text-muted);
+  font-size: calc(17px * var(--table-text));
+  line-height: 1.15;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.14);
 }
 
-.slot > .slotButton {
-  position: relative;
-  min-height: 36px;
-  max-width: 100%;
-  padding: 0 12px;
-  font-size: calc(15px * var(--table-text));
+/* "At" en dar halinde de rahat dokunulur. */
+.go > :last-child {
+  min-width: 64px;
 }
 
-/* Dokunma alanı 44 px (görünen düğme alçak, deste satırı büyümesin). */
-.slot > .slotButton::after {
-  content: "";
-  position: absolute;
-  inset: -4px 0;
+.count {
+  font-size: calc(14px * var(--table-text));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.slot:has(.slotButton) > :first-child {
-  padding: 2px 10px;
-  font-size: calc(13px * var(--table-text));
+.go > .openReady {
+  color: var(--color-ready);
+  box-shadow: inset 0 0 0 2px var(--color-ready);
+}
+
+.go > .openNow {
+  background: var(--color-ready);
+  color: var(--color-on-accent);
+  box-shadow: none;
 }
 
 .mine {
@@ -388,4 +434,87 @@
     --tile: 22px;
   }
 
+}
+
+/* Yatay düzen: üst satırda dizme düğmeleri, altta "Aç" ve "At". */
+@media (orientation: landscape) and (max-height: 560px), (min-width: 960px) and (min-aspect-ratio: 5/4) {
+  .actions.actions {
+    flex-flow: column nowrap;
+    justify-content: flex-end;
+  }
+
+  .tools,
+  .go {
+    flex: none;
+    gap: 5px;
+  }
+
+  .actions .tools > button {
+    flex: 1 1 0;
+  }
+
+  .go > .open,
+  .go > :last-child {
+    flex: 1 1 0;
+  }
+
+  .side .slot {
+    flex: none;
+  }
+
+  /* Plakalar alt alta: üçgen üstteki plakaya binmesin, soldan gösterir. */
+  .side .players > [data-seat]::before {
+    left: -10px;
+    bottom: auto;
+    top: calc(50% - 8px);
+    width: 11px;
+    height: 16px;
+    margin: 0;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+    opacity: 1;
+    animation-name: turnMarkSide;
+  }
+}
+
+/* Dar yatay telefon (667×375): plakalar ve deste sağ sütuna sığar, "Buraya at" kesilmez. */
+@media (orientation: landscape) and (max-width: 740px) and (max-height: 560px) {
+  .side .players,
+  .side .deck {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .side .players > :not(.corner) {
+    padding: 0 3px;
+  }
+
+  .side .players > :not(.corner) > span:not([aria-hidden]) {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .side .deck > button {
+    min-width: 40px;
+    padding: 4px 0;
+  }
+
+  /* Göstergenin yeri belli; yazısı sığmıyor. */
+  .side .deck > :not(button):not(.mine) > span:last-child {
+    display: none;
+  }
+
+  .side .deck > :not(button):not(.mine) {
+    align-self: flex-start;
+    padding-top: 4px;
+  }
+
+  .actions .tools > button {
+    padding: 0 3px;
+  }
+}
+
+@keyframes turnMarkSide {
+  from {
+    transform: translateX(-2px);
+  }
 }

@@ -179,6 +179,7 @@ export function KastetBoard({ view, seats, canAct, act, say }: BoardProps<Kastet
         </p>
       </div>
       <Rack
+        turn={view.turn === view.me}
         slots={slots}
         cols={COLS}
         okey={okey}

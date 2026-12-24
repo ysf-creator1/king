@@ -163,3 +163,10 @@ Testçiler: Selin (arayüz, boyutlar: 360 → 2560 px), Ece (dikey telefon), Bur
 | 101'de "Sen" plakası çok yer kaplıyor | Kendi plakan yerine küçük sayaç hapı: "72 / 101" (açtıysan "Açtın"); sıra sendeyken altın kenar; süre varsa yanında |
 | 101 yan dönük telefonda per alanı hiç görünmüyor | Sağ sütun düğmeleri sıkı (Seri diz / Çift diz yan yana, ana düğme altta); alt satırın yüksekliğini ıstaka belirler. Plakalar tek satır, per ve deste taşları küçük: per alanı ekranın yarısına yakın. Okey ve diğer taş/tavla masaları da aynı sıkı düğmeleri kullanır |
 | Okey'de de yatay ekran 101 gibi olsun | Kendi plakan yerine küçük puan hapı ("20 puan"; ortak `MeChip`, dikeyde de); yan dönük telefonda rakip plakaları tek satır ve resimsiz, masadaki taşlar biraz büyük |
+
+### 24.12.2026: 101'de "Aç" düğmesi, sıra rengi
+
+| İstek | Karar |
+| --- | --- |
+| "At"ın soluna "Aç"; altında "eldeki sayı / 101", yetmiyorsa pasif, aşınca renkli, katlamalıda o anki sınır | Soluk (dokununca kaç puan eksik olduğunu söyler), yetince yeşil kenar, sıra sendeyken ve taş çekilince dolu yeşil. Açtıktan sonra yerine, inecek per varsa "Yere indir". Istakanın üstündeki sayaç hapı ve "Sıra sende" kalktı |
+| Sıranın kimde olduğu sarı çizgiyle belli olmuyor | Bütün oyunlarda mavi çerçeve (`color.turn`) ve üstünde yarı saydam üçgen; sıra sendeyken ıstaka da çerçevelenir. Kırmızı seçeneği de gösterildi, kullanıcı maviyi seçti |

@@ -16,12 +16,12 @@ export function placeOf(view: Pick<BaseView, "me" | "players">, seat: number): P
   return r === 1 ? "right" : r === 2 ? "top" : "left";
 }
 
-/** Kendi plakam yerine küçük hap (taş masaları): yalnız sayı; sıra bendeyken altın kenar, süre varsa yanında. */
-export function MeChip({ view, seats, label, children, testId }: { view: BaseView; seats: SeatsInfo; label: string; children: ReactNode; testId?: string }) {
+/** Kendi plakam yerine küçük hap (taş masaları): yalnız sayı; sıra bendeyken mavi kenar, süre varsa yanında. */
+export function MeChip({ view, seats, label, children }: { view: BaseView; seats: SeatsInfo; label: string; children: ReactNode }) {
   const turn = view.turn === view.me;
   return (
     <span className={[s.meChip, turn ? s.meChipTurn : ""].join(" ")} data-seat={view.me} aria-current={turn || undefined}>
-      <span data-testid={testId}>
+      <span>
         <span className={s.srOnly}>{label} </span>
         {children}
       </span>
