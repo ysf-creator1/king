@@ -32,7 +32,7 @@ Motorun doğru kaynağı. Kod: `packages/games/src/kastet/`. Kurallar için kull
 
 ## Masa
 
-**Yere indir**, seçim yokken ıstakada yan yana duran bütün hazır perleri indirir; perin bir taşı ortaya sürüklenince de bütün per birlikte iner. Taş seçilince uyduğu perler yanar; seçiliyken **Yere indir** o taşlar için yeri bilgisayara dizdirir; **Yeni per** yerdeki ve eldeki seçili taşlardan grup kurar. Onaydan önce her adım geri alınır. Yer doldukça taşlar küçülür (telefonda en az 22 px genişlik); yanlış taşa dokunmak yalnız seçimi değiştirir. **İpucu** (yalnız bilgisayara karşı) en çok taşı indiren dizilişi taslak olarak koyar.
+**Yere indir**, seçim yokken ıstakada yan yana duran bütün hazır perleri indirir; perin bir taşı ortaya sürüklenince de bütün per birlikte iner. Taş seçilince uyduğu perler yanar; seçiliyken **Yere indir** o taşlar için yeri bilgisayara dizdirir; **Yeni per** yerdeki ve eldeki seçili taşlardan grup kurar. Onaydan önce her adım geri alınır. Taşlar yer dolana kadar büyük kalır; sığmayınca doluluk yaklaşık %80'e inecek kadar küçülür, yer açılınca yine büyür (telefonda 38 → en az 22 px genişlik; 101 ile ortak: `fitTiles.ts`); yanlış taşa dokunmak yalnız seçimi değiştirir. **İpucu** (yalnız bilgisayara karşı) en çok taşı indiren dizilişi taslak olarak koyar.
 
 ## Yapay zekâ
 

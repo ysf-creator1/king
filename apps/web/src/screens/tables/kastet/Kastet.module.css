@@ -1,4 +1,4 @@
-/* Kastet: ortada herkesin perleri (yer doldukça taşlar küçülür), altta ıstaka. */
+/* Kastet: ortada herkesin perleri (yer dolunca taşlar küçülür: fitTiles.ts), altta ıstaka. */
 
 .others {
   flex: none;
@@ -42,7 +42,7 @@
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
-  gap: 7px 9px;
+  gap: 6px 9px;
   margin: 0;
   padding: 9px;
   overflow-y: auto;
@@ -50,21 +50,8 @@
   border-radius: 14px;
   background: rgba(0, 0, 0, 0.16);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
-  --tile: calc(34px * var(--card-b, 1));
-}
-
-.table[data-crowd="some"] {
-  --tile: calc(29px * var(--card-b, 1));
-}
-
-.table[data-crowd="many"] {
-  --tile: 25px;
-  gap: 5px 7px;
-}
-
-.table[data-crowd="full"] {
-  --tile: 22px;
-  gap: 4px 6px;
+  --tile-max: calc(38px * var(--card-b, 1));
+  --tile-min: 22px;
 }
 
 .side {
@@ -166,19 +153,8 @@
 
 @media (min-width: 960px) and (min-height: 561px) and (min-aspect-ratio: 5/4) {
   .table {
-    --tile: 60px;
-  }
-
-  .table[data-crowd="some"] {
-    --tile: 56px;
-  }
-
-  .table[data-crowd="many"] {
-    --tile: 50px;
-  }
-
-  .table[data-crowd="full"] {
-    --tile: 40px;
+    --tile-max: 60px;
+    --tile-min: 40px;
   }
 
   .side {
@@ -197,12 +173,7 @@
   }
 
   .table {
-    --tile: 28px;
-  }
-
-  .table[data-crowd="many"],
-  .table[data-crowd="full"] {
-    --tile: 22px;
+    --tile-max: 36px;
   }
 
   /* Dar sütun: puan ile taş sayısı tek satırda, plakalar iki sıraya sığsın. */

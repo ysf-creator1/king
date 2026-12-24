@@ -296,6 +296,24 @@
   border-radius: 5px;
 }
 
+/* --- Yerdeki perler: taş boyu yere göre (fitTiles.ts) --- */
+
+/* Masa `--tile-max` ve `--tile-min` verir; `--fit` (ölçülen kat) ve `--row` (satırın eni) koddan gelir. */
+.fit {
+  --tile-fit: max(var(--tile-min), calc(var(--tile-max) * var(--fit, 1)));
+}
+
+/* Ölçerken geçiş yok: "hareketi azalt" kuralı her özelliğe 0,01 ms geçiş verir, denenen boy o an ölçülemezdi. */
+:root .fit[data-measuring],
+:root .fit[data-measuring] * {
+  transition: none !important;
+}
+
+/* Satırdan uzun per (13'lü seri) yalnız kendi taşlarını daraltır, ötekiler küçülmez. `--n`: perin taş sayısı. */
+.fit > li {
+  --tile: min(var(--tile-fit), calc((var(--row, 100vw) - 6px) / var(--n, 1) - 2px));
+}
+
 /* --- Istaka --- */
 
 .rack {

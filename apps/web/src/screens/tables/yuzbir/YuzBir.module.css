@@ -1,4 +1,4 @@
-/* 101 masası: ortada açılan perler (kayar), altında deste. */
+/* 101 masası: ortada açılan perler (yer dolunca küçülür: fitTiles.ts), altında deste. */
 
 /* Oyuncular, perler ve deste: dikeyde ekranın akışında, yatayda sol üstteki oyun alanında. */
 .play {
@@ -56,7 +56,8 @@
   margin: 4px 10px;
   border-radius: 12px;
   background: rgba(0, 0, 0, 0.16);
-  --tile: 25px;
+  --tile-max: calc(32px * var(--card-b, 1));
+  --tile-min: 22px;
 }
 
 .melds {
@@ -97,21 +98,26 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 3px;
   margin: 0;
   padding: 5px 6px 8px;
   overflow-y: auto;
   list-style: none;
 }
 
-/* Bilgisayarda sütun iki çift genişliğinde. */
-@media (min-width: 960px) and (min-height: 561px) and (min-aspect-ratio: 5/4) {
+/* Sütunun eni taşlardan gelir: satıra sığdırma sınırı burada kendi kendini daraltırdı. */
+.pairs > ul > li {
+  --tile: var(--tile-fit);
+}
+
+/* Yatayda sütun iki çift genişliğinde. */
+@media (orientation: landscape) and (max-height: 560px), (min-width: 960px) and (min-height: 561px) and (min-aspect-ratio: 5/4) {
   .pairs > ul {
     flex-direction: row;
     flex-wrap: wrap;
     align-content: flex-start;
     justify-content: flex-start;
-    max-width: calc(var(--tile) * 4 + 36px);
+    max-width: calc(var(--tile-fit) * 4 + 36px);
   }
 }
 
@@ -200,7 +206,7 @@
 
 @media (min-height: 780px) {
   .table {
-    --tile: 30px;
+    --tile-max: calc(36px * var(--card-b, 1));
   }
 
   .deck {
@@ -315,7 +321,8 @@
 /* Bilgisayar ekranında yerdeki perler ve deste okunur büyüklükte. */
 @media (min-width: 960px) and (min-height: 561px) and (min-aspect-ratio: 5/4) {
   .table {
-    --tile: calc(30px * var(--card-k, 1.2));
+    --tile-max: calc(32px * var(--card-k, 1.2));
+    --tile-min: 36px;
   }
 
   .deck {
@@ -360,7 +367,7 @@
 
   .table {
     margin: 3px 6px;
-    --tile: 22px;
+    --tile-max: 34px;
   }
 
   .melds {

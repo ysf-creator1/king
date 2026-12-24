@@ -21,7 +21,7 @@ import {
   type YuzBirMove,
   type YuzBirView,
 } from "@king/games";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { paceOf } from "../../../game/motion";
 import { format, strings } from "../../../i18n";
 import { MeChip, Plate } from "../Plate";
@@ -34,6 +34,7 @@ import ti from "../Tiles.module.css";
 import { kindName, tileName } from "../tiles";
 import type { BoardProps } from "../types";
 import { useLandscape } from "../../../game/useLandscape";
+import { useFitTiles } from "../fitTiles";
 import { useRack, useRackShape } from "../useRack";
 import { DiscardHistory, PeekButton } from "../DiscardHistory";
 import y from "./YuzBir.module.css";
@@ -94,7 +95,7 @@ function MeldItem({
       .join(", "),
   });
   return (
-    <li data-drop={`meld:${meld.id}`}>
+    <li style={{ "--n": meld.tiles.length } as CSSProperties} data-drop={`meld:${meld.id}`}>
       {ends.length > 0 || swap ? (
         <button
           type="button"
@@ -118,8 +119,7 @@ function MeldItem({
  * (yeni çiftler en altta görünür). Uçuşlar DOM değişikliğinden sonra ölçüldüğü için (Flights), taş
  * görünen yerine uçar; yoksa liste dışında, ıstakanın üstüne iner.
  */
-function useRevealChanged(table: readonly TableMeld[]) {
-  const box = useRef<HTMLDivElement>(null);
+function useRevealChanged(box: RefObject<HTMLElement | null>, table: readonly TableMeld[]) {
   const seen = useRef<ReadonlyMap<number, number> | null>(null);
   useLayoutEffect(() => {
     const before = seen.current;
@@ -134,8 +134,7 @@ function useRevealChanged(table: readonly TableMeld[]) {
       if (a.bottom > b.bottom) list.scrollTop += a.bottom - b.bottom + 6;
       else if (a.top < b.top) list.scrollTop -= b.top - a.top + 6;
     }
-  }, [table]);
-  return box;
+  }, [box, table]);
 }
 
 /** Yerdeki perler; çift açan olunca çiftler sağda ayrı sütunda. */
@@ -167,7 +166,7 @@ function Melds({
   const item = (meld: TableMeld) => <MeldItem key={meld.id} view={view} meld={meld} names={names} target={target} onTarget={onTarget} />;
   return (
     <>
-      <ul className={y.melds} aria-label={t.table} tabIndex={0} data-zone="table">
+      <ul className={[y.melds, ti.fit].join(" ")} aria-label={t.table} tabIndex={0} data-fit data-zone="table">
         {melds.map(item)}
       </ul>
       {pairs.length > 0 && (
@@ -175,7 +174,7 @@ function Melds({
           <h3 className={y.pairsTitle} aria-hidden="true">
             {t.pairsTitle}
           </h3>
-          <ul tabIndex={0}>{pairs.map(item)}</ul>
+          <ul className={ti.fit} tabIndex={0} data-fit>{pairs.map(item)}</ul>
         </section>
       )}
     </>
@@ -207,7 +206,10 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
   const left = leftDiscard(view);
   const leftSeat = (view.me + view.players - 1) % view.players;
   useFlightHints(tileFlights(view));
-  const tableBox = useRevealChanged(view.table);
+  const tableBox = useRef<HTMLDivElement>(null);
+  // Önce boy, sonra kaydırma: görünmeyen per yeni boya göre aranır.
+  useFitTiles(tableBox);
+  useRevealChanged(tableBox, view.table);
   const [right, across] = [absolute(view, 1), absolute(view, 2)];
 
   const pick = (tile: number | null) => {

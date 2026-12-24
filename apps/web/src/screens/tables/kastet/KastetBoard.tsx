@@ -15,10 +15,11 @@ import {
   type KastetMove,
   type KastetView,
 } from "@king/games";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { useFlightHints } from "../../../components/flight/Flights";
 import { format, strings } from "../../../i18n";
 import { ReactionSlot } from "../../reactions/ReactionSlot";
+import { useFitTiles } from "../fitTiles";
 import { useHint } from "../useHint";
 import { MeChip, Plate } from "../Plate";
 import { Rack } from "../Rack";
@@ -34,9 +35,6 @@ import { readyMelds } from "./ready";
 
 const t = strings.kastet;
 type Groups = readonly (readonly number[])[];
-
-/** Yerdeki taş sayısına göre taş boyu: yer doldukça küçülür, kaydırmaya az kalsın. */
-const crowd = (n: number) => (n <= 18 ? "few" : n <= 36 ? "some" : n <= 60 ? "many" : "full");
 
 /**
  * Kastet masası: yer herkesin. "Yere indir" ıstakadaki hazır perleri (taş seçiliyse seçilenleri, gerekirse yeri
@@ -59,6 +57,8 @@ export function KastetBoard({ view, seats, canAct, act, say }: BoardProps<Kastet
   const ready = useMemo(() => readyMelds(slots, COLS, okey), [slots, COLS, okey]);
   const { available, show, hint } = useHint<KastetMove>("kastet", view, "hard");
   useFlightHints(tileFlights(view));
+  const playRef = useRef<HTMLDivElement>(null);
+  useFitTiles(playRef);
 
   const change = (next: Groups) => {
     setDraft({ view, steps: [...steps, next.filter((g) => g.length > 0)] });
@@ -129,8 +129,8 @@ export function KastetBoard({ view, seats, canAct, act, say }: BoardProps<Kastet
       <div className={k.others} data-players={view.players}>
         {others.map(plate)}
       </div>
-      <div className={k.play}>
-        <ul className={k.table} aria-label={t.table} data-crowd={crowd(groups.flat().length)} data-drop="table" data-zone="table" data-fan tabIndex={0}>
+      <div className={k.play} ref={playRef}>
+        <ul className={[k.table, ti.fit].join(" ")} aria-label={t.table} data-fit data-drop="table" data-zone="table" data-fan tabIndex={0}>
           {groups.map((group, i) => {
             const valid = kastetMeld(group, okey) !== null;
             const target = canAct && fits(i);
@@ -140,7 +140,7 @@ export function KastetBoard({ view, seats, canAct, act, say }: BoardProps<Kastet
               </span>
             ));
             return (
-              <li key={view.table.find((g) => g.tiles.some((x) => group.includes(x)) && groups.findIndex((other) => other.some((x) => g.tiles.includes(x))) === i)?.id ?? `n${i}`} className={[k.group, valid ? "" : k.bad].join(" ")} data-drop={`group:${i}`}>
+              <li key={view.table.find((g) => g.tiles.some((x) => group.includes(x)) && groups.findIndex((other) => other.some((x) => g.tiles.includes(x))) === i)?.id ?? `n${i}`} className={[k.group, valid ? "" : k.bad].join(" ")} style={{ "--n": group.length } as CSSProperties} data-drop={`group:${i}`}>
                 {target ? (
                   <button type="button" className={[k.whole, k.target].join(" ")} aria-label={format(t.addTo, { tiles: group.map((x) => tileName(x, okey)).join(", ") })} onClick={() => addTo(i, selected)}>
                     {faces}
