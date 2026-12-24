@@ -340,3 +340,16 @@ export async function playRound(pages: readonly Page[], game: Game): Promise<voi
   }
   throw new Error(`${game.name}: el bitmedi`);
 }
+
+/** Tepki düğmelerini örten öğe (yoksa null): düğme görünür ama dokunuşu başka bir öğe yutuyorsa yakalar. Pencere açıkken bakılmaz. */
+export function reactionsCovered(page: Page): Promise<string | null> {
+  return page.evaluate(() => {
+    if (document.querySelector('[role="dialog"]')) return null;
+    for (const button of document.querySelectorAll('[data-testid="reaction-buttons"] button')) {
+      const r = button.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (!button.contains(hit)) return `${button.getAttribute("aria-label")} ← ${hit?.tagName}.${hit?.getAttribute("class")}`;
+    }
+    return null;
+  });
+}

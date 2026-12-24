@@ -34,6 +34,14 @@
   --tile: 22px;
 }
 
+/* Yatay ekran: masanın yerinde durur; yoksa başlık satırını uzatıp tepki düğmelerini sıkıştırıyordu. */
+@media (orientation: landscape) and (max-height: 560px), (min-width: 960px) and (min-aspect-ratio: 5/4) {
+  .hands {
+    grid-area: play;
+    justify-content: safe center;
+  }
+}
+
 .handsTitle {
   margin: 0;
   font-size: 16px;

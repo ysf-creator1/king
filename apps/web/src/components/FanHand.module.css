@@ -3,6 +3,8 @@
   width: 100%;
   flex: none;
   touch-action: none;
+  /* Az kartta plakam ve tepki düğmeleri elin boş üst kısmına iner: boş yer dokunuşu yutmasın, yalnız kartlar alsın. */
+  pointer-events: none;
 }
 
 /* Yelpazenin içi telefon ölçüsünde (70×100) kurulur; büyütme FanHand'in scale'iyle. */
@@ -24,6 +26,7 @@
   background: none;
   border-radius: var(--radius-card);
   cursor: pointer;
+  pointer-events: auto;
   transition: transform 160ms ease-out, filter 160ms ease-out;
   touch-action: none;
 }

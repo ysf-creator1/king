@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { audit, report, type Problem } from "./audit";
 import { expectHome, reload } from "./helpers";
-import { GAMES, openGame, playRound, table } from "./tableGames";
+import { GAMES, openGame, playRound, reactionsCovered, table } from "./tableGames";
 
 /**
  * King dışındaki oyunlar: her biri için sayfa, kurallar, ayarlar ve masa (erişilebilirlik), internetsiz
@@ -58,6 +58,7 @@ for (const game of GAMES) {
       for (let i = 0; i < 12; i++) {
         await game.step(page);
         await page.waitForTimeout(40);
+        expect(await reactionsCovered(page)).toBeNull();
       }
       await reload(page);
       await page.getByRole("button", { name: /Devam et/ }).click();
@@ -118,6 +119,20 @@ async function player(browser: Browser, name: string): Promise<Page> {
   }, name);
   return page;
 }
+
+// Elde az kart varken plaka elin boş üst kısmına iner; elin kutusu düğmelere dokunmayı yutuyordu.
+test("Pişti: dik telefonda emoji ve hazır söz gönderilir", async ({ page }) => {
+  const pisti = GAMES.find((g) => g.name === "Pişti")!;
+  await page.goto("/");
+  await openGame(page, pisti);
+  await page.getByRole("button", { name: /^Oyna/ }).click();
+  const buttons = page.getByTestId("reaction-buttons").getByRole("button");
+  for (const i of [0, 1]) {
+    await buttons.nth(i).click();
+    await page.getByTestId("reaction-panel").locator("[data-reaction]").first().click();
+    await expect(page.getByTestId("reaction-bubble").first()).toBeVisible();
+  }
+});
 
 test("davet ederken oyun seçilir; kabul eden o oyunun masasına gelir", async ({ browser }) => {
   const tag = Math.floor(Math.random() * 1e6).toString(36);
