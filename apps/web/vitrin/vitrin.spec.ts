@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { humanStep, openKing } from "../e2e/helpers";
+import { openHandTable, saveBatak } from "../e2e/openHand";
 import { GAMES, openGame, table } from "../e2e/tableGames";
 
 /**
@@ -103,6 +104,23 @@ GAMES.forEach((game, i) => {
     await shoot(page, info.project.name, `${id}_${game.name}_oyunda`);
   });
 });
+
+// Eşli Batak'ta yere açılan el: ihale bende (sıra eşimin elinde), sağdaki rakipte ve eşimde.
+for (const [who, declarer, plays] of [
+  ["ihale bende", 0, 2],
+  ["ihale rakipte", 3, 1],
+  ["ihale eşimde", 2, 1],
+] as const) {
+  test(`30_Eşli Batak ${who}`, async ({ page }, info) => {
+    await saveBatak(page, openHandTable(declarer, plays));
+    // Eşim oynarken masa kendiliğinden ilerler: resim ilk elde çekilsin.
+    if (declarer === 2) await page.addInitScript(() => localStorage.setItem("king.settings", JSON.stringify({ animSpeed: 1, speed: "slow" })));
+    await page.goto("/");
+    await page.getByRole("button", { name: /^Devam et/ }).click();
+    await expect(table(page)).toBeVisible();
+    await shoot(page, info.project.name, `30_Eşli Batak_${who}`);
+  });
+}
 
 test("31_Kademe", async ({ page }, info) => {
   test.setTimeout(60_000);

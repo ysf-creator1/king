@@ -27,7 +27,7 @@ function ending(rules: Partial<BatakRules>, tricks: number[], set: Partial<Batak
 }
 const finish = (state: BatakState) => {
   let s = state;
-  while (s.phase === "play") s = batakGame.apply(s, s.turn, { type: "play", card: s.hands[s.turn]![0]! });
+  while (s.phase === "play") s = batakGame.apply(s, batakGame.acting(s)[0]!, { type: "play", card: s.hands[s.turn]![0]! });
   return s;
 };
 
@@ -119,6 +119,10 @@ describe("batak puanı", () => {
     const set = { declarer: 2, contract: 8 };
     expect(finish(ending({ mode: "partners" }, [3, 5, 4, 0], set)).result!.deltas).toEqual([8, 5, 8, 5]);
     expect(finish(ending({ mode: "partners" }, [2, 6, 4, 0], set)).result!.deltas).toEqual([-8, 6, -8, 6]);
+    // Fazladan alınan el de yazılır; hiç alamayan takım ihale kadar eksi (ayar kapalıysa 0).
+    expect(finish(ending({ mode: "partners" }, [5, 3, 4, 0], set)).result!.deltas).toEqual([10, 3, 10, 3]);
+    expect(finish(ending({ mode: "partners" }, [6, 0, 6, 0], set)).result!.deltas).toEqual([13, -8, 13, -8]);
+    expect(finish(ending({ mode: "partners", zeroPenalty: false }, [6, 0, 6, 0], set)).result!.deltas).toEqual([13, 0, 13, 0]);
   });
 
   it("koz maça: herkes kendi sözünü tutar", () => {
@@ -131,6 +135,57 @@ describe("batak puanı", () => {
     expect(finish(state)).toMatchObject({ phase: "over", winners: [1], scores: [7, 24, 3, -6] });
     const next = batakGame.next(finish({ ...state, round: 1 }));
     expect(next).toMatchObject({ phase: "play", round: 2, dealer: 0, turn: 1, step: "bid" });
+  });
+});
+
+describe("eşli batakta açık el", () => {
+  /** 0 ihaleyi 8 ile alır, koz maça: 2'nin eli yere açılır. */
+  const opened = (seed = 3) => batakGame.apply(bid(start({ mode: "partners", minBid: 8 }, seed), 8, PASS, PASS, PASS), 0, { type: "trump", suit: "S" });
+
+  it("koz söylenince ihalecinin eşinin elini herkes görür; ihale sürerken ve öbür türlerde kapalı", () => {
+    const before = bid(start({ mode: "partners", minBid: 8 }), 8, PASS, PASS, PASS);
+    expect(batakGame.viewFor(before, 1)).toMatchObject({ openSeat: null, openHand: [] });
+    const state = opened();
+    expect(state.events.at(-1)).toMatchObject({ type: "handOpen", seat: 2 });
+    for (const seat of [0, 1, 2, 3]) {
+      const view = batakGame.viewFor(state, seat);
+      expect(view.openSeat).toBe(2);
+      expect([...view.openHand].sort()).toEqual([...state.hands[2]!].sort());
+    }
+    const solo = batakGame.apply(bid(start(), 5, PASS, PASS, PASS), 0, { type: "trump", suit: "S" });
+    expect(batakGame.viewFor(solo, 1)).toMatchObject({ openSeat: null, openHand: [] });
+    expect(solo.events.some((e) => e.type === "handOpen")).toBe(false);
+  });
+
+  it("ilk eli ihaleci kendi elinden açar; eşinin sırasında da kartı o seçer, eşi oynayamaz", () => {
+    let state = opened();
+    const play = (seat: number) => {
+      const card = playableCards(batakGame.viewFor(state, seat))[0]!;
+      state = batakGame.apply(state, seat, { type: "play", card });
+      return card;
+    };
+    expect(state.turn).toBe(0);
+    play(0);
+    play(1);
+    expect(state.turn).toBe(2);
+    expect(batakGame.acting(state)).toEqual([0]);
+    expect(playableCards(batakGame.viewFor(state, 2))).toEqual([]);
+    const choices = playableCards(batakGame.viewFor(state, 0));
+    expect(choices.every((card) => state.hands[2]!.includes(card))).toBe(true);
+    expect(() => batakGame.apply(state, 2, { type: "play", card: choices[0]! })).toThrow(IllegalMove);
+    expect(() => batakGame.apply(state, 0, { type: "play", card: state.hands[0]![0]! })).toThrow(IllegalMove);
+    const card = play(0);
+    expect(state.trick.at(-1)).toEqual({ seat: 2, card });
+    expect(state.turn).toBe(3);
+  });
+
+  it("açık el dışında hiçbir el sızmaz", () => {
+    expectNoLeak(batakGame, opened(), (copy: BatakState, seat) => {
+      copy.rng ^= 12345;
+      const hidden = [0, 1, 3].filter((s) => s !== seat);
+      const pool = hidden.flatMap((s) => copy.hands[s]!).reverse();
+      for (const s of hidden) copy.hands[s] = pool.splice(0, 13);
+    });
   });
 });
 

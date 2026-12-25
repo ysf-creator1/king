@@ -41,14 +41,23 @@ Motorun doğru kaynağı. Kod: `packages/games/src/batak/`, ortak el kuralları 
 | Koz kırılmadan kozla açılmaz | Açık | Kapalı |
 | Hiç el alamayana eksi | Açık | Kapalı: 0 |
 
-- **Eşli:** karşılıklı oturanlar eştir; el ve puan takımındır.
 - **Koz maça:** ihale yoktur, koz hep maçadır. Herkes sırayla kaç el alacağını söyler (en az 1). Tutan sözü kadar artı, tutamayan sözü kadar eksi yazar. Fazladan el puan getirmez.
 
 Yöreden yöreye değişen ve burada seçilen noktalar: puanlar 10 ile çarpılmaz; gömmeli batak yoktur; koz maçada fazla el için ek puan yoktur.
 
+## Eşli
+
+- Karşılıklı oturanlar eştir; el ve puan takımındır. İhale 8'den başlar; herkes geçerse ilk konuşana 7 ile kalır.
+- **Koz söylenince ihalecinin eşi elini yere açar.** O eli herkes görür, el bitene dek açık kalır.
+- İhaleci ilk eli **kendi elinden** açar ve iki eli de oynar: sıra eşine gelince kartı açık elden ihaleci seçer, eşi bekler. Eli açık el alırsa sonraki eli de oradan ihaleci açar.
+- Renge uyma, büyütme ve koz kuralları açık el için de aynıdır.
+- **Puan:** tutan takım **aldığı bütün elleri** yazar (9 deyip 10 alan +10), tutamayan ihale kadar eksi. Karşı takım aldığı eli yazar; hiç alamazsa ihale kadar eksi (ayar).
+
+Kaynaklar (25.12.2026, bir oyuncunun notu üzerine): açık el [cikcik.com](http://www.cikcik.com/nasiloynanir/batak/BatakOyunu.htm) ve [kagitoyna.com](https://kagitoyna.com/esli-batak-oyna/); puan bu ikisi, [masa.io](https://masa.io/tr/games/eslibatak) ve [kozla.com.tr](https://kozla.com.tr/oyunlar/esli-batak). Ayrıldıkları yerler: masa.io ve kozla'da eşler kapalı elini kendi oynar (masa.io'da açık el seçenek); kagitoyna'da karşı takımın 1 el alması da batmadır. Bizde ayar yok, açık el eşlinin kuralıdır.
+
 ## Yapay zekâ
 
-Yalnız `BatakView` görür. Kolay: elini kabaca sayar, çoğu kartı rastgele atar. Orta: el sayımı ve basit oyun. Zor: görülmeyen kartları yüzlerce kez dağıtıp eli sonuna kadar oynatır; ihale, koz ve kart seçimi buna göredir. İhalede güçlü elde ara sıra atlayarak söyler (%70 tutacağı söze kadar); eşlide eşi en yüksek sözdeyse ancak çok güçlüyse (%80) üstüne çıkar, eşli eşik biraz daha cesurdur (%55). 22.12.2026 ölçümü (16 maç, 5 el, Zor–Orta karışık): Zor 430, Orta 346 puan; Zor 16 maçın 12'sini aldı. Ölçüm (el başına ortalama puan): Zor 2,90 – Kolay 1,49; Zor 2,57 – Orta 2,23; Orta 2,80 – Kolay 1,62.
+Yalnız `BatakView` görür (eşlide açık el herkese açık bilgidir; benzetimde o el dağıtılmaz, aynen kullanılır). Kolay: elini kabaca sayar, çoğu kartı rastgele atar. Orta: el sayımı ve basit oyun. Zor: görülmeyen kartları yüzlerce kez dağıtıp eli sonuna kadar oynatır; ihale, koz ve kart seçimi buna göredir. İhalede güçlü elde ara sıra atlayarak söyler (%70 tutacağı söze kadar); eşlide eşi en yüksek sözdeyse ancak çok güçlüyse (%80) üstüne çıkar, eşli eşik biraz daha cesurdur (%55). 22.12.2026 ölçümü (16 maç, 5 el, Zor–Orta karışık): Zor 430, Orta 346 puan; Zor 16 maçın 12'sini aldı. Ölçüm (el başına ortalama puan): Zor 2,90 – Kolay 1,49; Zor 2,57 – Orta 2,23; Orta 2,80 – Kolay 1,62.
 
 ## Kaynak
 

@@ -6,7 +6,7 @@
  */
 import { pickRandom, type Level } from "../core.js";
 import { SUITS, rankOf, suitOf, type CardId, type Suit } from "../cards/tricks.js";
-import { bestCard, dealUnknown, playout, policyCard, type SimTable } from "../cards/sim.js";
+import { bestCard, dealUnknown, playout, policyCard, toHand, type SimTable } from "../cards/sim.js";
 import { MAX_BID, PASS, lowestBid, playableCards, teamsOf, trickRules, type BatakMove, type BatakView } from "./view.js";
 
 /** Bu kozla alınması beklenen el sayısı. */
@@ -60,7 +60,7 @@ function utilityOf(view: BatakView): (tricks: readonly number[]) => number {
       let points: number;
       const won = side(tricks, seat);
       if (rules.mode === "spades") points = won >= bids[seat]! ? bids[seat]! : -bids[seat]!;
-      else if (teams[seat] === teams[declarer!]) points = won >= contract! ? contract! : -contract!;
+      else if (teams[seat] === teams[declarer!]) points = won < contract! ? -contract! : rules.mode === "partners" ? won : contract!;
       else points = won === 0 && rules.zeroPenalty ? -contract! : won;
       if (teams[seat] === teams[me]) total += points / (rules.mode === "partners" ? 2 : 1);
       else {
@@ -71,6 +71,24 @@ function utilityOf(view: BatakView): (tricks: readonly number[]) => number {
     // Fazladan el puan getirmez ama söz tutmayı güvenceye alır.
     return total + 0.02 * side(tricks, me) * Math.sign(others);
   };
+}
+
+/**
+ * Açık el varken benzetim: yerdeki el bilinir, yalnız öbür iki kapalı el dağıtılır. İhaleci iki elin de
+ * kartını seçer, rakipler de açık eli görerek oynar.
+ */
+function bestWithOpenHand(view: BatakView, legal: readonly CardId[], samples: number, random: () => number): CardId {
+  if (legal.length === 1) return legal[0]!;
+  const open = view.openSeat!;
+  const table: SimTable = { ...tableOf(view), turn: view.turn!, gone: view.openHand, handCounts: view.handCounts.map((n, seat) => (seat === open ? 0 : n)) };
+  const utility = utilityOf(view);
+  const totals = legal.map(() => 0);
+  for (let i = 0; i < samples; i++) {
+    const dealt = dealUnknown(table, random);
+    dealt[open] = toHand(view.openHand);
+    legal.forEach((card, at) => (totals[at]! += utility(playout(table, dealt, card))));
+  }
+  return legal[totals.indexOf(Math.max(...totals))]!;
 }
 
 /** Bu kozla ihaleyi alırsam kaç el alırım: dağılım (0..13 el için olasılık). */
@@ -137,7 +155,10 @@ export function decideBatak(view: BatakView, level: Level, random: () => number)
     return { type: "trump", suit: choices.reduce((a, b) => (b.chance > a.chance ? b : a)).suit };
   }
   const legal = playableCards(view);
-  if (level === "easy") return { type: "play", card: random() < 0.6 ? pickRandom(legal, random) : policyCard(tableOf(view)) };
-  if (level === "medium") return { type: "play", card: policyCard(tableOf(view)) };
+  // Sıra eşin açık elindeyse basit oyuncu o elin gözünden bakar.
+  const simple = () => policyCard(view.turn === view.openSeat ? { ...tableOf(view), me: view.turn!, turn: view.turn!, hand: view.openHand } : tableOf(view));
+  if (level === "easy") return { type: "play", card: random() < 0.6 ? pickRandom(legal, random) : simple() };
+  if (level === "medium") return { type: "play", card: simple() };
+  if (view.openSeat !== null) return { type: "play", card: bestWithOpenHand(view, legal, 300, random) };
   return { type: "play", card: bestCard(tableOf(view), legal, utilityOf(view), 300, random) };
 }

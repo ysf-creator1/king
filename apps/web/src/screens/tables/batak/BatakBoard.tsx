@@ -61,7 +61,11 @@ export function BatakBoard({ view, seats, canAct, act, settings, say }: BoardPro
 
   const name = view.turn === null ? "" : seats.names[view.turn]!;
   let status = "";
-  if (canAct) status = view.step === "bid" ? (spades ? t.yourPromise : t.yourBid) : view.step === "trump" ? t.yourTrump : view.trick.length === 0 ? t.lead : strings.table.yourTurn;
+  const { openSeat } = view;
+  const openTurn = openSeat !== null && view.turn === openSeat;
+  const boss = view.declarer === null ? "" : seats.names[view.declarer]!;
+  if (openTurn) status = canAct ? t.playOpen : format(openSeat === view.me ? t.playsYours : t.playsOpen, { name: boss });
+  else if (canAct) status = view.step === "bid" ? (spades ? t.yourPromise : t.yourBid) : view.step === "trump" ? t.yourTrump : view.trick.length === 0 ? t.lead : strings.table.yourTurn;
   else if (view.phase === "play" && view.turn !== null) status = format(view.step === "bid" ? (spades ? t.promising : t.bidding) : view.step === "trump" ? t.choosing : strings.tables.playing, { name });
 
   const panel = !canAct ? undefined : view.step === "bid" ? <Auction key={view.round} view={view} act={act} /> : view.step === "trump" ? <TrumpChoice view={view} act={act} /> : undefined;
@@ -75,6 +79,9 @@ export function BatakBoard({ view, seats, canAct, act, settings, say }: BoardPro
       history={view.history}
       trump={view.trump}
       legal={canAct ? playableCards(view) : []}
+      {...(openSeat === null ? {} : { open: { seat: openSeat, cards: view.openHand, turn: canAct && openTurn } })}
+      // Açık el varken yanlış ele dokunana neden söylenir; kart kuralı uyarıları ortak masadan.
+      {...(openSeat === view.me ? { illegal: () => format(t.partnerPlays, { name: boss }) } : openSeat !== null && !canAct ? { illegal: () => strings.okey.notYourTurn } : {})}
       status={status}
       mine={canAct}
       plateLine={plateLine}

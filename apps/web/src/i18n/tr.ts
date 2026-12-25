@@ -145,6 +145,8 @@ export const tr = {
       keptMe: "Sözünü tuttun: {n}!",
       sunk: "{name} BATTI!",
       sunkMe: "BATTIN!",
+      handOpen: "{name} elini yere açtı",
+      handOpenMe: "Elin yere açıldı: bu el senin yerine eşin oynar",
       /** Olayı yapan sensen ("Sen 6-6 attı" yerine). */
       showMe: "Göstergeyi gösterdin",
       openMe: "{n} ile açtın",
@@ -330,6 +332,10 @@ export const tr = {
   cards: {
     trump: "Koz",
     lastTrick: "Son eli göster",
+    /** Yere açılan el (eşli Batak). */
+    openHand: "{name}: açık el",
+    openTurn: "Sıra eşinin açık elinde",
+    ownTurn: "Sıra senin elinde",
     lastTrickTaker: "{name} aldı",
     suitCount: "{n} kart",
     less: "Bir az",
@@ -490,6 +496,10 @@ export const tr = {
     choosing: "{name} koz seçiyor",
     chooseTrump: "Koz seç",
     trumpIs: "Koz {suit} olsun",
+    playOpen: "Sıra sende: eşinin açık elinden oyna",
+    playsOpen: "{name} eşinin elinden oynuyor",
+    playsYours: "{name} senin elinden oynuyor",
+    partnerPlays: "Bu el kartlarını eşin {name} oynuyor",
   },
   okey: {
     left: "Kalan",
@@ -793,7 +803,7 @@ export const tr = {
       mars: { name: "Mars", hint: "Rakip hiç pul toplamadan bitirirsen 2 sayı" },
     },
     batak: {
-      mode: { name: "Oyun türü", hint: "Eşlide karşındaki eşindir. Koz maçada ihale yoktur, herkes söz verir", options: { auction: "İhaleli tekli", partners: "İhaleli eşli", spades: "Koz maça" } },
+      mode: { name: "Oyun türü", hint: "Eşlide karşındaki eşindir, ihaleyi alanın eşi elini açar. Koz maçada ihale yoktur, herkes söz verir", options: { auction: "İhaleli tekli", partners: "İhaleli eşli", spades: "Koz maça" } },
       minBid: { name: "En düşük ihale", hint: "Eşli oyunda genelde 8'den başlanır" },
       rounds: { name: "Kaç el", hint: "Sonunda en çok puanı olan kazanır", option: "{n} el" },
       mustBeat: { name: "Büyütme zorunlu", hint: "Yerdeki kartı geçebilen geçmek zorunda" },
@@ -1031,8 +1041,17 @@ export const tr = {
         lines: ["İhaleyi alan sözünü tutarsa söylediği kadar artı, tutamazsa o kadar eksi yazar.", "Diğerleri aldığı el kadar artı yazar.", "?zeroPenalty Hiç el alamayan ihale kadar eksi yazar.", "{rounds} el sonunda en çok puanı olan kazanır."],
       },
       {
+        title: "Eşli oyun",
+        lines: [
+          "Karşındaki eşindir, elleriniz ve puanınız ortaktır.",
+          "Koz söylenince ihaleyi alanın eşi elini yere açar, herkes görür.",
+          "İhaleyi alan hem kendi elini hem eşinin açık elini oynar. Eşi o el bekler.",
+          "Sözünü tutan takım aldığı el kadar artı, tutamayan söylediği kadar eksi yazar.",
+        ],
+      },
+      {
         title: "Masa ayarları",
-        lines: ["Eşli: karşındaki eşindir, elleriniz ve puanınız ortaktır.", "Koz maça: ihale yoktur, koz hep maçadır. Herkes kaç el alacağını söyler."],
+        lines: ["Koz maça: ihale yoktur, koz hep maçadır. Herkes kaç el alacağını söyler."],
       },
     ],
     okey: [

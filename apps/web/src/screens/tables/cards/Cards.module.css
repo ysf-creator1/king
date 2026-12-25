@@ -486,3 +486,49 @@
 .kitty > * + * {
   margin-left: calc(var(--card-w) * -0.62);
 }
+
+/* Karşıdaki eşin eli yere açık (eşli Batak, OpenHand.module.css): açık el üstte durur; yandaki oyuncular ve
+   yerdeki kartlar onun altına iner. */
+.middle[data-open] .left,
+.middle[data-open] .right {
+  top: max(34%, calc(68px + 156px * var(--card-k, 1)));
+}
+
+.middle[data-open] > [data-zone="trick"] {
+  top: min(max(calc(50% + 22px + 20px * var(--card-k, 1)), calc(155px + 109px * var(--card-k, 1))), calc(100% - 80px));
+}
+
+@media (orientation: landscape) and (max-height: 560px), (min-width: 960px) and (min-aspect-ratio: 5/4) {
+  .middle[data-open] .left,
+  .middle[data-open] .right {
+    top: 42%;
+  }
+
+  .middle[data-open] > [data-zone="trick"] {
+    top: calc(50% + 56px);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  /* Üstteki plaka solda, açık el sağında; "Sıra sende" plakanın altına iner. */
+  .middle[data-open] .top {
+    left: 4px;
+    transform: none;
+  }
+
+  .middle[data-open] .top [data-label] {
+    position: absolute;
+    left: 34px;
+    top: calc(100% + 4px);
+  }
+
+  .middle[data-open] .left,
+  .middle[data-open] .right {
+    top: 74px;
+    transform: none;
+  }
+
+  .middle[data-open] > [data-zone="trick"] {
+    top: min(158px, calc(100% - 70px));
+  }
+}

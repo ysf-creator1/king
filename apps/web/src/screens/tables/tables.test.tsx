@@ -503,5 +503,6 @@ describe("kurallar sayfası masa ayarına uyar", () => {
     expect(batak).toContain("Herkes geçerse ihale ilk konuşana 7 ile kalır.");
     expect(batak).toContain("13 el sonunda en çok puanı olan kazanır.");
     expect(batak.some((l) => l.includes("geçmek zorundasın"))).toBe(false);
+    expect(batak.some((l) => l.includes("eşi elini yere açar"))).toBe(true);
   });
 });

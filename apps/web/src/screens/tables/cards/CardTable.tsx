@@ -20,6 +20,7 @@ import { useLandscape } from "../../../game/useLandscape";
 import { useCardScale } from "../../../game/cardScale";
 import { COLLECT, TrickArea } from "../../table/TrickArea";
 import { Plate, placeOf } from "../Plate";
+import { OpenStrip, OpenSuits } from "./OpenHand";
 import s from "../Tables.module.css";
 import type { SeatsInfo } from "../types";
 import c from "./Cards.module.css";
@@ -80,6 +81,11 @@ export interface CardTableProps {
   readonly trump?: Suit | null;
   /** Şu an oynanabilen kartlar; sıra kart atmada değilse boş. */
   readonly legal: readonly CardId[];
+  /**
+   * Yere açılan el (eşli Batak). Karşımdaysa ihaleci benim: `turn` iken `legal` o elin kartlarıdır ve oradan oynarım.
+   * Yandaysa yalnız görünür; benimse kartlarım altta durur, eşim oynar.
+   */
+  readonly open?: { readonly seat: number; readonly cards: readonly CardId[]; readonly turn: boolean };
   readonly status: string;
   /** Kart seçiliyken durum satırı ("Gömmek için karta bir daha dokun"); verilmezse oynamak için. */
   readonly tapAgain?: string;
@@ -133,6 +139,7 @@ export function CardTable({
   history = NONE,
   trump = null,
   legal,
+  open,
   status,
   tapAgain,
   mine,
@@ -174,6 +181,11 @@ export function CardTable({
   const [chosen, setChosen] = useState(false);
   const onChoose = useCallback((card: CardId | null) => setChosen(card !== null), []);
   const cards = useMemo(() => sortForHand(hand, suitOrderOf(settings.suitOrder), settings.rankOrder), [hand, settings.suitOrder, settings.rankOrder]);
+  const openCards = useMemo(() => sortForHand(open?.cards ?? NONE, suitOrderOf(settings.suitOrder), settings.rankOrder), [open?.cards, settings.suitOrder, settings.rankOrder]);
+  const openTop = open !== undefined && open.cards.length > 0 && placeOf(view, open.seat) === "top" && open.seat !== view.me;
+  /** Sıra karşımdaki açık elde: kartı oradan seçerim. */
+  const fromOpen = openTop && open.turn;
+  const ready = !held && pending === null;
   const last = history.at(-1) ?? null;
   const looking = peek && last !== null;
   const shown = looking ? last : held;
@@ -230,18 +242,45 @@ export function CardTable({
     return () => clearTimeout(id);
   }, [peek]);
 
+  const play = (card: CardId) => {
+    setPeek(false);
+    if (undoOn) setPending(card);
+    else onPlay(card);
+  };
+  /** `why`: öbür elin sırası; verilmezse kart kuralı. */
+  const refuse = (card: CardId, from: readonly CardId[], why?: string) => {
+    if (settings.vibration) vibrate(30);
+    if (!held) say(why ?? (illegal ? illegal(card) : illegalText(from, trick, trump, card)));
+  };
+
   return (
     <>
-      <div className={c.middle} data-anchor="center" data-center={(center && !panel) || undefined} data-portrait={!landscape || undefined}>
+      <div className={c.middle} data-anchor="center" data-center={(center && !panel) || undefined} data-portrait={!landscape || undefined} data-open={openTop || undefined}>
         {badge && (head ? createPortal(<span className={c.headBadge}>{badge}</span>, head) : badge)}
         {opponents.map((seat) => (
           <div key={seat} className={[c.seat, c[placeOf(view, seat)]].join(" ")}>
-            <Plate view={view} seats={seats} seat={seat} score={view.scores[seat]} size={plateSize}>
+            <Plate view={view} seats={seats} seat={seat} score={view.scores[seat]} size={plateSize} yours={fromOpen && seat === open.seat}>
               <span className={c.line}>{plateLine(seat)}</span>
             </Plate>
-            {handCounts && handCounts[seat]! > 0 && <BackFan seat={seat} count={handCounts[seat]!} />}
+            {open?.seat === seat
+              ? !openTop && openCards.length > 0 && <OpenSuits seat={seat} name={seats.names[seat]!} cards={openCards} />
+              : handCounts && handCounts[seat]! > 0 && <BackFan seat={seat} count={handCounts[seat]!} />}
           </div>
         ))}
+        {openTop && (
+          <OpenStrip
+            seat={open.seat}
+            name={seats.names[open.seat]!}
+            cards={openCards}
+            legal={fromOpen && ready ? legal : NONE}
+            active={fromOpen && legal.length > 0 && ready}
+            dimIllegal={dimIllegal}
+            playStyle={settings.playStyle}
+            onChoose={onChoose}
+            onPlay={play}
+            onIllegal={(card) => refuse(card, open.cards, legal.length > 0 && !fromOpen ? t.ownTurn : undefined)}
+          />
+        )}
         {panel ? (
           <div className={c.panel}>{panel}</div>
         ) : center ? (
@@ -265,12 +304,12 @@ export function CardTable({
         )}
       </div>
       <div className={[s.status, c.meRow].join(" ")} data-single={(!landscape && cards.length <= 7) || undefined} data-actions={actions ? true : undefined}>
-        <Plate view={view} seats={seats} seat={view.me} score={view.scores[view.me]} size={plateSize}>
+        <Plate view={view} seats={seats} seat={view.me} score={view.scores[view.me]} size={plateSize} yours={open?.seat !== view.me}>
           <span className={c.line}>{plateLine(view.me)}</span>
         </Plate>
         <ReactionSlot />
         <p className={[s.statusText, mine ? s.statusMine : ""].join(" ")} role="status">
-          {chosen && legal.length > 0 ? (settings.playStyle === "drag" ? strings.table.dragHint : (tapAgain ?? strings.table.tapAgainHint)) : status}
+          {chosen && legal.length > 0 ? (settings.playStyle === "drag" && !fromOpen ? strings.table.dragHint : (tapAgain ?? strings.table.tapAgainHint)) : status}
         </p>
       </div>
       {pending !== null ? (
@@ -285,21 +324,14 @@ export function CardTable({
       <div className={c.hand}>
         <FanHand
           cards={cards}
-          legal={held || pending !== null ? [] : legal}
-          active={legal.length > 0 && !held && pending === null}
+          legal={ready && !fromOpen ? legal : NONE}
+          active={legal.length > 0 && ready && !fromOpen}
           dimIllegal={dimIllegal}
           playStyle={settings.playStyle}
           {...(marked ? { marked } : {})}
           onChoose={onChoose}
-          onPlay={(card) => {
-            setPeek(false);
-            if (undoOn) setPending(card);
-            else onPlay(card);
-          }}
-          onIllegal={(card) => {
-            if (settings.vibration) vibrate(30);
-            if (!held) say(illegal ? illegal(card) : illegalText(hand, trick, trump, card));
-          }}
+          onPlay={play}
+          onIllegal={(card) => refuse(card, hand, fromOpen ? t.openTurn : undefined)}
         />
       </div>
     </>

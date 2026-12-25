@@ -1,0 +1,165 @@
+/* Yere açılan el (eşli Batak): karşıdaki eşin elini ihaleci oynar, yandakine yalnız bakılır. */
+
+.strip {
+  --card-w: min(calc(44px * var(--card-k, 1)), calc((100vw - 52px) / 7));
+  --card-h: calc(var(--card-w) * 1.43);
+  position: absolute;
+  left: 50%;
+  top: calc(54px * var(--table-text, 1));
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%);
+}
+
+.stripRow {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+
+/* İkinci sıra birincinin alt kısmını örter: birincinin köşeleri ve 44 px'lik dokunma payı görünür kalır. */
+.stripRow + .stripRow {
+  margin-top: calc(-1 * max(0px, var(--card-h) - 46px * var(--card-k, 1)));
+}
+
+.card {
+  position: relative;
+  flex: none;
+  width: var(--card-w);
+  height: var(--card-h);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: none;
+  cursor: pointer;
+  transition: transform calc(160ms * var(--motion, 1)) ease-out;
+  animation: open calc(260ms * var(--motion, 1)) ease-out backwards;
+}
+
+.card > span {
+  border-radius: calc(var(--card-w) * 0.13);
+}
+
+.strip[data-active] .card:not([data-dim]) > span {
+  box-shadow:
+    0 0 0 2px var(--color-turn),
+    0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
+.strip .card[data-dim] > span {
+  filter: brightness(0.78) saturate(0.7);
+}
+
+.strip .card[data-chosen] {
+  z-index: 1;
+  transform: translateY(8px);
+}
+
+.strip .card[data-chosen] > span {
+  box-shadow:
+    0 0 0 3px var(--color-accent),
+    0 0 22px rgba(232, 180, 60, 0.75);
+}
+
+/* Çift sınıf: `.left > div` (Cards.module.css) plakayı dizer, bu kutuya karışmasın. */
+.suits.suits {
+  --card-w: 30px;
+  --card-h: 42px;
+  --row: 27px;
+  --step: 17px;
+  --room: 104px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  width: var(--room);
+  padding: 2px 0 0;
+  border-radius: 0;
+}
+
+/* Yalnız köşe görünür: üst üste binen küçük kartlarda ortadaki şekil karışıklık yapar. */
+.suitRow > * > :not(:first-child) {
+  display: none;
+}
+
+.suitRow {
+  display: flex;
+}
+
+.suitRow + .suitRow {
+  margin-top: calc(var(--row) - var(--card-h));
+}
+
+.suitRow > * {
+  flex: none;
+  animation: open calc(260ms * var(--motion, 1)) ease-out backwards;
+}
+
+/* Uzun renk aynı genişliğe sığar: kartlar daha çok üst üste biner. */
+.suitRow > * + * {
+  margin-left: calc(min(var(--step), (var(--room) - var(--card-w)) / var(--gaps)) - var(--card-w));
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: rotateY(80deg);
+  }
+}
+
+/* Yatay: tek sıra. */
+@media (orientation: landscape) and (max-height: 560px), (min-width: 960px) and (min-aspect-ratio: 5/4) {
+  .strip {
+    --card-w: min(calc(38px * var(--card-k, 1)), calc((100vw - 540px) / 13));
+    top: calc(92px * var(--table-text, 1));
+    flex-direction: row;
+    gap: 4px;
+  }
+
+  .stripRow {
+    gap: 4px;
+  }
+
+  .stripRow + .stripRow {
+    margin-top: 0;
+  }
+
+  .suits.suits {
+    --card-w: calc(27px * var(--card-k, 1));
+    --card-h: calc(38px * var(--card-k, 1));
+    --row: calc(23px * var(--card-k, 1));
+    --step: calc(16px * var(--card-k, 1));
+    --room: calc(100px * var(--card-k, 1));
+  }
+}
+
+/* Yan dönük telefon: üstteki plaka solda, açık el onun sağında tek sıra. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .strip {
+    --card-w: 44px;
+    left: auto;
+    right: 4px;
+    top: 4px;
+    gap: 0;
+    transform: none;
+  }
+
+  .stripRow {
+    gap: 0;
+  }
+
+  .strip .card {
+    /* Sağdaki sütun ile soldaki plaka dışında kalan yere sığar. */
+    margin-left: min(-10px, calc((100vw - 325px - var(--card-w)) / var(--gaps) - var(--card-w)));
+  }
+
+  .suits.suits {
+    --card-w: 30px;
+    --card-h: 42px;
+    --row: 27px;
+    --step: 17px;
+    --room: 104px;
+  }
+}

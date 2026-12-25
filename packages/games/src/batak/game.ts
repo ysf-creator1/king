@@ -3,7 +3,7 @@ import { ALL_CARD_IDS, suitOf, type CardId, type Suit } from "@king/engine";
 import { IllegalMove, clone, emit, leaders, randomInt, shuffled, type GameEvent, type GameModule, type Phase, type RoundNote, type RoundResult } from "../core.js";
 import { legalCards, sortHand, winnerOf, type DoneTrick, type Play } from "../cards/tricks.js";
 import { decideBatak } from "./ai.js";
-import { BATAK_FIELDS, PASS, isTeamGame, lowestBid, parseBatakMove, sideTricks, teamsOf, trickRules, type BatakMove, type BatakRules, type BatakView } from "./view.js";
+import { BATAK_FIELDS, PASS, isTeamGame, lowestBid, openSeatOf, parseBatakMove, playerFor, sideTricks, teamsOf, trickRules, type BatakMove, type BatakRules, type BatakView } from "./view.js";
 
 const PLAYERS = 4;
 
@@ -131,7 +131,8 @@ function scoreRound(state: BatakState): void {
     notes.push({ code: made ? "made" : "failed", seat: declarer!, n: contract! });
     for (let seat = 0; seat < PLAYERS; seat++) {
       const mine = sideTricks(state, seat);
-      if (teams[seat] === teams[declarer!]) deltas[seat] = made ? contract! : -contract!;
+      // Eşlide tutan takım aldığı bütün elleri yazar; teklide yalnız sözünü.
+      if (teams[seat] === teams[declarer!]) deltas[seat] = !made ? -contract! : isTeamGame(rules) ? mine : contract!;
       else if (mine === 0 && rules.zeroPenalty) {
         deltas[seat] = -contract!;
         notes.push({ code: "zero", seat, n: contract! });
@@ -147,7 +148,7 @@ function scoreRound(state: BatakState): void {
 }
 
 function apply(input: BatakState, seat: number, move: BatakMove): BatakState {
-  if (input.phase !== "play" || input.turn !== seat) throw new IllegalMove("turn");
+  if (input.phase !== "play" || playerFor(input, input.turn) !== seat) throw new IllegalMove("turn");
   if (move.type !== input.step) throw new IllegalMove("step");
   const state = clone(input);
   switch (move.type) {
@@ -163,17 +164,20 @@ function apply(input: BatakState, seat: number, move: BatakMove): BatakState {
       state.trump = move.suit;
       state.step = "play";
       emit(state, "trump", seat, move.suit);
+      if (openSeatOf(state) !== null) emit(state, "handOpen", openSeatOf(state)!);
       return state;
     case "play": {
-      const hand = state.hands[seat]!;
+      // Sıra açık eldeyse kartı ihaleci seçer ama kart o koltuktan çıkar.
+      const from = state.turn;
+      const hand = state.hands[from]!;
       const allowed = legalCards(hand, { trick: state.trick, trump: state.trump, broken: state.broken, rules: trickRules(state.rules) });
       if (!allowed.includes(move.card)) throw new IllegalMove("card");
       hand.splice(hand.indexOf(move.card), 1);
-      state.trick.push({ seat, card: move.card });
+      state.trick.push({ seat: from, card: move.card });
       if (suitOf(move.card) === state.trump) state.broken = true;
-      emit(state, "play", seat, move.card);
+      emit(state, "play", from, move.card);
       if (state.trick.length < PLAYERS) {
-        state.turn = after(seat);
+        state.turn = after(from);
         return state;
       }
       const winner = winnerOf(state.trick, state.trump);
@@ -189,6 +193,7 @@ function apply(input: BatakState, seat: number, move: BatakMove): BatakState {
 }
 
 function viewFor(state: BatakState, seat: number): BatakView {
+  const openSeat = openSeatOf(state);
   return {
     me: seat,
     players: PLAYERS,
@@ -212,6 +217,8 @@ function viewFor(state: BatakState, seat: number): BatakView {
     trick: state.trick,
     history: state.history,
     tricks: state.tricks,
+    openSeat,
+    openHand: openSeat === null ? [] : sortHand(state.hands[openSeat]!, state.trump),
   };
 }
 
@@ -221,7 +228,7 @@ export const batakGame: GameModule<BatakState, BatakView, BatakMove, BatakRules>
   fields: BATAK_FIELDS,
   partnered: (rules) => isTeamGame(rules),
   create,
-  acting: (state) => (state.phase === "play" ? [state.turn] : []),
+  acting: (state) => (state.phase === "play" ? [playerFor(state, state.turn)] : []),
   apply,
   next(input) {
     if (input.phase !== "roundOver") throw new IllegalMove("phase");

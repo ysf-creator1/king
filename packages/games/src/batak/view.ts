@@ -1,4 +1,7 @@
-/** Batak: görüş, hamleler ve görüşten çıkarılabilen her şey. */
+/**
+ * Batak: görüş, hamleler ve görüşten çıkarılabilen her şey.
+ * Eşlide koz söylenince ihalecinin eşi elini yere açar: o el herkese açık bilgidir (`openHand`) ve ihaleci oynar.
+ */
 import type { CardId, Suit } from "@king/engine";
 import { isRecord, type BaseView, type RuleField } from "../core.js";
 import { isCardId, isSuit, legalCards, type DoneTrick, type Play, type TrickRules } from "../cards/tricks.js";
@@ -53,11 +56,22 @@ export interface BatakView extends BaseView<BatakRules> {
   readonly history: readonly DoneTrick[];
   /** Kim kaç el aldı. */
   readonly tricks: readonly number[];
+  /** Eşli: eli yere açılan koltuk (ihalecinin eşi); açık el yoksa null. Onun sırasında kartı ihaleci seçer. */
+  readonly openSeat: number | null;
+  /** Yerdeki açık el; herkes görür. */
+  readonly openHand: readonly CardId[];
 }
 
 export const isTeamGame = (rules: BatakRules): boolean => rules.mode === "partners";
 /** Aynı takım aynı sayı. */
 export const teamsOf = (rules: BatakRules): number[] => [0, 1, 2, 3].map((s) => (isTeamGame(rules) ? s % 2 : s));
+
+/** Eli yere açılan koltuk: eşlide koz söylendikten sonra ihalecinin eşi. */
+export const openSeatOf = (at: Pick<BatakView, "rules" | "step" | "declarer">): number | null =>
+  isTeamGame(at.rules) && at.step === "play" && at.declarer !== null ? (at.declarer + 2) % 4 : null;
+
+/** Bu koltuğun sırasında kararı veren: açık elin kartını ihaleci seçer. */
+export const playerFor = (at: Pick<BatakView, "rules" | "step" | "declarer">, seat: number): number => (seat === openSeatOf(at) ? at.declarer! : seat);
 
 export const trickRules = (rules: BatakRules): TrickRules => ({ mustBeat: rules.mustBeat, mustRuff: true, trumpBreak: rules.trumpBreak });
 
@@ -68,9 +82,10 @@ export function lowestBid(view: Pick<BatakView, "bids" | "rules">): number | nul
   return next > MAX_BID ? null : next;
 }
 
+/** Sıradaki elden atılabilecek kartlar; kararı ben vermiyorsam boş. Sıra açık eldeyse onun kartları. */
 export function playableCards(view: BatakView): CardId[] {
-  if (view.phase !== "play" || view.step !== "play" || view.turn !== view.me) return [];
-  return legalCards(view.hand, { trick: view.trick, trump: view.trump, broken: view.broken, rules: trickRules(view.rules) });
+  if (view.phase !== "play" || view.step !== "play" || view.turn === null || playerFor(view, view.turn) !== view.me) return [];
+  return legalCards(view.turn === view.openSeat ? view.openHand : view.hand, { trick: view.trick, trump: view.trump, broken: view.broken, rules: trickRules(view.rules) });
 }
 
 /** Takımın (eşsizse oyuncunun) aldığı el. */

@@ -31,8 +31,8 @@ export function MeChip({ view, seats, label, children }: { view: BaseView; seats
   );
 }
 
-/** Oyuncu plakası: adı, puanı, sıra çerçevesi, kalan süre ve bağlantı notu. `size`: "compact" küçük, iki satır (ad; puan ve not); "line" küçük, tek satır (yatay ekran). */
-export function Plate({ view, seats, seat, score, size, children }: { view: BaseView; seats: SeatsInfo; seat: number; score?: ReactNode; size?: "compact" | "line"; children?: ReactNode }) {
+/** Oyuncu plakası: adı, puanı, sıra çerçevesi, kalan süre ve bağlantı notu. `size`: "compact" küçük, iki satır (ad; puan ve not); "line" küçük, tek satır (yatay ekran). `yours`: sırası gelince kararı ben veriyorum ("Sıra sende"); verilmezse yalnız kendi plakamda. */
+export function Plate({ view, seats, seat, score, size, yours = seat === view.me, children }: { view: BaseView; seats: SeatsInfo; seat: number; score?: ReactNode; size?: "compact" | "line"; yours?: boolean; children?: ReactNode }) {
   const name = seats.names[seat]!;
   const note = seats.note(seat);
   const turn = view.turn === seat;
@@ -46,7 +46,7 @@ export function Plate({ view, seats, seat, score, size, children }: { view: Base
         <span className={s.plateName}>{name}</span>
         {score !== undefined && <span className={s.plateScore}>{typeof score === "number" ? formatTotal(score) : score}</span>}
         {children}
-        {turn && seat === view.me && <span className={s.turnTag} data-label={strings.table.yourTurn} aria-hidden="true" />}
+        {turn && yours && <span className={s.turnTag} data-label={strings.table.yourTurn} aria-hidden="true" />}
         {note && <span className={s.plateNote}>{note}</span>}
       </span>
       {seats.timer?.seats.includes(seat) && <Countdown deadline={seats.timer.deadline} />}
