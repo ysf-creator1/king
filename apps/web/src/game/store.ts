@@ -35,6 +35,7 @@ import {
   type StepResult,
 } from "./session";
 import type { SaveSlot } from "./saveSlot";
+import { isStale } from "./unfinished";
 import { loadLevels, saveLevels } from "./lastLevels";
 import { DEFAULT_SETTINGS, announceFor, loadSettings, saveSettings, timingFor, type Settings } from "./settings";
 import {
@@ -168,6 +169,8 @@ export interface GameStoreState {
   leaveTable(): void;
   /** Oyunu bırak: kaydı siler. */
   abandonGame(): void;
+  /** Süresi dolan yarım oyunu siler (masada açık olana dokunmaz). */
+  dropStale(): void;
   updateSettings(patch: Partial<Settings>): void;
   updateTraining(next: TrainingSettings): void;
   /** Eğitici mod ekranını açar; kapanınca bulunduğu ekrana döner. */
@@ -471,6 +474,15 @@ export function createGameStore(deps: StoreDeps): GameStore {
         const value = deps.slot.load();
         const saved = isGameSession(value) && value.state.phase !== "gameOver" ? value : null;
         set({ saved, loaded: true });
+        get().dropStale();
+      },
+
+      dropStale() {
+        const { saved, session } = get();
+        if (saved === null || session !== null || !isStale(saved.updatedAt, now())) return;
+        deps.slot.clear();
+        saveCoachLog(null, storage);
+        set({ saved: null });
       },
 
       goTo(screen) {

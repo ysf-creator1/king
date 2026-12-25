@@ -88,7 +88,8 @@ export function watchUsage({ game, tables, online, track, now }: WatchDeps): () 
     else {
       // Kayıtlı ya da masadaki oyun bitmeden kayboldu ("Oyunu bırak" ya da üstüne yeni oyun).
       const gone = prev.saved ?? prev.session;
-      if (gone && gone.state.phase !== "gameOver" && next.saved?.id !== gone.id && next.session?.id !== gone.id) track("birakti", { g: "king", cevrimici: false });
+      // Menüdeyken kaybolan kayıt süresi dolduğu için silinmiştir (`dropStale`): bırakma sayılmaz.
+      if (gone && (prev.session || next.session) && gone.state.phase !== "gameOver" && next.saved?.id !== gone.id && next.session?.id !== gone.id) track("birakti", { g: "king", cevrimici: false });
     }
     if (next.settings !== prev.settings) {
       for (const [k, v] of Object.entries(next.settings)) {

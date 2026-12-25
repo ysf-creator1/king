@@ -16,8 +16,9 @@ export function openHandTable(declarer: number, plays: number, seed = 5): BatakS
 
 /** Masayı kayıtlı oyun olarak koyar: ana ekrandan "Devam et" ile açılır. */
 export async function saveBatak(page: Page, state: BatakState): Promise<void> {
-  const text = JSON.stringify({ game: "batak", state, players: 4, level: "easy", cast: ["hasmet", "gul", "sabri"], savedAt: 1 });
+  const text = JSON.stringify({ game: "batak", state, players: 4, level: "easy", cast: ["hasmet", "gul", "sabri"], savedAt: Date.now() });
   await page.addInitScript((value) => {
+    localStorage.setItem("king.unfinishedWiped", "1");
     if (!sessionStorage.getItem("batak")) localStorage.setItem("king.games.batak.table", value);
     sessionStorage.setItem("batak", "1");
   }, text);

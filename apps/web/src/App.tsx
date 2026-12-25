@@ -5,7 +5,9 @@ import { useCardScaleVar } from "./game/cardScale";
 import { unlockAudio } from "./game/feedback";
 import { attachFeedback } from "./game/feedbackCues";
 import { turnBack, watchFullscreen } from "./game/turnScreen";
+import { attachUnfinishedCleanup } from "./game/unfinished";
 import { useGame, useGameStore } from "./game/useGame";
+import { useTablesStore } from "./tables/useTables";
 import { Calc } from "./screens/calc/Calc";
 import { attachFeedbackSync } from "./feedback/sync";
 import { DayiCorner } from "./screens/feedback/DayiCorner";
@@ -46,6 +48,7 @@ import type { Screen } from "./game/store";
 export function App() {
   useCardScaleVar();
   const store = useGameStore();
+  const tables = useTablesStore();
   const screen = useGame((s) => s.screen);
   const deck = useGame((s) => s.settings.deck);
   const bigIndices = useGame((s) => s.settings.bigIndices);
@@ -65,6 +68,9 @@ export function App() {
       store.getState().goTo("online");
     }
   }, [store]);
+
+  // Süresi dolan yarım oyunlar silinir (açılışta depolar kendileri ayıklar).
+  useEffect(() => attachUnfinishedCleanup(store, tables), [store, tables]);
 
   // Telefonun geri tuşu bir önceki ekrana döner.
   useEffect(() => attachHistory(appNav(store, appOnlineStore())), [store]);

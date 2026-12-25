@@ -62,6 +62,8 @@ BASE_PATH=/king/ npm run build   # GitHub Pages gibi alt yolda yayın için
 - Gezinme: ekran `openScreen/closeScreen/goTo` ile değişir; geri tuşu `nav/history.ts` ile tarayıcı geçmişine bağlıdır, `history`'ye elle dokunma. Panel için `Sheet`, ekranın iç adımı için `useBackLayer` kullan. Ekran değişirken `location.reload()` çağırma: geçmiş düzeltmesi yenilemeyi iptal eder.
 - Ekran yönü: manifeste `orientation` ekleme (Android'de telefonun döndürme kilidini ezer ya da yönü sabitler). Otomatik döndürmesi kapalı Android telefonlar için masada "Ekranı yan çevir" düğmesi var (`game/turnScreen.ts`): Chrome yatay kilidi yalnız tam ekranda verir; iPhone'da kilit yok, düğme çıkmaz.
 - Samsung Internet koyu modda açık renkleri kendisi çevirir (kart siyah, kırmızı pembe olur). `index.html`'deki `color-scheme` etiketi ve `global.css`'teki `only dark` bunu önler; yalnız `dark` yetmez (`e2e/forcedDark.spec.ts`).
+- Yarım kalan oyun son hamleden 12 saat sonra silinir (`game/unfinished.ts`, kayıp sayılmaz). Testte elle kayıt koyarken `savedAt: Date.now()` ver; e2e'de ayrıca `king.unfinishedWiped` işaretini koy, yoksa ilk açılışta bir kez silinir.
+- `test:e2e` ile `vitrin`i aynı anda çalıştırma: ikisi de `apps/web/dist`e derler, vitrininki sunucusuzdur ve çevrimiçi testler düşer.
 - Service worker'ı uygulama kaydeder (`pwa/update.ts`, `injectRegister: false`).
 - TypeScript 6.0 kullanılıyor; typescript-eslint henüz 7'yi desteklemiyor (`<6.1`). Yükseltmeden önce kontrol et.
 - `vite.config.ts` → `workbox.globPatterns` içine `webmanifest` ekleme: eklenti manifesti kendisi ekler; iki kez girilince sw.js kurulumda çöker ve önbellek boş kalır.

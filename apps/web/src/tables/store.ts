@@ -8,6 +8,7 @@ import { createRandom } from "@king/engine";
 import { GAME_MODULES, IllegalMove, LEVELS, holdFactor, MODULE_IDS, normalizeRules, type BaseView, type GameModule, type Level, type ModuleId, type Rules } from "@king/games";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { Timing } from "../game/settings";
+import { isStale } from "../game/unfinished";
 import { recentQuestions } from "./recentQuestions";
 import { CHARACTERS, castFor, isCharacterId, type CharacterId } from "../bots/characters";
 
@@ -85,6 +86,8 @@ export interface TablesState {
   leave(): void;
   /** Oyunu sil. */
   abandon(): void;
+  /** Süresi dolan yarım oyunları siler (masada açık olana dokunmaz); sonuçlara yazılmaz. */
+  dropStale(): void;
   /** Bir oyunun istatistiğini sil. */
   clearResults(game: ModuleId): void;
 }
@@ -161,10 +164,14 @@ export async function wordsFor(game: ModuleId): Promise<void> {
 /** Gerçek zamanlı oyunda oyuncunun işi bitince (kelimeyi buldu ya da geçti) kalan botlar hızlı oynatılır. */
 const FAST_FORWARD = 8;
 
-/** Kayıt okunabiliyor mu: eski sürümün durumu görüş üretemiyorsa atılır. */
-function loadTable(storage: Storage | undefined, id: ModuleId): LocalTable | null {
+/** Kayıt okunabiliyor mu: eski sürümün durumu görüş üretemiyorsa atılır; süresi dolan silinir. */
+function loadTable(storage: Storage | undefined, id: ModuleId, now: number): LocalTable | null {
   let raw = read(storage, SAVE_KEY(id)) as LocalTable | null;
   if (raw === null || raw.game !== id || !LEVELS.includes(raw.level)) return null;
+  if (isStale(raw.savedAt, now)) {
+    write(storage, SAVE_KEY(id), null);
+    return null;
+  }
   if (raw.cast !== undefined && !(Array.isArray(raw.cast) && raw.cast.every(isCharacterId))) {
     // Bozuk karakter listesi: masa sürer, adlar varsayılana döner.
     const { cast: _bad, ...rest } = raw;
@@ -321,7 +328,7 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
     return {
       results: loadResults(storage),
       saved: Object.fromEntries(MODULE_IDS.flatMap((id) => {
-        const table = loadTable(storage, id);
+        const table = loadTable(storage, id, now());
         return table === null ? [] : [[id, table]];
       })),
       options: Object.fromEntries(MODULE_IDS.map((id) => [id, loadOptions(storage, id)])) as Record<ModuleId, TableOptions>,
@@ -376,6 +383,14 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
         const { [table.game]: _gone, ...others } = get().saved;
         write(storage, SAVE_KEY(table.game), null);
         set({ table: null, view: null, saved: others });
+      },
+
+      dropStale() {
+        const { saved, table } = get();
+        const stale = MODULE_IDS.filter((id) => saved[id] !== undefined && table?.game !== id && isStale(saved[id].savedAt, now()));
+        if (stale.length === 0) return;
+        for (const id of stale) write(storage, SAVE_KEY(id), null);
+        set({ saved: Object.fromEntries(Object.entries(saved).filter(([id]) => !stale.includes(id as ModuleId))) });
       },
     };
   });

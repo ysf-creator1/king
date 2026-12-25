@@ -55,7 +55,7 @@ function readyToFinish(scores = [20, 20, 20, 20]) {
     hands: [hand, spare.slice(0, 14), spare.slice(14, 28), spare.slice(28, 42)],
     pile: spare.slice(42, 80).filter((x) => x !== kindFrom(3, 1) + 53),
   };
-  localStorage.setItem("king.games.okey.table", JSON.stringify({ game: "okey", state: next, players: 4, level: "easy", savedAt: 1 }));
+  localStorage.setItem("king.games.okey.table", JSON.stringify({ game: "okey", state: next, players: 4, level: "easy", savedAt: Date.now() }));
 }
 
 describe("yeni oyunların ekranları", () => {
@@ -144,7 +144,7 @@ describe("yeni oyunların ekranları", () => {
   it("turnuva tavlasında bilgisayar katlayınca Kabul et ve Pes et çıkar; kabul edince sıra ona döner", () => {
     const base = GAME_MODULES.turnuvaTavla.create({ matchTo: 3, crawford: true, backgammon: true }, 2, 1);
     const state = { ...base, phase: "play" as const, turn: 1, step: "roll" as const, dice: [], opening: null, cube: { value: 1, owner: null, offer: 1, crawford: false } };
-    localStorage.setItem("king.games.turnuvaTavla.table", JSON.stringify({ game: "turnuvaTavla", state, players: 2, level: "hard", savedAt: 1 }));
+    localStorage.setItem("king.games.turnuvaTavla.table", JSON.stringify({ game: "turnuvaTavla", state, players: 2, level: "hard", savedAt: Date.now() }));
     const { store, tables } = setup();
     act(() => store.getState().resumeTable("turnuvaTavla"));
     expect(button(format(strings.tavla.drop, { n: 1 }))).toBeEnabled();
@@ -168,7 +168,7 @@ describe("yeni oyunların ekranları", () => {
         st = game.apply(st, seat, game.decide(game.viewFor(st, seat), "easy", random));
       }
     }
-    localStorage.setItem("king.games.ucBesSekiz.table", JSON.stringify({ game: "ucBesSekiz", state, players: 3, level: "easy", savedAt: 1 }));
+    localStorage.setItem("king.games.ucBesSekiz.table", JSON.stringify({ game: "ucBesSekiz", state, players: 3, level: "easy", savedAt: Date.now() }));
     const { store, tables } = setup();
     act(() => store.getState().resumeTable("ucBesSekiz"));
     const hand = () => within(screen.getByRole("group", { name: strings.table.yourHand })).getAllByRole("button");
@@ -230,7 +230,7 @@ describe("101 masası", () => {
     const onTable = (patch.table ?? []).flatMap((m) => m.tiles);
     const spare = Array.from({ length: 106 }, (_, i) => (i * 37) % 106).filter((x) => !hand.includes(x) && !onTable.includes(x) && x !== kindFrom(1, 5));
     const next = { ...state, turn: 0, step: "play", indicator: kindFrom(1, 5), hands: [hand, spare.slice(0, 21), spare.slice(21, 42), spare.slice(42, 63)], pile: spare.slice(63), ...patch };
-    localStorage.setItem("king.games.yuzBir.table", JSON.stringify({ game: "yuzBir", state: next, players: 4, level: "easy", savedAt: 1 }));
+    localStorage.setItem("king.games.yuzBir.table", JSON.stringify({ game: "yuzBir", state: next, players: 4, level: "easy", savedAt: Date.now() }));
     const made = setup(undefined, training);
     act(() => made.store.getState().resumeTable("yuzBir"));
     return made;
@@ -390,7 +390,7 @@ describe("Papaz Kimde masası", () => {
     const game = GAME_MODULES.papazKimde;
     const base = game.create({ rounds: 1 }, 3, 1) as PapazState;
     const state: PapazState = { ...base, turn: 0, hands: [["H5", "C7", "S8"], ["S13", "H2", "D4"], ["S5", "D9", "C3"]], out: [], lastDraw: null, lastCard: null };
-    localStorage.setItem("king.games.papazKimde.table", JSON.stringify({ game: "papazKimde", state, players: 3, level: "easy", savedAt: 1 }));
+    localStorage.setItem("king.games.papazKimde.table", JSON.stringify({ game: "papazKimde", state, players: 3, level: "easy", savedAt: Date.now() }));
     const { tables, store } = setup();
     act(() => store.getState().resumeTable("papazKimde"));
     const label = format(strings.papaz.pairLabel, { card: cardName("S5"), mate: cardName("H5") });

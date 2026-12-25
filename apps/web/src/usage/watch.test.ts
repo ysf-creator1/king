@@ -63,6 +63,13 @@ describe("kullanım kayıtları: depo izleyicisi", () => {
     ]);
   });
 
+  it("süresi dolup menüde silinen King oyunu bırakma sayılmaz", () => {
+    const { game, events } = setup();
+    game.setState({ saved: kingSession("a") });
+    game.setState({ saved: null });
+    expect(events).toEqual([]);
+  });
+
   it("King: yeni oyun, bitiş; bitmiş oyundan kalkmak bırakma sayılmaz, bitmeyen silinince sayılır", () => {
     const { game, events } = setup();
     game.setState({ screen: "table", session: kingSession("a") });
