@@ -24,7 +24,7 @@ import { useTables } from "../../tables/useTables";
 import { VOICE_MAX_SEATS, type ReactionId } from "@king/protocol";
 import { moduleOf } from "../../tables/store";
 import { rememberQuestion } from "../../tables/recentQuestions";
-import { BIG_EVENTS, BIG_NOTES, moduleMoment } from "../../reactions/moments";
+import { BIG_NOTES, LOUD_EVENTS, moduleMoment } from "../../reactions/moments";
 import { Reactions } from "../reactions/Reactions";
 
 const t = strings.tables;
@@ -78,7 +78,8 @@ function useCues(view: BaseView, canAct: boolean, { sound, vibration }: Settings
     if (sound) {
       const won = view.phase === "over" && (view.winners ?? []).includes(view.me);
       if (won && fresh.some((e) => e.type === "finish")) playSound("win");
-      else if (fresh.some((e) => BIG_EVENTS.has(e.type)) || (fresh.some((e) => e.type === "finish") && view.result?.notes.some((n) => BIG_NOTES.has(n.code)))) playSound("big");
+      else if (fresh.some((e) => e.type === "sunk")) playSound("penalty");
+      else if (fresh.some((e) => LOUD_EVENTS.has(e.type)) || (fresh.some((e) => e.type === "finish") && view.result?.notes.some((n) => BIG_NOTES.has(n.code)))) playSound("big");
       else if (fresh.some((e) => e.type === "finish" || e.type === "trick")) playSound("trick");
       else if (fresh.some((e) => e.type.startsWith("penalty"))) playSound("penalty");
       else if (fresh.length > 0) playSound("card");
@@ -164,7 +165,7 @@ export function ModuleTable({
     else if (event)
       setNote({
         id: -event.id,
-        big: BIG_EVENTS.has(event.type),
+        big: LOUD_EVENTS.has(event.type),
         text: format(textFor(texts, [event.type], event.seat === view.me)!, {
           name: seats.names[event.seat] ?? "",
           n: valueText(event.value),

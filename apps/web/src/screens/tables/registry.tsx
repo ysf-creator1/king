@@ -1,3 +1,4 @@
+import type { UcluBatakView } from "@king/games";
 import { kastetPartners, partnerOf, standing, type DamaView, type DominoView, type KastetView, type KelimeDizmeView, type KelimeYarisiView, type PerisanView, type SatrancView, type BatakView, type BaseView, type PistiView, type PisYediliView, type TavlaView, type TurnuvaView, type KizView, type ModuleId, type OkeyView, type PapazView, type UcBesSekizView, type YuzBirView } from "@king/games";
 import type { ComponentType } from "react";
 import { format, formatTotal, strings } from "../../i18n";
@@ -62,6 +63,7 @@ const kelimedizmeFiles = loader(async () => {
   return board;
 });
 const kelimeyarisiFiles = loader(() => import("./kelimeyarisi/KelimeYarisiBoard"));
+const uclubatakFiles = loader(() => import("./uclubatak/UcluBatakBoard"));
 // yeni-oyun: dosya
 
 const t = strings.tables;
@@ -181,6 +183,12 @@ export const GAME_UI: Readonly<Record<ModuleId, GameUi>> = {
     roundWord: "game",
     rank: standing,
     subtitle: (view) => format(strings.kelimeYarisi.subtitle, { n: view.question + 1, total: view.rules.words }),
+  }),
+  ucluBatak: ui<UcluBatakView>({
+    load: uclubatakFiles,
+    Board: lazyPart(uclubatakFiles, (m) => m.UcluBatakBoard),
+    Reveal: lazyPart(uclubatakFiles, (m) => m.UcluBatakReveal),
+    subtitle: (view) => format(t.dealOf, { n: view.round + 1, total: view.rules.rounds }),
   }),
   // yeni-oyun: ekran
 };

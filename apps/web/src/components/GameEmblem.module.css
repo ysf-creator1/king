@@ -165,3 +165,34 @@
   width: 46px;
   height: 46px;
 }
+
+/* Üç as, alttan birleşen yelpaze; öbür simgelerle aynı yeri kaplar. */
+.fan {
+  position: relative;
+  display: block;
+  width: 52px;
+  height: 70px;
+}
+
+.fan > * {
+  position: absolute;
+  left: 7px;
+  top: 8px;
+  width: 38px;
+  height: 54px;
+  font-size: 19px;
+  transform-origin: 50% 115%;
+}
+
+.fan > :first-child {
+  transform: rotate(-17deg);
+}
+
+.fan > :last-child {
+  transform: rotate(17deg);
+}
+
+.fan svg {
+  width: 16px;
+  height: 16px;
+}

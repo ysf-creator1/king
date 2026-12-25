@@ -9,7 +9,7 @@
  */
 
 /** Çevrimiçi oynanabilen oyunlar. "king" dışındakiler `@king/games` modülleridir (kimlikler aynı). */
-export const GAME_KINDS = ["king", "okey", "yuzBir", "batak", "tavla", "pisti", "pisYedili", "papazKimde", "ucBesSekiz", "turnuvaTavla", "kizTavlasi", "perisan", "dama", "satranc", "domino", "kastet", "kelimeDizme", "kelimeYarisi"] as const;
+export const GAME_KINDS = ["king", "okey", "yuzBir", "batak", "tavla", "pisti", "pisYedili", "papazKimde", "ucBesSekiz", "turnuvaTavla", "kizTavlasi", "perisan", "dama", "satranc", "domino", "kastet", "kelimeDizme", "kelimeYarisi", "ucluBatak"] as const;
 export type GameKind = (typeof GAME_KINDS)[number];
 export type ModuleGameKind = Exclude<GameKind, "king">;
 

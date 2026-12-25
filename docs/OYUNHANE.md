@@ -13,7 +13,7 @@ King (Rıfkı) uygulaması bitti ve yayında. Kullanıcının asıl hayali, büt
 - Üç farklı karakterde test oyuncusu uygulamayı dener, bulguları düzeltilir.
 
 **Oyun listesi**
-- Kart: King ✓, Batak, Pişti, Pis Yedili, Papaz Kimde, 3-5-8
+- Kart: King ✓, Batak, Gömmeli Batak (3 kişi), Pişti, Pis Yedili, Papaz Kimde, 3-5-8
 - Taş: Okey, 101, Perişan, Domino, Kastet
 - Tahta: Tavla, Turnuva tavlası, Kız tavlası, Dama, Satranç
 - Kelime: Kelime Dizmece, Kelime Yarışı

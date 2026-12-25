@@ -4,7 +4,7 @@ Kahvehane oyunları tek uygulamada: kart, okey, tavla, satranç, dama, domino ve
 
 | Bölüm | Oyunlar |
 |---|---|
-| Kart oyunları | King (Rıfkı), Batak, Pişti, Pis Yedili, Papaz Kimde, 3-5-8 |
+| Kart oyunları | King (Rıfkı), Batak, Gömmeli Batak, Pişti, Pis Yedili, Papaz Kimde, 3-5-8 |
 | Taş oyunları | Okey, 101, Perişan, Domino, Kastet |
 | Tahta oyunları | Tavla, Turnuva tavlası, Kız tavlası, Dama, Satranç |
 | Kelime oyunları | Kelime Dizmece, Kelime Yarışı |

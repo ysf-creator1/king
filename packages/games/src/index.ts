@@ -38,6 +38,8 @@ export { findPlacements, type Placement } from "./kelimedizme/ai.js";
 export { kelimeDizmeGame, type KelimeDizmeState } from "./kelimedizme/game.js";
 export * from "./kelimeyarisi/view.js";
 export { kelimeYarisiGame, type KelimeYarisiState } from "./kelimeyarisi/game.js";
+export * from "./uclubatak/view.js";
+export { ucluBatakGame, type UcluBatakState } from "./uclubatak/game.js";
 // yeni-oyun: dışa aktarım
 
 import { okeyGame } from "./okey/game.js";
@@ -56,6 +58,7 @@ import { dominoGame } from "./domino/game.js";
 import { kastetGame } from "./kastet/game.js";
 import { kelimeDizmeGame } from "./kelimedizme/game.js";
 import { kelimeYarisiGame } from "./kelimeyarisi/game.js";
+import { ucluBatakGame } from "./uclubatak/game.js";
 // yeni-oyun: içe aktarım
 
 /** Oyun kimliği (menüdeki `GameId` ile aynı) → modül. King burada değil: kendi motoru var. */
@@ -77,6 +80,7 @@ export const GAME_MODULES = {
   kastet: kastetGame,
   kelimeDizme: kelimeDizmeGame,
   kelimeYarisi: kelimeYarisiGame,
+  ucluBatak: ucluBatakGame,
   // yeni-oyun: modül
 } as const;
 

@@ -1,0 +1,112 @@
+/* Gömmeli Batak: dibin açılışı. */
+
+.dip {
+  --card-w: calc(58px * var(--card-k, 1));
+  --card-h: calc(82px * var(--card-k, 1));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Dik telefonda rakiplerin yelpazesinin altına iner. */
+@media (orientation: portrait) {
+  .dip {
+    margin-top: 110px;
+  }
+}
+
+.cards {
+  display: flex;
+  gap: 6px;
+  perspective: 700px;
+}
+
+/* Yan telefonda iki rakibin arasına sığar. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .dip {
+    --card-w: 46px;
+    --card-h: 65px;
+    gap: 6px;
+  }
+
+  .cards {
+    gap: 4px;
+  }
+}
+
+.slot {
+  position: relative;
+  width: var(--card-w);
+  height: var(--card-h);
+  border-radius: var(--radius-card);
+}
+
+.back,
+.face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  animation: calc(230ms * var(--motion, 2)) cubic-bezier(0.3, 0.9, 0.4, 1) var(--at) both;
+}
+
+.back {
+  transform: rotateY(180deg);
+  animation-name: dipAway;
+}
+
+.face {
+  animation-name: dipOpen;
+}
+
+/* Koz ya da as: dönüşü bitince altın bir ışık halkası kalır. */
+.slot[data-lucky]::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: calc(var(--radius-card) + 3px);
+  box-shadow:
+    0 0 0 3px var(--color-accent),
+    0 0 18px 4px var(--color-accent);
+  pointer-events: none;
+  animation: dipGlow calc(200ms * var(--motion, 2)) ease-out calc(var(--at) + 200ms * var(--motion, 2)) both;
+}
+
+.news {
+  margin: 0;
+  padding: 4px 14px;
+  border-radius: var(--radius-chip);
+  background: var(--color-plate-bg);
+  font-size: calc(15px * var(--table-text));
+  font-weight: 700;
+  white-space: nowrap;
+  animation: dipGlow calc(200ms * var(--motion, 2)) ease-out calc(620ms * var(--motion, 2)) both;
+}
+
+@keyframes dipAway {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(180deg);
+  }
+}
+
+@keyframes dipOpen {
+  from {
+    transform: rotateY(-180deg);
+  }
+  to {
+    transform: rotateY(0deg);
+  }
+}
+
+@keyframes dipGlow {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

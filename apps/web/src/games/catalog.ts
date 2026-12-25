@@ -24,6 +24,7 @@ export const GAME_IDS = [
   "kastet",
   "kelimeDizme",
   "kelimeYarisi",
+  "ucluBatak",
   // yeni-oyun: kimlik
 ] as const;
 export type GameId = (typeof GAME_IDS)[number];
@@ -42,6 +43,7 @@ export interface GameInfo {
 /** Bölüm içindeki sıra: en çok oynanan üstte. */
 export const GAMES: readonly GameInfo[] = [
   { id: "batak", section: "cards", ready: true, players: [4, 4] },
+  { id: "ucluBatak", section: "cards", ready: true, players: [3, 3] },
   { id: "king", section: "cards", ready: true, players: [4, 4] },
   { id: "pisti", section: "cards", ready: true, players: [2, 4] },
   { id: "pisYedili", section: "cards", ready: true, players: [2, 4] },

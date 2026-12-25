@@ -7,15 +7,15 @@ import s from "./Tables.module.css";
 
 /**
  * Kural satırlarını masa ayarına uydurur: `{anahtar}` ayarın değeriyle dolar; `?anahtar ` ile başlayan satır
- * yalnız o ayar açıksa çıkar.
+ * yalnız o ayar açıksa, `?!anahtar ` ile başlayan yalnız kapalıysa çıkar.
  */
 export function ruleLines(lines: readonly string[], rules: Readonly<Record<string, unknown>>): string[] {
   const values: Record<string, string | number> = {};
   for (const [key, value] of Object.entries(rules)) if (typeof value === "number" || typeof value === "string") values[key] = value;
   if (typeof rules.minBid === "number") values.minBidLess = rules.minBid - 1;
   return lines.flatMap((line) => {
-    const when = /^\?(\w+) /.exec(line);
-    if (when && !rules[when[1]!]) return [];
+    const when = /^\?(!?)(\w+) /.exec(line);
+    if (when && Boolean(rules[when[2]!]) === (when[1] === "!")) return [];
     return [format(when ? line.slice(when[0].length) : line, values)];
   });
 }

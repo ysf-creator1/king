@@ -15,6 +15,17 @@ function CardEmblem({ rank, suit }: { rank: string; suit: Suit }) {
   );
 }
 
+/** Üç kişilik batak: yelpaze gibi açılmış üç as. */
+function FanEmblem() {
+  return (
+    <span className={s.fan}>
+      {(["H", "C", "S"] as const).map((suit) => (
+        <CardEmblem key={suit} rank="A" suit={suit} />
+      ))}
+    </span>
+  );
+}
+
 function TileEmblem({ number, tone }: { number: string; tone: "red" | "blue" }) {
   return (
     <span className={[s.tile, tone === "red" ? s.red : s.blue].join(" ")}>
@@ -125,6 +136,7 @@ const EMBLEMS: Record<GameId, ReactNode> = {
       </svg>
     </span>
   ),
+  ucluBatak: <FanEmblem />,
   // yeni-oyun: simge
 };
 

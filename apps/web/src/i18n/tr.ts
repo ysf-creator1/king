@@ -50,6 +50,7 @@ export const tr = {
     kastet: { name: "Kastet", tagline: "Yerdeki taşlar herkesin" },
     kelimeDizme: { name: "Kelime Dizmece", tagline: "Harfleri diz, puanı topla" },
     kelimeYarisi: { name: "Kelime Yarışı", tagline: "Karışık harfte kelimeyi bul" },
+    ucluBatak: { name: "Gömmeli Batak", tagline: "3 kişilik batak" },
     // yeni-oyun: games
   },
   gameMenu: {
@@ -123,6 +124,10 @@ export const tr = {
       jack: "{name} vale attı: {suit} olsun",
       penaltyDraw: "{name} {n} kart çekti",
       out: "{name} kartlarını bitirdi",
+      kept: "{name} sözünü tuttu: {n}",
+      keptMe: "Sözünü tuttun: {n}!",
+      sunk: "{name} BATTI!",
+      sunkMe: "BATTIN!",
       /** Olayı yapan sensen ("Sen 6-6 attı" yerine). */
       showMe: "Göstergeyi gösterdin",
       openMe: "{n} ile açtın",
@@ -258,6 +263,12 @@ export const tr = {
       turnuvaTavla_marsMe: "Mars yaptın: {n} sayı",
       turnuvaTavla_backgammonMe: "Üçlü mars yaptın: {n} sayı",
       turnuvaTavla_droppedMe: "Pes ettin: rakibin {n} sayı aldı",
+      ucluBatak_madeMe: "{n} dedin ve tuttun",
+      ucluBatak_failedMe: "{n} dedin ve battın",
+      ucluBatak_zeroMe: "Hiç el alamadın: −{n}",
+      ucluBatak_made: "{name} {n} dedi ve tuttu",
+      ucluBatak_failed: "{name} {n} dedi ve battı",
+      ucluBatak_zero: "{name} hiç el alamadı: −{n}",
       batak_madeMe: "{n} dedin ve tuttun",
       batak_failedMe: "{n} dedin ve battın",
       batak_zeroMe: "Hiç el alamadın: −{n}",
@@ -702,6 +713,23 @@ export const tr = {
     standings: "Sıralama",
     pointsHint: "Bulma sırasına göre {a}, {b}, {c}, {d} puan",
   },
+  ucluBatak: {
+    kitty: "Yerde {n} kapalı kart",
+    dipLabel: "Yerden gelen: {cards}",
+    dipBoth: "Yerden {trumps} koz, {aces} as geldi",
+    dipTrumps: "Yerden {trumps} koz geldi",
+    dipAces: "Yerden {aces} as geldi",
+    dipNone: "Yerden koz da as da gelmedi",
+    take: "Yerdeki 4 kartı al",
+    taking: "{name} yerdeki 4 kartı alıyor",
+    yourBury: "Yere indireceğin 4 karta dokun, sonra İndir'e bas. Yanlış seçtiğine bir daha dokun",
+    burying: "{name} indireceği 4 kartı seçiyor",
+    buryPick: "Yere indirmek için 4 kart seç",
+    bury: "İndir ({n}/{of})",
+    revealDip: "Yerden gelen",
+    revealBuried: "{name} indirdi",
+    revealBuriedMe: "İndirdiğin",
+  },
   // yeni-oyun: bölüm
   /** Masa ayarları ekranındaki kurallar; anahtarlar oyunun `fields` listesiyle aynı. */
   gameFields: {
@@ -808,6 +836,11 @@ export const tr = {
         hint: "Karışıkta kolay başlar, giderek zorlaşır",
         options: { all: "Karışık", easy: "Kolay", medium: "Orta", hard: "Zor", extreme: "Ekstra zor" },
       },
+    },
+    ucluBatak: {
+      rounds: { name: "Kaç el", hint: "Sonunda en çok puanı olan kazanır", option: "{n} el" },
+      minBid: { name: "En düşük ihale", hint: "Herkes geçerse ilk konuşana bir eksiği kalır" },
+      open: { name: "Yerdeki kartlar önce açılır", hint: "İhaleyi alan 4 kartı görüp alır, sonra 4 kart indirir" },
     },
     // yeni-oyun: gameFields
   },
@@ -1176,6 +1209,28 @@ export const tr = {
       {
         title: "Puan",
         lines: ["Bulma sırasına göre 10, 7, 5 ve 3 puan. Kalabalık yarışta sonrakiler de puan alır: 10. sıraya kadar 2, sonrası 1. Bulamayan puan almaz.", "Oyun sonunda puanlar eşitse toplam süresi kısa olan kazanır."],
+      },
+    ],
+    ucluBatak: [
+      {
+        title: "Amaç",
+        lines: ["Üç kişi oynanır, herkes kendi adına. Kaç el alacağını söylersin ve sözünü tutmaya çalışırsın.", "Bir el: üç kişi sırayla birer kart atar, en büyük kart eli alır. Toplam 16 el vardır."],
+      },
+      {
+        title: "Dağıtım ve ihale",
+        lines: ["Herkese 16 kart dağıtılır, 4 kart kapalı olarak yerde kalır.", "En küçük söz {minBid}; her söz öncekinden büyük olur. Pas diyen bir daha konuşamaz.", "En çok diyen ihaleyi alır ve kozu seçer.", "Herkes pas derse ihale ilk konuşana {minBidLess} ile kalır."],
+      },
+      {
+        title: "Kart indirmek",
+        lines: ["?!open İhaleyi alan, yerdeki 4 kartı görmeden elinden 4 kart seçip kapalı indirir. Sonra yerdeki 4 kart ona gelir; içinden ne çıkarsa şansına.", "?open Koz söylenince yerdeki 4 kart önce açılır. İhaleyi alan onları eline alır, sonra istemediği 4 kartı kapalı indirir.", "Yerden gelen kartları herkes görür. İndirilenler oyuna girmez, el sayılmaz; el bitince gösterilir.", "İpucu: az kartın olan rengi indirip bitirirsen o renkte koz atabilirsin."],
+      },
+      {
+        title: "Kart atmak",
+        lines: ["İlk eli ihaleyi alan açar. Eli alan sonrakini açar.", "Açılan renkten atarsın. Yerdeki kartı geçebiliyorsan geçmek zorundasın.", "O renk sende yoksa koz atarsın. Koz her kartı geçer.", "Bir ele koz atılmadan kozla açılmaz."],
+      },
+      {
+        title: "Puan",
+        lines: ["İhaleyi alan sözünü tutarsa söylediği kadar artı, tutamazsa o kadar eksi yazar.", "Diğerleri aldığı el kadar artı yazar. Hiç el alamayan ihale kadar eksi yazar.", "{rounds} el sonunda en çok puanı olan kazanır."],
       },
     ],
     // yeni-oyun: gameRules

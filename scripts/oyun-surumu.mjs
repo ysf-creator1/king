@@ -36,6 +36,7 @@ export const GAME_DIRS = {
   kastet: "kastet",
   kelimeDizme: "kelimedizme",
   kelimeYarisi: "kelimeyarisi",
+  ucluBatak: "uclubatak",
   // yeni-oyun: klasör
 };
 

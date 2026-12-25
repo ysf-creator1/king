@@ -164,6 +164,25 @@ export const GAMES: readonly Game[] = [
     },
   },
   {
+    name: "Gömmeli Batak",
+    section: "Kart oyunları",
+    slow: true,
+    async step(page) {
+      if (await tap(page, /^\d+ de$/)) return;
+      if (await tap(page, /olsun$/)) return;
+      if (await tap(page, "Yerdeki 4 kartı al")) return;
+      // Gömme: kartlar tek dokunuşla seçilir, dört olunca "İndir" etkinleşir.
+      if (await tap(page, /^İndir/)) return;
+      if (await page.getByRole("button", { name: /^(İndir|Yere indirmek)/ }).isVisible()) {
+        const card = page.getByRole("group", { name: "Elin" }).locator('button:not([aria-disabled]):not([aria-label*="seçili"])').first();
+        const point = await visiblePoint(card).catch(() => null);
+        if (point) await page.mouse.click(point.x, point.y);
+        return;
+      }
+      await playCard(page);
+    },
+  },
+  {
     name: "Pis Yedili",
     section: "Kart oyunları",
     async step(page) {
