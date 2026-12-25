@@ -840,7 +840,7 @@ export const tr = {
     ucluBatak: {
       rounds: { name: "Kaç el", hint: "Sonunda en çok puanı olan kazanır", option: "{n} el" },
       minBid: { name: "En düşük ihale", hint: "Herkes geçerse ilk konuşana bir eksiği kalır" },
-      open: { name: "Yerdeki kartlar önce açılır", hint: "İhaleyi alan 4 kartı görüp alır, sonra 4 kart indirir" },
+      open: { name: "Önce yerdekiler alınır", hint: "İhaleyi alan 4 kartı eline alıp görür, sonra 4 kart indirir" },
     },
     // yeni-oyun: gameFields
   },
@@ -1222,7 +1222,7 @@ export const tr = {
       },
       {
         title: "Kart indirmek",
-        lines: ["?!open İhaleyi alan, yerdeki 4 kartı görmeden elinden 4 kart seçip kapalı indirir. Sonra yerdeki 4 kart ona gelir; içinden ne çıkarsa şansına.", "?open Koz söylenince yerdeki 4 kart önce açılır. İhaleyi alan onları eline alır, sonra istemediği 4 kartı kapalı indirir.", "Yerden gelen kartları herkes görür. İndirilenler oyuna girmez, el sayılmaz; el bitince gösterilir.", "İpucu: az kartın olan rengi indirip bitirirsen o renkte koz atabilirsin."],
+        lines: ["?!open İhaleyi alan, yerdeki 4 kartı görmeden elinden 4 kart seçip kapalı indirir. Sonra yerdeki 4 kart ona gelir; içinden ne çıkarsa şansına.", "?open İhaleyi alan, yerdeki 4 kartı önce eline alır, sonra istemediği 4 kartı kapalı indirir.", "Yerden gelen ve indirilen kartları yalnız ihaleyi alan görür; el bitince herkese gösterilir.", "İndirilenler oyuna girmez, el sayılmaz.", "İpucu: az kartın olan rengi indirip bitirirsen o renkte koz atabilirsin."],
       },
       {
         title: "Kart atmak",

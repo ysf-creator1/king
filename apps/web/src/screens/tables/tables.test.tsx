@@ -487,7 +487,7 @@ describe("kurallar sayfası masa ayarına uyar", () => {
     const uclu = (open: boolean) => ruleLines(strings.gameRules.ucluBatak.flatMap((section) => section.lines), { rounds: 6, minBid: 7, open });
     expect(uclu(false).some((l) => l.includes("görmeden"))).toBe(true);
     expect(uclu(true).some((l) => l.includes("görmeden"))).toBe(false);
-    expect(uclu(true).some((l) => l.includes("önce açılır"))).toBe(true);
+    expect(uclu(true).some((l) => l.includes("önce eline alır"))).toBe(true);
     const batak = ruleLines(
       strings.gameRules.batak.flatMap((section) => section.lines),
       { mode: "partners", minBid: 8, rounds: 13, mustBeat: false, trumpBreak: true, zeroPenalty: true },

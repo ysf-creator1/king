@@ -11,8 +11,8 @@ Motorun doğru kaynağı. Kod: `packages/games/src/uclubatak/`, ortak el kuralla
 ## Kart indirme (gömme)
 
 - İhaleyi alan **önce kozu söyler**, sonra yerdeki 4 kapalı kartı **görmeden** elinden 4 kart seçip kapalı indirir. İndirince yerdeki 4 kart ona gelir (kullanıcı kararı, 25.12.2026; kaynakların çoğu da böyle).
-- Yerden gelen kartlar açılır, herkes görür (Vikipedi). İndirilenleri yalnız indiren bilir; oyuna girmez, el sayılmaz, el bitince gösterilir.
-- **Yerdeki kartlar önce açılır** (ayar): 4 kart görülüp alınır, sonra 4 kart indirilir.
+- Yerden gelenleri de indirilenleri de **yalnız ihaleyi alan görür** (kullanıcı kararı, 25.12.2026; Vikipedi "herkes görür" der). İndirilenler oyuna girmez, el sayılmaz. El bitince ikisi de gösterilir.
+- **Önce yerdekiler alınır** (ayar): 4 kart görülüp alınır, sonra 4 kart indirilir.
 
 ## Oynanış ve puan
 
@@ -25,12 +25,12 @@ Motorun doğru kaynağı. Kod: `packages/games/src/uclubatak/`, ortak el kuralla
 |---|---|---|
 | El sayısı (`rounds`) | 6 | 3, 9, 12 |
 | En düşük ihale (`minBid`) | 7 | 6, 8 |
-| Yerdeki kartlar önce açılır (`open`) | Kapalı | Açık |
+| Önce yerdekiler alınır (`open`) | Kapalı | Açık |
 
 ## Yapay zekâ (25.12.2026 ölçümü, el başına ortalama)
 
 Olağan oyun: Zor 4,40 – Orta 3,40. Kartlar önce açılınca: Zor 4,56 – Orta 3,13; Zor 4,66 – Kolay 2,45; Orta 4,37 – Kolay 2,85.
-Zor, dibi ve rakip elleri dağıtıp gömerek oynatır; masada açılan dibin öbür rakipte olamayacağını bilir.
+Zor, yerdekileri ve rakip elleri dağıtıp kart indirerek oynatır.
 
 ## Kaynak
 

@@ -46,7 +46,7 @@ export interface UcluBatakView extends BaseView<UcluBatakRules> {
   readonly contract: number | null;
   readonly trump: Suit | null;
   readonly broken: boolean;
-  /** Dipten çıkan kartlar: açılınca herkese (olağan oyunda dört kart indirildikten sonra). Yoksa boş. */
+  /** Dipten çıkan kartlar: yalnız ihaleciye (olağan oyunda dört kart indirdikten sonra); el bitince herkese. Yoksa boş. */
   readonly dip: readonly CardId[];
   /** Dip hâlâ masada mı. */
   readonly dipOnTable: boolean;

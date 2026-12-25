@@ -56,7 +56,8 @@ describe("Gömmeli Batak", () => {
     const me = state.declarer!;
     const other = (me + 1) % 3;
     expect(state.step).toBe("take");
-    expect(ucluBatakGame.viewFor(state, other).dip).toEqual(state.kitty);
+    expect(ucluBatakGame.viewFor(state, me).dip).toEqual(state.kitty);
+    expect(ucluBatakGame.viewFor(state, other).dip).toEqual([]);
     state = run(state, { type: "take" });
     expect(state.hands[me]).toHaveLength(20);
     const [a, b] = state.hands[me]!;
@@ -70,7 +71,7 @@ describe("Gömmeli Batak", () => {
     expect(ucluBatakGame.viewFor(state, other).buried).toEqual([]);
   });
 
-  it("olağan oyun: dört kart görmeden indirilir, sonra yerdekiler gelir ve herkes görür", () => {
+  it("olağan oyun: dört kart görmeden indirilir, sonra yerdekiler gelir; yalnız ihaleci görür", () => {
     let state = run(start(), bid(16), { type: "trump", suit: "H" });
     const me = state.declarer!;
     expect(state.step).toBe("bury");
@@ -82,7 +83,7 @@ describe("Gömmeli Batak", () => {
     expect(state.step).toBe("play");
     expect(state.hands[me]).toEqual(expect.arrayContaining(dip));
     expect(ucluBatakGame.viewFor(state, me).dip).toEqual(dip);
-    expect(ucluBatakGame.viewFor(state, (me + 1) % 3)).toMatchObject({ dip, buried: [] });
+    for (const other of [(me + 1) % 3, (me + 2) % 3]) expect(ucluBatakGame.viewFor(state, other)).toMatchObject({ dip: [], buried: [], dipOnTable: false });
   });
 
   it("puan: tutan +söz, batan −söz; öbürleri aldığı el, hiç alamayan −söz", () => {
@@ -135,7 +136,7 @@ describe("Gömmeli Batak", () => {
         });
         const mine = seat === copy.declarer;
         if (!mine) copy.buried = copy.buried.map(() => "C2");
-        if (copy.kitty.length > 0 && copy.step !== "take") {
+        if (!mine || (copy.kitty.length > 0 && copy.step !== "take")) {
           copy.dip = ["C2", "C3", "C4", "C5"];
           copy.kitty = copy.kitty.map(() => "C2");
         }
@@ -168,7 +169,7 @@ describe("Gömmeli Batak", () => {
     it(`oyun sonuna kadar oynanır (${open ? "açık" : "olağan"})`, { timeout: 60_000 }, () => {
       const { state } = playOut(ucluBatakGame, { rules: { ...RULES, open, rounds: 3 }, players: 3, seed: 7, levels: ["easy", "medium", "hard"], check: checkCards });
       expect(state.phase).toBe("over");
-      expect(ucluBatakGame.viewFor(state, 0).buried).toHaveLength(4);
+      for (const seat of [0, 1, 2]) expect(ucluBatakGame.viewFor(state, seat)).toMatchObject({ dip: state.dip, buried: state.buried });
     });
   }
 });

@@ -201,8 +201,8 @@ function viewFor(state: UcluBatakState, seat: number): UcluBatakView {
   const done = state.phase !== "play";
   const mine = seat === state.declarer;
   const taken = state.kitty.length === 0;
-  // Yerden gelen dört kartı herkes görür: ihaleci kartlarını indirince (ya da `open` ayarında koz söylenince).
-  const dipShown = taken || state.step === "take";
+  // Yerden gelen dört kartı yalnız ihaleci görür: kartlarını indirince (ya da `open` ayarında koz söyleyince).
+  const dipShown = mine && (taken || state.step === "take");
   return {
     me: seat,
     players: PLAYERS,
@@ -248,8 +248,8 @@ export const ucluBatakGame: GameModule<UcluBatakState, UcluBatakView, UcluBatakM
     return state;
   },
   phase: (state) => state.phase,
-  // Dip açılınca masa biraz durur: dört kart sırayla döner, herkes görür.
-  holds: (before, after_) => ((after_.step === "take" && before.step !== "take") || (before.step === "bury" && !after_.rules.open) ? 1.6 : after_.history.length > before.history.length),
+  // Kartlar indirilince masa kısa durur: inenler ve gelenler görülsün (kapalı).
+  holds: (before, after_) => (before.step === "bury" && after_.step === "play") || after_.history.length > before.history.length,
   viewFor,
   parseMove: parseUcluBatakMove,
   decide: decideUcluBatak,

@@ -82,14 +82,13 @@ function flightsOf(view: UcluBatakView): FlightHints {
   const last = view.events.at(-1);
   const other = last !== undefined && last.seat !== view.me;
   const extra: Phantom[] = [];
-  if (last?.type === "bury" && other) {
-    extra.push({ id: `bury-${last.id}`, from: `seat-${last.seat}`, to: "center", kind: "card", count: DIP_SIZE });
-  }
+  // Başkası: hepsi kapalı gider gelir, kartları yalnız ihaleci görür.
+  if (last?.type === "bury" && other) extra.push({ id: `bury-${last.id}`, from: `seat-${last.seat}`, to: "center", kind: "card", count: DIP_SIZE });
+  if (other && last.type === (view.rules.open ? "take" : "bury")) extra.push({ id: `dip-${last.id}`, from: "center", to: `seat-${last.seat}`, kind: "card", count: DIP_SIZE, delay: view.rules.open ? 0 : 260 });
   return {
     dest(key) {
       const card = key.slice(2) as CardId;
-      if (view.buried.includes(card)) return { anchor: "center", faceDown: true };
-      return (last?.type === "take" || last?.type === "bury") && other && view.dip.includes(card) ? { anchor: `seat-${last.seat}` } : null;
+      return view.buried.includes(card) ? { anchor: "center", faceDown: true } : null;
     },
     extra,
   };
@@ -99,12 +98,12 @@ function flightsOf(view: UcluBatakView): FlightHints {
 const OPENING_MS = 1350;
 
 /**
- * Olağan oyunda ihaleci kartlarını indirince yerdeki dört kart önce ortada açılır, sonra ona gider.
+ * Olağan oyunda ihaleci kartlarını indirince yerdeki dört kart önce ortada yalnız ona açılır, sonra eline gelir.
  * Motorda kartlar çoktan ihalecinin elindedir; bu yalnız gösterimdir.
  */
 function useDipOpening(view: UcluBatakView, scale: number): boolean {
   const [seen, setSeen] = useState<number | null>(null);
-  const opening = scale > 0 && view.phase === "play" && !view.rules.open && view.events.at(-1)?.type === "bury" && seen !== view.round;
+  const opening = scale > 0 && view.dip.length > 0 && view.phase === "play" && !view.rules.open && view.events.at(-1)?.type === "bury" && seen !== view.round;
   const { round } = view;
   useEffect(() => {
     if (!opening) return;
@@ -143,7 +142,7 @@ export function UcluBatakBoard({ view, seats, canAct, act, settings, say }: Boar
   };
 
   let center;
-  if (view.phase === "play" && (step === "take" || opening)) center = <DipOpening view={view} />;
+  if (view.phase === "play" && ((step === "take" && view.dip.length > 0) || opening)) center = <DipOpening view={view} />;
   else if (view.phase === "play" && step !== "play" && view.dipOnTable)
     center = (
       <div className={c.kitty} role="img" aria-label={format(t.kitty, { n: DIP_SIZE })}>

@@ -5,8 +5,8 @@
  * - Zor: dibi ve rakip elleri defalarca dağıtır, gömüp eli sonuna kadar oynatır; söz, koz, gömme ve kart buna göre.
  */
 import { pickRandom, type Level } from "../core.js";
-import { SUITS, rankOf, shownVoids, suitOf, type CardId, type Suit } from "../cards/tricks.js";
-import { dealUnknown, playout, policyCard, toHand, type SimTable } from "../cards/sim.js";
+import { SUITS, rankOf, suitOf, type CardId, type Suit } from "../cards/tricks.js";
+import { bestCard, dealUnknown, playout, policyCard, toHand, type SimTable } from "../cards/sim.js";
 import { DIP_SIZE, UCLU_BATAK_HAND, UCLU_BATAK_PASS, UCLU_BATAK_TRICKS, ucluBatakLowest, ucluBatakPlayable, type UcluBatakMove, type UcluBatakView } from "./view.js";
 
 const inSuit = (hand: readonly CardId[], suit: Suit) => hand.filter((c) => suitOf(c) === suit);
@@ -135,52 +135,13 @@ function buryFor(view: UcluBatakView, random: () => number): CardId[] {
   return options[worth.indexOf(Math.max(...worth))]!;
 }
 
-/**
- * Yerden açılan kartları ihaleci aldı: öbür rakipte olamaz; olağan oyunda gömülü de olamaz (sonra geldi).
- * Rastgele dağıtımda başka yere düşenler ihalecinin bir kartıyla değiştirilir.
- */
-function fixDip(view: UcluBatakView, dealt: number[][], voids: readonly (readonly Suit[])[], random: () => number): void {
-  const declarer = view.declarer!;
-  if (view.dip.length === 0 || declarer === view.me) return;
-  const other = view.players - declarer - view.me;
-  const mine = dealt[declarer]!;
-  const dip = toHand(view.dip);
-  // Son "koltuk" gömülenlerdir; onun boş rengi yoktur.
-  for (const holder of view.rules.open ? [other] : [other, view.players]) for (let s = 0; s < 4; s++)
-    for (let r = 0; r < 13; r++) {
-      const theirs = dealt[holder]!;
-      const b = 1 << r;
-      if (!(dip[s]! & theirs[s]! & b) || voids[declarer]!.includes(SUITS[s]!)) continue;
-      const swaps: [number, number][] = [];
-      for (let s2 = 0; s2 < 4; s2++) if (!voids[holder]?.includes(SUITS[s2]!)) for (let r2 = 0; r2 < 13; r2++) if (mine[s2]! & ~dip[s2]! & (1 << r2)) swaps.push([s2, 1 << r2]);
-      if (swaps.length === 0) return;
-      const [s2, b2] = pickRandom(swaps, random);
-      theirs[s]! &= ~b;
-      mine[s]! |= b;
-      mine[s2]! &= ~b2;
-      theirs[s2]! |= b2;
-    }
-}
-
 function playFor(view: UcluBatakView, legal: readonly CardId[], random: () => number): CardId {
-  if (legal.length === 1) return legal[0]!;
   const { me, declarer, contract } = view;
   const points = (n: number, seat: number) => (seat === declarer ? (n >= contract! ? contract! : -contract!) : n === 0 ? -contract! : n);
-  const table = tableOf(view);
-  const voids = shownVoids(view.players, view.history, view.trick);
+  // Benim puanım eksi rakiplerin ortalaması; fazladan el sözü güvenceye alır.
+  const worth = (tricks: readonly number[]) => tricks.reduce((sum, n, seat) => sum + points(n, seat) * (seat === me ? 1 : -0.5), 0) + 0.03 * tricks[me]!;
   const left = view.hand.length;
-  const samples = left > 12 ? 260 : left > 6 ? 400 : 600;
-  const totals = legal.map(() => 0);
-  for (let i = 0; i < samples; i++) {
-    const dealt = dealUnknown(table, random);
-    fixDip(view, dealt, voids, random);
-    legal.forEach((card, at) => {
-      const tricks = playout(table, dealt, card);
-      // Benim puanım eksi rakiplerin ortalaması; fazladan el sözü güvenceye alır.
-      totals[at]! += tricks.reduce((sum, n, seat) => sum + points(n, seat) * (seat === me ? 1 : -0.5), 0) + 0.03 * tricks[me]!;
-    });
-  }
-  return legal[totals.indexOf(Math.max(...totals))]!;
+  return bestCard(tableOf(view), legal, worth, left > 12 ? 260 : left > 6 ? 400 : 600, random);
 }
 
 export function decideUcluBatak(view: UcluBatakView, level: Level, random: () => number): UcluBatakMove {
