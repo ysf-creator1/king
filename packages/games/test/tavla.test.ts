@@ -175,6 +175,37 @@ describe("tavla oyunu", () => {
     expect(total(again.sides[0]!)).toBe(15);
   });
 
+  it("kırık pul var ve altı kapı kapalıysa karşısı boşa atmaz: yer açılana kadar aynı oyuncu üst üste atar", () => {
+    // Evim kapalı (6 kapı), rakibin pulu kırık; iki boş pulum 20 ve 18'de.
+    const closed = { 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 3, 20: 1, 18: 1 };
+    let state = tavlaGame.apply(at(closed, { [BAR]: 1, 1: 14 }, [2, 1]), 0, { type: "play", steps: [{ from: 20, die: 2 }, { from: 18, die: 1 }] });
+    expect(state).toMatchObject({ turn: 0, step: "roll", dice: [] });
+    expect(state.events.at(-1)).toMatchObject({ type: "closed", seat: 1 });
+    expect(() => tavlaGame.apply(state, 1, { type: "roll" })).toThrow(IllegalMove);
+    // İkinci kez geçerken yeniden duyurulmaz.
+    state = tavlaGame.apply({ ...state, step: "move", dice: [2, 1] }, 0, { type: "play", steps: [{ from: 18, die: 2 }, { from: 17, die: 1 }] });
+    expect(state.turn).toBe(0);
+    expect(state.events.filter((e) => e.type === "closed")).toHaveLength(1);
+    // Bir kapı açılınca sıra karşıya geçer.
+    const open = tavlaGame.apply(at({ 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2, 0: 3 }, { [BAR]: 1, 1: 14 }, [6, 5]), 0, { type: "play", steps: [{ from: 6, die: 6 }, { from: 5, die: 5 }] });
+    expect(open).toMatchObject({ turn: 1, step: "roll" });
+  });
+
+  it("oynayamayan oyuncunun karşısı da kapalıysa sıra yine oynayamayana döner", () => {
+    let state = at({ 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2, 24: 3 }, { [BAR]: 1, 7: 2, 13: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2 }, []);
+    // 24'ten çıkış kapalı: 1-6 arası her zar rakip kapısına gelir; evdekiler 6-6 ile oynanamaz.
+    state = { ...state, step: "roll", dice: [] };
+    let stuck = false;
+    for (let rng = 1; rng < 400 && !stuck; rng++) {
+      const after = tavlaGame.apply({ ...state, rng }, 0, { type: "roll" });
+      if (after.events.at(-2)?.type !== "noMove") continue;
+      stuck = true;
+      expect(after).toMatchObject({ turn: 0, step: "roll" });
+      expect(after.events.at(-1)).toMatchObject({ type: "closed", seat: 1 });
+    }
+    expect(stuck).toBe(true);
+  });
+
   it("oynanacak yer yoksa sıra kendiliğinden geçer", () => {
     let state = at({ [BAR]: 1, 13: 14 }, { 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2, 24: 3 }, []);
     state = { ...state, step: "roll", dice: [] };

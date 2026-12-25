@@ -1,4 +1,4 @@
-import { BAR, OFF, allTurns, applyStep, canDouble, diceValues, mayHitRun, mustStay, nextSteps, pips, sumRoutes, type Side, type Step, type SumRoute, type TavlaMove, type TavlaView } from "@king/games";
+import { BAR, OFF, allTurns, applyStep, canDouble, closedOut, diceValues, mayHitRun, mustStay, nextSteps, pips, sumRoutes, type Side, type Step, type SumRoute, type TavlaMove, type TavlaView } from "@king/games";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { autoPassDelay, motionScale } from "../../../game/motion";
 import { trainingActive } from "../../../game/training";
@@ -239,11 +239,13 @@ export function TavlaBoard({ view, seats, canAct, act, settings, say }: BoardPro
   if (opSettling) status = format(strings.tables.playing, { name: seats.names[opponent]! });
   else if (answering) status = format(t.offered, { name: seats.names[opponent]!, n: cube!.value * 2, lose: cube!.value });
   else if (offer === view.me) status = format(t.waitAnswer, { name: seats.names[opponent]! });
+  else if (canAct && view.step === "roll" && closedOut(view.sides[opponent]!)) status = format(t.closedRoll, { name: seats.names[opponent]! });
   else if (canAct && view.step === "roll") status = before ? `${before}. ${t.roll}` : t.roll;
   else if (finished) status = heldByHit ? t.hitStays : autoPass ? t.autoDone : t.done;
   else if (moving && from === null && side.me[BAR]! > 0) status = t.pickBar;
   else if (moving && pending.length > 0) status = t.routing;
   else if (moving) status = from === null ? t.pick : routes.length > 0 && helps ? t.pickTargetSum : t.pickTarget;
+  else if (view.turn === opponent && closedOut(start)) status = format(t.closedWait, { name: seats.names[opponent]! });
   else if (view.turn !== null) status = format(strings.tables.playing, { name: seats.names[view.turn]! });
   else status = "";
 

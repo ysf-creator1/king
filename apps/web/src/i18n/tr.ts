@@ -163,6 +163,7 @@ export const tr = {
       skipMe: "8 attın: sıradaki pas",
       noMoveMe: "{n} attın: oynayacak yer yok, sıra geçti",
       noMoveBarMe: "{n} attın: kırık pulun rakibin evine giremiyor, sıra geçti",
+      closedMe: "Kapılar kapalı, kırık pulun giremiyor: açılana kadar rakip atar",
       hitMe: "Rakibin bir pulunu kırdın",
       penaltyOkeyMe: "Okey attın: 100 ceza",
       penaltyFitsMe: "İşleyen taş attın: 100 ceza",
@@ -182,6 +183,7 @@ export const tr = {
       skip: "{name} 8 attı: sıradaki pas",
       noMove: "{name} {n} attı: oynayacak yer yok",
       noMoveBar: "{name} {n} attı: kırık pulu giremedi, sıra geçti",
+      closed: "{name} içeri giremiyor, kapılar kapalı: açılana kadar sen atarsın",
       hit: "{name} pulunu kırdı",
       check: "Şah!",
       checkMe: "Şah çektin",
@@ -491,6 +493,8 @@ export const tr = {
     theyMoved: "{name} {dice} attı ve oynadı",
     theyHit: "{name} {dice} attı, pulunu kırdı",
     theyStuck: "{name} {dice} attı, oynayamadı",
+    closedRoll: "{name} giremiyor, kapılar kapalı: yine sen at",
+    closedWait: "Kapılar kapalı: yer açılana kadar {name} oynuyor",
     double: "Katla (×{n})",
     take: "Kabul et (×{n})",
     drop: "Pes et (−{n})",
@@ -998,7 +1002,7 @@ export const tr = {
       },
       {
         title: "Kapı ve kırma",
-        lines: ["İki ya da daha çok pulun olan hane kapıdır; rakip oraya giremez.", "Tek duran pula gelirsen onu kırarsın: ortaya çıkar.", "Kırık pulun varsa önce onu rakibin evinden içeri sokarsın.", "?!hitRun Vur-kaç yasaktır: kendi evinde kırdığın yerde en az bir pulun tur sonuna kadar kalır."],
+        lines: ["İki ya da daha çok pulun olan hane kapıdır; rakip oraya giremez.", "Tek duran pula gelirsen onu kırarsın: ortaya çıkar.", "Kırık pulun varsa önce onu rakibin evinden içeri sokarsın.", "Kırık pulun varken altı kapı da kapalıysa zar atmazsın: bir kapı açılana kadar rakip üst üste oynar.", "?!hitRun Vur-kaç yasaktır: kendi evinde kırdığın yerde en az bir pulun tur sonuna kadar kalır."],
       },
       {
         title: "Sayı",

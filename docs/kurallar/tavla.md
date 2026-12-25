@@ -16,6 +16,7 @@ Motorun doğru kaynağı. Kod: `packages/games/src/tavla/`.
 - Kırık pulu olan, önce onu rakibin evinden içeri sokar; sokamazsa oynayamaz.
 - Zarların olabildiğince çoğu oynanır. Yalnız biri oynanabiliyorsa ve ikisi de ayrı ayrı oynanabiliyorsa büyüğü oynanır.
 - Oynanacak yer yoksa sıra geçer.
+- **Kapılar kapalı** (kullanıcı kararı, 26.12.2026): kırık pulu olan oyuncunun gireceği altı hane de kapıysa boşuna zar atmaz; bir kapı açılana kadar rakibi üst üste atar. Turnuva tavlasında da geçerlidir (içeri giremeyen, katlama sırası da almaz).
 - **Vur-kaç yasak** (kullanıcı kararı, 26.12.2026; ayardan açılır): kendi evinde (1–6. haneler) pul kıran, o hanede tur sonuna kadar en az bir pul bırakır; kıran pul ilerleyemez, toplanamaz. Üstüne ikinci pul gelirse biri gidebilir. Evin dışında kıran pul yoluna devam eder. Kalan zar yalnız kaçarak oynanabiliyorsa oynanmaz. Turnuva tavlasında yasak yoktur.
 - **Toplama:** 15 pulun hepsi evdeyse pullar dışarı alınır. Zar tam tutmuyorsa, daha yukarıda pul kalmadığında en yukarıdaki pul toplanır.
 

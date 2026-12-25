@@ -115,6 +115,9 @@ const allHome = (me: readonly number[]) => {
 /** Bu haneden pul çıkamaz mı: kıran pul yerinde kalır (vur-kaç yasak). */
 export const mustStay = (side: Side, point: number): boolean => side.me[point] === 1 && (side.stay?.includes(point) ?? false);
 
+/** Kırık pulum var ve rakibin evindeki altı hane de kapı: hangi zar gelirse gelsin giremem. */
+export const closedOut = ({ me, op }: Side): boolean => me[BAR]! > 0 && [1, 2, 3, 4, 5, 6].every((point) => op[point]! >= 2);
+
 /** Tek adım yapılabilir mi; yapılabiliyorsa yeni konum. */
 export function applyStep(side: Side, { from, die }: Step, hitRun = true): Side | null {
   const { me, op } = side;

@@ -12,6 +12,7 @@ import {
   TURNUVA_FIELDS,
   allTurns,
   applyStep,
+  closedOut,
   gamePoints,
   mayHitRun,
   parseTavlaMove,
@@ -91,14 +92,29 @@ function setUp(state: State, crawford = false, starter: number | null = null): v
   skipIfStuck(state);
 }
 
+/**
+ * Sıra karşıya geçer. Karşının kırık pulu var ve altı kapı da kapalıysa boşuna zar atmaz: bir kapı
+ * açılana kadar aynı oyuncu üst üste atar (kullanıcı kararı, 26.12.2026). Art arda bir kez duyurulur.
+ */
+function passTurn(state: State): void {
+  const seat = state.turn;
+  const next = 1 - seat;
+  state.step = "roll";
+  state.dice = [];
+  if (!closedOut(sideOf(state, next)) || closedOut(sideOf(state, seat))) {
+    state.turn = next;
+    return;
+  }
+  const last = state.events.findLast((e) => e.seat === next);
+  if (last?.type !== "closed") emit(state, "closed", next);
+}
+
 /** Oynanacak yer yoksa sıra geçer. */
 function skipIfStuck(state: State): void {
   if (allTurns(sideOf(state, state.turn), state.dice, mayHitRun(state.rules)).length > 0) return;
   // Kırık pulu girecek yer yoksa ayrı söylenir: oyuncu nedenini görsün.
   emit(state, sideOf(state, state.turn).me[BAR]! > 0 ? "noMoveBar" : "noMove", state.turn, state.dice.join("-"));
-  state.turn = 1 - state.turn;
-  state.step = "roll";
-  state.dice = [];
+  passTurn(state);
 }
 
 function create<R extends AnyRules>(rules: R, _players: number, seed: number): TavlaState<R> {
@@ -174,9 +190,7 @@ function apply<R extends AnyRules>(input: TavlaState<R>, seat: number, move: Tav
     finishGame(state, seat, base * value, { code: base === 3 ? "backgammon" : base === 2 ? "mars" : "won", seat, n: base * value });
     return state;
   }
-  state.turn = 1 - seat;
-  state.step = "roll";
-  state.dice = [];
+  passTurn(state);
   return state;
 }
 
