@@ -22,3 +22,22 @@ export async function saveBatak(page: Page, state: BatakState): Promise<void> {
     sessionStorage.setItem("batak", "1");
   }, text);
 }
+
+/** Eşli Batak: ihale bende ve bir sonraki kartımla sözüm tutuluyor ("BATMADIN :)" duyurusu). */
+export function nearlyKept(): BatakState {
+  for (let seed = 1; seed < 400; seed++) {
+    let state = openHandTable(0, 0, seed);
+    while (state.phase === "play") {
+      const seat = batakGame.acting(state)[0]!;
+      const cards = playableCards(batakGame.viewFor(state, seat));
+      const next = batakGame.apply(state, seat, { type: "play", card: cards[0]! });
+      if (next.events.some((e) => e.type === "sunk")) break;
+      if (next.events.some((e) => e.type === "kept")) {
+        if (seat === 0 && next.phase === "play") return state;
+        break;
+      }
+      state = next;
+    }
+  }
+  throw new Error("Uygun el bulunamadı");
+}

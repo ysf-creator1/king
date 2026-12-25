@@ -125,6 +125,34 @@ describe("batak puanı", () => {
     expect(finish(ending({ mode: "partners", zeroPenalty: false }, [6, 0, 6, 0], set)).result!.deltas).toEqual([13, 0, 13, 0]);
   });
 
+  it("söz tutulunca ve batak kesinleşince bir kez duyurulur (eşlide takımın eliyle); koz maçada duyuru yok", () => {
+    for (const mode of ["auction", "partners", "spades"] as const) {
+      const seen = new Set<string>();
+      for (let seed = 1; seed <= 40; seed++) {
+        const news: string[] = [];
+        let last = 0;
+        const { state } = playOut(batakGame, {
+          rules: { ...RULES, mode, minBid: mode === "partners" ? 8 : 5 },
+          players: 4,
+          seed,
+          levels: ["easy"],
+          rounds: 1,
+          check: (s: BatakState) => {
+            for (const e of s.events) {
+              if (e.id <= last || (e.type !== "kept" && e.type !== "sunk")) continue;
+              news.push(e.type);
+              expect(e).toMatchObject({ seat: s.declarer, value: s.contract });
+            }
+            last = s.eventId;
+          },
+        });
+        expect(news).toEqual(mode === "spades" ? [] : [state.result!.notes[0]!.code === "made" ? "kept" : "sunk"]);
+        news.forEach((n) => seen.add(n));
+      }
+      expect([...seen].sort()).toEqual(mode === "spades" ? [] : ["kept", "sunk"]);
+    }
+  });
+
   it("koz maça: herkes kendi sözünü tutar", () => {
     const done = finish(ending({ mode: "spades" }, [2, 4, 3, 3], { bids: [3, 5, 2, 3], declarer: null, contract: null }));
     expect(done.result).toMatchObject({ deltas: [3, -5, 2, 3], winner: null });

@@ -160,6 +160,66 @@
   }
 }
 
+/* "Batmadı :)": balonun üstünde zıplayan gülen yüz, çevreye saçılan küçükler (Joy.tsx). */
+.joyFace {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 12px);
+  margin-left: -28px;
+  width: 56px;
+  font-size: 48px;
+  line-height: 56px;
+  letter-spacing: 0;
+  transform-origin: 50% 100%;
+  animation:
+    joyIn calc(300ms * var(--motion, 2)) cubic-bezier(0.2, 1.4, 0.4, 1) backwards,
+    joyHop calc(190ms * var(--motion, 2)) calc(300ms * var(--motion, 2)) ease-out 6 alternate;
+}
+
+.joyBit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: -14px 0 0 -14px;
+  width: 28px;
+  font-size: 24px;
+  line-height: 28px;
+  letter-spacing: 0;
+  opacity: 0;
+  animation: joyFly calc(800ms * var(--motion, 2)) calc(120ms * var(--motion, 2)) cubic-bezier(0.15, 0.7, 0.4, 1);
+}
+
+@keyframes joyIn {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.2) rotate(-60deg);
+  }
+}
+
+@keyframes joyHop {
+  from {
+    transform: scale(1.12, 0.88);
+  }
+  to {
+    transform: translateY(-14px) scale(0.96, 1.06) rotate(8deg);
+  }
+}
+
+@keyframes joyFly {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  20%,
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) rotate(var(--spin));
+  }
+}
+
 /* Maç kazanma kutlaması: yağan kâğıtlar. */
 .celebration {
   position: fixed;
@@ -721,14 +781,73 @@
 }
 
 @media (orientation: landscape) and (max-height: 560px) {
-  /* Büyük kartta yan dönük telefonda el yüksek: düğme yoksa durum sütunu elin yanına da uzar, plaka ve
-     tepki düğmeleri kesilmez. */
-  :root[data-cards="large"] .moduleScreen:not(:has(.actions)) {
+  /* Yan dönük telefonda el yüksek, durum satırı ("Sıra sende" çıkınca iki satır) onun üstüne sığmıyordu: tepki
+     düğmelerinin altı kesiliyordu. Durum sütunu elin yanından aşağı, düğmeler varsa onların üstüne kadar uzar.
+     minmax(min-content, 0fr): elin yüksekliği yalnız dördüncü satırı büyütür, düğmelerin satırı kendi boyunda
+     kalır ("auto" olsa esneyen satırda elin en küçük boyu 0 sayılır, el ekranın altına kayardı). */
+  .moduleScreen {
+    grid-template-rows: auto auto minmax(0, 1fr) minmax(min-content, 0fr) auto;
     grid-template-areas:
       "play head"
       "play opp"
       "play status"
-      "hand status";
+      "hand status"
+      "hand actions";
+  }
+
+  /* Durum satırının boyu masayı itmez: yalnız kalan yere yerleşir. */
+  .moduleScreen .status {
+    contain: size;
+  }
+
+  /* Domino: sağ sütunda üç oyuncu kutusu da var; düğmeler alt alta değil yan yana. */
+  .moduleScreen[data-game="domino"] .actions > .small {
+    flex: 1 1 auto;
+  }
+
+  .moduleScreen[data-game="domino"] .actions > .main {
+    flex: 2 1 auto;
+  }
+
+  /* Taş iki uca da uyuyor ("Sola koy", "Sağa koy"): ikisi tek satıra sığsın, taş seçiliyken ipucu gerekmez. */
+  .moduleScreen[data-game="domino"] .actions:has(.main + .main) > .small {
+    display: none;
+  }
+
+  .moduleScreen[data-game="domino"] .actions > .main:is(:has(+ .main), .main + .main) {
+    flex: 1 1 0;
+    font-size: calc(14px * var(--table-text));
+  }
+
+  /* Tavlalar: sütunda iki büyük plaka ve iki sıra düğme ("Katla") var; ad ile puan tek satırda, plakam kesilmesin. */
+  .moduleScreen:is([data-game="tavla"], [data-game="turnuvaTavla"], [data-game="kizTavlasi"]) .plateText {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 7px;
+    align-items: baseline;
+  }
+
+  .moduleScreen:is([data-game="tavla"], [data-game="turnuvaTavla"], [data-game="kizTavlasi"]) .plate {
+    gap: 6px;
+    padding: 3px 8px 3px 4px;
+  }
+
+  .moduleScreen:is([data-game="tavla"], [data-game="turnuvaTavla"], [data-game="kizTavlasi"]) .avatar {
+    width: 26px;
+    height: 26px;
+  }
+
+  .moduleScreen:is([data-game="tavla"], [data-game="turnuvaTavla"], [data-game="kizTavlasi"]) .plateScore {
+    white-space: nowrap;
+  }
+
+  .moduleScreen:is([data-game="tavla"], [data-game="turnuvaTavla"], [data-game="kizTavlasi"]) .plateText > :not(.plateName, .plateScore) {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .moduleScreen:not(:has(.actions)) .status {
+    padding-bottom: calc(6px + var(--table-bottom));
   }
 
   :root[data-cards="large"] .moduleScreen:not(:has(.actions)) .status {

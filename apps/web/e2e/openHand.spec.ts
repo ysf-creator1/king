@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { audit, report, type Problem } from "./audit";
-import { openHandTable, saveBatak } from "./openHand";
+import { nearlyKept, openHandTable, saveBatak } from "./openHand";
 import { playCard, table, visiblePoint } from "./tableGames";
 
 /** Eşli Batak: ihaleyi alanın eşi elini yere açar, ihaleyi alan iki eli de oynar. */
@@ -86,4 +86,18 @@ test("dokun-seç biçiminde açık elin kartı ikinci dokunuşta gider", async (
   await expect(open.getByRole("button")).toHaveCount(13);
   await open.getByRole("button", { name: /seçili/ }).click();
   await expect(open.getByRole("button")).toHaveCount(12);
+});
+
+test("sözüm tutulunca gülen yüzle duyurulur", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("king.settings", JSON.stringify({ speed: "instant" })));
+  await saveBatak(page, nearlyKept());
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Devam et/ }).click();
+  await expect(table(page)).toBeVisible();
+  // Kart ya elimden ya da eşimin açık elinden çıkar.
+  const point = (await visiblePoint(table(page).locator('[role="group"] button[data-card]:not([aria-disabled])').first()))!;
+  await page.mouse.click(point.x, point.y);
+  const note = page.getByRole("status").filter({ hasText: "BATMADIN :)" });
+  await expect(note).toBeVisible();
+  await expect(note).toContainText("😄");
 });

@@ -186,10 +186,23 @@ function apply(input: BatakState, seat: number, move: BatakMove): BatakState {
       state.tricks[winner]!++;
       state.turn = winner;
       emit(state, "trick", winner);
+      announceContract(input, state, hand.length);
       if (hand.length === 0) scoreRound(state);
       return state;
     }
   }
+}
+
+/**
+ * İhalecinin (eşlide takımının) sözü tuttuğu ya da artık tutamayacağı an bir kez duyurulur; `left`: kalan el.
+ * Koz maçada ihaleci yok, duyuru da yok.
+ */
+function announceContract(before: BatakState, state: BatakState, left: number): void {
+  const { declarer, contract } = state;
+  if (declarer === null || contract === null) return;
+  const [had, has] = [sideTricks(before, declarer), sideTricks(state, declarer)];
+  if (had < contract && has >= contract) emit(state, "kept", declarer, contract);
+  else if (had + left + 1 >= contract && has + left < contract) emit(state, "sunk", declarer, contract);
 }
 
 function viewFor(state: BatakState, seat: number): BatakView {

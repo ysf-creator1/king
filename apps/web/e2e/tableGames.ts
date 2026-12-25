@@ -372,3 +372,36 @@ export function reactionsCovered(page: Page): Promise<string | null> {
     return null;
   });
 }
+
+/** Kesilen tepki düğmesi (yoksa null): düğmenin bir kısmı ekranın ya da taşanı gizleyen kutusunun dışında kalıyorsa. */
+export function reactionsClipped(page: Page): Promise<string | null> {
+  return page.evaluate(() => {
+    if (document.querySelector('[role="dialog"]')) return null;
+    for (const button of document.querySelectorAll('[data-testid="reaction-buttons"] button')) {
+      const r = button.getBoundingClientRect();
+      if (r.width === 0) continue;
+      let [top, bottom] = [0, innerHeight];
+      for (let el = button.parentElement; el; el = el.parentElement) {
+        if (getComputedStyle(el).overflowY === "visible") continue;
+        const box = el.getBoundingClientRect();
+        [top, bottom] = [Math.max(top, box.top), Math.min(bottom, box.bottom)];
+      }
+      if (r.top < top - 1 || r.bottom > bottom + 1) return `${button.getAttribute("aria-label")}: ${Math.round(r.top)}-${Math.round(r.bottom)}, görünen ${Math.round(top)}-${Math.round(bottom)}`;
+    }
+    return null;
+  });
+}
+
+/** Kesilen kendi kutum (yoksa null): plakam ya da puan hapım durum satırının dışına taşıyorsa. */
+export function plateClipped(page: Page): Promise<string | null> {
+  return page.evaluate(() => {
+    if (document.querySelector('[role="dialog"]')) return null;
+    for (const plate of document.querySelectorAll("[data-seat]")) {
+      const box = plate.parentElement!;
+      if (getComputedStyle(box).overflowY === "visible") continue;
+      const [r, b] = [plate.getBoundingClientRect(), box.getBoundingClientRect()];
+      if (r.top < b.top - 1 || r.bottom > b.bottom + 1) return `kutum: ${Math.round(r.top)}-${Math.round(r.bottom)}, görünen ${Math.round(b.top)}-${Math.round(b.bottom)}`;
+    }
+    return null;
+  });
+}

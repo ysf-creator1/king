@@ -5,7 +5,7 @@ export const GAME_VERSIONS: Readonly<Record<GameKind, string>> = {
   king: "9f0fdc9d",
   okey: "53598eef",
   yuzBir: "cd940872",
-  batak: "49d47503",
+  batak: "2ff3f50c",
   tavla: "79c63f74",
   pisti: "179a39fb",
   pisYedili: "d3bcac2a",

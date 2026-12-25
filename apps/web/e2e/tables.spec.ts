@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { audit, report, type Problem } from "./audit";
 import { expectHome, reload } from "./helpers";
-import { GAMES, openGame, playRound, reactionsCovered, table } from "./tableGames";
+import { GAMES, openGame, plateClipped, playRound, reactionsClipped, reactionsCovered, table } from "./tableGames";
 
 /**
  * King dışındaki oyunlar: her biri için sayfa, kurallar, ayarlar ve masa (erişilebilirlik), internetsiz
@@ -70,6 +70,29 @@ for (const game of GAMES) {
       await expect.poll(() => page.evaluate(() => (history.state as { depth?: number } | null)?.depth ?? 0)).toBeGreaterThan(0);
       await page.goBack();
       await expect(page.getByRole("heading", { name: game.name, level: 1 })).toBeVisible();
+    });
+
+    test("yan telefonda kutum ve tepki düğmeleri kesilmez", async ({ page }) => {
+      test.setTimeout(90_000);
+      await page.setViewportSize({ width: 740, height: 360 });
+      await page.addInitScript(() => localStorage.setItem("king.settings", JSON.stringify({ speed: "instant" })));
+      await page.goto("/");
+      await openGame(page, game);
+      await page.getByRole("button", { name: /^Oyna/ }).click();
+      await expect(table(page)).toBeVisible();
+      const clipped = new Set<string>();
+      for (let i = 0; i < 12; i++) {
+        for (const [width, height] of [[740, 360], [667, 375], [844, 390], [915, 412]] as const) {
+          await page.setViewportSize({ width, height });
+          await page.waitForTimeout(60);
+          for (const found of [await reactionsClipped(page), await plateClipped(page)]) if (found) clipped.add(`${width}×${height} ${found}`);
+          // El ya da ıstaka da ekranın içinde kalır.
+          const low = await page.evaluate(() => Math.round(Math.max(0, ...[...document.querySelectorAll("[data-fan], [data-my-hand], [data-zone=hand]")].map((el) => el.getBoundingClientRect().bottom)) - innerHeight));
+          if (low > 1) clipped.add(`${width}×${height} el ${low} px aşağıda`);
+        }
+        await game.step(page);
+      }
+      expect([...clipped]).toEqual([]);
     });
 
     test("iki cihaz aynı masada bir el oynar", async ({ browser }) => {

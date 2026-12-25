@@ -20,6 +20,7 @@ import s from "./Tables.module.css";
 import type { SeatsInfo } from "./types";
 import { GuideContext, NEWCOMER_GAMES } from "./guide";
 import { Celebration } from "./Celebration";
+import { Joy } from "./Joy";
 import { useTables } from "../../tables/useTables";
 import { VOICE_MAX_SEATS, type ReactionId } from "@king/protocol";
 import { moduleOf } from "../../tables/store";
@@ -126,7 +127,7 @@ export function ModuleTable({
   const ui = GAME_UI[game];
   const [menuOpen, setMenuOpen] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
-  const [note, setNote] = useState<{ id: number; text: string; big?: boolean } | null>(null);
+  const [note, setNote] = useState<{ id: number; text: string; big?: boolean; joy?: boolean } | null>(null);
   const say = useCallback((text: string) => setNote({ id: Date.now(), text }), []);
   const hold = Math.max(700, ui.summaryHold ?? 0, timingFor(settings).trickHold);
   const summary = useSummaryOpen(view, hold);
@@ -167,6 +168,7 @@ export function ModuleTable({
       setNote({
         id: -event.id,
         big: LOUD_EVENTS.has(event.type),
+        joy: event.type === "kept",
         text: format(textFor(texts, [event.type], event.seat === view.me)!, {
           name: seats.names[event.seat] ?? "",
           n: valueText(event.value),
@@ -210,6 +212,7 @@ export function ModuleTable({
             {/* Kritik bilgi ve uyarı: ortada, küçük, kısa süre (bilgi yazıları kapalıyken de çıkar). */}
             {note && (
               <p key={note.id} className={[s.note, note.big ? s.noteBig : ""].join(" ")} role="status">
+                {note.joy && <Joy />}
                 {note.text}
               </p>
             )}

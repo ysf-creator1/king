@@ -30,6 +30,8 @@ Motorun doğru kaynağı. Kod: `packages/games/src/batak/`, ortak el kuralları 
 | Diğerleri | aldığı el sayısı |
 | Diğerlerinden hiç el alamayan | −ihale |
 
+İhalecinin (eşlide takımının) sözü tuttuğu an "BATMADI :)", artık tutamayacağı an "BATTI!" diye bir kez duyurulur; el sonuna dek oynanır. Koz maçada duyuru yoktur (herkesin ayrı sözü var).
+
 ## Masa ayarları
 
 | Ayar | Varsayılan | Seçenek |
