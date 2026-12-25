@@ -4,6 +4,7 @@ import { ProgressToast } from "./screens/progress/ProgressSheet";
 import { useCardScaleVar } from "./game/cardScale";
 import { unlockAudio } from "./game/feedback";
 import { attachFeedback } from "./game/feedbackCues";
+import { turnBack, watchFullscreen } from "./game/turnScreen";
 import { useGame, useGameStore } from "./game/useGame";
 import { Calc } from "./screens/calc/Calc";
 import { attachFeedbackSync } from "./feedback/sync";
@@ -90,6 +91,17 @@ export function App() {
 
   // "Dayı'ya söyle": bekleyen notlar gider, cevapları gelir (hiç not yoksa ağa çıkılmaz).
   useEffect(() => attachFeedbackSync(), []);
+
+  // Düğmeyle yan çevrilen ekran masadan çıkınca telefona bırakılır (masadan açılan Ayarlar ve Kurallar'da yan kalır).
+  useEffect(() => {
+    const online = appOnlineStore();
+    const look = () => {
+      const now = store.getState().screen;
+      if (now === "menu" || now === "section" || now === "game" || (now === "online" && online.getState().room?.phase !== "playing")) turnBack();
+    };
+    const off = [watchFullscreen(), store.subscribe(look), online.subscribe(look)];
+    return () => off.forEach((f) => f());
+  }, [store]);
 
   useEffect(() => {
     // Tarayıcılar sesi ancak bir dokunuştan sonra açar.

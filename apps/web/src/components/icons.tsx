@@ -28,6 +28,16 @@ export const SettingsIcon = (p: IconProps) => (
   </Icon>
 );
 
+/** Dik telefon, yanında dönüş oku. */
+export const TurnIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3" y="3" width="10" height="18" rx="2.2" />
+    <path d="M17 5.5a7 7 0 0 1 4 6.5" />
+    <path d="M17 20h2.5a2 2 0 0 0 2-2" />
+    <path d="M18.5 10l2.5 2.5L23 10" />
+  </Icon>
+);
+
 export const TutorIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M2 8l10-5 10 5-10 5z" />

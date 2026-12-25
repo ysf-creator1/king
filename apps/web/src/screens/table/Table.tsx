@@ -2,6 +2,7 @@ import { CardBack } from "../../components/CardBack";
 import type { CharacterId } from "../../bots/characters";
 import { characterByName } from "../../bots/characterNames";
 import { useCharacterPlate } from "../characters/CharacterCard";
+import { TurnButton } from "../../components/TurnButton";
 import { ExitButton } from "../../components/ExitButton";
 import { FlightHintsOf, FlightProvider } from "../../components/flight/Flights";
 import type { FlightHints } from "../../components/flight/plan";
@@ -480,6 +481,7 @@ export function TableView({
           <span className={s.topButtons}>
             {online !== null && online !== undefined && <VoiceButton className={[s.roundButton, s.barButton].join(" ")} />}
             <MailButton className={[s.roundButton, s.barButton].join(" ")} onlyWithMail />
+            <TurnButton className={[s.roundButton, s.barButton].join(" ")} />
             <button type="button" className={[s.roundButton, s.barButton].join(" ")} aria-label={t.menu} onClick={() => setMenuOpen(true)}>
               <MenuIcon size={20} />
             </button>

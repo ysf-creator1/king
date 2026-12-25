@@ -1,4 +1,5 @@
 import type { BaseView, ModuleId } from "@king/games";
+import { TurnButton } from "../../components/TurnButton";
 import { ExitButton } from "../../components/ExitButton";
 import { HeadSlot } from "./headSlot";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -190,6 +191,7 @@ export function ModuleTable({
             <span className={ts.topButtons}>
               {online && view.players <= VOICE_MAX_SEATS && <VoiceButton className={[ts.roundButton, ts.barButton].join(" ")} />}
               <MailButton className={[ts.roundButton, ts.barButton].join(" ")} onlyWithMail />
+              <TurnButton className={[ts.roundButton, ts.barButton].join(" ")} />
               <button type="button" className={[ts.roundButton, ts.barButton].join(" ")} aria-label={strings.table.menu} onClick={() => setMenuOpen(true)}>
                 <MenuIcon size={20} />
               </button>

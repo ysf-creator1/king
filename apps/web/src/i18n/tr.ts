@@ -1358,6 +1358,13 @@ export const tr = {
     yes: "Çık",
     cancel: "Vazgeç",
   },
+  /** Ekranı düğmeyle yan çevirme (Android). */
+  turn: {
+    turn: "Ekranı yan çevir",
+    back: "Ekranı dik çevir",
+    failed: "Ekran yan dönmedi",
+    help: "Telefonunun döndürme ayarı kapalı olabilir. Ekranın üstünden aşağı kaydır, “Otomatik döndür” düğmesini aç, sonra telefonu yan tut.",
+  },
   tableMenu: {
     title: "Menü",
     training: "Eğitici mod",
