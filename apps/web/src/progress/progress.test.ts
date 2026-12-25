@@ -92,7 +92,7 @@ describe("birikim ve rozetler", () => {
   });
 
   it("tahta ve kelime rozetleri: zarcı yalnız tavlaları, hamle ustası dama ve satrancı, söz ustası iki kelime oyununu ister", () => {
-    let p = play(EMPTY_PROGRESS, match({ game: "tavla" }), match({ game: "turnuvaTavla" }), match({ game: "kizTavlasi" }), match({ game: "dama" }), match({ game: "kelimeDizme" }));
+    let p = play(EMPTY_PROGRESS, match({ game: "tavla" }), match({ game: "turnuvaTavla" }), match({ game: "dama" }), match({ game: "kelimeDizme" }));
     expect(qualifying(p)).toContain("zarci");
     expect(qualifying(p)).not.toContain("hamleci");
     expect(qualifying(p)).not.toContain("sozUstasi");

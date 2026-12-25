@@ -12,6 +12,8 @@ export interface Game {
   step(page: Page): Promise<unknown>;
   /** Bir el uzun sürüyor (tavlada bütün pullar toplanır): testlere daha çok süre. */
   readonly slow?: boolean;
+  /** Menüde görünmeyen oyun (catalog.ts → `passive`): tarayıcı testi ve vitrini de atlanır. */
+  readonly passive?: true;
 }
 
 /** Görünür ve etkinse dokunur; tam o anda değiştiyse sonraki turda yeniden denenir. */
@@ -27,7 +29,7 @@ export async function tap(page: Page, name: string | RegExp): Promise<boolean> {
   }
 }
 
-export const GAMES: readonly Game[] = [
+const ALL: readonly Game[] = [
   {
     name: "Okey",
     section: "Taş oyunları",
@@ -127,6 +129,7 @@ export const GAMES: readonly Game[] = [
   },
   {
     name: "Kız tavlası",
+    passive: true,
     section: "Tahta oyunları",
     async step(page) {
       // Zar atılınca pulları oyuncu oynar: "N. haneden aç / topla".
@@ -277,6 +280,7 @@ export const GAMES: readonly Game[] = [
     },
   },
 ];
+export const GAMES = ALL.filter((game) => !game.passive);
 
 /** Elden oynanabilen ilk kartı seçip ikinci dokunuşla oynar. Oynadıysa true. */
 export async function playCard(page: Page): Promise<boolean> {

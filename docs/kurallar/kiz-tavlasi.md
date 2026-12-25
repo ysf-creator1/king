@@ -1,5 +1,7 @@
 # Kız tavlası
 
+**Pasif** (kullanıcı kararı, 26.12.2026): kodu ve testleri durur, uygulamada görünmez. Geri açma: `apps/web/src/games/catalog.ts`.
+
 2 kişi. Anadolu'da oynanan, tavlanın en basit biçimi; tamamen şansa dayalı.
 Kaynak: [Ludii, "Kiz Tavlasi"](https://ludii.games/details.php?keyword=Kiz%20Tavlasi) (Dr. Fatih Parlak, kişisel görüşme, 2020).
 Yazılı kaynak az; kaynakta açık olmayan noktalar aşağıda "Varsayılan olarak seçilenler"de.

@@ -368,5 +368,5 @@ Sıradaki adımlar:
   1. Kurallar: ${files.rules} → ${files.view}, ${files.game}, ${files.ai}; testler ${files.test}
   2. Ekran: ${files.board} (metinler tr.ts → "${id}" bölümü)
   3. Deneme: npm run hizli -- ${dir} --masasiz
-  4. Hazır olunca: catalog.ts → ready: true, apps/web/e2e/tableGames.ts → GAMES'e satır (step), npm run hizli -- ${dir}
+  4. Hazır olunca: catalog.ts → ready: true, apps/web/e2e/tableGames.ts → listeye satır (step), npm run hizli -- ${dir}
   5. Yayından önce tam takım: npm run check && npm run test:e2e`);

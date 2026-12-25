@@ -34,6 +34,11 @@ export interface GameInfo {
   readonly section: SectionId;
   /** Oynanabiliyor mu (değilse menüde soluk ve "Yakında"). */
   readonly ready: boolean;
+  /**
+   * Pasif: kodu, kuralları ve testleri durur ama hiçbir listede görünmez ("Yakında"da da).
+   * Geri açmak için `ready: true` yapıp bunu kaldırmak ve `e2e/tableGames.ts`'teki `passive`i silmek yeter.
+   */
+  readonly passive?: true;
   /** Masadaki kişi sayısı: en az ve en çok. */
   readonly players: readonly [min: number, max: number];
   /** Şans oyunu: oyuncunun gerçek seçimi yok, seviye seçimi gösterilmez. */
@@ -53,7 +58,8 @@ export const GAMES: readonly GameInfo[] = [
   { id: "yuzBir", section: "tiles", ready: true, players: [4, 4] },
   { id: "tavla", section: "board", ready: true, players: [2, 2] },
   { id: "turnuvaTavla", section: "board", ready: true, players: [2, 2] },
-  { id: "kizTavlasi", section: "board", ready: true, players: [2, 2], chance: true },
+  // Kullanıcı kararı, 26.12.2026: çocuklar için düşünülmüştü, kelime oyunları gelince gerek kalmadı.
+  { id: "kizTavlasi", section: "board", ready: false, passive: true, players: [2, 2], chance: true },
   { id: "perisan", section: "tiles", ready: true, players: [4, 4] },
   { id: "dama", section: "board", ready: true, players: [2, 2] },
   { id: "satranc", section: "board", ready: true, players: [2, 2] },
@@ -68,8 +74,8 @@ export function gameInfo(id: GameId): GameInfo {
   return GAMES.find((g) => g.id === id)!;
 }
 
-/** Bölümün oyunları: önce oynanabilenler, sonra "Yakında" olanlar; ikisi de katalog sırasıyla. */
+/** Bölümün oyunları: önce oynanabilenler, sonra "Yakında" olanlar; ikisi de katalog sırasıyla. Pasif oyunlar yok. */
 export function gamesOf(section: SectionId): { ready: readonly GameInfo[]; soon: readonly GameInfo[] } {
-  const games = GAMES.filter((g) => g.section === section);
+  const games = GAMES.filter((g) => g.section === section && !g.passive);
   return { ready: games.filter((g) => g.ready), soon: games.filter((g) => !g.ready) };
 }

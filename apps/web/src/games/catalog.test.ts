@@ -11,13 +11,20 @@ describe("oyun kataloğu", () => {
     }
   });
 
-  it("bölümlerde önce hazır oyunlar gelir, hiçbir oyun kaybolmaz", () => {
+  it("bölümlerde önce hazır oyunlar gelir, pasif olmayan hiçbir oyun kaybolmaz", () => {
     const all = SECTION_IDS.flatMap((section) => {
       const { ready, soon } = gamesOf(section);
       expect(ready.every((g) => g.ready)).toBe(true);
       expect(soon.some((g) => g.ready)).toBe(false);
       return [...ready, ...soon];
     });
-    expect(all).toHaveLength(GAMES.length);
+    expect(all).toHaveLength(GAMES.filter((g) => !g.passive).length);
+  });
+
+  it("pasif oyun hiçbir listede yok, oynanabilir de sayılmaz (Kız tavlası)", () => {
+    expect(GAMES.filter((g) => g.passive).map((g) => g.id)).toEqual(["kizTavlasi"]);
+    expect(gameInfo("kizTavlasi").ready).toBe(false);
+    const { ready, soon } = gamesOf("board");
+    expect([...ready, ...soon].map((g) => g.id)).toEqual(["tavla", "turnuvaTavla", "dama", "satranc"]);
   });
 });

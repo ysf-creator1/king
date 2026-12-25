@@ -212,7 +212,7 @@ export function qualifying(p: Progress): BadgeId[] {
     ocakci: READY.every((g) => (p.games[g.id]?.p ?? 0) > 0),
     kartci: allWon("cards"),
     tasci: allWon("tiles"),
-    zarci: (["tavla", "turnuvaTavla", "kizTavlasi"] as const).every((g) => wonIn.has(g)),
+    zarci: (["tavla", "turnuvaTavla"] as const).every((g) => wonIn.has(g)),
     hamleci: (["dama", "satranc"] as const).every((g) => wonIn.has(g)),
     sozUstasi: allWon("words"),
     rovansci: p.rematches >= 1,

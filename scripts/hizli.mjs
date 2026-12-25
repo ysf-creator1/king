@@ -25,7 +25,8 @@ const GAMES = {
   batak: { tests: ["packages/games/test/batak.test.ts", ...COMMON_TABLE], grep: "Batak" },
   tavla: { tests: ["packages/games/test/tavla.test.ts", ...COMMON_TABLE], grep: "Tavla" },
   turnuva: { tests: ["packages/games/test/turnuva.test.ts", "packages/games/test/tavla.test.ts", ...COMMON_TABLE], grep: "Turnuva tavlası" },
-  kiz: { tests: ["packages/games/test/kiz.test.ts", ...COMMON_TABLE], grep: "Kız tavlası" },
+  // Pasif oyun (catalog.ts): menüde yok, tarayıcı testi de yok.
+  kiz: { tests: ["packages/games/test/kiz.test.ts", ...COMMON_TABLE] },
   pisti: { tests: ["packages/games/test/pisti.test.ts", ...COMMON_TABLE], grep: "Pişti" },
   pisyedili: { tests: ["packages/games/test/pisyedili.test.ts", ...COMMON_TABLE], grep: "Pis Yedili" },
   papaz: { tests: ["packages/games/test/papaz.test.ts", ...COMMON_TABLE], grep: "Papaz Kimde" },

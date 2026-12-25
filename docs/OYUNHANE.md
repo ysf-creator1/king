@@ -15,7 +15,7 @@ King (Rıfkı) uygulaması bitti ve yayında. Kullanıcının asıl hayali, büt
 **Oyun listesi**
 - Kart: King ✓, Batak, Gömmeli Batak (3 kişi), Pişti, Pis Yedili, Papaz Kimde, 3-5-8
 - Taş: Okey, 101, Perişan, Domino, Kastet
-- Tahta: Tavla, Turnuva tavlası, Kız tavlası, Dama, Satranç
+- Tahta: Tavla, Turnuva tavlası, Dama, Satranç (Kız tavlası 26.12.2026'dan beri pasif: kodu durur, listelerde görünmez; `catalog.ts` → `passive`)
 - Kelime: Kelime Dizmece, Kelime Yarışı
 
 **Bugünkü durum:** Lobi ve davet oyundan bağımsız (`packages/protocol/src/lobby.ts`, `apps/server/src/lobby.ts`). Motor, yapay zekâ, oda (`apps/server/src/room.ts`), web deposu ve masa King'e özel.
