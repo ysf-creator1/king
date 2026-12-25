@@ -39,6 +39,7 @@ const GAMES = {
   kelimedizme: { tests: ["packages/games/test/kelimedizme.test.ts", ...COMMON_TABLE], grep: "Kelime Dizmece" },
   kelimeyarisi: { tests: ["packages/games/test/kelimeyarisi.test.ts", ...COMMON_TABLE], grep: "Kelime Yarışı" },
   uclubatak: { tests: ["packages/games/test/uclubatak.test.ts", ...COMMON_TABLE], grep: "Gömmeli Batak" },
+  wordrace: { tests: ["packages/games/test/wordrace.test.ts", "packages/games/test/kelimeyarisi.test.ts", ...COMMON_TABLE], grep: "Word Race" },
   // yeni-oyun: kısa test
   ortak: { tests: ["packages/games", ...COMMON_TABLE, "apps/web/src/components", "apps/web/src/theme"] },
 };

@@ -64,6 +64,23 @@ function checker(y: number, dark: boolean) {
   );
 }
 
+/** Kelime yarışları: içinde harf olan kronometre. */
+function WatchEmblem({ letter }: { letter: string }) {
+  return (
+    <span className={s.clock}>
+      <svg viewBox="0 0 48 56" width="54" height="63" focusable="false">
+        <path d="M19 3h10v6H19zM38 11l5 5-4 4-5-5z" className={s.gold} />
+        <circle cx="24" cy="33" r="20.500" className={s.gold} />
+        <circle cx="24" cy="33" r="16.500" className={s.ivory} />
+        <text x="23" y="40.500" textAnchor="middle" className={s.clockText}>
+          {letter}
+        </text>
+        <path d="M24 16.500A16.500 16.500 0 0 1 40.500 33H36A12 12 0 0 0 24 21z" className={s.sweep} />
+      </svg>
+    </span>
+  );
+}
+
 const EMBLEMS: Record<GameId, ReactNode> = {
   batak: <CardEmblem rank="A" suit="S" />,
   king: <CardEmblem rank="K" suit="H" />,
@@ -123,20 +140,9 @@ const EMBLEMS: Record<GameId, ReactNode> = {
       K<small>1</small>
     </span>
   ),
-  kelimeYarisi: (
-    <span className={s.clock}>
-      <svg viewBox="0 0 48 56" width="54" height="63" focusable="false">
-        <path d="M19 3h10v6H19zM38 11l5 5-4 4-5-5z" className={s.gold} />
-        <circle cx="24" cy="33" r="20.500" className={s.gold} />
-        <circle cx="24" cy="33" r="16.500" className={s.ivory} />
-        <text x="23" y="40.500" textAnchor="middle" className={s.clockText}>
-          A
-        </text>
-        <path d="M24 16.500A16.500 16.500 0 0 1 40.500 33H36A12 12 0 0 0 24 21z" className={s.sweep} />
-      </svg>
-    </span>
-  ),
+  kelimeYarisi: <WatchEmblem letter="A" />,
   ucluBatak: <FanEmblem />,
+  wordRace: <WatchEmblem letter="W" />,
   // yeni-oyun: simge
 };
 

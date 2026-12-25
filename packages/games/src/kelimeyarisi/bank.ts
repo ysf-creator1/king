@@ -1,18 +1,6 @@
 /** Kelime Yarışı soruları: kelime, aynı harflerden kurulan öbür doğru cevaplar, kategorileri ve seviyesi. */
 import { PUZZLE_DATA } from "./puzzles.js";
-import { lettersKey, type YarisCategory, type YarisLabel } from "./view.js";
-
-export interface Puzzle {
-  /** İlki sorulan kelime; ikili kelime boşluksuz yazılır. */
-  readonly answers: readonly string[];
-  /** İkili kelimede ilk kelimenin harf sayısı; tek kelimede 0. */
-  readonly gap: number;
-  /** `YARIS_LEVELS` sırası. */
-  readonly level: number;
-  readonly categories: readonly YarisCategory[];
-  /** İpucunda yazan. */
-  readonly label: YarisLabel;
-}
+import { lettersKey, type Puzzle, type YarisCategory, type YarisLabel } from "./view.js";
 
 /** puzzles.ts'teki harf → kategori (scripts/yaris.mjs ile aynı). */
 const CODES: Readonly<Record<string, YarisLabel | "cocuk">> = {

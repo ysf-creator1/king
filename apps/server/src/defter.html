@@ -50,7 +50,7 @@ dialog .is { margin-top: 12px; } dialog .is button { border-color: #ffffff40; } 
 <dialog id="d"></dialog>
 <script>
 'use strict';
-const OYUN = { king: 'King', batak: 'Batak', ucluBatak: 'Gömmeli Batak', pisti: 'Pişti', pisYedili: 'Pis Yedili', papazKimde: 'Papaz Kimde', ucBesSekiz: '3-5-8', okey: 'Okey', yuzBir: '101', perisan: 'Perişan', tavla: 'Tavla', turnuvaTavla: 'Turnuva tavlası', kizTavlasi: 'Kız tavlası', dama: 'Dama', satranc: 'Satranç', domino: 'Domino', kastet: 'Kastet', kelimeDizme: 'Kelime Dizmece', kelimeYarisi: 'Kelime Yarışı' };
+const OYUN = { king: 'King', batak: 'Batak', ucluBatak: 'Gömmeli Batak', pisti: 'Pişti', pisYedili: 'Pis Yedili', papazKimde: 'Papaz Kimde', ucBesSekiz: '3-5-8', okey: 'Okey', yuzBir: '101', perisan: 'Perişan', tavla: 'Tavla', turnuvaTavla: 'Turnuva tavlası', kizTavlasi: 'Kız tavlası', dama: 'Dama', satranc: 'Satranç', domino: 'Domino', kastet: 'Kastet', kelimeDizme: 'Kelime Dizmece', kelimeYarisi: 'Kelime Yarışı', wordRace: 'Word Race' };
 const YER = { ...OYUN, menu: 'Ana ekran', all: 'Bütün oyunlar', cards: 'Tüm kart oyunları', tiles: 'Tüm taş oyunları', board: 'Tüm tahta oyunları', words: 'Tüm kelime oyunları' };
 const yerAdi = y => YER[y] || 'Yer seçilmemiş', sure = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 const SUTUN = [['yeni', 'Yeni'], ['yapilacak', 'Yapılacak'], ['yapildi', 'Yapıldı'], ['kalsin', 'Kalsın']];

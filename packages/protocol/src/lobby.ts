@@ -9,7 +9,7 @@
  */
 
 /** Çevrimiçi oynanabilen oyunlar. "king" dışındakiler `@king/games` modülleridir (kimlikler aynı). */
-export const GAME_KINDS = ["king", "okey", "yuzBir", "batak", "tavla", "pisti", "pisYedili", "papazKimde", "ucBesSekiz", "turnuvaTavla", "kizTavlasi", "perisan", "dama", "satranc", "domino", "kastet", "kelimeDizme", "kelimeYarisi", "ucluBatak"] as const;
+export const GAME_KINDS = ["king", "okey", "yuzBir", "batak", "tavla", "pisti", "pisYedili", "papazKimde", "ucBesSekiz", "turnuvaTavla", "kizTavlasi", "perisan", "dama", "satranc", "domino", "kastet", "kelimeDizme", "kelimeYarisi", "ucluBatak", "wordRace"] as const;
 export type GameKind = (typeof GAME_KINDS)[number];
 export type ModuleGameKind = Exclude<GameKind, "king">;
 
@@ -20,7 +20,7 @@ export const INVITE_TTL_MS = 10 * 60_000;
 /** Bir oyuncunun aynı anda bekleyen en çok teklifi. Koltuktan çok kişi çağrılabilir: ilk gelen oturur. */
 export const MAX_OUTGOING_INVITES = 8;
 /** Açık odaya (100 kişilik yarış) daha çok kişi çağrılabilir. */
-export const outgoingInvitesFor = (game: GameKind): number => (game === "kelimeYarisi" ? 99 : MAX_OUTGOING_INVITES);
+export const outgoingInvitesFor = (game: GameKind): number => (game === "kelimeYarisi" || game === "wordRace" ? 99 : MAX_OUTGOING_INVITES);
 /** Listede en çok bu kadar oyuncu gönderilir. */
 export const MAX_LISTED_PLAYERS = 200;
 

@@ -1,6 +1,5 @@
-/** Kelime Yarışı: görüş, hamleler ve masa ayarları (docs/kurallar/kelimeyarisi.md). */
-import { MULTI_ALL, isRecord, multiPicked, type BaseView, type RuleField } from "../core.js";
-import { ALPHABET } from "../words/dictionary.js";
+/** Kelime yarışları (Kelime Yarışı, Word Race): görüş, hamleler ve masa ayarları (docs/kurallar/kelimeyarisi.md). */
+import { MULTI_ALL, isRecord, type BaseView, type RuleField } from "../core.js";
 
 export interface KelimeYarisiRules {
   /** Kaç kelime sorulur. */
@@ -35,18 +34,29 @@ export const YARIS_CROWD = 4;
 export const YARIS_POINTS = [10, 7, 5, 3] as const;
 export const pointsFor = (rank: number): number => YARIS_POINTS[rank] ?? (rank < 10 ? 2 : 1);
 /** İlk bulandan sonra öbürlerine kalan süre (kelimenin kendi süresini aşmaz), ms. */
-export const YARIS_AFTER_FIRST = 20_000;
+export const YARIS_AFTER_FIRST = 30_000;
 /** Cevap ekranı bu kadar durur (herkes "Sıradaki" derse daha kısa), ms. */
 export const YARIS_REVEAL = 7_000;
-/** Sürenin bu kadarı geçince ilk, sonra son harf görünür. */
-export const YARIS_HINTS = [0.5, 0.75] as const;
+/** Bu kadar sürede bir, bir harf daha açılır (biri kelimeyi bulsa da), ms. */
+export const YARIS_HINT_EVERY = 10_000;
+/** İpucu en az bu kadar harfi kapalı bırakır. */
+export const YARIS_KEEP_CLOSED = 2;
 /** Kelimenin kategorisi bu kadar sonra görünür, ms. */
 export const YARIS_CATEGORY_AT = 10_000;
 
-/** Tek bir konu seçiliyse kategori zaten bellidir: baştan yazılır. ("Çocuklar" ve "Diğer" konu söylemez.) */
-export function knownCategory(rules: Pick<KelimeYarisiRules, "categories">): boolean {
-  const picked = multiPicked(rules.categories);
-  return picked.length === 1 && picked[0] !== "cocuk" && picked[0] !== "diger";
+/** Bir soru. */
+export interface Puzzle {
+  /** İlki sorulan kelime; ikili kelime boşluksuz yazılır. */
+  readonly answers: readonly string[];
+  /** İkili kelimede ilk kelimenin harf sayısı; tek kelimede 0. */
+  readonly gap: number;
+  /** Yarışın seviye listesindeki sırası. */
+  readonly level: number;
+  readonly categories: readonly string[];
+  /** İpucunda yazan. */
+  readonly label: string;
+  /** Yabancı dildeki kelimenin Türkçesi. */
+  readonly meaning?: string;
 }
 
 export type KelimeYarisiMove = { readonly type: "guess"; readonly word: string } | { readonly type: "giveUp" } | { readonly type: "ready" };
@@ -60,7 +70,7 @@ export interface KelimeYarisiView extends BaseView<KelimeYarisiRules> {
   /** İkili kelimede ilk kelimenin harf sayısı; tek kelimede 0. */
   readonly gap: number;
   /** Kelimenin kategorisi; henüz açılmadıysa null. */
-  readonly category: YarisLabel | null;
+  readonly category: string | null;
   /** Bu aşamada geçen süre ve aşamanın sonu, ms. */
   readonly clock: number;
   readonly limit: number;
@@ -77,6 +87,8 @@ export interface KelimeYarisiView extends BaseView<KelimeYarisiRules> {
   /** Kelime açıklanınca: sorulan kelime, boşluksuz (sonra aynı harflerden öbürleri) ve bu kelimede alınan puanlar. */
   readonly answers: readonly string[] | null;
   readonly gained: readonly number[] | null;
+  /** Yabancı kelimenin Türkçesi: kelimeyi bulana hemen, öbürlerine kelime açılınca. Türkçe yarışta hep null. */
+  readonly meaning: string | null;
   /** Oyuncuların bütün kelimelerdeki toplam süresi (bulamadığı kelime tam süre sayılır), ms. */
   readonly times: readonly number[];
 }
@@ -89,9 +101,9 @@ export const sameLetters = (a: string, b: string): boolean => lettersKey(a) === 
 export const standing = (view: Pick<KelimeYarisiView, "scores" | "times">, seat: number): number =>
   view.scores.filter((s, i) => s > view.scores[seat]! || (s === view.scores[seat]! && view.times[i]! < view.times[seat]!)).length;
 
-export function parseKelimeYarisiMove(raw: unknown): KelimeYarisiMove | null {
+export function parseRaceMove(raw: unknown, alphabet: string): KelimeYarisiMove | null {
   if (!isRecord(raw)) return null;
   if (raw.type === "giveUp" || raw.type === "ready") return { type: raw.type };
   if (raw.type !== "guess" || typeof raw.word !== "string" || raw.word.length < 2 || raw.word.length > 12) return null;
-  return [...raw.word].every((ch) => ALPHABET.includes(ch)) ? { type: "guess", word: raw.word } : null;
+  return [...raw.word].every((ch) => alphabet.includes(ch)) ? { type: "guess", word: raw.word } : null;
 }

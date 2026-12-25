@@ -5,7 +5,7 @@ import { isWord } from "../src/words/dictionary";
 import { botTime } from "../src/kelimeyarisi/ai";
 import { PUZZLES, answersFor } from "../src/kelimeyarisi/bank";
 import { kelimeYarisiGame as G, type KelimeYarisiState } from "../src/kelimeyarisi/game";
-import { KELIMEYARISI_FIELDS, YARIS_AFTER_FIRST, YARIS_CATEGORIES, YARIS_CATEGORY_AT, YARIS_LEVELS, YARIS_REVEAL, lettersKey, sameLetters, standing, type KelimeYarisiRules } from "../src/kelimeyarisi/view";
+import { KELIMEYARISI_FIELDS, YARIS_AFTER_FIRST, YARIS_CATEGORIES, YARIS_CATEGORY_AT, YARIS_HINT_EVERY, YARIS_LEVELS, YARIS_REVEAL, lettersKey, sameLetters, standing, type KelimeYarisiRules } from "../src/kelimeyarisi/view";
 import { expectNoLeak, playOut } from "./harness";
 
 const RULES = defaultRules<KelimeYarisiRules>(KELIMEYARISI_FIELDS);
@@ -59,7 +59,7 @@ describe("kelime yarışı kuralları", () => {
     expect(s.times).toEqual([4000, 60_000, 3000, 5000]);
   });
 
-  it("ilk bulandan sonra öbürlerine 20 saniye kalır; süre bitince cevap görünür", () => {
+  it("ilk bulandan sonra öbürlerine 30 saniye kalır; süre bitince cevap görünür", () => {
     let s = guess(G.create(RULES, 2, 5), 0, 5000);
     expect(s.limit).toBe(5000 + YARIS_AFTER_FIRST);
     s = live.advance(s, YARIS_AFTER_FIRST);
@@ -83,15 +83,42 @@ describe("kelime yarışı kuralları", () => {
     expect(G.acting(s)).toEqual([0, 1]);
   });
 
-  it("ipuçları: yarısında ilk, dörtte üçünde son harf", () => {
-    const s = single(G.create(RULES, 2, 5));
-    const w = word(s);
-    const open = (ms: number) => G.viewFor(live.advance(s, ms), 0).hint.map((h) => h ?? "_").join("");
-    expect(open(29_000)).toBe("_".repeat(w.length));
+  const hint = (s: KelimeYarisiState, seat = 0) => G.viewFor(s, seat).hint.map((h) => h ?? "_").join("");
+
+  it("ipuçları: her 10 saniyede bir harf, önce ilk, sonra son; iki harf kapalı kalır", () => {
+    const start = G.create(RULES, 2, 5);
+    const s = { ...single(start), hints: [0, 4, 2] };
+    const open = (ms: number) => hint(live.advance(s, ms));
+    expect([open(9_999), open(10_000), open(20_000), open(30_000), open(59_000)]).toEqual(["_____", "k____", "k___m", "k_l_m", "k_l_m"]);
     expect(live.wakeIn(s)).toBe(YARIS_CATEGORY_AT);
-    expect(live.wakeIn(live.advance(s, YARIS_CATEGORY_AT))).toBe(20_000);
-    expect(open(30_000)).toBe(w[0] + "_".repeat(w.length - 1));
-    expect(open(45_000)).toBe(w[0] + "_".repeat(w.length - 2) + w.at(-1));
+    expect(live.wakeIn(live.advance(s, 12_000))).toBe(8_000);
+    // Hepsi açılınca yalnız süre beklenir.
+    expect(live.wakeIn(live.advance(s, 31_000))).toBe(29_000);
+  });
+
+  it("her kelimede ipucu sırası kelimenin kendi yerlerindendir ve en az iki harf kapalı kalır", () => {
+    for (let seed = 0; seed < 60; seed++) {
+      let s = G.create({ ...RULES, words: 20, time: 90 }, 2, seed);
+      for (let q = 0; q < 20; q++) {
+        const { answers, gap } = PUZZLES[s.order[s.question]!]!;
+        const length = answers[0]!.length;
+        expect(new Set(s.hints).size).toBe(length - 2);
+        expect(s.hints.slice(0, 2)).toEqual([0, gap > 0 ? gap : length - 1]);
+        s = live.advance(live.advance(s, 90_000), YARIS_REVEAL);
+      }
+    }
+  });
+
+  it("rakip kelimeyi bulsa da ipucu 10 saniyede bir sürer", () => {
+    let s = guess(single(G.create(RULES, 2, 5)), 1, 8_000);
+    const seen: string[] = [];
+    // Masa sahibi gibi: hep `wakeIn` kadar ilerler.
+    while (s.stage === "solve") {
+      seen.push(hint(s));
+      s = live.advance(s, live.wakeIn(s)!);
+    }
+    expect([...new Set(seen)].map((h) => h.replaceAll("_", "").length)).toEqual([0, 1, 2, 3]);
+    expect(YARIS_AFTER_FIRST).toBeGreaterThanOrEqual(3 * YARIS_HINT_EVERY);
   });
 
   it("aynı harflerden kurulan başka kelime de doğru", () => {
@@ -217,13 +244,12 @@ describe("kelime yarışı kategorileri ve seviyeleri", () => {
     expect(["eylem", "sifat", "isim"]).toContain(at("diger", YARIS_CATEGORY_AT));
   });
 
-  it("ikili kelime: uzunluklar görünür, iki kelimenin ilk ve son harfi açılır, bitişik yazılınca doğru sayılır", () => {
+  it("ikili kelime: uzunluklar görünür, iki kelimenin ilk, sonra son harfleri açılır, bitişik yazılınca doğru sayılır", () => {
     const k = PUZZLES.findIndex((p) => p.answers[0] === "dişfırçası");
-    const s: KelimeYarisiState = { ...G.create(RULES, 2, 5), order: [k], letters: "dişfırçası" };
+    const s: KelimeYarisiState = { ...G.create(RULES, 2, 5), order: [k], letters: "dişfırçası", hints: [0, 3, 9, 2] };
     expect(G.viewFor(s, 0).gap).toBe(3);
     const open = (ms: number) => G.viewFor(live.advance(s, ms), 0).hint.map((h) => h ?? "_").join("");
-    expect(open(30_000)).toBe("d__f______");
-    expect(open(45_000)).toBe("d_şf_____ı");
+    expect([open(10_000), open(20_000), open(40_000)]).toEqual(["d_________", "d__f______", "d_şf_____ı"]);
     expect(G.apply(s, 0, { type: "guess", word: "dişfırçası" }).found[0]).not.toBeNull();
   });
 

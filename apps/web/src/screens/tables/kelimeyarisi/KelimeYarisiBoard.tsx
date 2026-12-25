@@ -1,4 +1,4 @@
-import { YARIS_CROWD, YARIS_POINTS, standing, upperTr, type KelimeYarisiMove, type KelimeYarisiView, type YarisLabel } from "@king/games";
+import { YARIS_CROWD, YARIS_POINTS, standing, upperTr, type KelimeYarisiMove, type KelimeYarisiView } from "@king/games";
 import { useEffect, useRef, useState } from "react";
 import { BackspaceIcon, ChevronIcon } from "../../../components/icons";
 import { Sheet } from "../../../components/Sheet";
@@ -14,7 +14,48 @@ const t = strings.kelimeYarisi;
 /** 8300 → "8,3". */
 const seconds = (ms: number) => (Math.round(ms / 100) / 10).toFixed(1).replace(".", ",");
 
-const labelText = (label: YarisLabel): string => (label === "eylem" || label === "sifat" || label === "isim" ? t.kinds[label] : strings.gameFields.kelimeYarisi.categories.options[label]);
+/** Yarışın dili: harflerin büyüğü, klavye ve kategorinin adı. */
+interface RaceText {
+  readonly lang: "tr" | "en";
+  upper(text: string): string;
+  /** Klavyeden gelen harfin küçüğü. */
+  lower(key: string): string;
+  /** Harflerin üstünde yazan kategori. */
+  category(label: string): string;
+}
+
+const TURKISH: RaceText = {
+  lang: "tr",
+  upper: upperTr,
+  lower: (key) => key.toLocaleLowerCase("tr"),
+  category: (label) => format(t.category, { name: { ...strings.gameFields.kelimeYarisi.categories.options, ...t.kinds }[label] ?? "" }),
+};
+
+export const ENGLISH: RaceText = {
+  lang: "en",
+  upper: (text) => text.toUpperCase(),
+  // Türkçe klavyede "ı" ve "İ" de i sayılır.
+  lower: (key) => (key === "ı" || key === "İ" ? "i" : key.toLowerCase()),
+  category: (label) => format(t.categoryEn, { name: (strings.gameFields.wordRace.categories.options as Readonly<Record<string, string>>)[label] ?? "" }),
+};
+
+/**
+ * Harflerin yerleri: ipucuyla açılan harf kendi yerine oturur ve kalkmaz. Oyuncunun aynı harfi başka yerdeyse oradan
+ * alınır, o yerde başka harf varsa geri döner.
+ */
+export function settle(placed: readonly (number | null)[], hint: readonly (string | null)[], letters: readonly string[]): (number | null)[] {
+  const out = [...placed];
+  const fits = (at: number) => out[at] !== null && letters[out[at]!] === hint[at];
+  hint.forEach((ch, at) => {
+    if (ch === null || fits(at)) return;
+    const free = letters.flatMap((l, i) => (l === ch && !out.some((p, q) => p === i && hint[q] !== null && fits(q)) ? [i] : []));
+    const pick = free.find((i) => !out.includes(i)) ?? free[0]!;
+    const from = out.indexOf(pick);
+    if (from >= 0) out[from] = null;
+    out[at] = pick;
+  });
+  return out;
+}
 
 /** Aşamanın kalan süresi: çubuk CSS ile akar, sayı saniyede bir yazılır. */
 function Clock({ view }: { view: KelimeYarisiView }) {
@@ -128,41 +169,50 @@ function CrowdStrip({ view, names }: { view: KelimeYarisiView; names: readonly s
   );
 }
 
-/** Kelime Yarışı masası: üstte rakiplerin durumu, ortada cevap yerleri, altta karışık harfler. */
-export function KelimeYarisiBoard({ view, seats, canAct, act, settings }: BoardProps<KelimeYarisiView, KelimeYarisiMove>) {
+/** Kelime yarışı masası: üstte rakiplerin durumu, ortada cevap yerleri, altta karışık harfler. */
+export function KelimeYarisiBoard({ view, seats, canAct, act, settings, text = TURKISH }: BoardProps<KelimeYarisiView, KelimeYarisiMove> & { text?: RaceText }) {
+  const { upper } = text;
   const letters = [...view.letters];
   const key = `${view.question}`;
-  const [saved, setSaved] = useState<{ key: string; chosen: readonly number[]; order: readonly number[] }>({ key, chosen: [], order: letters.map((_, i) => i) });
-  const state = saved.key === key ? saved : { key, chosen: [], order: letters.map((_, i) => i) };
-  const { chosen, order } = state;
+  const fresh = () => ({ key, placed: letters.map((): number | null => null), order: letters.map((_, i) => i) });
+  const [saved, setSaved] = useState<{ key: string; placed: readonly (number | null)[]; order: readonly number[] }>(fresh);
+  const state = saved.key === key ? saved : fresh();
+  const { order } = state;
+  const placed = settle(state.placed, view.hint, letters);
+  const free = (at: number) => placed[at] !== null && view.hint[at] === null;
+  const full = placed.every((i) => i !== null);
+  const touched = placed.some((_, at) => free(at));
   const solving = view.stage === "solve" && view.phase === "play";
   const mine = view.found[view.me]!;
   const crowd = view.players > YARIS_CROWD;
   const open = solving && canAct;
   const wrongId = view.wrong ? `${view.question}-${view.wrong.n}` : "";
 
-  // Bütün yerler dolunca kelime kendiliğinden denenir; yanlışsa yerler kısa süre sonra boşalır.
+  // Bütün yerler dolunca kelime kendiliğinden denenir; yanlışsa oyuncunun harfleri kısa süre sonra geri döner.
   const [clearedFor, setClearedFor] = useState("");
-  const clearing = wrongId !== "" && clearedFor !== wrongId && chosen.length === letters.length;
+  const clearing = wrongId !== "" && clearedFor !== wrongId && full;
   useEffect(() => {
     if (!clearing) return;
     const id = setTimeout(() => {
       setClearedFor(wrongId);
-      setSaved((old) => ({ ...old, chosen: [] }));
+      setSaved((old) => ({ ...old, placed: old.placed.map(() => null) }));
     }, 550);
     return () => clearTimeout(id);
   }, [clearing, wrongId]);
 
-  const add = (i: number) => {
-    if (!open || clearing || chosen.includes(i)) return;
-    const next = [...chosen, i];
-    setSaved({ ...state, chosen: next });
-    if (next.length === letters.length) {
-      setClearedFor(wrongId);
-      act({ type: "guess", word: next.map((k) => letters[k]!).join("") });
-    }
+  const submit = (all: readonly (number | null)[]) => {
+    setClearedFor(wrongId);
+    act({ type: "guess", word: all.map((k) => letters[k!]!).join("") });
   };
-  const remove = (at: number) => open && !clearing && setSaved({ ...state, chosen: chosen.filter((_, i) => i !== at) });
+  const add = (i: number) => {
+    if (!open || clearing || full || placed.includes(i)) return;
+    const next = [...placed];
+    next[next.indexOf(null)] = i;
+    setSaved({ ...state, placed: next });
+    if (!next.includes(null)) submit(next);
+  };
+  const remove = (at: number) => open && !clearing && free(at) && setSaved({ ...state, placed: placed.map((i, p) => (p === at ? null : i)) });
+  const erase = () => remove(placed.findLastIndex((_, at) => free(at)));
   const shuffle = () => {
     const next = [...order];
     for (let i = next.length - 1; i > 0; i--) {
@@ -172,12 +222,26 @@ export function KelimeYarisiBoard({ view, seats, canAct, act, settings }: BoardP
     setSaved({ ...state, order: next });
   };
 
+  // Son boş yeri ipucu doldurduysa kelime yine denenir (oyuncu doldurduysa `add` denedi).
+  const opened = view.hint.filter((h) => h !== null).length;
+  const byHint = open && full && !clearing && state.placed.filter((i) => i !== null).length < letters.length;
+  const latest = useRef(() => {});
+  useEffect(() => {
+    latest.current = () => {
+      setSaved({ ...state, placed });
+      submit(placed);
+    };
+  });
+  useEffect(() => {
+    if (byHint) latest.current();
+  }, [byHint, opened]);
+
   const keys = useRef<(e: KeyboardEvent) => void>(() => {});
   useEffect(() => {
     keys.current = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === "Backspace") return void remove(chosen.length - 1);
-      const i = letters.findIndex((ch, k) => ch === e.key.toLocaleLowerCase("tr") && !chosen.includes(k));
+      if (e.key === "Backspace") return void erase();
+      const i = letters.findIndex((ch, k) => ch === text.lower(e.key) && !placed.includes(k));
       if (i >= 0) add(i);
     };
   });
@@ -205,33 +269,29 @@ export function KelimeYarisiBoard({ view, seats, canAct, act, settings }: BoardP
   const places = letters.map((_, at) => at);
   const words = view.gap > 0 ? [places.slice(0, view.gap), places.slice(view.gap)] : [places];
   const slotAt = (at: number) => {
-    const i = chosen[at];
-    const text = shown ? shown[at]! : i === undefined ? null : letters[i]!;
-    if (text === null) {
-      const hint = view.hint[at] ?? null;
+    const i = placed[at] ?? null;
+    const text = shown ? shown[at]! : i === null ? null : letters[i]!;
+    if (text === null) return <span key={at} className={y.slot} role="img" aria-label={format(t.emptyAt, { n: at + 1 })} />;
+    // İpucuyla açılan harf: altın renkli, yerinden kalkmaz.
+    if (!shown && !free(at))
       return (
-        <span key={at} className={y.slot} role="img" aria-label={hint ? format(t.hintAt, { n: at + 1, letter: upperTr(hint) }) : format(t.emptyAt, { n: at + 1 })}>
-          {hint && (
-            <span className={y.ghost} aria-hidden="true">
-              {upperTr(hint)}
-            </span>
-          )}
+        <span key={`${at}-hint`} className={[y.tile, y.given].join(" ")} role="img" aria-label={format(t.hintAt, { n: at + 1, letter: upper(text) })}>
+          {upper(text)}
         </span>
       );
-    }
     return shown ? (
       <span key={at} className={y.tile} style={{ animationDelay: `calc(${at} * 45ms * var(--motion, 2))` }}>
-        {upperTr(text)}
+        {upper(text)}
       </span>
     ) : (
-      <button key={at} type="button" className={y.tile} aria-label={format(t.takeBack, { letter: upperTr(text) })} onClick={() => remove(at)}>
-        {upperTr(text)}
+      <button key={at} type="button" className={y.tile} aria-label={format(t.takeBack, { letter: upper(text) })} onClick={() => remove(at)}>
+        {upper(text)}
       </button>
     );
   };
 
   let status = "";
-  if (open) status = view.hint.some((h) => h !== null) ? t.hintShown : t.pick;
+  if (open) status = opened > 0 ? format(t.hintShown, { n: opened }) : t.pick;
   else if (solving) status = t.waiting;
 
   return (
@@ -250,8 +310,8 @@ export function KelimeYarisiBoard({ view, seats, canAct, act, settings }: BoardP
       <div className={y.play}>
         {solving && (canAct || !shown) ? <Clock key={key} view={view} /> : <div className={y.clockSpace} />}
         <div className={y.stage}>
-          <p className={y.category} data-open={view.category !== null || undefined}>
-            {view.category !== null && <span key={key}>{format(t.category, { name: labelText(view.category) })}</span>}
+          <p className={y.category} data-open={view.category !== null || undefined} lang={text.lang}>
+            {view.category !== null && <span key={key}>{text.category(view.category)}</span>}
           </p>
           <div
             className={[y.slots, clearing ? y.wrong : "", shown ? y.solved : ""].join(" ")}
@@ -260,7 +320,8 @@ export function KelimeYarisiBoard({ view, seats, canAct, act, settings }: BoardP
             data-long={letters.length > ONE_ROW || undefined}
             style={{ ["--n" as string]: letters.length, ["--longest" as string]: Math.max(...words.map((w) => w.length)) }}
             role="group"
-            aria-label={shown ? upperTr(words.map((w) => w.map((at) => shown[at]).join("")).join(" ")) : [t.answer, view.gap > 0 ? format(t.twoWords, { a: view.gap, b: letters.length - view.gap }) : ""].filter(Boolean).join(". ")}
+            lang={text.lang}
+            aria-label={shown ? upper(words.map((w) => w.map((at) => shown[at]).join("")).join(" ")) : [t.answer, view.gap > 0 ? format(t.twoWords, { a: view.gap, b: letters.length - view.gap }) : ""].filter(Boolean).join(". ")}
             key={`${key}-${shown ? "on" : "off"}`}
           >
             {words.map((places) => (
@@ -269,16 +330,21 @@ export function KelimeYarisiBoard({ view, seats, canAct, act, settings }: BoardP
               </span>
             ))}
           </div>
+          {view.meaning !== null && (
+            <p className={y.meaning} aria-label={format(t.meaning, { text: view.meaning })}>
+              {view.meaning}
+            </p>
+          )}
           {solving && open && (
             <div className={y.pool}>
-              <div className={y.letters} data-many={letters.length > 9 || undefined} data-long={letters.length > ONE_ROW || undefined} style={{ ["--n" as string]: letters.length, ["--cols" as string]: letters.length <= 5 ? letters.length : Math.ceil(letters.length / 2) }} role="group" aria-label={t.letters}>
+              <div className={y.letters} data-many={letters.length > 9 || undefined} data-long={letters.length > ONE_ROW || undefined} style={{ ["--n" as string]: letters.length, ["--cols" as string]: letters.length <= 5 ? letters.length : Math.ceil(letters.length / 2) }} role="group" lang={text.lang} aria-label={t.letters}>
                 {order.map((i) => (
-                  <button key={i} type="button" data-letter={letters[i]} className={[y.tile, y.source, chosen.includes(i) ? y.used : ""].join(" ")} disabled={chosen.includes(i)} onClick={() => add(i)}>
-                    {upperTr(letters[i]!)}
+                  <button key={i} type="button" data-letter={letters[i]} className={[y.tile, y.source, placed.includes(i) ? y.used : ""].join(" ")} disabled={placed.includes(i)} onClick={() => add(i)}>
+                    {upper(letters[i]!)}
                   </button>
                 ))}
               </div>
-              <button type="button" className={y.erase} aria-label={t.erase} disabled={chosen.length === 0 || clearing} onClick={() => remove(chosen.length - 1)}>
+              <button type="button" className={y.erase} aria-label={t.erase} disabled={!touched || clearing} onClick={erase}>
                 <BackspaceIcon size={30} />
               </button>
             </div>
@@ -291,7 +357,7 @@ export function KelimeYarisiBoard({ view, seats, canAct, act, settings }: BoardP
           )}
           {!solving && view.gained && (
             <>
-              {view.answers!.length > 1 && <p className={y.also}>{format(t.also, { words: view.answers!.slice(1).map(upperTr).join(", ") })}</p>}
+              {view.answers!.length > 1 && <p className={y.also}>{format(t.also, { words: view.answers!.slice(1).map(upper).join(", ") })}</p>}
               <ol className={y.ranking}>
                 {rows.map((seat) => (
                   <li key={seat} className={seat === view.me ? y.mine : undefined}>

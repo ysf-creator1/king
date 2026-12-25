@@ -7,7 +7,7 @@ Kahvehane oyunları tek uygulamada: kart, okey, tavla, satranç, dama, domino ve
 | Kart oyunları | King (Rıfkı), Batak, Gömmeli Batak, Pişti, Pis Yedili, Papaz Kimde, 3-5-8 |
 | Taş oyunları | Okey, 101, Perişan, Domino, Kastet |
 | Tahta oyunları | Tavla, Turnuva tavlası, Dama, Satranç |
-| Kelime oyunları | Kelime Dizmece, Kelime Yarışı |
+| Kelime oyunları | Kelime Dizmece, Kelime Yarışı, Word Race (İngilizce) |
 
 Hepsi oynanabilir, tek başına ya da arkadaşlarla (plan: `docs/OYUNHANE.md`).
 

@@ -1,0 +1,2490 @@
+# Word Race kelimeleri: İngilizce kelime ve Türkçe anlamı. Değiştirince: node scripts/word-race.mjs
+# Bölüm: "## kategori seviye" (kids, a1, a2, b1, b2, c1). Maddeler ";" ile ayrılır: "kelime anlam".
+# İki kelimeli söz "_" ile yazılır. "+kategori" kelimeyi ikinci bir kategoriye de koyar. Tek kelime 3-11 harf;
+# iki kelimeli 5-12 harf, her parçası 2-9. Yazım Amerikan İngilizcesidir (color, neighbor).
+# En sondaki "## others" bölümünde aynı harflerden kurulan öbür doğru cevaplar: "listen silent enlist".
+
+## animals kids
+animal hayvan; ant karınca; bat +sports yarasa / sopa; bear ayı; bee arı; bird kuş; bunny tavşancık;
+butterfly kelebek; camel deve; cat kedi; chicken tavuk; cow inek; crab yengeç; crocodile timsah; deer geyik;
+dinosaur dinozor; dog köpek; dolphin yunus; donkey eşek; dragon ejderha; duck ördek; eagle kartal; elephant fil;
+fish balık; fly +travel uçmak / sinek; fox tilki; frog kurbağa; giraffe zürafa; goat keçi; goose kaz;
+hamster hamster; hedgehog kirpi; hen dişi tavuk; horse at; kangaroo kanguru; kitten kedi yavrusu; koala koala;
+ladybug uğur böceği; lamb kuzu; lion aslan; monkey maymun; mouse +tech fare; octopus ahtapot; owl baykuş;
+panda panda; parrot papağan; penguin penguen; pet evcil hayvan; pig domuz; pony midilli; puppy köpek yavrusu;
+rabbit tavşan; shark köpekbalığı; sheep koyun; snail salyangoz; snake yılan; spider örümcek; squirrel sincap;
+tiger kaplan; turkey +countries hindi / Türkiye; turtle su kaplumbağası; unicorn tek boynuzlu at; whale balina;
+wolf kurt; worm solucan; zebra zebra
+
+## animals a1
+rat sıçan
+
+## animals a2
+bug böcek; cheetah çita; chimpanzee şempanze; creature canlı, yaratık; cricket cırcır böceği; feather tüy; flea pire;
+insect böcek; jellyfish denizanası; lizard kertenkele; nest yuva;
+pack +travel sürü (kurt) / paket / bavul hazırlamak; robin kızılgerdan; rooster horoz;
+scale +arts ölçek / balık pulu; shell kabuk; starfish denizyıldızı; swallow +actions kırlangıç / yutmak;
+tortoise kara kaplumbağası
+
+## animals b1
+alligator timsah; alpaca alpaka; amphibian iki yaşamlı; antelope antilop; ape kuyruksuz maymun; baboon babun;
+bark +actions havlamak / ağaç kabuğu; beast yaratık, canavar; beaver kunduz; beetle kın kanatlı böcek;
+boar yaban domuzu; breed ırk, cins; buffalo bufalo; bull boğa; cage kafes; calf +people buzağı / baldır;
+canary kanarya; carp sazan; caterpillar tırtıl; cattle sığır; chameleon bukalemun; chick civciv; chirp cıvıldamak;
+claw pençe; cobra kobra; cobweb örümcek ağı; cockroach hamam böceği; cod morina; collar +home tasma / yaka;
+coyote kır kurdu; crane +tech turna / vinç; crow karga; cub yavru (ayı, aslan); cuckoo guguk kuşu;
+dragonfly yusufçuk; duckling ördek yavrusu; eel yılan balığı; emu emu; endangered nesli tehlikede;
+extinct nesli tükenmiş; falcon doğan; fang sivri diş; fin yüzgeç; flamingo flamingo; flock sürü (kuş, koyun);
+foal tay; fur kürk; gazelle ceylan; goldfish japon balığı; gorilla goril; grasshopper çekirge; guinea_pig kobay;
+habitat yaşam alanı; hare yaban tavşanı; hatch yumurtadan çıkmak; hawk şahin; herd sürü (sığır); hippo su aygırı;
+hive kovan; hoof toynak; horn boynuz / korna; hummingbird sinekkuşu; hyena sırtlan; iguana iguana; jackal çakal;
+jaguar jaguar; kennel köpek kulübesi; lemur lemur; leopard leopar; livestock çiftlik hayvanları; llama lama;
+lobster ıstakoz; lynx vaşak; mammal memeli; mane yele; mare kısrak; mole köstebek; moose kanada geyiği;
+mosquito sivrisinek; moth güve; mule katır; mussel midye; nightingale bülbül; orangutan orangutan; ostrich devekuşu;
+oyster istiridye; panther panter; peacock tavus kuşu; pelican pelikan; pheasant sülün; pigeon güvercin;
+piglet domuz yavrusu; polar_bear kutup ayısı; poultry kümes hayvanları; predator yırtıcı; prey av; puma puma;
+python piton; quail bıldırcın; raccoon rakun; raven kuzgun; reindeer ren geyiği; reptile sürüngen; rhino gergedan;
+salmon somon; sardine sardalya; scorpion akrep; seagull martı; seahorse denizatı; seal fok; shrimp karides;
+skunk kokarca; sloth tembel hayvan; squid kalamar; stable +describing ahır / dengeli, sabit; stallion aygır;
+stork leylek; swan kuğu; swarm sürü (böcek); tadpole iribaş; tail kuyruk; tick kene; toad kara kurbağası;
+trout alabalık; tuna ton balığı; tusk fildişi, uzun diş; vet +jobs veteriner; viper engerek; vulture akbaba;
+walrus mors; weasel gelincik; whisker bıyık (kedi); wildlife yaban hayatı; wing kanat; woodpecker ağaçkakan
+
+## animals b2
+antler geyik boynuzu; aquarium akvaryum; barn ahır, ambar; beak gaga; black_widow karadul örümceği;
+blue_whale mavi balina; brown_bear boz ayı; carnivore etçil; centipede kırkayak; clam deniz tarağı; cocoon koza;
+crawl +actions sürünmek, emeklemek; dove kumru; earthworm toprak solucanı; firefly ateş böceği;
+gallop dörtnala koşmak; graze otlamak; growl hırlamak; herbivore otçul; hiss tıslamak; howl ulumak; instinct içgüdü;
+lark tarla kuşu; larva larva; leash köpek tasması ipi; leech sülük; litter bir batında doğan yavrular / çöp;
+locust çekirge sürüsü böceği; louse bit; magpie saksağan; migration göç; omnivore hepçil; otter su samuru; paw pati;
+peck gagalamak; pet_shop evcil hayvan dükkânı; primate primat; purr mırlamak; ram koç; rhinoceros gergedan;
+roar kükremek; rodent kemirgen; sea_lion deniz aslanı; sheep_dog çoban köpeği; silkworm ipek böceği; sparrow serçe;
+species tür; sting sokmak, iğne; stray_dog sokak köpeği; tame evcilleştirmek, evcil; termite termit;
+trunk +nature +home hortum / ağaç gövdesi / bavul; vertebrate omurgalı; wasp yaban arısı; wild_boar yaban domuzu
+
+## animals c1
+albatross albatros; anchovy hamsi; arachnid örümceğimsi; armadillo armadillo; badger porsuk; barnacle kaya midyesi;
+burrow yuva, oyuk; camouflage kamuflaj; canine köpekgil; crustacean kabuklu hayvan; domesticate evcilleştirmek;
+equine atgil; ewe dişi koyun; fawn geyik yavrusu; feline kedigil; ferret gelincik (evcil); gander erkek kaz;
+gosling kaz yavrusu; heifer düve; heron balıkçıl; herring ringa; hibernate kış uykusuna yatmak;
+kingfisher yalıçapkını; mackerel uskumru; mongoose firavun faresi; nocturnal gececil; offspring yavru, döl;
+parasite parazit; partridge keklik; platypus gagalı memeli; plumage kuş tüyleri; porcupine oklu kirpi;
+puffin deniz papağanı; sea_bass levrek; sea_urchin deniz kestanesi; snout hayvan burnu; starling sığırcık;
+stingray vatoz; sturgeon mersin balığı; swordfish kılıç balığı; talon yırtıcı kuş pençesi; turbot kalkan balığı;
+udder inek memesi; venomous zehirli (hayvan)
+
+## food kids
+apple elma; banana muz; bread ekmek; breakfast kahvaltı; butter tereyağı; cake pasta, kek; candy şekerleme;
+carrot havuç; cheese peynir; cherry kiraz; chocolate çikolata; cook +jobs pişirmek / aşçı; cookie kurabiye;
+corn mısır; cup +sports fincan / kupa; cupcake küçük kek; dinner akşam yemeği; drink içecek / içmek; eat yemek yemek;
+egg yumurta; fork çatal; fruit meyve; glass bardak / cam; grape üzüm; hamburger hamburger; honey bal; hungry aç;
+ice_cream dondurma; jam reçel; jelly jöle; juice meyve suyu; kiwi kivi; lemon limon; lollipop saplı şeker;
+lunch öğle yemeği; meat et; melon kavun; milk süt; onion soğan; orange +arts portakal / turuncu;
+pancake krep, gözleme; pasta makarna; peach şeftali; pear armut; pizza pizza; plate tabak; popcorn patlamış mısır;
+potato patates; rice pirinç, pilav; salad salata; sandwich sandviç; soup çorba; spoon kaşık; strawberry çilek;
+sugar şeker; tea çay; tomato domates; water su; watermelon karpuz
+
+## food a1
+bean fasulye; beef dana eti; biscuit bisküvi; bottle şişe; bowl kâse; burger hamburger; cafe kafe; coffee kahve;
+cream krema; delicious lezzetli; dish yemek / tabak; food yiyecek; knife bıçak; meal öğün;
+order +society sipariş / düzen, emir; picnic piknik; restaurant restoran; sweet tatlı; vegetable sebze;
+waiter +jobs garson; yogurt yoğurt
+
+## food a2
+almond badem; apple_pie elmalı turta; apricot kayısı; bake +actions fırında pişirmek; baked_potato fırında patates;
+barbecue mangal; bite ısırmak, lokma; blackberry böğürtlen; blueberry yaban mersini; boil kaynatmak;
+boiled_egg haşlanmış yumurta; brown_bread kepekli ekmek; cereal kahvaltılık gevrek; chef +jobs aşçıbaşı;
+chestnut kestane; chili acı biber; chips cips, patates kızartması; cola kola; date +time hurma / tarih;
+dessert tatlı; diet beslenme düzeni; doughnut halka tatlı; eggplant patlıcan; fast_food hazır yemek;
+fat +people yağ / şişman; fig incir; flour un; freeze donmak; fresh +describing taze; fridge buzdolabı;
+fried_egg sahanda yumurta; fruit_salad meyve salatası; fry kızartmak; garlic sarımsak; green_tea yeşil çay;
+ham jambon; hazelnut fındık; hot_dog sosisli sandviç; ketchup ketçap; lemonade limonata; lunchbox beslenme çantası;
+mayonnaise mayonez; menu menü; milkshake sütlü içecek; mix +actions karıştırmak; mug kupa; mushroom mantar;
+napkin peçete; noodle erişte; oil +tech yağ, petrol; olive_oil zeytinyağı; omelette omlet;
+orange_juice portakal suyu; oven fırın; pan tava; pea bezelye; pepper biber, karabiber; pistachio antep fıstığı;
+pour +actions dökmek (sıvı); raisin kuru üzüm; raw çiğ; roast kavurmak, fırınlamak;
+roll +actions yuvarlak ekmek / yuvarlanmak; salt tuz; sauce sos; sausage sosis; seafood deniz ürünleri;
+seed +nature tohum, çekirdek; serve servis yapmak; slice dilim; snack atıştırmalık; soda gazlı içecek;
+spaghetti spagetti; spill dökmek (kazayla); steak biftek; stove ocak; tablespoon yemek kaşığı; teapot çaydanlık;
+thirsty susamış; toast kızarmış ekmek
+
+## food b1
+appetite iştah; appetizer meze; artichoke enginar; asparagus kuşkonmaz; avocado avokado; bacon domuz pastırması;
+bagel simit benzeri ekmek; baking_soda kabartma tozu; banquet ziyafet; basil fesleğen; beet pancar;
+bell_pepper dolmalık biber; berry küçük tane meyve; bitter acı (kahve); black_pepper karabiber; blender mikser;
+broccoli brokoli; broth et suyu; buffet açık büfe; cabbage lahana; caramel karamel; cashew kaju;
+cauliflower karnabahar; celery kereviz sapı; chickpea nohut; chop +actions pirzola / doğramak;
+chopsticks yemek çubukları; cinnamon tarçın; coconut hindistan cevizi; corkscrew tirbuşon; cotton_candy pamuk şeker;
+cranberry kızılcık; croissant kruvasan; crust ekmek kabuğu; cucumber salatalık; currant frenk üzümü;
+custard muhallebi; dairy süt ürünleri; dill dereotu; dough hamur; dried_fruit kuru meyve; feast ziyafet;
+flavor lezzet, aroma; french_fries patates kızartması; ginger zencefil; grater rende; gravy et sosu; grill ızgara;
+grocery bakkal malzemesi; gum +people sakız / diş eti; hot_chocolate sıcak çikolata; hunger açlık;
+ingredient malzeme; jug sürahi; juicy sulu; kebab kebap; kettle su ısıtıcısı; ladle kepçe; leftover artan yemek;
+lentil mercimek; lentil_soup mercimek çorbası; lettuce marul; lime misket limonu; loaf somun; main_course ana yemek;
+mango mango; marshmallow yumuşak şekerleme; meatball köfte; melt +nature +actions erimek; muffin top kek;
+mulberry dut; mustard hardal; nut kuruyemiş; nutrition beslenme; oat yulaf; okra bamya; olive zeytin;
+parsley maydanoz; pastry hamur işi; peanut yer fıstığı; peanut_butter fıstık ezmesi; pecan amerikan cevizi;
+pie turta; pineapple ananas; plum erik; pomegranate nar; pork domuz eti; pot tencere; protein protein;
+pudding puding; pumpkin bal kabağı; quince ayva; radish turp; raspberry ahududu; recipe yemek tarifi;
+ripe olgun (meyve); rotten +describing çürük; rye çavdar; salty tuzlu; saucepan sos tenceresi; saucer çay tabağı;
+season baharatlamak / mevsim; side_dish yan yemek; sip yudum; soft_drink alkolsüz içecek; sour ekşi;
+sour_cream ekşi krema; spice baharat; spicy acı, baharatlı; spinach ıspanak; starter başlangıç yemeği;
+stir +actions karıştırmak; straw pipet / saman; sweet_corn tatlı mısır; syrup şurup; tangerine mandalina; tart turta;
+taste +actions tat / tatmak; tasty lezzetli; thirst susuzluk; thyme kekik; toaster ekmek kızartma makinesi;
+tomato_paste domates salçası; tomato_soup domates çorbası; tray tepsi; turnip şalgam; vanilla vanilya; veal dana eti;
+vegan vegan; vegetarian vejetaryen; vinegar sirke; waffle vafıl; walnut ceviz; whisk çırpıcı; whole_wheat tam buğday;
+yeast maya; zucchini kabak
+
+## food b2
+aubergine patlıcan; barley arpa; bay_leaf defne yaprağı; beverage içecek; bland tatsız, yavan; bun küçük ekmek;
+calorie kalori; catering yemek hizmeti; caviar havyar; chew çiğnemek; clove karanfil / diş (sarımsak); cocoa kakao;
+colander süzgeç; coriander kişniş; courgette kabak; crispy çıtır; crunchy kıtır kıtır;
+cuisine mutfak (yemek kültürü); cumin kimyon; cutlery çatal bıçak takımı; delicacy nefis yiyecek;
+devour silip süpürmek; dressing salata sosu; edible yenebilir; famine kıtlık; fillet fileto;
+garnish süslemek (yemek); gelatin jelatin; grain tahıl; grapefruit greyfurt; grate rendelemek; greasy yağlı;
+gulp yudumlamak, yutmak; herb şifalı ot, yeşillik; knead yoğurmak; leek pırasa; marinate terbiye etmek (et);
+microwave +tech mikrodalga; mince kıymak, kıyma; minced_meat kıyma; mint nane; molasses pekmez;
+mouthful lokma, ağız dolusu; mutton koyun eti; nibble kemirmek, atıştırmak; nourish beslemek; nourishment besin;
+nutmeg küçük hindistan cevizi; nutritious besleyici; pantry kiler; papaya papaya; paprika tatlı toz biber;
+peel soymak / kabuk; pickle turşu; poppy_seed haşhaş tohumu; portion porsiyon; refreshment hafif yiyecek içecek;
+rib +people kaburga; rosemary biberiye; saffron safran; sage adaçayı; savory tuzlu, iştah açıcı; semolina irmik;
+sesame susam; simmer kısık ateşte pişirmek; squash kabak / ezmek; stale bayat; starch nişasta; starve açlıktan ölmek;
+stew güveç, yahni; strainer süzgeç; stuffing dolma içi; tablecloth masa örtüsü; tangy mayhoş; teaspoon çay kaşığı;
+tender yumuşak (et); turmeric zerdeçal; vitamin vitamin; wheat buğday
+
+## food c1
+aperitif iştah açıcı içecek; batter sulu hamur / vurmak; brine salamura; cardamom kakule; chard pazı;
+condiment çeşni, sos; culinary mutfakla ilgili; curdle kesilmek (süt); entree ana yemek; famished çok aç;
+fennel rezene; ferment mayalanmak; gluttony oburluk; gourmet gurme, damak zevki olan; kale kara lahana;
+kernel çekirdek içi; legume baklagil; morsel lokma; palatable lezzetli, yenir; parched kupkuru, çok susamış;
+perishable çabuk bozulan; platter servis tabağı; pulp meyve özü; ravenous kurt gibi aç; rind kabuk (karpuz, peynir);
+scallion yeşil soğan; shallot arpacık soğanı; succulent sulu ve lezzetli; sustenance gıda, geçim; tarragon tarhun;
+utensil mutfak aleti; voracious doymak bilmez; wholesome sağlıklı, besleyici
+
+## nature kids
+beach plaj; cloud bulut; cold +people soğuk / nezle; farm çiftlik; fire ateş, yangın; flower çiçek; garden bahçe;
+grass çimen; hot sıcak; ice buz; island ada; lake göl; leaf yaprak; moon ay (gökyüzü); mountain dağ; park park;
+planet gezegen; rain yağmur; rainbow gökkuşağı; river nehir; rose gül; sand kum; sea deniz; sky gökyüzü; snow kar;
+snowball kartopu; snowman kardan adam; spring +tech ilkbahar / yay; star +arts yıldız; stone taş; summer yaz;
+sun güneş; tree ağaç; wind rüzgâr; winter kış
+
+## nature a1
+autumn sonbahar; cloudy bulutlu; cool serin; dry +describing kuru; field tarla, alan; foggy sisli; hill tepe;
+hole delik, çukur; lily zambak; rainy yağmurlu; snowy karlı; sunny güneşli; sunshine güneş ışığı; warm ılık, sıcak;
+weather hava durumu; world dünya
+
+## nature a2
+air hava; bay koy, körfez; bloom çiçek açmak; branch dal; breeze esinti; bush çalı; coast kıyı, sahil;
+countryside kırsal; desert çöl; dust toz; earth dünya, toprak; earthquake deprem; east doğu; flood sel; fog sis;
+forest orman; full_moon dolunay; gold altın; ground yer, zemin; harvest hasat;
+land +actions kara, arazi / karaya inmek; landscape +arts manzara, peyzaj; natural +describing doğal; nature doğa;
+north kuzey; oak meşe; palm_tree palmiye; path patika; plant +actions bitki / dikmek; pollution kirlilik;
+raindrop yağmur damlası; recycle +actions geri dönüştürmek; rock kaya; root kök; scenery manzara;
+seaside deniz kenarı; shade +arts gölgelik; shadow gölge; shore kıyı; shower +home sağanak / duş;
+smoke +actions duman; snowflake kar tanesi; south güney; space uzay; storm fırtına; sunflower ayçiçeği;
+sunlight güneş ışığı; temperature sıcaklık; valley vadi; wave +actions dalga / el sallamak; west batı;
+wet +describing ıslak; wild vahşi, yabani; windy rüzgârlı; wood odun, tahta; woods koru, orman
+
+## nature b1
+apple_tree elma ağacı; atmosphere atmosfer; avalanche çığ; bamboo bambu; basin havza / leğen; birch huş ağacı;
+blizzard kar fırtınası, tipi; bronze bronz; cactus kaktüs; canyon kanyon; cape burun (coğrafya) / pelerin;
+carnation karanfil; cave mağara; cedar sedir; channel +arts kanal; clay +arts kil; clear_sky açık gökyüzü;
+cliff uçurum; climate iklim; coal kömür; coastal kıyı ile ilgili; comet kuyruklu yıldız; continent kıta;
+crop ekin, ürün; current +tech akıntı / şimdiki / akım; cypress selvi; daffodil nergis; daisy papatya; dew çiy;
+diamond +sports elmas / karo; dirt kir, toprak; drizzle çiselemek; dune kumul; eclipse tutulma; ecosystem ekosistem;
+elm karaağaç; fern eğrelti otu; fir köknar; forecast +actions hava tahmini; fountain çeşme, fıskiye;
+freezing dondurucu; fresh_air temiz hava; frost kırağı, don; galaxy galaksi; glacier buzul; global küresel;
+gravel çakıl; greenhouse sera; gulf körfez; heavy_rain şiddetli yağmur; horizon ufuk; humid nemli; hurricane kasırga;
+hyacinth sümbül; ice_cube buz küpü; iceberg buzdağı; iron +home demir / ütü; ivy sarmaşık; jasmine yasemin;
+jungle balta girmemiş orman; lavender lavanta; lead +actions öncülük etmek / kurşun; lightning şimşek, yıldırım;
+maple akçaağaç; marble +sports mermer / misket; marsh bataklık; meadow çayır; mild ılıman; milky_way samanyolu;
+mineral mineral; moisture nem; moonlight ay ışığı; moss yosun; mud çamur; nectar nektar; north_pole kuzey kutbu;
+north_star kutup yıldızı; north_wind poyraz, kuzey rüzgârı; oasis vaha; ocean okyanus; olive_tree zeytin ağacı;
+orbit yörünge; petal taç yaprak; pine çam; pine_cone çam kozalağı; pine_tree çam ağacı; plain ova / sade;
+plateau yayla; pond gölet; poplar kavak; poppy gelincik; puddle su birikintisi; rainforest yağmur ormanı; reef resif;
+scenic manzaralı; seaweed deniz yosunu; silver +arts gümüş; slope yamaç, eğim; soil toprak;
+solar_system güneş sistemi; south_pole güney kutbu; south_wind lodos, güney rüzgârı; steel çelik; stem sap;
+stormy fırtınalı; stream +tech dere / akış, yayın; summit zirve; sunrise gün doğumu; sunset gün batımı;
+swamp bataklık; thorn diken; thunder gök gürültüsü; tide gelgit; tin kalay / teneke; tornado hortum;
+tropical tropikal; tulip lale; twig ince dal; universe evren; vineyard bağ; volcano yanardağ; waterfall şelale;
+wetland sulak alan; wildfire orman yangını; willow söğüt; wither solmak
+
+## nature b2
+acid_rain asit yağmuru; altitude rakım, yükseklik; aluminum alüminyum; amber kehribar; arctic kutupla ilgili;
+arid kurak; ash kül / dişbudak; asteroid asteroit; barren çorak; blossom çiçek (ağaçta); breezy esintili;
+bud tomurcuk; celestial gökle ilgili; chilly serin, üşütücü; copper bakır; coral mercan; crater krater;
+creek dere, çay; crystal kristal; dandelion karahindiba; dawn şafak; delta delta; drought kuraklık; emerald zümrüt;
+emission salım; environment çevre; equator ekvator; erosion erozyon; eruption patlama (yanardağ); estuary nehir ağzı;
+fertile verimli; flame alev; foliage yeşillik, yapraklar; foothill dağ eteği; gale sert rüzgâr;
+gorge dar boğaz, geçit; granite granit; gust ani rüzgâr; hail dolu (yağış); hedge çit bitkisi; hemisphere yarım küre;
+hillside yamaç; icy buzlu; lagoon lagün; landslide heyelan; latitude enlem; lava lav; limestone kireç taşı;
+longitude boylam; lunar ay ile ilgili; lush yemyeşil; mercury cıva; meteor göktaşı; meteorite göktaşı (yere düşen);
+mist hafif sis; monsoon muson; muddy çamurlu; nebula bulutsu; orchard meyve bahçesi; orchid orkide;
+overcast kapalı (hava); ozone_layer ozon tabakası; peak zirve; pearl inci; pebble çakıl taşı; peninsula yarımada;
+picturesque +arts resim gibi güzel; pollen polen; quartz kuvars; ravine derin dere yatağı; renewable yenilenebilir;
+reservoir su deposu, baraj gölü; ridge dağ sırtı; riverbank nehir kıyısı; ruby yakut; rural kırsal; sapphire safir;
+shrub çalı; solar güneşle ilgili; solar_panel güneş paneli; spark kıvılcım; spring_water kaynak suyu;
+strait boğaz (deniz); tremor sarsıntı, titreme; tributary nehir kolu; tsunami tsunami; typhoon tayfun;
+violet +arts menekşe / mor; weed yabani ot; whirlpool girdap; wilderness vahşi doğa; woodland ağaçlık; zinc çinko
+
+## nature c1
+abyss dipsiz derinlik; acorn meşe palamudu; archipelago takımada; botanical bitkisel, botanik; boulder iri kaya;
+chasm derin yarık; chestnut_tree kestane ağacı; conifer iğne yapraklı ağaç; cosmic kozmik; crevice çatlak;
+deciduous yaprak döken; deluge tufan; desolate ıssız; downpour sağanak; dusk alacakaranlık (akşam);
+ebb çekilmek (deniz); evergreen yaprak dökmeyen; fauna hayvan varlığı; fjord fiyort; flora bitki örtüsü;
+fossil fosil; gem değerli taş; geranium sardunya; geyser gayzer; hydrangea ortanca; magma magma; magnolia manolya;
+moor fundalık; ore maden cevheri; perennial çok yıllık (bitki); permafrost sürekli donmuş toprak;
+prairie geniş çayır; precipice uçurum; pristine +describing el değmemiş; resin reçine; sap bitki özsuyu;
+sapling fidan; savanna savan; sediment tortu; seedling fide; silt mil, balçık; sleet sulu kar; sprout filizlenmek;
+squall ani fırtına; stalactite sarkıt; stalagmite dikit; steppe bozkır; sustainable sürdürülebilir; sycamore çınar;
+terrain arazi; thicket sık çalılık; topsoil üst toprak; torrent sel, taşkın su; tundra tundra;
+twilight alacakaranlık; undergrowth orman altı bitkileri; vegetation bitki örtüsü; wisteria mor salkım; zenith doruk
+
+## home kids
+bag çanta; bathroom banyo; bed yatak; blanket battaniye; boot çizme, bot; box kutu; candle mum; cap kep;
+chair sandalye; clean temiz / temizlemek; clock duvar saati; dirty kirli; doll oyuncak bebek; door kapı;
+dress elbise; gift hediye; glove eldiven; hat şapka; home ev, yuva; house ev; jacket ceket; key anahtar;
+kitchen mutfak; lamp lamba; mirror ayna; paint +arts boya / boyamak; pajamas pijama; phone +tech telefon;
+pillow yastık; room oda; scarf atkı, eşarp; shirt gömlek; shoe ayakkabı; skirt etek; soap sabun; sock çorap;
+sofa kanepe; table masa; teddy_bear oyuncak ayı; television televizyon; towel havlu; toy oyuncak; umbrella şemsiye;
+wall duvar; wash yıkamak; window pencere
+
+## home a1
+address +actions adres / hitap etmek; apron önlük; bath banyo; bedroom yatak odası; brush +arts fırça; bucket kova;
+button +tech düğme; camera kamera; clothes giysiler; coat palto; desk çalışma masası;
+fan +sports vantilatör / hayran; flat +describing daire / düz; floor zemin, kat; garbage çöp; glasses gözlük;
+hall salon, hol; jeans kot pantolon; jewelry mücevher; light +describing ışık / hafif; live yaşamak;
+neighbor +people komşu; pants pantolon; pocket cep; present +school hediye / şimdi; radio radyo;
+ring +sports +actions yüzük / zil çalmak; shelf raf; toilet tuvalet; trousers pantolon; vase vazo;
+watch +actions izlemek / kol saati; wear giymek; yard avlu
+
+## home a2
+alarm_clock çalar saat; apartment apartman dairesi; armchair koltuk; attic tavan arası; back_door arka kapı;
+balcony balkon; basket sepet; bathtub küvet; belt kemer; bench bank (oturulan); blouse bluz; bookcase kitaplık;
+bookshelf kitap rafı; broom süpürge; bulb ampul; bunk_bed ranza; castle kale; chest +people sandık / göğüs;
+cloth kumaş, bez; coffee_table sehpa; comb tarak; couch kanepe; crown taç; cupboard dolap; curtain perde;
+dining_room yemek odası; doorbell kapı zili; double_bed çift kişilik yatak; downstairs alt katta; drawer çekmece;
+drill matkap; earring küpe; elevator asansör; fashion moda; fence çit; front_door ön kapı; furniture mobilya;
+garage garaj; gate bahçe kapısı; hair_dryer saç kurutma makinesi; hairbrush saç fırçası; hand_towel el havlusu;
+handbag el çantası; handle +actions kulp, sap / üstesinden gelmek; heating ısıtma; leather deri (malzeme);
+living_room oturma odası; lock +actions kilit, kilitlemek; loose +describing bol / gevşek;
+match +sports kibrit / maç; mattress döşek, yatak; mop paspas; palace saray; perfume parfüm;
+photo_album fotoğraf albümü; piggy_bank kumbara; raincoat yağmurluk; rent +actions kira, kiralamak; ribbon kurdele;
+roof çatı; rope halat; saw testere; scissors +school makas; screw vida; sew dikiş dikmek; shampoo şampuan;
+shorts şort; sink +actions lavabo / batmak; slipper terlik; sneakers spor ayakkabı; stair basamak;
+step +actions adım / basamak; string ip, sicim; suit takım elbise; suitcase +travel bavul; sunglasses güneş gözlüğü;
+sweater kazak; swimsuit mayo; tap +actions musluk / hafifçe vurmak; tape bant; tidy düzenli;
+tie +actions kravat / bağlamak; tight dar, sıkı; tights külotlu çorap; toothbrush diş fırçası; tower +travel kule;
+trash_can çöp kutusu; uniform üniforma; upstairs +time üst katta; vest yelek; wallet cüzdan; wool yün;
+zipper fermuar
+
+## home b1
+backpack sırt çantası; basement bodrum; bedspread yatak örtüsü; bin çöp kutusu; bleach çamaşır suyu;
+blind +people jaluzi / kör; bow_tie papyon; bracelet bilezik; brick tuğla; brooch broş; buckle toka, kemer tokası;
+cabin +travel kulübe; cardigan hırka; carpet halı; casual rahat, günlük (giyim); ceiling tavan; cement çimento;
+checked kareli; chimney baca; chore ev işi; cotton pamuk; cradle beşik; crib bebek karyolası; cufflink kol düğmesi;
+cushion minder; detergent deterjan; dishwasher bulaşık makinesi; doormat paspas; doorstep eşik, kapı önü;
+dustpan faraş; duvet yorgan; fashionable modaya uygun; faucet musluk; fireplace şömine; flashlight el feneri;
+fold +actions katlamak; formal +describing resmî; freezer dondurucu; furnish döşemek (ev); garment giysi;
+glue +school yapıştırıcı; gown gece elbisesi; ground_floor zemin kat; hairpin saç tokası; hallway koridor, hol;
+hammer çekiç; hanger askı; heater ısıtıcı; heel +people topuk; helmet kask; hem etek ucu;
+high_heels topuklu ayakkabı; hinge menteşe; hoodie kapüşonlu; hose hortum; household ev halkı; housework ev işi;
+hut kulübe; jumper kazak; knit örmek; knob topuz, düğme; lace dantel / bağcık; ladder merdiven (taşınan);
+landlord ev sahibi; lantern fener; lawn çim alan; light_bulb ampul; lighter çakmak; lipstick ruj; makeup makyaj;
+mascara rimel; messy dağınık; nail +people çivi / tırnak; nail_polish oje; necklace kolye; needle iğne;
+night_stand komodin; nylon naylon; padlock asma kilit; pattern desen; pendant kolye ucu; pipe boru / pipo;
+pliers pense; plug fiş; polish +actions +countries cilalamak / Lehçe, Polonyalı; pullover süveter;
+purse cüzdan, el çantası; quilt yorgan; rake tırmık; razor tıraş bıçağı; rinse durulamak; robe sabahlık, cübbe;
+rocking_chair sallanan sandalye; rug kilim, küçük halı; sandal sandalet; screwdriver tornavida; scrub ovmak;
+sheet çarşaf / kâğıt yaprağı; shoelace ayakkabı bağcığı; shovel kürek; shutter panjur; silk ipek; sleeve giysi kolu;
+spade +sports bel küreği / maça; spare_room boş oda, misafir odası; sponge sünger; staircase merdiven;
+stocking uzun çorap; stripe çizgi; striped çizgili; stylish şık; sweatshirt kalın tişört;
+switch +actions anahtar (elektrik) / değiştirmek; tea_towel kurulama bezi; tenant kiracı; tent çadır; thread iplik;
+threshold +society eşik; tile fayans, kiremit; tissue +people kâğıt mendil / doku; toothpaste diş macunu;
+top_floor en üst kat; trash çöp; trend +society akım, eğilim; turtleneck boğazlı kazak;
+vacuum elektrik süpürgesiyle süpürmek; veil duvak, peçe; velvet kadife; wallpaper duvar kâğıdı; wardrobe gardırop;
+washer yıkama makinesi; wedding_ring nikâh yüzüğü; wheelbarrow el arabası; wig peruk
+
+## home b2
+alter değiştirmek (giysi); apparel giyim; attire kıyafet; axe balta; bead boncuk; brocade brokar;
+canvas +arts kanvas, tuval; cellar kiler, mahzen; chandelier avize; concrete +describing beton / somut;
+corridor koridor; costume +arts kostüm; cottage kır evi; courtyard iç avlu; cozy sıcacık, rahat;
+crease kırışıklık, ütü izi; crochet tığ işi; cuff manşet; decorate +actions süslemek; denim kot kumaşı;
+doorway kapı girişi; drain gider, süzmek; driveway garaj yolu; dwelling mesken; elegant +describing zarif, şık;
+embroidery nakış; fabric kumaş; hardware +tech hırdavat / donanım; hood kapüşon; hook kanca, askı;
+insulation yalıtım; jersey forma; laundry çamaşır; linen keten; loft çatı katı; mansion konak;
+mantelpiece şömine rafı; mask maske; ornament süs eşyası; outfit kıyafet; overcoat palto; patch yama;
+patio taşlık, avlu; pavement +travel kaldırım; pillowcase yastık kılıfı; plaster sıva / yara bandı;
+polyester polyester; porch veranda; radiator kalorifer peteği; renovate yenilemek (bina); residence konut, ikametgâh;
+roommate ev arkadaşı; satin saten; seam dikiş yeri; sequin pul (giysi); shabby eski püskü; shed kulübe, depo;
+skylight tavan penceresi; spacious ferah, geniş; stain leke; stool tabure; suede süet; sweep süpürmek;
+tapestry duvar halısı; tattered lime lime; terrace teras; toolbox alet kutusu; torch meşale, fener; trendy moda olan;
+underwear iç çamaşırı; upholstery döşeme (koltuk); utility_room çamaşır odası; villa villa; waistcoat yelek;
+windowsill pencere pervazı; wipe +actions silmek (bezle); worn_out yıpranmış; wrench İngiliz anahtarı;
+wrinkle kırışıklık
+
+## home c1
+abode ev, mesken; accessorize aksesuarla süslemek; alcove duvar girintisi; appliance ev aleti;
+banister merdiven korkuluğu; carpentry marangozluk; cashmere kaşmir; cloak pelerin; corduroy fitilli kadife;
+derelict terk edilmiş, yıkık; dilapidated harap; domicile ikametgâh; eaves saçak; flamboyant gösterişli;
+frayed yıpranmış, saçaklı; gable üçgen çatı duvarı; gadget küçük alet; garish cırtlak; gauze gazlı bez, tül;
+immaculate tertemiz, lekesiz; kimono kimono; lapel ceket yakası; lavish gösterişli, bol; linoleum muşamba;
+opulent zengin, gösterişli; ornate süslü; parquet parke; pleat pli; plumbing su tesisatı; quaint şirin ve eski tarz;
+refurbish yenileyip döşemek; rustic köy tarzı; sash kuşak; shawl şal; sumptuous görkemli; tailor +jobs terzi;
+tassel püskül; tenement kalabalık apartman; threadbare havı dökülmüş, eprimiş; tuxedo smokin; tweed tüvit;
+varnish vernik; veneer kaplama (ahşap); ventilation havalandırma
+
+## people kids
+angel +society melek; arm kol; baby bebek; birthday doğum günü; body vücut; boy oğlan; brother erkek kardeş;
+child çocuk; ear kulak; eye göz; face yüz; fairy +arts peri; family aile; father baba; finger parmak; foot ayak;
+friend +society arkadaş; ghost hayalet; giant +describing dev; girl kız; grandma nine; grandpa dede; hair saç;
+hand el; head baş; hero kahraman; king kral; knee diz; leg bacak; man adam; mother anne; mouth ağız; name isim;
+nose burun; old +describing yaşlı / eski; party +society parti; prince prens; princess prenses; queen kraliçe;
+short +describing kısa; sister kız kardeş; tall +describing uzun boylu; toe ayak parmağı; tongue dil (organ);
+tooth diş; witch cadı; wizard büyücü; woman kadın; young +describing genç
+
+## people a1
+age yaş; aunt teyze, hala; awake +actions uyanık; back sırt / geri; beautiful güzel; birth doğum; bone kemik;
+brain beyin; cousin kuzen; cute sevimli, tatlı; dad baba; daughter kız evlat; exercise +sports egzersiz;
+fever ateş (hastalık); grandfather büyükbaba; grandmother büyükanne; guest misafir; handsome yakışıklı;
+headache baş ağrısı; health sağlık; healthy sağlıklı; heart +sports kalp / kupa (kart); hospital +travel hastane;
+hurt +actions acımak, incitmek; husband koca, eş; kid çocuk; lady hanımefendi; life hayat; medicine ilaç; mom anne;
+neck boyun; parent ebeveyn; people insanlar; person kişi; pretty hoş, güzel; shoulder omuz; sick hasta; son oğul;
+strong güçlü; thin +describing ince, zayıf; tired yorgun; ugly çirkin; uncle amca, dayı; wife karı, eş
+
+## people a2
+accident kaza; adult yetişkin; alive canlı, hayatta; ancestor ata; ankle ayak bileği; anniversary yıl dönümü;
+asleep +describing uykuda; attractive çekici; belly göbek, karın; best_friend en iyi arkadaş; blonde sarışın;
+blood kan; blood_type kan grubu; blue_eyes mavi gözler; breathe nefes almak; bride gelin; burn yanık / yanmak;
+cheek yanak; childhood çocukluk; chin çene; citizen +society vatandaş; couple +time çift; crowd kalabalık;
+cut +actions kesik / kesmek; dead ölü; death ölüm; dizzy başı dönen; elderly yaşlı; family_tree soyağacı;
+female dişi, kadın; first_name ad; fit formda / uymak; generation kuşak, nesil; gentleman beyefendi;
+grandchild torun; grandson erkek torun; haircut saç kesimi; human insan; ill hasta; last_name soyadı; lip dudak;
+male erkek; married evli; marry +actions evlenmek; orphan yetim, öksüz; patient hasta / sabırlı; pill hap;
+sight görme; single +describing bekâr / tek; slim ince, zarif; smell +actions koku; stomach mide, karın;
+stomachache karın ağrısı; stranger yabancı; sweat ter, terlemek; tear +actions gözyaşı / yırtmak;
+teenager ergen, genç; toothache diş ağrısı; touch +actions dokunmak; voice ses (insan); weak zayıf, güçsüz;
+wedding düğün; weight ağırlık, kilo; wheelchair tekerlekli sandalye; youth gençlik
+
+## people b1
+allergic alerjik; allergy alerji; ambulance +travel ambulans; aspirin aspirin; asthma astım; backache sırt ağrısı;
+bacteria bakteri; bald kel; bandage sargı bezi; beard sakal; big_brother ağabey; bleed kanamak; blood_test kan testi;
+breath nefes; broken_arm kırık kol; cancer kanser; cell hücre; ceremony tören; chubby tombul; clinic klinik;
+companion yoldaş, arkadaş; cough öksürük; crutch koltuk değneği; cure +actions tedavi, çare; curly kıvırcık;
+deaf sağır, işitme engelli; descendant soyundan gelen; dimple gamze; disability engellilik; disabled engelli;
+disease hastalık; divorced boşanmış; earache kulak ağrısı; elbow dirsek; elder yaşlı, büyük;
+engaged nişanlı / meşgul; exhausted bitkin; eye_drops göz damlası; eyebrow kaş; eyelash kirpik;
+faint +describing bayılmak / belli belirsiz; fiance nişanlı; filling dolgu; first_aid ilk yardım; fist yumruk;
+fitness zindelik; flu grip; forehead alın; fracture kırık (kemik); freckle çil; funeral cenaze töreni;
+gesture el hareketi, jest; godmother vaftiz annesi; gorgeous muhteşem, çok güzel; grave mezar; groom damat;
+grown_up yetişkin; heal iyileşmek; hearing işitme; heart_attack kalp krizi; height boy, yükseklik;
+high_fever yüksek ateş; hip kalça; honeymoon balayı; illness hastalık; infection enfeksiyon; inhabitant sakin;
+injury yaralanma; joint eklem; kidney böbrek; little_toe serçe ayak parmağı; liver karaciğer; lung akciğer;
+marriage evlilik; middle_age orta yaş; muscle kas; mustache bıyık; nap kestirme, şekerleme; nausea mide bulantısı;
+nephew erkek yeğen; newborn yeni doğmuş; niece kız yeğen; old_age yaşlılık; only_child tek çocuk;
+operation ameliyat, işlem; organ +arts organ; pain ağrı, acı; pale solgun; palm avuç içi / palmiye;
+pharmacy +travel eczane; pimple sivilce; plump dolgun, tombul; pregnant hamile; recover +actions iyileşmek;
+recovery iyileşme; relative akraba; remedy çare, ilaç; resident sakin, oturan; rest dinlenmek; runny_nose akan burun;
+senior kıdemli, yaşlı; shave tıraş olmak; shin kaval kemiği; sibling kardeş; skeleton iskelet; skin deri, cilt;
+skinny çok zayıf; skull kafatası; slender ince uzun; sneeze hapşırmak; sore_throat boğaz ağrısı; spine omurga;
+spouse eş; sprain burkulma; surgery ameliyat; survival hayatta kalma; swollen şişmiş; symptom belirti;
+syringe şırınga; tablet +tech hap, tablet; throat boğaz; thumb başparmak; toddler yürümeye başlayan çocuk;
+treatment tedavi; twin ikiz; twin_sister ikiz kız kardeş; vein toplardamar; virus +tech virüs; ward koğuş;
+wound +actions yara, yaralamak; wrinkled +describing buruşuk, kırışık; wrist bilek
+
+## people b2
+abdomen karın bölgesi; acute akut, şiddetli; adolescence ergenlik; adolescent ergen; adulthood yetişkinlik;
+ally müttefik; ancestry soy, köken; antibiotic antibiyotik; artery atardamar; bandaged sargılı; bladder mesane;
+blink göz kırpmak (istemsiz); blister su toplamış yer; blood_donor kan bağışçısı; braces diş teli;
+bruise çürük, morluk; charming çekici, sevimli; check_up sağlık kontrolü; chickenpox suçiçeği;
+chronic kronik, süreğen; community topluluk; complexion ten rengi; contagious bulaşıcı; cosmetic kozmetik;
+dehydrated susuz kalmış; dental dişle ilgili; diabetes şeker hastalığı; diagnose teşhis koymak;
+diagnosis teşhis, tanı; digestion sindirim; dosage dozaj; dose doz; epidemic salgın; eyelid göz kapağı;
+fatal ölümcül; germ mikrop; hearing_aid işitme cihazı; heritage miras; hygiene hijyen; immigrant göçmen;
+immune bağışık; immunity bağışıklık; infant bebek; infectious bulaşıcı; injection iğne, enjeksiyon; injured yaralı;
+insomnia uykusuzluk; intestine bağırsak; itch kaşıntı; jaw çene kemiği; kinship akrabalık; life_jacket can yeleği;
+lifespan ömür; limb kol ya da bacak; limp topallamak; longevity uzun ömür; malady hastalık; measles kızamık;
+medication ilaç tedavisi; metabolism metabolizma; migraine migren; mortal ölümlü; muscular kaslı; nerve sinir;
+nostril burun deliği; obese aşırı şişman; obesity obezite; ointment merhem; outbreak salgın, patlak verme;
+overdose aşırı doz; pandemic küresel salgın; paralyzed felçli; peer akran; pneumonia zatürre; pulse nabız;
+pupil +school göz bebeği / öğrenci; quarantine karantina; rash deri döküntüsü; reflex refleks; refugee mülteci;
+retina ağtabaka; rival rakip; rosy pembe pembe; scalp kafa derisi; scar yara izi; side_effect yan etki;
+spinal omurgayla ilgili; stepfather üvey baba; stepmother üvey anne; stretcher sedye;
+stroke +actions inme, felç / okşamak; tattoo dövme; therapist terapist; therapy terapi; thigh uyluk; torso gövde;
+tumor tümör; upbringing yetiştirilme; vaccine aşı; vomit kusmak; waist bel; widow dul kadın; yawn esnemek
+
+## people c1
+affliction dert, hastalık; ailment hafif hastalık; anemia kansızlık; anesthetic uyuşturucu (ameliyat), anestezik;
+antibody antikor; antidote panzehir; bachelor bekâr erkek; benign iyi huylu; cartilage kıkırdak;
+cavity diş çürüğü / oyuk; centenarian yüz yaşını aşmış; concussion beyin sarsıntısı;
+convalesce iyileşme döneminde olmak; cramp kramp; eardrum kulak zarı; enamel mine (diş); esophagus yemek borusu;
+fatigue yorgunluk; folklore halk bilimi, folklor; frail çelimsiz, narin; gaunt çok zayıf, bitkin;
+haggard bitkin görünen; iris iris / süsen çiçeği; lanky uzun ve sıska; ligament bağ (eklem); lineage soy, sülale;
+malignant kötü huylu; marrow kemik iliği; maternal anneye ait; numb uyuşmuş; pallid solgun; pancreas pankreas;
+paternal babaya ait; pathogen hastalık yapıcı mikrop; patriarch aile reisi; petite minyon; physique vücut yapısı;
+placebo etkisiz ilaç; posterity gelecek kuşaklar; posture duruş; progeny soy, çocuklar; prognosis hastalığın gidişi;
+relapse hastalığın geri gelmesi; remission hastalığın gerilemesi; robust sağlam, gürbüz; sedative yatıştırıcı;
+senile bunak; spasm kasılma; stocky tıknaz; stout şişman, sağlam yapılı; tendon kiriş (kas)
+
+## feelings kids
+angry kızgın; bad kötü; brave cesur; clever zeki; cry ağlamak; funny komik; good iyi; happy mutlu; laugh gülmek;
+lazy tembel; love sevmek, aşk; nice hoş, iyi; sad üzgün; sleepy uykulu; smile gülümsemek
+
+## feelings a1
+afraid korkmuş; careful dikkatli; dream +actions rüya, hayal; enjoy +actions keyif almak; excited heyecanlı;
+feel hissetmek; fun eğlence; glad memnun; great +describing harika; hope umut; kind nazik / tür; kiss öpücük;
+like sevmek, beğenmek; lonely +describing yalnız; luck +society şans; lucky şanslı; miss özlemek / kaçırmak;
+pleasure zevk; quiet sessiz; rude kaba; shy utangaç; smart akıllı; sorry üzgün; surprise +actions sürpriz, şaşırtmak;
+wish +actions dilek, dilemek; worry endişelenmek
+
+## feelings a2
+admire hayran olmak; amused eğlenmiş; annoy sinirlendirmek; anxious kaygılı; appreciate takdir etmek; attitude tutum;
+bad_temper huysuzluk; behavior +society davranış; big_smile kocaman gülümseme; blame suçlamak; bored sıkılmış;
+brilliant parlak, çok zeki; broken_heart kırık kalp; character +arts karakter; cheer tezahürat, neşelendirmek;
+complain şikâyet etmek; confident kendine güvenen; confused kafası karışık; crazy deli, çılgın;
+creative +arts yaratıcı; dislike hoşlanmamak; energetic enerjik; envy kıskançlık, imrenme; fear korku;
+feeling +society duygu; friendly cana yakın; friendship dostluk; frighten korkutmak; frightened korkmuş;
+gentle nazik, yumuşak; good_mood iyi ruh hâli; grateful minnettar; greedy açgözlü; habit alışkanlık;
+happiness mutluluk; hard_working çalışkan; hate nefret etmek; helpful yardımsever; hug +actions sarılmak;
+impatient sabırsız; intelligent zeki; joy sevinç; lively canlı, hareketli; mad kızgın, deli; manner tavır;
+mean kaba, cimri / anlamına gelmek; mood ruh hâli; nervous gergin; personality kişilik; pity acıma; pleased memnun;
+polite kibar; pressure +tech baskı / basınç; pride gurur; regret pişmanlık; relaxed rahat;
+scream +actions çığlık atmak; sense duyu, his; silly aptalca, şapşal; surprised şaşırmış; true_love gerçek aşk;
+trust +actions +society güven, güvenmek; unhappy mutsuz; upset üzgün, altüst; violent şiddet uygulayan;
+wisdom bilgelik; wise bilge; worried endişeli
+
+## feelings b1
+absent_minded dalgın; admiration hayranlık; affection sevgi, şefkat; aggressive saldırgan; amazed hayrete düşmüş;
+ambition hırs; ambitious hırslı; anger öfke; annoyed sinirlenmiş; anxiety kaygı; ashamed utanmış;
+blush yüzü kızarmak; boredom can sıkıntısı; calm sakin; careless dikkatsiz; cautious temkinli; cheerful neşeli;
+cherish el üstünde tutmak; comfort +actions rahatlık, teselli; common_sense sağduyu; considerate düşünceli, saygılı;
+courage cesaret; courageous cesur; cruel zalim; curiosity merak; curious meraklı; delight büyük sevinç;
+delighted çok sevinçli; depressed bunalımda; desire arzu; despair umutsuzluk; eager istekli; easygoing uysal, rahat;
+embarrassed utanmış; emotion duygu; emotional duygusal; enthusiasm heves; envious kıskanan; excitement heyecan;
+faithful sadık; fearless korkusuz; foolish aptalca; forgive affetmek; frank açık sözlü; frown kaşlarını çatmak;
+frustrated bunalmış, engellenmiş; frustration hüsran, çaresizlik; generous cömert; giggle kıkırdamak;
+good_manners görgü; gossip +society dedikodu; gratitude minnettarlık; grumpy huysuz; guilt +society suçluluk;
+guilty suçlu; hatred nefret; homesick ev özlemi çeken; honest dürüst; honesty dürüstlük; hopeful umutlu;
+hopeless umutsuz; horror dehşet; imaginative hayal gücü geniş; independent bağımsız; irritate sinirlendirmek;
+jealous kıskanç; jealousy kıskançlık; kind_hearted iyi kalpli; kindness nezaket; loud gürültülü; loyal sadık;
+miserable perişan; misery sefalet, perişanlık; naughty yaramaz; open_minded açık fikirli; outgoing dışa dönük;
+overjoyed çok sevinçli; panic panik; passion tutku; patience sabır; practical pratik; proud gururlu; rage öfke;
+rational akılcı; reliable güvenilir; respect +society saygı duymak; responsible sorumlu; sadness üzüntü;
+satisfied memnun; scared korkmuş; self_control özdenetim; selfish bencil; serious ciddi; shame utanç;
+shocked şoke olmuş; sigh iç çekmek; soothe yatıştırmak; sorrow keder; stage_fright sahne korkusu; stress stres;
+stubborn inatçı; stupid aptal; sympathy sempati, anlayış; talented yetenekli; talkative konuşkan;
+tease takılmak, dalga geçmek; temper huy, öfke; tense +school gergin / zaman (fiil); tension gerginlik;
+terrified dehşete düşmüş; tremble titremek; uneasy huzursuz; vain kendini beğenmiş / boşuna; warm_hearted sıcakkanlı
+
+## feelings b2
+adore bayılmak, tapmak; agony şiddetli acı; amuse eğlendirmek; arrogant kibirli; articulate derdini iyi anlatan;
+astonished hayretler içinde; benevolent iyiliksever; bewildered şaşkına dönmüş; bitterness acılık, burukluk;
+blunt dobra / kör (bıçak); bossy emretmeyi seven; bravery cesaret; caring şefkatli; childish çocukça; clumsy sakar;
+compassion şefkat, merhamet; console teselli etmek; contempt küçümseme; courteous nazik, saygılı; courtesy nezaket;
+coward korkak; cowardly korkakça; despise hor görmek; determined kararlı; dignity saygınlık, onur; diligent çalışkan;
+disgust tiksinti; disgusted tiksinmiş; disobedient söz dinlemez; dread çok korkmak; dreadful korkunç;
+ecstatic sevinçten uçan; eloquent güzel konuşan; empathy empati; evil kötü, şeytani; furious öfkeden deliye dönmüş;
+gifted çok yetenekli; gloomy kasvetli, karamsar; greed açgözlülük; grief keder; grin sırıtmak;
+hesitant kararsız, çekingen; hospitable konuksever; hospitality konukseverlik; humble alçak gönüllü;
+humiliated aşağılanmış; humility tevazu; ignorant cahil; impulsive düşünmeden davranan; indifferent kayıtsız;
+inspired ilham almış; insulted hakarete uğramış; integrity dürüstlük, bütünlük; irrational mantıksız;
+irritated sinirlenmiş; loneliness yalnızlık; mature olgun; mercy merhamet; modest alçak gönüllü;
+modesty alçak gönüllülük; moody huysuz, değişken; motivated motive olmuş; noble asil; nosy her işe burnunu sokan;
+obedient uysal, söz dinleyen; offended gücenmiş; optimistic iyimser; overwhelmed bunalmış, ezilmiş;
+passionate tutkulu; persistent ısrarcı; pessimistic kötümser; petrified korkudan donakalmış; puzzled kafası karışmış;
+rebellious asi; reckless pervasız; relief rahatlama; reluctant gönülsüz; resentment kırgınlık, içerleme;
+restless yerinde duramayan; selfless özverili; sensible mantıklı; sensitive duyarlı; serene dingin; sincere içten;
+skeptical şüpheci; sob hıçkırarak ağlamak; sociable sosyal; spoiled şımarık; stingy cimri;
+suspicious şüpheli, şüpheci; thoughtful düşünceli; thrilled çok heyecanlı; tolerance hoşgörü; tolerant hoşgörülü;
+touched duygulanmış; vulnerable savunmasız, hassas; weary yorgun, bezgin; wicked kötü; witty esprili
+
+## feelings c1
+affable sıcakkanlı, nazik; aghast dehşete düşmüş; aloof mesafeli, soğuk; altruistic özgecil; amiable cana yakın;
+apathetic ilgisiz, kayıtsız; apathy ilgisizlik; ardent ateşli, istekli; astute zeki, uyanık; baffled aklı karışmış;
+bereaved yakınını kaybetmiş; bliss sonsuz mutluluk; callous duygusuz, katı; candid açık sözlü; capricious kaprisli;
+charismatic karizmatik; composed soğukkanlı; conceited kibirli; contrite pişman; cordial içten, samimi;
+craving aşırı istek; cunning kurnaz; cynical alaycı, kuşkucu; daunted gözü korkmuş; deceitful hilekâr;
+dejected morali bozuk; despondent umutsuz, çökkün; detest nefret etmek; disgruntled hoşnutsuz; docile uysal;
+eccentric tuhaf, sıra dışı; elated çok mutlu, uçuyor; enthralled büyülenmiş; euphoria aşırı mutluluk;
+exasperated sabrı taşmış; extrovert dışa dönük; exuberant +describing coşkulu; fastidious kılı kırk yaran;
+fervent ateşli, coşkulu; fickle maymun iştahlı; flustered eli ayağına dolaşmış; forlorn kimsesiz, çaresiz;
+genial güler yüzlü; gregarious girişken, topluluğu seven; gullible kolay kanan; haughty kibirli;
+hypocrisy ikiyüzlülük; hypocrite ikiyüzlü; indignant haksızlığa kızmış; infatuated sırılsıklam âşık;
+ingenious dâhice, yaratıcı; insecure güvensiz; intrigued merakı uyanmış; introvert içe dönük; irate çok öfkeli;
+ironic ironik; irritable çabuk sinirlenen; jaded bıkkın; jubilant sevinçten coşmuş; lethargic uyuşuk;
+livid öfkeden kudurmuş; magnanimous yüce gönüllü; malicious kötü niyetli; meek yumuşak başlı; melancholy hüzün;
+meticulous titiz; naive saf; nonchalant umursamaz; nostalgia geçmişe özlem; obnoxious sevimsiz, çekilmez;
+perplexed şaşkın, kafası karışmış; placid sakin, durgun; pompous tantanalı, kendini beğenmiş; quirky tuhaf ama hoş;
+remorse vicdan azabı; resent içerlemek; resilient dirençli, çabuk toparlanan; reticent ağzı sıkı, suskun;
+ruthless acımasız; sacrifice fedakârlık; sarcastic iğneleyici; scrupulous titiz, dürüst; seething içten içe köpüren;
+serenity dinginlik; shrewd açıkgöz, kurnaz; sly sinsi, kurnaz; smitten vurulmuş, âşık; smug kendinden memnun;
+spiteful kinci; stoic metin, acıya dayanıklı; submissive boyun eğen; sullen somurtkan; taciturn az konuşan;
+tactful ince düşünceli; temperament mizaç; tenacious azimli, yılmaz; timid ürkek; tranquil +describing huzurlu;
+trepidation ürkeklik, korku; vindictive kindar; volatile değişken, patlamaya hazır; whimsical kaprisli, tuhaf;
+yearning hasret; zeal gayret, coşku
+
+## jobs kids
+astronaut +tech astronot; clown palyaço; dancer dansçı; doctor doktor; farmer çiftçi; firefighter itfaiyeci;
+magician sihirbaz; nurse hemşire; pilot pilot; pirate korsan; policeman polis memuru; singer +arts şarkıcı;
+teacher öğretmen
+
+## jobs a1
+actor erkek oyuncu; bank banka; borrow ödünç almak; business iş, işletme; busy +describing meşgul; buy satın almak;
+change +actions +society değişmek, değişim / para üstü; dollar dolar; driver sürücü, şoför; engineer mühendis;
+expensive pahalı; factory fabrika; job iş, meslek; judge +actions hâkim / yargılamak; meeting +society toplantı;
+money para; musician müzisyen; office ofis; pay ödemek; poor yoksul; price fiyat; reporter muhabir; rich zengin;
+sailor denizci; sale satış, indirim; save biriktirmek / kurtarmak; scientist bilim insanı; sell satmak; shop dükkân;
+spend harcamak; spy casus; store mağaza / depolamak; supermarket süpermarket; team +sports takım, ekip;
+waitress kadın garson; work +actions çalışmak, iş; worker işçi; writer yazar
+
+## jobs a2
+account hesap; agent temsilci, ajan; artist +arts sanatçı; assistant asistan, yardımcı; athlete atlet, sporcu;
+author yazar; barber erkek berberi; bargain kelepir, pazarlık; bill fatura, hesap; boss patron; brand marka;
+budget bütçe; bus_driver otobüs şoförü; businessman iş adamı; captain kaptan; cash nakit; cashier kasiyer;
+cheap ucuz; cleaner temizlikçi; clerk kâtip, memur; coach +travel +sports antrenör / yolcu otobüsü; coin madenî para;
+company şirket; cost mal olmak; credit_card kredi kartı; customer müşteri; deal anlaşma; dentist diş hekimi;
+earn +actions kazanmak (para); editor editör; exchange +actions değiş tokuş; fee ücret (hizmet);
+fine +describing +society para cezası / iyi; fisherman balıkçı; fortune servet / şans; free_time boş zaman;
+full_time tam zamanlı; grocery_bag market poşeti; guard bekçi, muhafız; hunter avcı;
+interview +arts +actions mülakat, röportaj; lawyer avukat; leader lider; lend ödünç vermek; manager müdür, yönetici;
+market pazar; miner madenci; model manken / örnek; occupation meslek; officer subay, memur; owner sahip;
+painter ressam, boyacı; part_time yarı zamanlı; partner ortak, eş; pocket_money harçlık; police +society polis;
+principal okul müdürü; product ürün; receipt fiş, makbuz; retire emekli olmak; retired emekli; robber soyguncu;
+schedule program, takvim; secretary sekreter; share +actions hisse / paylaşmak; shop_window vitrin;
+shopping_bag alışveriş çantası; soldier asker; staff personel; taxi_driver taksi şoförü; thief hırsız;
+tour_guide tur rehberi; trade ticaret; truck_driver kamyon şoförü; wealth zenginlik
+
+## jobs b1
+accountant muhasebeci; advertise reklam yapmak; advisor danışman; allowance harçlık, ödenek;
+application başvuru / uygulama; architect mimar; astronomer gök bilimci; babysitter bebek bakıcısı; baker fırıncı;
+bank_account banka hesabı; biologist biyolog; blacksmith demirci; bonus ikramiye; branch_office şube;
+builder inşaatçı; business_trip iş seyahati; butcher kasap; butler uşak; career kariyer; carpenter marangoz;
+cash_machine bankamatik; charity +society hayır kurumu, yardım; chemist kimyager, eczacı; consumer tüketici;
+copyright telif hakkı; courier kurye; cowboy kovboy; currency para birimi; customer_care müşteri hizmeti;
+day_off izin günü; deadline son teslim tarihi; dealer satıcı, bayi; debt borç;
+demand +actions +society talep, talep etmek; department bölüm; deposit mevduat, depozito; designer tasarımcı;
+detective dedektif; discount indirim; electrician elektrikçi; employment istihdam; expense gider, masraf;
+expert uzman; fire_drill yangın tatbikatı; florist çiçekçi; gardener bahçıvan; general general / genel;
+geologist yer bilimci; gold_coin altın sikke; goods mallar; hairdresser kuaför; head_office genel merkez;
+hire +actions işe almak; historian tarihçi; income gelir; industry sanayi; instructor eğitmen; insurance sigorta;
+intern stajyer; invest yatırım yapmak; janitor hademe; job_interview iş görüşmesi; journalist gazeteci;
+knight şövalye; labor emek, iş gücü; leadership liderlik; librarian kütüphaneci; lifeguard cankurtaran;
+loss kayıp, zarar; lottery piyango; lumberjack oduncu; luxury lüks; maid hizmetçi kadın; management yönetim;
+mayor belediye başkanı; mechanic tamirci; merchant tüccar; monk keşiş; nanny dadı; negotiate müzakere etmek;
+negotiation müzakere; night_shift gece vardiyası; novelist romancı; owe borçlu olmak; paper_money kâğıt para;
+philosopher filozof; physicist fizikçi; plumber su tesisatçısı; poet şair; politician politikacı;
+porter hamal, kapıcı; postman postacı; poverty yoksulluk; president +society başkan, cumhurbaşkanı;
+price_tag fiyat etiketi; priest papaz; profession meslek; professor profesör; promotion terfi / tanıtım;
+qualified nitelikli; referee +sports hakem; refund para iadesi; retail perakende; roofer çatı ustası; salary maaş;
+salesman satış elemanı; seller satıcı; shepherd çoban; sheriff şerif; shoemaker ayakkabıcı; small_change bozuk para;
+specialist uzman; sponsor destekçi, sponsor; strike +actions +society grev / vurmak; supply +actions arz, sağlamak;
+surgeon cerrah; tax vergi; teamwork takım çalışması; typist daktilocu; unemployed işsiz; union sendika, birlik;
+volunteer gönüllü; wage ücret; welder kaynakçı; workplace iş yeri; workshop atölye
+
+## jobs b2
+ambassador büyükelçi; analyst analist; apprentice çırak; asset varlık, mal; attorney avukat; auction açık artırma;
+auctioneer mezat yöneticisi; audit denetim; auditor denetçi; banker bankacı; bankrupt iflas etmiş; bankruptcy iflas;
+black_market karaborsa; broker simsar, aracı; candidate +society aday; client müşteri; colleague iş arkadaşı;
+consultant danışman; contract +society sözleşme; coordinator koordinatör; corporation büyük şirket;
+crew mürettebat, ekip; diplomat diplomat; dismiss kovmak; economist ekonomist; employee çalışan; employer işveren;
+enterprise girişim, işletme; equity öz sermaye / adalet; executive yönetici; expenditure harcama; expertise uzmanlık;
+explorer +travel kâşif; export ihraç etmek; fiscal malî; frugal tutumlu; import ithal etmek; incentive teşvik;
+inflation enflasyon; installment taksit; interest_rate faiz oranı; interpreter tercüman; inventor mucit;
+investment yatırım; jeweler kuyumcu; label etiket; layoff işten çıkarma; loan kredi, ödünç; lucrative kârlı;
+manufacture imal etmek; merchandise ticari mal; merger şirket birleşmesi; minister bakan; monopoly tekel;
+mortgage konut kredisi; optician gözlükçü; overtime fazla mesai; paramedic acil tıp görevlisi; partnership ortaklık;
+patent patent; payment ödeme; pension emekli maaşı; pharmacist eczacı; physician hekim; profit kâr;
+programmer yazılımcı; prosecutor savcı; prosperous refah içinde; recession ekonomik durgunluk;
+recruit işe almak, acemi er; recruitment işe alım; resign istifa etmek; resume +actions özgeçmiş / devam etmek;
+revenue gelir (şirket, devlet); servant hizmetçi; shareholder hissedar; smuggler kaçakçı; solvent borcunu ödeyebilir;
+stock hisse, stok; stock_market borsa; supervisor amir, danışman; tax_free vergisiz; technician teknisyen;
+trademark tescilli marka; trader tüccar; trainee stajyer; trainer eğitmen, çalıştırıcı; transaction işlem (para);
+translator çevirmen; vacancy +travel açık kadro, boş oda; vendor satıcı; veteran gazi, eski asker; wealthy varlıklı;
+welfare +society refah, sosyal yardım; wholesale toptan; withdraw +actions para çekmek / geri çekmek;
+workforce iş gücü; workload iş yükü
+
+## jobs c1
+affluent varlıklı; archivist arşivci; austerity kemer sıkma; bailiff mübaşir; benefactor hayırsever, bağışçı;
+beneficiary yararlanan kişi; cobbler ayakkabı tamircisi; collateral teminat; commodity emtia, ticari mal;
+contractor müteahhit; creditor alacaklı; curator müze yöneticisi; debtor borçlu; destitute yoksul, muhtaç;
+dividend kâr payı; embargo ambargo; extravagant savurgan; franchise bayilik; glazier camcı;
+impoverish yoksullaştırmak; insolvent borcunu ödeyemez; invoice fatura; ledger hesap defteri; levy vergi koymak;
+liquidate tasfiye etmek; locksmith çilingir; magistrate sulh hâkimi; magnate büyük patron; midwife ebe;
+monetary parasal; outsource dışarıya iş vermek; overhead sabit gider / baş üstü; probation deneme süresi;
+procurement tedarik, satın alma; redundancy işten çıkarılma; severance kıdem tazminatı; stipend burs, maaş;
+stonemason taş ustası; subsidiary yan kuruluş; subsidy devlet desteği; tariff gümrük vergisi, tarife;
+taxidermist hayvan doldurucu; tenure görev süresi; thrifty tutumlu; turnover ciro; tycoon iş dünyası kralı;
+upholsterer döşemeci
+
+## school kids
+book kitap; circle daire; class sınıf; color +arts renk; crayon mum boya; draw +arts çizmek; eight sekiz;
+eleven on bir; eraser silgi; hundred yüz (sayı); learn öğrenmek; letter +society harf / mektup; listen dinlemek;
+map +travel harita; music +arts müzik; notebook defter; number sayı; paper kâğıt; pen tükenmez kalem;
+pencil kurşun kalem; picture +arts resim; read okumak; ruler cetvel; school okul; seven yedi;
+square +travel +describing kare / meydan; story +arts hikâye; student öğrenci; triangle üçgen; twelve on iki;
+twenty yirmi; word kelime; write yazmak; zero sıfır
+
+## school a1
+add eklemek, toplamak; answer +actions cevap; art sanat; board +travel tahta / binmek (uçak);
+break ara, teneffüs / kırmak; chalk tebeşir; classmate sınıf arkadaşı; classroom sınıf (oda); college yüksekokul;
+correct +actions doğru / düzeltmek; course kurs; describe tarif etmek; dictionary sözlük; difficult +describing zor;
+discuss tartışmak; easy +describing kolay; english +countries İngilizce; example +society örnek; forget unutmak;
+grade not, sınıf; grammar dil bilgisi; half yarım; history tarih; homework ödev; know bilmek; language +society dil;
+lesson ders; library kütüphane; line çizgi; math matematik; note +arts not / nota; page sayfa; paragraph paragraf;
+poem şiir; practice +actions alıştırma; quarter çeyrek; question soru; remember hatırlamak; repeat tekrar etmek;
+right +travel doğru / sağ; science bilim, fen; sentence +society cümle / ceza; size boyut; speak +actions konuşmak;
+spell +society harflerini söylemek / büyü; study ders çalışmak; subject ders, konu; teach öğretmek; test sınav;
+think +actions düşünmek; wrong yanlış
+
+## school a2
+ability yetenek; achieve başarmak; addition toplama; adjective sıfat; ancient +describing çok eski, antik;
+art_class resim dersi; average ortalama; blackboard kara tahta; campus yerleşke;
+capital +travel büyük harf / başkent; century +time yüzyıl; chapter bölüm; chart çizelge; comic çizgi roman;
+compass pusula / pergel; concentrate dikkatini toplamak; count saymak; degree derece, diploma;
+desk_lamp masa lambası; diary günlük; divide bölmek; education eğitim; essay kompozisyon; even çift (sayı) / bile;
+exam sınav; explain açıklamak; fail +actions başarısız olmak; fairy_tale peri masalı; fiction kurgu; globe yerküre;
+graduate mezun olmak; head_teacher okul müdürü; high_school lise; improve +actions geliştirmek; invade istila etmek;
+kingdom krallık; knowledge +society bilgi; mark +actions not, işaret / işaretlemek; marker keçeli kalem;
+meaning anlam; memory hafıza, anı; million milyon; mistake hata; native yerli, ana dili olan;
+noun isim (dil bilgisi); novel +describing roman / yeni, alışılmadık; pass +actions geçmek; peace +society barış;
+pencil_case kalem kutusu; period +time nokta / dönem; playground oyun alanı; plural çoğul; plus artı;
+pronounce telaffuz etmek; quiz kısa sınav; rectangle dikdörtgen; report_card karne; research araştırma;
+review tekrar, inceleme; school_bag okul çantası; school_bus okul servisi; semester dönem (okul);
+shape +actions şekil / biçim vermek; skill beceri; solve çözmek; stapler zımba; succeed başarmak;
+success +society başarı; summary özet; summer_camp yaz kampı; talent yetenek; temple +travel tapınak;
+textbook ders kitabı; thousand bin; timetable ders programı; title başlık; treasure hazine; understand anlamak;
+university üniversite; verb fiil; vocabulary kelime bilgisi; war +society savaş; whiteboard beyaz tahta;
+workbook alıştırma kitabı
+
+## school b1
+absent yok, gelmemiş; academic akademik; academy akademi; accent aksan; achievement başarı; adverb zarf;
+algebra cebir; alphabet alfabe; analysis çözümleme, analiz; analyze çözümlemek; angle açı; antonym zıt anlamlı;
+archaeology arkeoloji; arithmetic aritmetik; armor zırh; army ordu; arrow ok; assignment ödev; atlas atlas;
+attendance yoklama; battle savaş, muharebe; bilingual iki dilli; biography yaşam öyküsü; biology biyoloji;
+bow +actions yay / eğilmek; calculate +actions hesaplamak; calculator hesap makinesi; cannon top (silah);
+canteen kantin; chemistry kimya; comma virgül; concept kavram; conclusion sonuç; conquer fethetmek;
+consonant ünsüz harf; curriculum müfredat; cylinder +tech silindir; decimal ondalık;
+defeat +actions yenilgi / yenmek; diagonal köşegen; diagram şema; dialect lehçe; diameter çap; dictation dikte;
+dozen +time düzine; dynasty hanedan; economics ekonomi bilimi; edition baskı (kitap); emperor imparator;
+emphasize vurgulamak; empire imparatorluk; equal +describing eşit; evidence +society kanıt; experiment deney;
+failure başarısızlık; fluent akıcı; formula +tech formül; geography coğrafya; geometry geometri;
+graduation mezuniyet; graph grafik; gym spor salonu; handwriting el yazısı; idiom deyim; inscription yazıt;
+journal günlük, dergi; laboratory laboratuvar; lecture üniversite dersi; literature edebiyat; memorize ezberlemek;
+middle_ages orta çağ; minus eksi; monument anıt; mother_tongue ana dil; mummy mumya; myth mit, efsane;
+narrative anlatı; outline +actions taslak; parallel paralel; percent yüzde; pharaoh firavun; philosophy felsefe;
+phrase söz öbeği; physics fizik; poetry şiir (tür); politics +society siyaset; prefix ön ek; preposition edat;
+principle ilke; probability olasılık; progress +society ilerleme; pronoun zamir; proportion orantı; proverb atasözü;
+publish +actions yayımlamak; publisher yayıncı; pyramid piramit; radius yarıçap; republic cumhuriyet;
+revise gözden geçirmek; roman_empire Roma İmparatorluğu; ruins harabeler; scholar bilgin, akademisyen;
+scholarship burs; science_fair bilim şenliği; short_story kısa hikâye; signature imza; slavery kölelik;
+sociology sosyoloji; spear mızrak; spelling yazım; sphere küre; stone_age taş devri; study_group çalışma grubu;
+suffix son ek; sultan sultan; summarize özetlemek; sword kılıç; tale masal; term dönem, terim; theory +society teori;
+translate +actions çevirmek; victory zafer; vowel ünlü harf; world_war dünya savaşı
+
+## school b2
+abstract +arts özet / soyut; acronym baş harf kısaltması; apostrophe kesme işareti; appendix ek (kitapta) / apandis;
+archive arşiv; aristocracy soylular sınıfı; assess değerlendirmek; assessment değerlendirme; bracket parantez, ayraç;
+certificate +society sertifika; chronicle kronik, vakayiname; clarify açıklığa kavuşturmak; clause cümlecik;
+colon iki nokta; colonial sömürgeyle ilgili; colony sömürge; comprehend kavramak; cone koni; criterion ölçüt;
+crusade haçlı seferi; cube küp; decade +time on yıl; deduce sonuç çıkarmak; diploma diploma;
+discipline disiplin, bilim dalı; dormitory yurt; draft taslak; enroll kaydolmak; enrollment kayıt; equation denklem;
+evaluate değerlendirmek; fable fabl; faculty fakülte; footnote dipnot; fortress kale, hisar; fraction kesir;
+genre tür (edebiyat); glossary terimler sözlüğü; hexagon altıgen; hieroglyph hiyeroglif; horizontal yatay;
+hyperbole abartma; hyphen kısa çizgi; illiterate okuma yazma bilmeyen; illustrate örneklemek, resimlemek;
+index dizin; infer çıkarım yapmak; interpret yorumlamak; italic eğik yazı; legend efsane; linguistics dil bilimi;
+literacy okuryazarlık; literate okuryazar; manuscript el yazması; medieval orta çağa ait; mentor akıl hocası;
+metaphor eğretileme, mecaz; monarchy monarşi; multiply +actions çarpmak, çoğalmak; narrator anlatıcı; navy donanma;
+nobility soyluluk; nursery kreş; octagon sekizgen; odd +describing tek (sayı) / tuhaf; oval oval;
+paradox çelişki, paradoks; pentagon beşgen; perimeter çevre uzunluğu; plagiarism intihal; plot olay örgüsü;
+polygon çokgen; preface ön söz; prehistoric tarih öncesi; project proje; prose düzyazı; psychology psikoloji;
+quotation alıntı; quote alıntı yapmak; ratio oran; reference kaynak, başvuru; regime rejim; relic kalıntı;
+renaissance rönesans; revolution devrim; rhyme uyak, kafiye; satire hiciv; scribble karalamak;
+semicolon noktalı virgül; seminar seminer; shield kalkan; siege kuşatma; simile benzetme; slang argo;
+sonnet on dört dizelik şiir; stanza kıta (şiir); statistics istatistik; subtract çıkarmak; syllable hece;
+symmetry simetri; synonym eş anlamlı; syntax söz dizimi; thesis tez; translation çeviri; treaty antlaşma;
+tuition öğrenim ücreti; tutor özel öğretmen; tyranny zorbalık; verse dize
+
+## school c1
+abdicate tahttan çekilmek; allegory alegori; allusion gönderme, anıştırma; alumni mezunlar;
+anecdote kısa hikâye, anekdot; annex topraklarına katmak; anthology seçki, antoloji; antiquity eski çağ;
+aphorism özdeyiş; armistice ateşkes; artifact tarihî eser; citation alıntı, kaynak gösterme; cliche klişe;
+coup darbe; dean dekan; empirical deneysel; epic destan; epilogue son söz; erudite bilgili; etymology köken bilgisi;
+euphemism örtmece, hafifletilmiş söz; excavate kazı yapmak; excavation kazı; feudal feodal; genealogy soy bilimi;
+hypothesis varsayım, hipotez; illegible okunaksız; insurgency isyan; irony ironi; jargon meslek dili;
+legible okunaklı; lexicon söz varlığı; memoir anılar; methodology yöntem bilimi; monograph tek konulu inceleme;
+mythology mitoloji; novice acemi; ode övgü şiiri; oxymoron karşıt sözler; paraphrase başka sözlerle anlatmak;
+peasantry köylü sınıfı; pedagogy eğitim bilimi; phonetics ses bilgisi; prodigy harika çocuk; prologue ön söz;
+protagonist baş kahraman; reign hüküm sürmek; rhetoric +society söz sanatı; sabbatical ücretli akademik izin;
+savant dâhi; scholarly bilimsel, akademik; semantics anlam bilimi; syllabus ders izlencesi; symposium sempozyum;
+treatise bilimsel inceleme; truce ateşkes; verbatim kelimesi kelimesine; vernacular halk dili;
+vertical +describing dikey
+
+## tech kids
+computer bilgisayar; game +sports oyun; robot robot; rocket roket
+
+## tech a1
+email e-posta; file dosya; internet internet; machine makine; message mesaj; program +arts program;
+technology teknoloji; type yazmak (klavye) / tür; video video; wheel tekerlek
+
+## tech a2
+artificial yapay; atom atom; automatic otomatik; battery pil, batarya; charger şarj aleti; chat sohbet;
+chemical kimyasal; click tıklamak; clone klon; code kod; copy +actions kopyalamak; discover +actions keşfetmek;
+download indirmek (dosya); electric elektrikli; folder klasör; force +actions kuvvet; function işlev; gas gaz;
+headphones kulaklık; instrument +arts alet, çalgı; invent icat etmek; invention icat; metal metal;
+mobile_phone cep telefonu; online çevrim içi; plastic plastik; post gönderi / posta; power güç, enerji;
+print +actions yazdırmak; printer yazıcı; remote uzaktan kumanda / uzak; scientific bilimsel; screen ekran;
+search +actions aramak; smartphone akıllı telefon; software yazılım; spaceship uzay gemisi;
+speaker hoparlör / konuşmacı; speed hız; system sistem; text metin / mesaj atmak; tool alet;
+touch_screen dokunmatik ekran; video_game video oyunu; web ağ; web_page web sayfası; website web sitesi
+
+## tech b1
+accuracy doğruluk; alien uzaylı; antenna anten; app uygulama; black_hole kara delik; blog blog; bubble baloncuk;
+cable kablo; coding kodlama; comment yorum; compound bileşik; countdown geri sayım; delete +actions silmek;
+density yoğunluk; device cihaz; digital dijital; discovery keşif; dissolve çözünmek; drone insansız hava aracı;
+electricity elektrik; electron elektron; electronic elektronik; element element; energy enerji; engine motor;
+engineering mühendislik; equipment donanım, ekipman; flying_saucer uçan daire; frequency frekans, sıklık;
+friction sürtünme; gene gen; generator jeneratör; genetic +describing genetik; gravity yer çekimi;
+hard_disk sabit disk; helium helyum; home_page ana sayfa; hydrogen hidrojen; install kurmak (program);
+junk_mail istenmeyen posta; keyboard +arts klavye; laptop dizüstü bilgisayar; launch fırlatmak, başlatmak;
+lens mercek; lever kaldıraç, kol; light_year ışık yılı; link bağlantı; liquid sıvı; magnet mıknatıs; mass kütle;
+mechanical mekanik; memory_card hafıza kartı; microphone mikrofon; modem modem; molecule molekül;
+monitor ekran, monitör; motor motor; network ağ; neutron nötron; nitrogen azot; nuclear nükleer; nucleus çekirdek;
+organism organizma; oxygen oksijen; password şifre; paste yapıştırmak; podcast sesli yayın;
+power_station elektrik santrali; precise kesin, hassas; proton proton; pump pompa; radiation ışınım, radyasyon;
+researcher araştırmacı; satellite uydu; scan taramak; scanner tarayıcı (belge); search_engine arama motoru;
+server sunucu; signal sinyal; social_media sosyal medya; socket priz; solar_energy güneş enerjisi;
+solid +describing katı; solution +society çözelti / çözüm; space_station uzay istasyonu; spacecraft uzay aracı;
+spare_part yedek parça; steam buhar; telescope teleskop; test_tube deney tüpü; text_message kısa mesaj;
+turbine türbin; update güncellemek; upload yüklemek (dosya); username kullanıcı adı; video_call görüntülü arama;
+virtual sanal; voice_mail sesli mesaj; voltage gerilim (elektrik); volume hacim / ses düzeyi; weightless ağırlıksız;
+windmill yel değirmeni; wire tel; wireless kablosuz
+
+## tech b2
+accelerate +actions hızlanmak; acid asit; algorithm algoritma; alloy alaşım; amplifier yükselteç;
+astronomy gök bilimi; automation otomasyon; bandwidth bant genişliği; biotech biyoteknoloji; botany bitki bilimi;
+broadband geniş bant; browser tarayıcı; bulldozer buldozer; calibrate ayarlamak (ölçü aleti); carbon karbon;
+catalyst katalizör; chip çip / cips; chromosome kromozom; circuit devre; component bileşen, parça;
+condense yoğunlaşmak; conductor +arts iletken / orkestra şefi; conveyor taşıyıcı bant; corrosion paslanma, aşınma;
+cursor imleç; cutting_edge son teknoloji; data veri; database veri tabanı; decode şifresini çözmek;
+ecology çevre bilimi; electronics elektronik; encrypt şifrelemek; encryption şifreleme; enzyme enzim;
+evaporate buharlaşmak; evolution evrim; evolve evrimleşmek; excavator kazı makinesi; fission bölünme (atom);
+follower takipçi; fuse sigorta (elektrik); gear vites / donanım; hacker bilgisayar korsanı; hologram hologram;
+hormone hormon; icon simge; inert tepkimesiz; inertia eylemsizlik; infrared kızılötesi; innovation yenilik;
+innovative yenilikçi; insulate yalıtmak; insulator yalıtkan; interface arayüz; isotope izotop; laser lazer;
+magnetic manyetik; malware kötü amaçlı yazılım; membrane zar; microbe mikrop; microchip mikroçip;
+microscope mikroskop; mixture karışım; momentum +society momentum, ivme; motion hareket; mutation mutasyon;
+observatory gözlemevi; open_source açık kaynak; oxidize oksitlenmek; particle parçacık; piston piston;
+processor işlemci; profile profil; propeller pervane; prototype ilk örnek, prototip; radar radar;
+radioactive radyoaktif; radium radyum; reactor reaktör; receiver alıcı; refinery rafineri; router yönlendirici;
+rust pas; simulate benzetimini yapmak; simulation simülasyon; spam istenmeyen ileti; spectrum tayf;
+telegraph telgraf; thermal ısıl; thermometer termometre; transistor transistör; transmit iletmek;
+ultraviolet morötesi; uranium uranyum; user_friendly kullanımı kolay; valve vana, kapakçık; velocity hız;
+wavelength dalga boyu
+
+## tech c1
+aerodynamic aerodinamik; anatomy anatomi; apparatus aygıt, düzenek; buoyancy kaldırma kuvveti;
+cardiology kalp bilimi; centrifugal merkezkaç; combustible yanıcı; combustion yanma; contraption tuhaf alet;
+cybernetics sibernetik; detonate patlatmak; distill damıtmak; ductile sünek; electrode elektrot; entropy entropi;
+ergonomic ergonomik; firewall güvenlik duvarı; forensic adli; fusion birleşme, füzyon; genome gen haritası;
+gizmo küçük alet; hydraulic hidrolik; ignite tutuşturmak; ignition ateşleme; malleable dövülebilir, biçimlenebilir;
+mechanism mekanizma; metallurgy metal bilimi; meteorology hava bilimi; nanotech nanoteknoloji;
+obsolete +describing modası geçmiş, kullanılmayan; paradigm değerler dizisi; pathology hastalık bilimi; photon foton;
+physiology fizyoloji; pneumatic havalı, pnömatik; porous gözenekli; precision hassasiyet; propulsion itme gücü;
+quantum kuantum; quasar kuasar; saturated doymuş; seismology deprem bilimi; supernova üstnova; synthesis sentez;
+synthetic yapay, sentetik; taxonomy sınıflandırma bilimi; toxicology zehir bilimi; trajectory yörünge, izlenen yol;
+viscosity akmazlık; zoology hayvan bilimi
+
+## travel kids
+airport havaalanı; bicycle bisiklet; bike bisiklet; boat tekne; bus otobüs; car araba; city şehir;
+helicopter helikopter; plane uçak; road yol; ship gemi; stop durmak; street sokak, cadde; taxi taksi;
+tractor traktör; train +actions tren / eğitmek; truck kamyon; village köy; zoo hayvanat bahçesi
+
+## travel a1
+airplane uçak; arrive varmak; bookstore kitapçı; bridge köprü; building bina; bus_stop otobüs durağı; camp kamp;
+church +society kilise; cinema sinema; corner köşe; drive araba sürmek; foreign yabancı; foreigner yabancı kişi;
+holiday tatil; hotel otel; leave ayrılmak; left sol; police_car polis arabası; post_office postane; ride binmek;
+seat koltuk; station istasyon, gar; stay kalmak; straight dümdüz; subway metro; theater tiyatro; ticket bilet;
+town kasaba; travel seyahat etmek; trip +actions gezi / tökezlemek; turn +actions dönmek; vacation tatil;
+visit ziyaret etmek
+
+## travel a2
+abroad yurt dışı; adventure +society macera; block +actions apartman bloğu, sokak arası / engellemek;
+boat_trip tekne gezisi; brake fren; bus_station otogar; bus_ticket otobüs bileti; butcher_shop kasap dükkânı;
+camping kampçılık; car_park otopark; city_center şehir merkezi; country +society ülke; cross karşıya geçmek;
+cruise gemi gezisi; delay +actions gecikme; direction yön; double_room çift kişilik oda; downtown şehir merkezi;
+fare yol ücreti; fire_truck itfaiye aracı; flight uçuş; gallery galeri; gas_station benzin istasyonu; highway otoyol;
+journey yolculuk; lane şerit; license ruhsat, ehliyet; main_street ana cadde; mall alışveriş merkezi; metro metro;
+mosque +society cami; motorway otoyol; museum müze; parking_lot otopark; passenger yolcu; petrol benzin;
+return +actions geri dönmek; roundabout döner kavşak; sailboat yelkenli; shopping_mall alışveriş merkezi;
+sightseeing gezip görme; single_room tek kişilik oda; speed_limit hız sınırı; stadium +sports stadyum;
+statue +arts heykel; swimming_pool yüzme havuzu; theme_park tema parkı; tour tur; tourist turist;
+town_hall belediye binası; traffic trafik; traffic_jam trafik sıkışıklığı; train_station tren istasyonu;
+tram tramvay; visitor ziyaretçi
+
+## travel b1
+airline hava yolu şirketi; aisle_seat koridor koltuğu; arrival varış; avenue cadde; backpacker sırt çantalı gezgin;
+baggage bagaj; bakery fırın; boarding biniş; border sınır; campsite kamp alanı; canoe kano;
+carriage at arabası, vagon; cockpit pilot kabini; commuter işe gidip gelen; container konteyner; courthouse adliye;
+crash +actions kaza, çarpmak; crossroads kavşak; curb kaldırım kenarı; customs gümrük; dead_end çıkmaz sokak;
+depart kalkmak, ayrılmak; departure kalkış; destination varış yeri; detour yoldan sapma; district semt, ilçe;
+duty_free gümrüksüz; ferry feribot; ferry_boat feribot; fire_station itfaiye; first_class birinci sınıf;
+flat_tire patlak lastik; footpath patika; fuel yakıt; guide +actions rehber / yol göstermek; hand_luggage el bagajı;
+harbor liman; headlight far; hike doğa yürüyüşü; hitchhike otostop yapmak; hostel gençlik oteli; inn han; jail hapis;
+jet_lag saat farkı yorgunluğu; kayak kayık (kano); landmark simge yapı; life_boat cankurtaran sandalı;
+lighthouse deniz feneri; lodge dağ evi; luggage bagaj; motel motel; motorcycle motosiklet; night_train gece treni;
+non_stop aktarmasız; one_way tek yön; package_tour paket tur; park_bench park bankı; passport pasaport; pier iskele;
+pilgrim +society hacı; platform peron; port liman; postcard kartpostal; prison +society hapishane; raft sal;
+rail ray; railroad demir yolu; railway demir yolu; reception resepsiyon; region bölge; rescue +actions kurtarmak;
+reservation rezervasyon; resort +actions tatil yeri / başvurmak; return_ticket gidiş dönüş bilet;
+road_sign yol işareti; runway pist; rush_hour yoğun saat; safari safari; safety_belt emniyet kemeri;
+scooter küçük motosiklet; seatbelt emniyet kemeri; settlement yerleşim yeri; shortcut kestirme; sidewalk kaldırım;
+skyscraper gökdelen; sled kızak; sleigh atlı kızak; souvenir hediyelik eşya; steering direksiyon;
+submarine denizaltı; takeoff kalkış; tire lastik / yormak; tourism turizm; trail patika, iz; transport ulaşım;
+travel_agent seyahat acentesi; tunnel tünel; unpack bavul boşaltmak; van minibüs, kamyonet; vehicle taşıt; visa vize;
+voyage deniz yolculuğu; wagon vagon, yük arabası; wander +actions gezinmek; window_seat pencere kenarı
+
+## travel b2
+accelerator gaz pedalı; aircraft hava taşıtı; alley dar sokak; amenity olanak, tesis; anchor çapa;
+aqueduct su kemeri; barge mavna; boulevard bulvar; breakdown arıza; brochure broşür; bumper tampon; caravan karavan;
+cargo kargo; castaway kazazede; cathedral katedral; cemetery mezarlık; chauffeur özel şoför; clutch debriyaj;
+collision çarpışma; commute işe gidip gelmek; congestion tıkanıklık; cyclist bisikletçi; dashboard gösterge paneli;
+deck güverte; dock rıhtım; embassy elçilik; excursion kısa gezi; exhaust egzoz; expedition keşif gezisi; freight yük;
+frontier sınır bölgesi; hamlet küçük köy; hangar hangar; hovercraft hava yastıklı taşıt; hydrofoil deniz otobüsü;
+ignition_key kontak anahtarı; itinerary gezi planı; landing iniş; maritime denizle ilgili; mausoleum anıt mezar;
+metropolis büyükşehir; mileage gidilen yol; motorist sürücü; municipal belediyeyle ilgili;
+nautical denizcilikle ilgili; navigate yön bulmak; navigation yön bulma; nomad göçebe; odometer kilometre sayacı;
+off_road arazi (araç); outskirts şehrin dışı; overpass üst geçit; pedestrian yaya; pilgrimage hac yolculuğu;
+province il; remote_island uzak ada; roam dolaşmak; route güzergâh; sail yelken; stopover mola, ara durak;
+stowaway kaçak yolcu; stroll gezinti; suburb banliyö; tanker tanker; toll geçiş ücreti;
+trailer +arts römork / fragman; traverse baştan başa geçmek; trek zorlu yürüyüş; underpass alt geçit; urban kentsel;
+viaduct viyadük; wanderer gezgin; windshield ön cam; yacht yat
+
+## travel c1
+bazaar çarşı; circumvent etrafından dolanmak; citadel iç kale; deport sınır dışı etmek; derail raydan çıkmak;
+detain alıkoymak; disembark gemiden inmek; dome kubbe; drawbridge asma köprü; embark gemiye binmek;
+enclave çevrili bölge; esplanade kordon boyu; expatriate gurbetçi; hinterland iç bölge; marina yat limanı;
+meander kıvrıla kıvrıla gitmek; minaret minare; moat hendek; obelisk dikilitaş; odyssey uzun serüven;
+periphery çevre, kenar; promenade gezinti yeri; quay rıhtım; sojourn geçici konaklama; transit aktarma, geçiş;
+vicinity civar, yakınlık; wayfarer yolcu; wharf iskele
+
+## sports kids
+ball top; balloon balon; catch yakalamak; climb tırmanmak; football futbol; jump zıplamak; kick tekme atmak;
+kite uçurtma; play oynamak; puzzle yapboz; run koşmak; seesaw tahterevalli; slide kaydırak / kaymak; swim yüzmek;
+swing +actions salıncak / sallanmak; throw atmak; toy_box oyuncak kutusu
+
+## sports a1
+baseball beyzbol; basketball basketbol; card kart; fishing balık tutma; goal +society gol / amaç; hobby hobi;
+player oyuncu; point +actions sayı, puan / göstermek; pool havuz; soccer futbol; sport spor; swimming yüzme;
+tennis tenis; volleyball voleybol; win kazanmak
+
+## sports a2
+amusement eğlence; archery okçuluk; audience +arts izleyici; award ödül; badminton badminton; board_game kutu oyunu;
+card_game kart oyunu; checkers dama; chess satranç; club sinek (kart) / kulüp; competition yarışma;
+court +society saha (tenis) / mahkeme; cycling bisiklet sporu; dice zar; domino domino;
+final +describing son / final; football_team futbol takımı; gold_medal altın madalya; golf golf;
+hiking doğa yürüyüşü; hit vurmak; hockey hokey; ice_skating buz pateni; jump_rope ip atlamak; karate karate;
+leisure boş zaman; lose kaybetmek; loser kaybeden; medal madalya; net ağ, file; race yarış; race_car yarış arabası;
+racket raket; record +actions rekor / kaydetmek; rugby ragbi; running koşu; sailing yelkencilik; skating paten kayma;
+ski kayak yapmak; skiing kayak (spor); surfboard sörf tahtası; surfing sörf; table_tennis masa tenisi;
+tennis_ball tenis topu; track koşu pisti / iz; training antrenman; winner kazanan; wrestling güreş
+
+## sports b1
+ace as (kart); athletic atletik; backgammon tavla; bet bahis; bowling bovling; boxing boks; champion şampiyon;
+checkmate şah mat; chessboard satranç tahtası; compete yarışmak; competitor yarışmacı; corner_kick köşe vuruşu;
+crossword çengel bulmaca; darts dart; defender savunma oyuncusu; defense savunma; dice_game zar oyunu; diving dalış;
+dumbbell dambıl; eliminate elemek; extra_time uzatma süresi; fencing eskrim; ferris_wheel dönme dolap;
+free_kick serbest vuruş; goalkeeper kaleci; gymnastics jimnastik; halftime devre arası; handball hentbol;
+high_jump yüksek atlama; home_team ev sahibi takım; horse_race at yarışı; horse_riding binicilik; hurdle engel;
+ice_hockey buz hokeyi; jigsaw yapboz; jogging hafif koşu; joker joker; judo judo; league lig; long_jump uzun atlama;
+midfielder orta saha oyuncusu; muscle_pain kas ağrısı; offside ofsayt; own_goal kendi kalesine gol;
+parachute paraşüt; paragliding yamaç paraşütü; pastime hoş vakit geçirme uğraşı; pawn piyon;
+pole_vault sırıkla atlama; prize ödül; pushup şınav; qualify elemeyi geçmek; quiz_show bilgi yarışması;
+red_card kırmızı kart; reward ödül; riddle bilmece; rink buz pisti; rock_climbing kaya tırmanışı; rowing kürek sporu;
+score skor, sayı yapmak; scoreboard skor tabelası; scuba_diving tüplü dalış; semifinal yarı final; skateboard kaykay;
+sledding kızakla kayma; snorkel şnorkel; snowboard kar kayağı tahtası; softball softbol; spectator seyirci;
+sports_car spor araba; strategy strateji; stretch +actions esnemek, germek; striker forvet;
+substitute +actions yedek oyuncu / yerine koymak; tournament turnuva; trampoline trambolin; treadmill koşu bandı;
+treasure_hunt hazine avı; triumph zafer; umpire hakem (tenis); warm_up +phrases ısınmak; water_polo su topu;
+whistle +actions düdük / ıslık çalmak; windsurfing rüzgâr sörfü; world_cup dünya kupası; world_record dünya rekoru;
+yellow_card sarı kart; yoga yoga
+
+## sports b2
+arena arena; athletics atletizm; attacker hücum oyuncusu; billiards bilardo; bluff blöf;
+bungee_jump lastik iple atlama; contestant yarışmacı; decathlon dekatlon; discus disk (atma);
+disqualify diskalifiye etmek; doping doping; dribble top sürmek; endurance dayanıklılık; equalizer beraberlik golü;
+equestrian binicilikle ilgili; fair_play adil oyun; formidable zorlu, müthiş; foul faul; good_sport centilmen oyuncu;
+hang_gliding yelkenkanat uçuşu; header kafa vuruşu; javelin cirit; jockey jokey; kickoff başlama vuruşu;
+marathon maraton; martial_arts dövüş sanatları; offense +society hücum / suç; opponent rakip;
+overtake geçmek, sollamak; penalty penaltı, ceza; pitch +arts futbol sahası / ses perdesi; reflexes refleksler;
+rein dizgin; relay bayrak yarışı; rivalry rekabet; runner_up ikinci olan; saddle eyer; scorer golcü;
+shot_put gülle atma; shuffle karıştırmak (kart); slam_dunk smaç; spectate izlemek (maç); sprint kısa hızlı koşu;
+stalemate +society pat (satranç), çıkmaz; standings puan durumu; steroid steroit; stirrup üzengi;
+tackle top kapmak için müdahale; taekwondo tekvando; tiebreaker eşitlik bozan oyun; timeout mola; triathlon triatlon;
+trophy kupa; underdog kaybetmesi beklenen; volley vole; winger kanat oyuncusu
+
+## sports c1
+acrobat akrobat; adversary rakip, düşman; agile çevik; agility çeviklik; cartwheel çember hareketi;
+dexterity el becerisi; exertion güç harcama; finesse incelik, ustalık; gambit oyun başı hamlesi;
+gauntlet zorlu sınav, uzun eldiven; gladiator gladyatör; grueling çok yorucu; handstand amuda kalkma;
+invincible yenilmez; joust mızraklı dövüş; mountaineer dağcı; nimble çevik; outmaneuver manevrayla alt etmek;
+outwit zekâsıyla yenmek; pinnacle doruk; prowess üstün beceri; pummel yumruklamak; rebound ribaunt;
+regatta yat yarışı; rigorous sıkı, zorlu; somersault takla; spar antrenman maçı yapmak; stamina dayanıklılık;
+tactic taktik; trounce bozguna uğratmak; unbeaten yenilmemiş; vanquish yenmek, alt etmek; velodrome bisiklet pisti
+
+## arts kids
+black siyah; blue mavi; brown kahverengi; cartoon çizgi film; circus sirk; dance dans etmek; drum davul; gray gri;
+green yeşil; guitar gitar; piano piyano; pink pembe; purple mor; red kırmızı; sing şarkı söylemek; song şarkı;
+white beyaz; yellow sarı
+
+## arts a1
+band müzik grubu; bright +describing parlak; concert konser; dark koyu, karanlık; drama drama;
+famous +describing ünlü; festival +society festival; magazine dergi; movie film; news +society haberler;
+newspaper gazete; opera opera; painting tablo; photo fotoğraf; show +actions gösteri / göstermek; stage sahne
+
+## arts a2
+album albüm; art_gallery sanat galerisi; article makale; colorful +describing renkli; comic_book çizgi roman;
+composer besteci; culture +society kültür; dark_blue lacivert; dark_green koyu yeşil; design tasarım;
+director yönetmen; drawing çizim; episode bölüm (dizi); exhibition sergi; film film; frame çerçeve;
+golden altın rengi; horror_film korku filmi; joke şaka; light_blue açık mavi; love_song aşk şarkısı;
+love_story aşk hikâyesi; magic +describing sihir, sihirli; movie_star film yıldızı; musical müzikal;
+perform +actions sahnelemek; performance gösteri, performans; photograph fotoğraf; photography fotoğrafçılık;
+pop_music pop müzik; pop_star pop yıldızı; portrait portre; puppet kukla; rhythm ritim; rock_band rock grubu;
+role rol; romance romantik eser, aşk; scene sahne (film); script senaryo, metin; symphony senfoni; tone ton;
+tradition +society gelenek; traditional +describing geleneksel; tune melodi; violin keman
+
+## arts b1
+accordion akordeon; actress kadın oyuncu; advert reklam; animated animasyonlu; animation animasyon; announcer spiker;
+anthem marş; antique antika; applaud alkışlamak; applause alkış; bagpipe gayda; ballerina balerin; ballet bale;
+ballroom balo salonu; bass bas (ses); beat +actions ritim / vurmak / yenmek; beige bej; box_office gişe;
+brass pirinç (metal), bakır üflemeliler; broadcast yayın; celebrity ünlü kişi; ceramic seramik; choir koro;
+chorus nakarat, koro; clarinet klarnet; classical klasik; columnist köşe yazarı; comedian komedyen; comedy komedi;
+commercial televizyon reklamı; compose bestelemek; composition beste, kompozisyon; craft el sanatı;
+crimson koyu kırmızı; critic eleştirmen; cultural kültürel; dialogue diyalog; documentary belgesel; drummer davulcu;
+duet düet; easel ressam sehpası; flute flüt; folk_dance halk oyunu; folk_music halk müziği; guitarist gitarist;
+handmade el yapımı; harmonica mızıka; harmony uyum, armoni; harp arp; headline manşet; hip_hop hiphop;
+hit_song sevilen şarkı; ivory fildişi; jazz caz; juggler hokkabaz; lilac leylak; live_show canlı yayın;
+lullaby ninni; lute ut, lavta; maroon bordo; mime pandomimci; mosaic mozaik; navy_blue lacivert;
+oil_painting yağlı boya tablo; orchestra orkestra; palette palet; performer sanatçı, icracı; pianist piyanist;
+pottery çömlekçilik; premiere gala; press +actions basmak / basın; producer yapımcı; reality_show gerçeklik programı;
+rehearse prova yapmak; saxophone saksofon; sculptor heykeltıraş; sculpture heykel; series +society dizi;
+shiny parlak; sky_blue gök mavisi; soap_opera pembe dizi; soprano soprano; talk_show söyleşi programı;
+tambourine tef; tango tango; tap_dance step dansı; tempo tempo; tenor tenor; thriller gerilim filmi; tragedy trajedi;
+trumpet trompet; turquoise turkuaz; villain kötü adam; violinist kemancı; vivid canlı (renk); waltz vals;
+watercolor sulu boya
+
+## arts b2
+adaptation uyarlama; auburn kestane rengi (saç); audition oyuncu seçmesi; auditorium konser salonu;
+backstage sahne arkası; bust büst; calligraphy hat sanatı; caption resim yazısı; caricature karikatür; carve oymak;
+cast oyuncu kadrosu; cello çello; censorship sansür; charcoal kömür kalem / mangal kömürü; chord akor; collage kolaj;
+concerto konçerto; cubism kübizm; cyan camgöbeği; editorial başyazı; encore tekrar isteği (bis); engraving gravür;
+ensemble topluluk (müzik); exhibit sergilemek; fame ün; fresco fresk; heroine kadın kahraman; hue renk tonu;
+improvise doğaçlama yapmak; journalism gazetecilik; khaki haki; lyrics şarkı sözleri; maestro büyük orkestra şefi;
+magenta macenta; masterpiece başyapıt; melody ezgi; monochrome tek renkli; monologue monolog; mural duvar resmi;
+muse ilham perisi; octave oktav; pastel pastel; percussion vurmalı çalgılar; pigment boya maddesi;
+playwright oyun yazarı; prestigious saygın; publicity tanıtım; quartet dörtlü; recital resital; rehearsal prova;
+renowned ünlü; repertoire repertuvar; scarlet al, kızıl; sheet_music nota kâğıdı; sketch eskiz, taslak;
+soliloquy kendi kendine konuşma; solo solo; soundtrack film müziği; spotlight sahne ışığı; stuntman dublör;
+subtitle alt yazı; surreal gerçeküstü; tabloid magazin gazetesi; theatrical tiyatroya ait; trio üçlü;
+vibrant canlı, hareketli; vocal sesle ilgili; vocalist vokalist; woodwind tahta üflemeliler
+
+## arts c1
+acclaim övgü, beğeni; acoustic akustik; aesthetic estetik; aria arya; avant_garde yenilikçi, öncü; baritone bariton;
+baroque barok; blockbuster gişe rekortmeni film; bohemian bohem; burlesque gülünç taklit; cadence ezgi sonu, ahenk;
+cameo kısa konuk rolü; cinematic sinemayla ilgili; connoisseur sanattan anlayan kişi; crescendo giderek yükselen ses;
+curate sergi düzenlemek; debut ilk sahneye çıkış; discography plak listesi; etching asitle oyma baskı;
+falsetto kafa sesi; farce fars, kaba güldürü; figurine küçük heykel, biblo; filigree telkâri; iconic simgeleşmiş;
+lacquer lake, cila; libretto opera metni; marionette ipli kukla; melodrama melodram; motif motif; opus eser (müzik);
+ovation coşkulu alkış; overture uvertür; parody parodi; realism gerçekçilik; rendition yorum, icra;
+screenplay senaryo; sequel devam filmi; silhouette siluet; sketchbook eskiz defteri; vaudeville varyete;
+virtuoso virtüöz; visionary ileri görüşlü
+
+## actions kids
+come gelmek; give vermek; help +society yardım etmek; look bakmak; open +describing açmak / açık; sit oturmak;
+sleep uyumak; stand ayakta durmak; take almak; walk yürümek
+
+## actions a1
+agree aynı fikirde olmak; ask sormak; become olmak, haline gelmek; begin başlamak; believe inanmak; blow üflemek;
+bring getirmek; build inşa etmek; call aramak, çağırmak; carry taşımak; celebrate kutlamak; check kontrol etmek;
+choose seçmek; close kapatmak / yakın; collect toplamak, biriktirmek; dig kazmak; drop düşürmek; excuse özür, bahane;
+feed beslemek; fight kavga etmek; fill doldurmak; find bulmak; finish bitirmek; get almak, elde etmek;
+greet selamlamak; grow büyümek; guess tahmin etmek; happen olmak, meydana gelmek; have sahip olmak; hear duymak;
+hide saklamak; hold tutmak; hurry acele etmek; imagine hayal etmek; introduce tanıştırmak; join katılmak;
+keep saklamak, tutmak; make yapmak; meet buluşmak; move hareket etmek; need ihtiyaç duymak; pick toplamak, seçmek;
+plan +society plan; pray +society dua etmek; push itmek; put koymak; say söylemek; see görmek; shake sallamak;
+start başlamak; talk konuşmak; tell anlatmak; thank teşekkür etmek; try denemek; use kullanmak; wait beklemek;
+wake uyanmak; want istemek
+
+## actions a2
+accept kabul etmek; adjust ayarlamak; advise öğüt vermek; allow izin vermek; apologize özür dilemek;
+appear ortaya çıkmak; apply başvurmak, uygulamak; argue tartışmak; attack +society saldırı, saldırmak;
+attempt +society girişimde bulunmak; avoid kaçınmak; beg yalvarmak; belong ait olmak; bend bükmek; bury gömmek;
+cause +society neden olmak; communicate iletişim kurmak; compare karşılaştırmak; complete tamamlamak;
+confuse kafasını karıştırmak; consider göz önünde bulundurmak; consist oluşmak; contact iletişime geçmek;
+continue devam etmek; control kontrol etmek; create yaratmak; criticize eleştirmek; curse +society lanetlemek;
+decide karar vermek; depend bağlı olmak; destroy yok etmek; develop geliştirmek; die ölmek;
+disagree aynı fikirde olmamak; disappear kaybolmak; disturb rahatsız etmek; double iki katına çıkarmak;
+doubt şüphe etmek; encourage cesaretlendirmek; enter girmek; escape kaçmak; establish kurmak; exist var olmak;
+expect beklemek, ummak; experience +society deneyim; explore keşfetmek; express ifade etmek; fall düşmek / sonbahar;
+fix tamir etmek; float su üstünde durmak; focus odaklanmak; follow takip etmek; forbid yasaklamak; gather toplamak;
+hang asmak; impress etkilemek; include içermek; increase artırmak; indicate göstermek, belirtmek;
+influence +society etkilemek; injure yaralamak; invite davet etmek; knock kapı çalmak; lie yalan söylemek / uzanmak;
+load yüklemek; manage yönetmek, başarmak; mention bahsetmek; notice +society fark etmek / ilan; offer teklif etmek;
+operate işletmek, çalıştırmak; oppose karşı çıkmak; organize düzenlemek; predict öngörmek; prefer tercih etmek;
+prepare hazırlamak; pretend numara yapmak, -mış gibi yapmak; prevent önlemek; produce üretmek;
+promise +society söz, söz vermek; provide sağlamak; pull çekmek; pursue peşinden gitmek; raise kaldırmak, yükseltmek;
+reach ulaşmak; realize farkına varmak; receive almak (mektup); reflect yansıtmak; relax rahatlamak;
+release serbest bırakmak; remain kalmak; remind hatırlatmak; repair tamir etmek; replace yerine koymak;
+reply yanıtlamak; report rapor etmek; represent temsil etmek; request +society rica etmek; reveal ortaya çıkarmak;
+rob soymak; ruin mahvetmek; rush acele etmek; satisfy memnun etmek; seek aramak; seem gibi görünmek; send göndermek;
+separate +describing ayırmak / ayrı; shine parlamak; shoot ateş etmek; shout bağırmak; shut kapatmak; split bölmek;
+spread yaymak; steal çalmak; suggest önermek; support desteklemek; survive hayatta kalmak; trap tuzak;
+trick kandırmak; vote +society oy vermek; weep ağlamak; weigh tartmak; wonder +society merak etmek / hayret, harika
+
+## actions b1
+abandon terk etmek; absorb emmek; accompany eşlik etmek; accomplish başarmak; accuse suçlamak;
+acknowledge kabul etmek, tanımak; acquire edinmek; adapt uyum sağlamak; adopt evlat edinmek, benimsemek;
+affect etkilemek; afford parası yetmek; aim amaçlamak; announce duyurmak; appoint atamak;
+approach +society yaklaşmak, yaklaşım; approve onaylamak; arrange ayarlamak, düzenlemek; arrest tutuklamak;
+assign görevlendirmek; assist yardım etmek; associate ilişkilendirmek; assume varsaymak; attach eklemek, iliştirmek;
+attain erişmek; attend katılmak; attract çekmek, cezbetmek; bang gümbürdemek; behave davranmak; bless kutsamak;
+boast övünmek; bother rahatsız etmek; bounce sekmek; bump çarpmak, toslamak; burst patlamak; cancel iptal etmek;
+capture ele geçirmek; challenge +society zorluk / meydan okumak; charge şarj etmek; chase kovalamak;
+choke boğulmak (yutarken); classify sınıflandırmak; collapse +society çökmek, çöküş; combine birleştirmek;
+command emretmek; commit işlemek (suç), adamak; compromise uzlaşmak; conclude sonuca varmak; confirm doğrulamak;
+connect bağlamak; constitute oluşturmak; construct inşa etmek; consume tüketmek; contain içermek;
+contribute katkıda bulunmak; convey iletmek; convince ikna etmek; crush ezmek; cultivate yetiştirmek (toprak);
+damage zarar vermek; dare cesaret etmek; debate +society tartışmak; declare ilan etmek;
+decline +society gerilemek, reddetmek; decrease azalmak; dedicate adamak; defend savunmak; define tanımlamak;
+deliver teslim etmek; demonstrate göstermek, kanıtlamak; deny inkâr etmek; deprive yoksun bırakmak;
+derive türemek, elde etmek; deserve hak etmek; disappoint hayal kırıklığına uğratmak; discourage cesaretini kırmak;
+display sergilemek; distinguish ayırt etmek; distribute dağıtmak; dive dalmak; drag sürüklemek; drown suda boğulmak;
+educate eğitmek; embarrass utandırmak; emerge ortaya çıkmak; enable olanak vermek; enclose kuşatmak, eklemek;
+encounter karşılaşmak; endure katlanmak; engage meşgul etmek; enrich zenginleştirmek; ensure sağlamak, garantilemek;
+entertain eğlendirmek; estimate tahmin etmek (sayı); examine incelemek; expand genişlemek; expose maruz bırakmak;
+extend uzatmak; fade solmak; fasten bağlamak, tutturmak; fetch gidip getirmek; flash çakmak (ışık); flow akmak;
+gain kazanmak; generate üretmek; glance göz atmak; govern yönetmek; grab kapmak; grant bahşetmek, hibe;
+guarantee garanti etmek; hesitate duraksamak; hop sekmek; hunt avlanmak; ignore görmezden gelmek;
+imitate taklit etmek; immigrate başka ülkeden göç etmek; inform bilgilendirmek; inhale nefes almak;
+insist ısrar etmek; inspire ilham vermek; intend niyet etmek; interact etkileşmek; interrupt sözünü kesmek;
+involve içermek, dâhil etmek; jog hafif koşu yapmak; lay sermek, yatırmak; lean yaslanmak; leap sıçramak;
+lessen azaltmak; lift kaldırmak; limit +society sınırlamak; locate yerini bulmak; maintain sürdürmek;
+march +time uygun adım yürümek / mart; measure ölçmek; mend onarmak; minimize en aza indirmek; mislead yanıltmak;
+modify değiştirmek; mourn yas tutmak; nod başıyla onaylamak; obey itaat etmek; observe gözlemlemek;
+obtain elde etmek; occur meydana gelmek; overcome üstesinden gelmek; overwhelm bunaltmak, ezmek;
+participate katılmak; pause duraklamak; permit izin vermek; persuade ikna etmek; pinch çimdiklemek;
+poison zehirlemek; possess sahip olmak; praise övmek; preserve korumak, saklamak; proceed ilerlemek;
+promote tanıtmak, terfi ettirmek; propose önermek; protect korumak; protest +society protesto etmek;
+prove kanıtlamak; punish cezalandırmak; react tepki vermek; rebuild yeniden inşa etmek; recall anımsamak;
+recognize tanımak; recommend tavsiye etmek; reduce azaltmak; refuse reddetmek; regain yeniden kazanmak;
+regard saymak, gözüyle bakmak; reject reddetmek; relate ilişkilendirmek; rely güvenmek; remark belirtmek;
+remove kaldırmak, çıkarmak; renew yenilemek; require gerektirmek; resemble benzemek; reserve ayırtmak;
+resist direnmek; resolve çözüme kavuşturmak; respond karşılık vermek; restore eski hâline getirmek;
+restrict kısıtlamak; retain elinde tutmak; rise yükselmek; rub ovmak; scare korkutmak; scatter saçmak, dağıtmak;
+scold azarlamak; scratch tırmalamak, kaşımak; seize ele geçirmek; select seçmek; settle yerleşmek; shiver titremek;
+slip kayıp düşmek; smash paramparça etmek; snatch kapıp kaçmak; sort sıralamak, tür; sparkle ışıldamak;
+spit tükürmek; spoil bozmak, şımartmak; stare dik dik bakmak; stick yapıştırmak / çubuk;
+struggle +society mücadele etmek; stumble tökezlemek; suffer acı çekmek; suppose varsaymak; surround çevrelemek;
+suspect +society şüphelenmek / şüpheli; swear yemin etmek; tempt ayartmak; toss atmak, fırlatmak; trace izini sürmek;
+transfer aktarmak; transform dönüştürmek; treat davranmak, tedavi etmek; trigger tetiklemek; trim kırpmak;
+twist bükmek, burkmak; undergo geçirmek (ameliyat); unfold açılmak; unite birleştirmek; vary çeşitlilik göstermek;
+warn uyarmak; waste israf etmek; whisper fısıldamak; witness +society tanık olmak; wrap paketlemek; yell bağırmak
+
+## actions b2
+abolish yürürlükten kaldırmak; abuse kötüye kullanmak; accumulate biriktirmek; activate etkinleştirmek;
+administer yönetmek; advocate savunmak; aggravate kötüleştirmek; allocate ayırmak, tahsis etmek;
+alternate dönüşümlü yapmak; amend düzeltmek (yasa); anticipate önceden tahmin etmek; arouse uyandırmak;
+ascend yükselmek; aspire can atmak; assemble bir araya getirmek; assert öne sürmek;
+assure temin etmek, güvence vermek; astonish hayrete düşürmek; authorize yetki vermek; await beklemek;
+ban yasaklamak; beckon eliyle çağırmak; betray ihanet etmek; bewilder şaşırtmak; bind bağlamak; breach ihlal etmek;
+broaden genişletmek; browse göz gezdirmek; bully zorbalık yapmak; caress okşamak; cease durmak, sona ermek;
+chant tezahürat yapmak; cheat kopya çekmek, hile yapmak; clap alkışlamak; clasp sıkıca tutmak;
+cling sımsıkı tutunmak; coincide aynı zamana denk gelmek; commemorate anmak; commence başlamak;
+compensate telafi etmek; compile derlemek; compress sıkıştırmak; conceal gizlemek; concede kabullenmek;
+condemn kınamak; confess itiraf etmek; confront yüzleşmek; consolidate sağlamlaştırmak; consult danışmak;
+contaminate kirletmek; contradict çelişmek; convert dönüştürmek; cooperate iş birliği yapmak; cope başa çıkmak;
+correspond karşılık gelmek, yazışmak; crack çatlamak; cuddle sarılıp yatmak; dazzle gözünü kamaştırmak;
+decay çürümek; deceive aldatmak; defy karşı gelmek; delegate görev devretmek; demolish yıkmak; descend inmek;
+designate belirlemek; detect saptamak; deteriorate kötüleşmek; devise tasarlamak; devote adamak;
+disclose açığa vurmak; disguise kılık değiştirmek; dispose elden çıkarmak; disregard önemsememek; disrupt aksatmak;
+distort çarpıtmak; distract dikkatini dağıtmak; dominate egemen olmak; donate bağışlamak;
+dwell oturmak, ikamet etmek; elect seçmek (oyla); embrace kucaklamak; emigrate başka ülkeye göç etmek;
+emit yaymak, salmak; employ işe almak; empower güçlendirmek, yetki vermek; endeavor çaba göstermek;
+endorse desteklemek, onaylamak; enforce uygulatmak (yasa); enhance geliştirmek, artırmak; enlarge büyütmek;
+entitle hak vermek; envision gözünde canlandırmak; equip donatmak; evacuate boşaltmak, tahliye etmek;
+exaggerate abartmak; exceed aşmak; exclude dışında bırakmak; execute uygulamak, idam etmek; exhale nefes vermek;
+exile sürgün; explode patlamak; exploit sömürmek; facilitate kolaylaştırmak; falter duraksamak; flee kaçmak;
+foresee öngörmek; foster beslemek, teşvik etmek; found kurmak (şirket); fulfill yerine getirmek;
+fumble el yordamıyla aramak; gaze gözünü dikip bakmak; glare öfkeyle bakmak; gleam parıldamak; glow parıldamak;
+grasp kavramak; grind öğütmek; groan inlemek; halt durdurmak; harness dizginlemek, yararlanmak;
+hover havada asılı durmak; hum mırıldanmak; identify tanımlamak; impair zayıflatmak; implement uygulamaya koymak;
+imply ima etmek; impose dayatmak; incorporate içine katmak; inhabit yaşamak, oturmak; inherit miras almak;
+initiate başlatmak; insert içine sokmak; inspect denetlemek; instill aşılamak (düşünce); instruct talimat vermek;
+insult hakaret etmek; integrate bütünleştirmek; interfere karışmak, burnunu sokmak; intervene araya girmek;
+intimidate gözünü korkutmak; investigate araştırmak, soruşturmak; invoke yardıma çağırmak;
+jeopardize tehlikeye atmak; justify haklı çıkarmak; kidnap kaçırmak (insan); kneel diz çökmek; lag geride kalmak;
+lick yalamak; linger oyalanmak; loot yağmalamak; lure kandırıp çekmek; manipulate yönlendirmek, kullanmak;
+meditate meditasyon yapmak; merge birleşmek; migrate göç etmek; mimic taklit etmek; moan inlemek, sızlanmak;
+mumble ağzında gevelemek; murmur mırıldanmak; neglect ihmal etmek; nominate aday göstermek;
+nurture büyütüp yetiştirmek; omit atlamak, dâhil etmemek; originate kaynaklanmak; overlap üst üste gelmek;
+oversleep uyuyakalmak; overthrow devirmek (yönetim); penetrate içine işlemek; perceive algılamak;
+permeate içine yayılmak; persevere sebat etmek; persist ısrar etmek; pierce delmek; plead yalvarmak;
+pledge ant içmek; ponder düşünüp taşınmak; postpone ertelemek; precede önce gelmek; presume farz etmek;
+prevail üstün gelmek; prohibit yasaklamak; prompt harekete geçirmek; prosper gelişmek, zenginleşmek;
+quarrel kavga etmek; ransom +society fidye; reckon sanmak; refine arıtmak, inceltmek; refrain kaçınmak / nakarat;
+refute çürütmek (iddia); regulate düzenlemek; reinforce güçlendirmek; relieve hafifletmek; relocate taşınmak;
+retreat geri çekilmek; retrieve geri almak; revive canlandırmak; revolve etrafında dönmek; safeguard korumak;
+scramble karıştırmak; scrape kazımak; shatter tuzla buz olmak; shrink küçülmek, çekmek; shrug omuz silkmek;
+slap tokat atmak; snap çat diye kırılmak; sneak gizlice girmek; sniff koklamak; snore horlamak; soak ıslatmak;
+soar süzülmek, hızla yükselmek; specify belirtmek; spin dönmek (kendi çevresinde); squeeze sıkmak;
+stagger sendelemek; stimulate uyarmak; stride uzun adımla yürümek; strive çabalamak; submit sunmak, teslim etmek;
+subscribe abone olmak; supervise denetlemek; suppress bastırmak; surpass geçmek, aşmak; surrender teslim olmak;
+suspend askıya almak; sustain sürdürmek; taunt alay etmek; terminate sona erdirmek; testify tanıklık etmek;
+threaten tehdit etmek; thrive gelişip büyümek; tickle gıdıklamak; tolerate hoş görmek; tread basmak, yürümek;
+undermine baltalamak; undertake üstlenmek; uphold korumak, desteklemek; utilize yararlanmak; utter söylemek (söz);
+vanish ortadan kaybolmak; verify doğrulamak; vibrate titreşmek; violate ihlal etmek; weave dokumak; whine sızlanmak;
+wink göz kırpmak; withstand dayanmak; worship +society tapınmak; wrestle güreşmek; yearn hasret çekmek;
+yield ürün vermek, boyun eğmek
+
+## actions c1
+abate dinmek, azalmak; abhor tiksinmek, nefret etmek; abstain uzak durmak; accentuate vurgulamak;
+adhere bağlı kalmak, yapışmak; admonish uyarmak, azarlamak; alleviate hafifletmek; amass yığmak, biriktirmek;
+ameliorate iyileştirmek; annihilate yok etmek; appease yatıştırmak; apprehend yakalamak (suçlu);
+ascertain kesin olarak öğrenmek; assimilate özümsemek; avert önlemek; bequeath miras bırakmak; berate azarlamak;
+beseech yalvarmak; bolster desteklemek; boycott boykot etmek; chastise paylamak; circulate dolaşmak;
+cite alıntılamak; coax tatlılıkla kandırmak; coerce zorlamak; collaborate iş birliği yapmak; commend övmek;
+compel zorunda bırakmak; comply uymak (kurala); comprise kapsamak; concur aynı fikirde olmak; confide sırrını açmak;
+confiscate el koymak; conjure ortaya çıkarmak (sihirle); conserve korumak; contemplate derin düşünmek;
+contend iddia etmek, çekişmek; converge bir noktada birleşmek; corroborate doğrulamak; crave canı çok istemek;
+culminate doruğa ulaşmak; curtail kısmak; debunk yanlışlığını göstermek; delude aldatmak; denounce açıkça kınamak;
+depict betimlemek; deplete tüketmek; deploy konuşlandırmak; deter caydırmak; deviate sapmak; dilute sulandırmak;
+diminish azalmak; discard ıskartaya çıkarmak; discern ayırt etmek; dispel gidermek (kuşku); disperse dağıtmak;
+disseminate yaymak (bilgi); dissuade vazgeçirmek; divulge açığa vurmak; dwindle giderek azalmak;
+elaborate +describing ayrıntılandırmak; elevate yükseltmek; elicit ortaya çıkarmak; elude elinden kurtulmak;
+emanate yayılmak; embellish süslemek; embezzle zimmetine geçirmek; emulate örnek almak; encompass kapsamak;
+encroach sınırı aşmak; enlighten aydınlatmak; entail gerektirmek; entice ayartmak; entrust emanet etmek;
+eradicate kökünü kazımak; evade kaçınmak, atlatmak; evoke çağrıştırmak; exacerbate şiddetlendirmek;
+exemplify örneklemek; exert kullanmak (güç); exonerate aklamak; expedite hızlandırmak; extinguish söndürmek;
+fabricate uydurmak; flourish gelişmek, serpilmek; fluctuate dalgalanmak; forfeit kaybetmek (hak);
+forge sahtesini yapmak, dövmek (demir); formulate formülleştirmek; forsake terk etmek; fortify güçlendirmek;
+galvanize harekete geçirmek; garner toplamak; hamper engellemek; harass rahatsız etmek, taciz etmek;
+hinder engel olmak; impede engellemek; impersonate kılığına girmek; implore yalvarmak; incite kışkırtmak;
+induce neden olmak; infiltrate sızmak; infuriate çileden çıkarmak; instigate kışkırtmak; isolate yalıtmak, ayırmak;
+juxtapose yan yana koymak; lament ağıt yakmak; loathe iğrenmek; meddle burnunu sokmak; mitigate hafifletmek;
+mollify yumuşatmak; negate geçersiz kılmak; nullify hükümsüz kılmak; obliterate silip yok etmek;
+obstruct tıkamak, engellemek; orchestrate ustaca düzenlemek; ostracize dışlamak; outlast daha uzun dayanmak;
+overhaul elden geçirmek; perpetuate sürdürmek; persecute zulmetmek; pester başının etini yemek; pillage yağmalamak;
+placate gönlünü almak; plunge dalmak, atılmak; preclude olanaksız kılmak; procure temin etmek; prolong uzatmak;
+propagate yaymak; provoke kışkırtmak; ratify onaylamak (antlaşma); reassure içini rahatlatmak; rebuke azarlamak;
+reconcile uzlaştırmak; rectify düzeltmek; reiterate yinelemek; relinquish vazgeçmek; reminisce eski günleri anmak;
+renounce vazgeçmek, reddetmek; replenish yeniden doldurmak; reprimand azarlamak; repudiate reddetmek;
+resuscitate hayata döndürmek; retaliate misilleme yapmak; revoke iptal etmek; rotate döndürmek;
+salvage kurtarmak (enkazdan); savor tadını çıkarmak; scoff alay etmek; scrutinize incelemek; shun uzak durmak;
+smother boğmak; solicit rica etmek, istemek; speculate tahmin yürütmek; squander çarçur etmek;
+stifle bastırmak, boğmak; stipulate şart koşmak; subdue boyun eğdirmek; succumb yenik düşmek; supersede yerini almak;
+swap değiş tokuş etmek; tangle dolaştırmak; thwart engel olmak; topple devirmek; underscore altını çizmek;
+unearth gün ışığına çıkarmak; unleash serbest bırakmak; unravel çözmek (ip, sır); usurp gasbetmek;
+vacillate bocalamak; vindicate haklı çıkarmak; waive vazgeçmek (hak); wane azalmak, sönmek;
+wield kullanmak (silah, güç); wince yüzünü buruşturmak
+
+## describing kids
+big büyük; empty boş; fast hızlı; full dolu, tok; long uzun; new yeni; round yuvarlak; slow yavaş; small küçük
+
+## describing a1
+boring sıkıcı; broken kırık; closed kapalı; different farklı; early +time erken; excellent mükemmel;
+exciting heyecan verici; fair adil / fuar; false yanlış; favorite en sevilen; free özgür, ücretsiz; hard zor, sert;
+heavy ağır; high yüksek; important önemli; interesting ilginç; large büyük, geniş; late geç; little küçük, az;
+lovely hoş, sevimli; ready hazır; real gerçek; same aynı; special özel; strange tuhaf; successful başarılı;
+sure emin; terrible berbat; thick kalın; true doğru, gerçek; wonderful harika
+
+## describing a2
+additional ek; awful berbat; basic temel; brand_new yepyeni; certain kesin, belli; classic klasik; clear net, açık;
+comfortable rahat; common yaygın; crowded kalabalık; daily +time günlük; dangerous tehlikeli; deep derin;
+direct doğrudan; enormous devasa; extra ek, fazladan; familiar tanıdık; fancy süslü, gösterişli; fantastic harika;
+frightening korkutucu; harmful zararlı; ideal ideal; illegal yasa dışı; impossible imkânsız; likely olası;
+local yerel; lost kayıp; low alçak; major büyük, önemli; minute +time dakika / çok küçük; missing eksik, kayıp;
+modern modern; mysterious gizemli; national ulusal; necessary gerekli; negative olumsuz; noisy gürültülü;
+normal normal; official resmî; original özgün; peaceful huzurlu; perfect kusursuz; pleasant hoş;
+popular sevilen, popüler; possible mümkün; powerful güçlü; private özel, kişisel; proper uygun; public halka açık;
+quick çabuk; recent son zamanlardaki; regular düzenli; safe güvenli; second_hand ikinci el;
+secret +society gizli, sır; similar benzer; simple basit; smooth pürüzsüz; soft yumuşak; specific belirli;
+strict katı, sert; sudden ani; suitable uygun; surprising şaşırtıcı; unknown bilinmeyen; unnecessary gereksiz;
+unusual alışılmadık; useful yararlı; well_known tanınmış; whole bütün; wide geniş; wooden tahta (ahşap)
+
+## describing b1
+absolute kesin, mutlak; abundant bol; accurate doğru, kesin; active etkin, hareketli; adorable çok sevimli;
+alike birbirine benzer; amazing şaşırtıcı, harika; amusing eğlenceli; annual +time yıllık; apparent belli, açık;
+appropriate uygun; available müsait, bulunabilir; awesome müthiş; awkward garip, beceriksiz; brief kısa; broad geniş;
+compact küçük ve kullanışlı; complex karmaşık; complicated karmaşık; damp nemli; delicate narin; desperate çaresiz;
+disastrous felaket getiren; distant uzak; diverse çeşitli; dull donuk, sıkıcı; effective etkili; efficient verimli;
+endless sonsuz; essential temel, gerekli; eternal sonsuz, ebedi; evident belli; exact tam, kesin;
+exclusive özel, ayrıcalıklı; extreme aşırı; fake sahte; firm sıkı, sağlam; fortunate şanslı; fragile kırılgan;
+frequent sık; gigantic devasa; good_looking yakışıklı, güzel; handy kullanışlı, el altında; hidden gizli;
+horrible korkunç; huge kocaman; imaginary hayali; immediate hemen olan; impressive etkileyici; incredible inanılmaz;
+individual bireysel; inevitable kaçınılmaz; initial ilk; innocent masum; intense yoğun; internal iç;
+last_minute son dakika; legal yasal; life_size gerçek boyutta; magnificent görkemli; main ana; marvelous şahane;
+massive çok büyük; maximum en çok; minimum en az; minor küçük, önemsiz; moderate ılımlı; mutual karşılıklı;
+narrow dar; neutral tarafsız; noticeable göze çarpan; notorious kötü ünlü; numerous çok sayıda;
+objective +society nesnel / amaç; obvious apaçık; occasional ara sıra olan; offensive kırıcı;
+old_fashioned modası geçmiş; ordinary sıradan; outstanding göze çarpan, üstün; painful acı veren; peculiar tuhaf;
+permanent kalıcı; pointed sivri uçlu; positive olumlu; potential olası, gizil güç; precious değerli; previous önceki;
+prominent öne çıkan; pure saf; random rastgele; rapid hızlı; rare nadir; relaxing dinlendirici;
+remarkable dikkat çekici; ridiculous gülünç; rough pürüzlü; scary korkutucu; secure güvenli; severe şiddetli, sert;
+shallow sığ; sharp keskin; sheer tam, katıksız; significant önemli, anlamlı; silent sessiz; slight hafif, az;
+slippery kaygan; spectacular görkemli; splendid şahane; steady sabit, düzenli; steep dik; sticky yapışkan;
+stunning nefes kesici; substantial önemli miktarda; sufficient yeterli; superior üstün; tasteless tatsız;
+temporary geçici; terrific müthiş; thorough eksiksiz, ayrıntılı; tiny minicik; tiring yorucu; tremendous muazzam;
+typical tipik; unexpected beklenmedik; unique eşsiz; unlikely olası olmayan; urgent acil; useless yararsız;
+vague belirsiz; valuable değerli; various çeşitli; vast uçsuz bucaksız; visible görünür; weird garip;
+widespread yaygın; worn yıpranmış; worthwhile zahmete değer
+
+## describing b2
+abrupt ani; absurd saçma; actual gerçek; adequate yeterli; adjacent bitişik; ambiguous iki anlamlı, belirsiz;
+ample bol, yeterli; arbitrary keyfî; authentic özgün, gerçek; bizarre acayip; chaotic karmakarışık; coherent tutarlı;
+compatible uyumlu; competent yetkin; compulsory zorunlu; concise özlü, kısa; consistent tutarlı; constant sürekli;
+crucial çok önemli; decent uygun, makul; defective kusurlu; deliberate kasıtlı; dense yoğun, sık;
+distinct farklı, belirgin; distinctive ayırt edici; dynamic dinamik; eligible uygun, hakkı olan;
+exceptional olağanüstü; excessive aşırı; exotic egzotik; explicit açık, net; exquisite nefis, zarif;
+extensive geniş kapsamlı; external dış; fabulous muhteşem; far_fetched inanılması güç; feasible yapılabilir;
+filthy pis; flawless kusursuz; flexible esnek; fluid akışkan; fundamental temel; futile boşuna;
+genuine gerçek, hakiki; gradual kademeli; grim kasvetli; gross iğrenç, brüt; harmless zararsız; hazardous tehlikeli;
+hectic koşuşturmalı; hilarious çok komik; hollow içi boş; identical birebir aynı; idle boşta, aylak;
+imminent eli kulağında; imperative zorunlu; inadequate yetersiz; inferior daha düşük, aşağı; infinite sonsuz;
+innate doğuştan gelen; intact bozulmamış; intricate karmaşık, ince işlenmiş; invisible görünmez; lame topal, zayıf;
+legitimate meşru; long_lasting uzun süren; lousy berbat; luxurious lüks; mandatory zorunlu; mediocre vasat;
+mighty güçlü, kudretli; multiple birden çok; neat düzenli; ominous uğursuz; optional isteğe bağlı; overall genel;
+overdue gecikmiş; particular belirli; petty önemsiz, küçük; potent güçlü, etkili; predictable tahmin edilebilir;
+preliminary ön, hazırlık; prevalent yaygın; primary birincil; prior önceki; radical köklü;
+redundant gereksiz, fazlalık; relevant ilgili; repetitive tekrarlı; respective kendi, ayrı ayrı;
+rigid katı, bükülmez; risky riskli; rugged engebeli, sağlam; rusty paslı; sinister uğursuz, kötü niyetli;
+spare yedek; static durağan; subjective öznel; subsequent sonraki; subtle ince, belli belirsiz; superb mükemmel;
+supreme en üstün; swift çabuk; tentative kesinleşmemiş; time_saving zaman kazandıran; timeless zamana meydan okuyan;
+tough sert, dayanıklı; transparent saydam; tricky zor, aldatıcı; trivial önemsiz; ultimate nihai;
+unanimous oy birliğiyle; unbearable dayanılmaz; upcoming yaklaşan; upright dik; vacant boş (yer); valid geçerli;
+viable uygulanabilir; vital hayati; world_famous dünyaca ünlü; worthless değersiz
+
+## describing c1
+adamant kararından dönmez; adept usta; ambient çevredeki; archaic eskimiş; arduous çetin; atrocious berbat, korkunç;
+auspicious uğurlu; banal sıradan, bayağı; blatant apaçık, utanmazca; bleak kasvetli, umutsuz;
+brittle gevrek, kırılgan; bulky hantal; burgeoning hızla büyüyen; cogent inandırıcı; colossal devasa;
+commonplace sıradan; copious bol bol; crude kaba, ham; cumbersome hantal; cursory üstünkörü; customary alışılmış;
+daunting göz korkutucu; definitive kesin, son; dire vahim; discreet ağzı sıkı, dikkatli;
+discrete ayrı, birbirinden bağımsız; disparate bambaşka; dormant uykuda, etkin olmayan; drab renksiz, sıkıcı;
+dubious şüpheli; durable dayanıklı; elusive yakalanması zor; eminent seçkin; ephemeral kısa ömürlü; erratic düzensiz;
+esoteric az kişinin anladığı; exorbitant fahiş (fiyat); explicable açıklanabilir; fallible yanılabilir;
+feeble zayıf, güçsüz; flagrant göze batan; flawed kusurlu; flimsy dayanıksız; fraught dolu (sorunla);
+frivolous havai, ciddiyetsiz; grandiose tantanalı; hazy puslu; hostile düşmanca; immense muazzam;
+impeccable kusursuz; implicit üstü kapalı; inane anlamsız; inaudible duyulmaz; incessant aralıksız;
+incongruous uyumsuz; indelible silinmez; inept beceriksiz; inexorable durdurulamaz; inherent doğasında olan;
+innocuous zararsız; insidious sinsice ilerleyen; insipid yavan; intangible elle tutulmaz; invaluable paha biçilmez;
+irrelevant ilgisiz; laborious zahmetli; latent gizli, ortaya çıkmamış; lenient hoşgörülü (ceza); lucid açık seçik;
+ludicrous gülünç; lukewarm ılık; luminous ışıldayan; marginal önemsiz, kenarda; minuscule minicik;
+momentous çok önemli; monotonous tekdüze; mundane sıradan, günlük; myriad sayısız; nebulous belirsiz;
+negligible önemsenmeyecek kadar az; notable dikkate değer; nuanced ince farkları olan;
+obscure anlaşılmaz, pek bilinmeyen; onerous yük olan, ağır; opaque saydam olmayan; optimal en uygun;
+palpable elle tutulur; paltry çok az, değersiz; pertinent konuyla ilgili; pervasive her yere yayılan;
+pivotal can alıcı; plausible akla yatkın; plentiful bol; poignant dokunaklı; portable taşınabilir;
+precarious güvensiz, sallantılı; profound derin; profuse bol; prolific üretken; rampant kontrolsüz yayılan;
+redolent anımsatan, kokan; resolute kararlı; rudimentary ilkel, temel; salient göze çarpan; scant kıt; scarce kıt;
+seamless kusursuz, pürüzsüz; secular laik; sinuous kıvrımlı; slack gevşek; solemn ciddi, ağırbaşlı; sparse seyrek;
+spontaneous kendiliğinden; sporadic ara sıra olan; stark yalın, keskin; stringent sıkı (kural); sublime yüce;
+superficial yüzeysel; superfluous gereksiz, fazla; tacit sözsüz, üstü kapalı; tangible elle tutulur;
+tedious sıkıcı, bıktırıcı; tenuous zayıf, ince; tepid ılık; thorny dikenli, çetrefilli; ubiquitous her yerde bulunan;
+unassuming alçak gönüllü; uncanny tekinsiz, şaşırtıcı; unscathed yara almamış; untenable savunulamaz;
+unwieldy kullanışsız, hantal; vehement ateşli, şiddetli; verbose lafı uzatan; versatile çok yönlü;
+viscous yapışkan, koyu kıvamlı; voluntary gönüllü; wary tetikte, ihtiyatlı; zealous gayretli
+
+## society a1
+celebration kutlama; event olay, etkinlik; flag bayrak; future gelecek; group grup; idea fikir; information bilgi;
+past geçmiş; place yer; problem sorun; reason neden, sebep; result sonuç; rule kural; speech konuşma, söylev;
+thing şey
+
+## society a2
+advantage avantaj; advice öğüt; argument tartışma, sav; association dernek; bad_news kötü haber; bible İncil;
+chance şans, fırsat; choice seçim; clue ipucu; collection koleksiyon; committee komite; complaint şikâyet;
+contrast zıtlık; crime suç; custom gelenek, âdet; danger tehlike; detail ayrıntı; difference fark;
+discussion tartışma; effect etki; effort çaba; emergency acil durum; expression ifade; fact gerçek, olgu;
+feature özellik; freedom özgürlük; good_luck iyi şanslar; good_news iyi haber; government hükûmet;
+happy_ending mutlu son; human_being insan; human_rights insan hakları; imagination hayal gücü; impact etki;
+importance önem; issue konu, sorun; lack eksiklik; law yasa, hukuk; liberty özgürlük; matter mesele, madde;
+member üye; method yöntem; military askerî; mystery gizem; nation ulus; new_year yeni yıl; opinion görüş;
+opportunity fırsat; permission izin; political siyasi; population nüfus; purpose amaç; quality nitelik, kalite;
+quran Kur'an; robbery soygun; role_model örnek alınan kişi; rumor söylenti; sign işaret, tabela; situation durum;
+society toplum; stamp pul; suggestion öneri; survey anket; symbol simge; topic konu; trouble dert; truth gerçek;
+view görüş, manzara
+
+## society b1
+agreement anlaşma; aid yardım; amount miktar; apology özür; aspect yön, yan; authority yetki, otorite;
+bank_robber banka soyguncusu; belief inanç; benefit yarar; big_deal önemli mesele; bishop piskopos / fil (satranç);
+black_belt siyah kuşak; blind_date tanışma buluşması; bullet kurşun, mermi; burglar ev hırsızı; chaos kargaşa;
+civil_war iç savaş; commitment bağlılık, taahhüt; comparison karşılaştırma; compliment iltifat; conflict çatışma;
+consequence sonuç; council meclis, kurul; criminal suçlu; crisis kriz; death_penalty ölüm cezası; decision karar;
+democracy demokrasi; development gelişim; disaster felaket; document belge; duty görev; election seçim; enemy düşman;
+equality eşitlik; existence varoluş; explosion patlama; family_name soyadı; fire_alarm yangın alarmı;
+free_speech ifade özgürlüğü; god tanrı; greeting selamlama; growth büyüme; handcuffs kelepçe; heaven cennet;
+holy kutsal; identity kimlik; identity_card kimlik kartı; illusion yanılsama; immigration göç (ülkeye);
+improvement gelişme; incident olay; innocence masumiyet; inspiration ilham; intention niyet; invasion istila;
+invitation davetiye; justice adalet; majority +time çoğunluk; membership üyelik; ministry bakanlık; minority azınlık;
+miracle mucize; motivation motivasyon; motive güdü; obstacle engel; occasion fırsat, özel gün; opposition muhalefet;
+paradise cennet; peer_pressure arkadaş baskısı; phenomenon olgu; policy politika, ilke; possibility olasılık;
+prayer dua; prejudice ön yargı; prisoner mahkûm; privacy gizlilik; process süreç; proof kanıt; proposal teklif;
+punishment ceza; quantity miktar; reality gerçeklik; relation ilişki; religion din; reputation ün, saygınlık;
+risk risk; role_play canlandırma oyunu; safety güvenlik; senate senato; similarity benzerlik;
+small_talk havadan sudan konuşma; soul ruh; spirit ruh; theft hırsızlık; threat tehdit; turning_point dönüm noktası;
+variety çeşitlilik; vice kötü alışkanlık; victim kurban, mağdur; violence şiddet; warning uyarı; weapon silah;
+white_lie zararsız yalan
+
+## society b2
+acquittal beraat; aftermath sonrası (felaket); alliance ittifak; ambiguity belirsizlik; amendment yasa değişikliği;
+aspiration büyük istek; assault saldırı; assumption varsayım; astrology yıldız falı; ballot oy pusulası;
+blackmail şantaj; burglary ev soygunu; campaign kampanya; capitalism kapitalizm; casualty ölü ya da yaralı;
+catastrophe büyük felaket; census nüfus sayımı; clergy din adamları; coalition koalisyon; coincidence rastlantı;
+common_ground ortak nokta; communism komünizm; conscience vicdan; consensus görüş birliği; consent rıza;
+controversy tartışma, anlaşmazlık; convent rahibe manastırı; corruption yolsuzluk; criticism eleştiri;
+custody gözaltı, velayet; defendant sanık; destiny alın yazısı; devil şeytan; dilemma ikilem; diplomacy diplomasi;
+dispute anlaşmazlık; donation bağış; elite seçkinler; ethics etik; ethnic etnik; expansion genişleme; faith inanç;
+fate kader; fraud dolandırıcılık; fundraiser bağış toplama etkinliği; heir varis, mirasçı; hierarchy sıradüzen;
+hint ipucu; horoscope burç falı; hostage rehine; ideology ideoloji; implication ima, olası sonuç;
+initiative girişim, inisiyatif; institution kurum; jury jüri; last_resort son çare; lawsuit dava;
+legislation yasalar, mevzuat; milestone kilometre taşı; monastery manastır; morality ahlak;
+nationalism milliyetçilik; oath yemin; obligation yükümlülük; omen alamet; outcome sonuç; parliament parlamento;
+parole şartlı tahliye; patriot vatansever; perspective bakış açısı; plaintiff davacı; predicament zor durum;
+priority öncelik; privilege ayrıcalık; prophecy kehanet; prophet peygamber; proponent savunucu;
+prospect beklenti, olasılık; red_tape bürokrasi; referendum halk oylaması; ritual ayin; sanction yaptırım;
+segregation ayrım, ayrı tutma; sermon vaaz; shrine türbe, kutsal yer; sin günah; socialism sosyalizm;
+sovereignty egemenlik; stakeholder paydaş; state_secret devlet sırrı; stereotype kalıp yargı; testimony tanıklık;
+transition geçiş; trial duruşma; troop askerî birlik; vandalism vandallık; virtue erdem; white_paper resmî rapor;
+witchcraft büyücülük
+
+## society c1
+accolade övgü, ödül; adage atasözü; affidavit yeminli beyan; allegiance bağlılık; animosity düşmanlık;
+anomaly aykırılık; anonymity adının gizli olması; antagonism düşmanlık; antipathy antipati; atrocity vahşet;
+autonomy özerklik; axiom belit, aksiyom; backlash sert tepki; bigotry bağnazlık; boon nimet; brevity kısalık;
+bribe rüşvet; caveat uyarı, şerh; charade maskaralık; chivalry şövalyelik; clout nüfuz, etki; complacency rehavet;
+complicity suç ortaklığı; conjecture tahmin, varsayım; connotation yan anlam; conspiracy komplo;
+contention çekişme, iddia; conundrum çözümü zor soru; credence inanma, güven; creed inanç, öğreti; criteria ölçütler;
+crux işin özü; culprit suçlu; debacle fiyasko; decree ferman; deference saygı, hürmet; demeanor tavır, tutum;
+demise son, ölüm; deterrent caydırıcı şey; detriment zarar; dichotomy ikilik; discourse söylem;
+discrepancy tutarsızlık; disparity eşitsizlik; dissent karşı görüş; diversity çeşitlilik; doctrine öğreti;
+dogma dogma; edict buyruk; enigma bilmece, muamma; entourage maiyet; epiphany ani aydınlanma; epitome tipik örneği;
+ethos değerler bütünü; facade dış yüz, görüntü; faction hizip; fallacy yanlış inanış; feud kan davası;
+fiasco fiyasko; fluke şans eseri; gist ana fikir; hallmark ayırt edici özellik; havoc büyük yıkım;
+heresy sapkın inanç; hiatus ara, kesinti; hindsight sonradan anlama; homage saygı gösterisi; impasse çıkmaz;
+impetus itici güç; impunity cezasız kalma; inception başlangıç; indictment suçlama belgesi; inheritance miras;
+inkling sezinti; integration bütünleşme; leeway hareket payı; legacy miras; litigation dava süreci;
+loophole yasal boşluk; malice kötü niyet; mandate yetki, görev; manifesto bildirge; mayhem kargaşa; menace tehdit;
+mishap talihsizlik; moratorium geçici durdurma; nexus bağlantı noktası; niche kendine uygun yer; nuance ince fark;
+onus sorumluluk, yük; panacea her derde deva; paragon örnek kişi; pariah toplumdan dışlanan; penchant düşkünlük;
+perjury yalan yere yemin; pitfall gizli tehlike; plight kötü durum; precedent emsal; premise öncül; pretext bahane;
+propaganda propaganda; proxy vekil; quandary ikilem; rapport iyi ilişki; rationale gerekçe; reprisal misilleme;
+retribution hak edilen ceza; salvation kurtuluş; scapegoat günah keçisi; scrutiny yakından inceleme;
+semblance görünüş, benzerlik; solace teselli; solidarity dayanışma; stigma leke, damga; synergy birlikte güç;
+tenet ilke; turmoil kargaşa; ultimatum son uyarı; upheaval altüst oluş; utopia ütopya; vendetta kan davası;
+verdict jüri kararı; vigil gece nöbeti; whim geçici heves; zeitgeist çağın ruhu
+
+## time kids
+day gün; evening akşam; five beş; four dört; friday cuma; monday pazartesi; morning sabah; night gece; nine dokuz;
+saturday cumartesi; sunday pazar; three üç; thursday perşembe; today bugün; tomorrow yarın; tuesday salı;
+wednesday çarşamba
+
+## time a1
+above yukarısında; above_all her şeyden önce; after sonra; afternoon öğleden sonra; again yine; almost neredeyse;
+alone yalnız; along boyunca; already çoktan; also ayrıca; always her zaman; another başka bir; april nisan;
+around etrafında; august ağustos; away uzakta; because çünkü; before önce; behind arkasında; below aşağısında;
+beside yanında; between arasında; december aralık; each her biri; eighteen on sekiz; eighty seksen; every her;
+everybody herkes; everything her şey; february şubat; fifteen on beş; fifty elli; first birinci; forty kırk;
+fourteen on dört; here burada; hour saat; inside içeride; january ocak; july temmuz; june haziran;
+just sadece, az önce; later daha sonra; many çok (sayılabilen); maybe belki; moment an; month ay (takvim);
+more daha çok; most en çok; near yakın; never asla; nineteen on dokuz; ninety doksan; nothing hiçbir şey;
+november kasım; now şimdi; october ekim; often sık sık; once bir kez; only yalnızca; other diğer; outside dışarıda;
+question_mark soru işareti; really gerçekten; second saniye / ikinci; september eylül; seventeen on yedi;
+seventy yetmiş; sixteen on altı; sixty altmış; some biraz, bazı; someone biri; something bir şey; soon yakında;
+still hâlâ; then sonra, o zaman; there orada; thirteen on üç; thirty otuz; through içinden; time zaman;
+together birlikte; tonight bu gece; under altında; until -e kadar; usually genellikle; week hafta;
+weekend hafta sonu; year yıl; yesterday dün; yet henüz
+
+## time a2
+across karşıdan karşıya; actually aslında; against karşı; although -e rağmen; among arasında (çok kişi);
+anyway neyse, her neyse; anywhere herhangi bir yer; apart ayrı; apparently görünüşe göre; at_last sonunda;
+at_least en azından; besides ayrıca; beyond ötesinde; calendar takvim; centimeter santimetre; certainly kesinlikle;
+during sırasında; elsewhere başka yerde; enough yeterince; especially özellikle; ever hiç, herhangi bir zaman;
+everywhere her yerde; exactly tam olarak; extremely son derece; fairly oldukça; far uzak; finally sonunda;
+forever sonsuza dek; forward ileri; gradually yavaş yavaş; gram gram; half_hour yarım saat; half_past buçuk;
+hardly neredeyse hiç; however ancak; in_front önde; inch inç; instead onun yerine; kilogram kilogram;
+kilometer kilometre; last son; last_night dün gece; leap_year artık yıl; liter litre; lunch_time öğle vakti;
+meter metre; midday öğle vakti; midnight gece yarısı; mostly çoğunlukla; nearly neredeyse; next sonraki;
+next_door bitişikte; next_week gelecek hafta; nobody hiç kimse; noon öğlen; nowadays bugünlerde; of_course elbette;
+opposite karşısında, zıt; partly kısmen; perhaps belki; possibly belki; probably muhtemelen; quite oldukça;
+rather oldukça, tercihen; recently son zamanlarda; roughly aşağı yukarı; seriously ciddi olarak; several birkaç;
+since -den beri; sometimes bazen; somewhere bir yerde; tea_time çay saati; therefore bu yüzden; third üçüncü;
+though gerçi, -e rağmen; time_zone saat dilimi; toward -e doğru; truly gerçekten; twice iki kez;
+weekday hafta içi gün; weekly haftalık; within içinde; without -sız, olmadan
+
+## time b1
+absolutely kesinlikle; afterwards sonradan; altogether hep birlikte; as_well ayrıca, de; aside kenara; at_once hemen;
+barely ancak, zar zor; beneath altında; by_chance şans eseri; by_mistake yanlışlıkla; completely tamamen;
+constantly sürekli; currently şu anda; daylight gün ışığı; definitely kesinlikle; depth derinlik; despite -e rağmen;
+distance uzaklık; downwards aşağı doğru; entirely tamamen; era çağ, dönem; eternity sonsuzluk; eventually en sonunda;
+for_example örneğin; fortnight iki hafta; frequently sık sık; furthermore ayrıca; furthest en uzak; gallon galon;
+immediately hemen; in_advance önceden; in_general genel olarak; indoors içeride; initially başlangıçta;
+interval aralık; lately son zamanlarda; length uzunluk; meanwhile bu arada; merely yalnızca; mile mil;
+millennium binyıl; monthly aylık; moreover üstelik; nearby yakında; never_mind boş ver; no_wonder şaşmamak gerek;
+nonetheless yine de; nowhere hiçbir yerde; obviously açıkça; on_purpose bilerek; on_time tam zamanında;
+otherwise yoksa; outdoors dışarıda, açık havada; overnight bir gecede; permanently kalıcı olarak; pound pound, libre;
+primarily öncelikle; rarely nadiren; seldom nadiren; sideways yana doğru; slightly biraz; so_far şimdiye kadar;
+somehow bir şekilde; sometime bir ara; suddenly aniden; supposedly sözde; throughout boyunca, her yerinde;
+thus böylece; totally tamamen; trillion trilyon; underneath altında; unless -medikçe; upwards yukarı doğru;
+via yoluyla; whether -ip -mediği; yearly her yıl olan
+
+## time b2
+abruptly aniden; accordingly buna göre; acre dönüm benzeri ölçü; alongside yanı sıra; amongst arasında;
+backward geriye; billion milyar; bygone geçmişte kalan; centennial yüzüncü yıl; daybreak gün ağarması;
+epoch çağ, devir; evidently belli ki; explicitly açıkça; formerly eskiden; hourly saat başı;
+inevitably kaçınılmaz olarak; instantly anında; lifetime ömür, yaşam boyu; likewise aynı şekilde; midst orta, ara;
+momentarily bir anlığına; nightfall akşam karanlığı; once_again bir kez daha; ounce ons; phase evre;
+precisely tam olarak; presently şu anda, birazdan; presumably herhâlde; previously daha önce; regardless bakmaksızın;
+scarcely neredeyse hiç; seemingly görünüşte; so_called sözde, güya; solely yalnızca; temporarily geçici olarak;
+thoroughly iyice; transient gelip geçici; ultimately en sonunda; undoubtedly kuşkusuz; versus karşı;
+virtually neredeyse; whereas oysa; whereby vasıtasıyla; width genişlik
+
+## time c1
+albeit her ne kadar; allegedly iddiaya göre; amid ortasında; brink eşik, kenar; duration süre;
+equinox gece gündüz eşitliği; fiscal_year malî yıl; hence bu nedenle; henceforth bundan böyle;
+hitherto şimdiye kadar; juncture kritik an; ostensibly görünüşte; outset başlangıç; perpetually sürekli olarak;
+posthumous ölümünden sonra olan; purportedly iddiaya göre; solstice gün dönümü; status_quo mevcut durum;
+thereby böylelikle; whilst iken
+
+## countries a1
+america Amerika; ankara Ankara; china Çin; england İngiltere; france Fransa; germany Almanya; istanbul İstanbul;
+italy İtalya; japan Japonya; london Londra; paris Paris; russia Rusya; spain İspanya; turkish Türkçe, Türk
+
+## countries a2
+africa Afrika; american Amerikalı; antarctica Antarktika; arabic Arapça; asia Asya; athens Atina;
+australia Avustralya; berlin Berlin; black_sea Karadeniz; brazil Brezilya; british Britanyalı; cairo Kahire;
+canada Kanada; chinese Çince, Çinli; denmark Danimarka; egypt Mısır; europe Avrupa; finland Finlandiya;
+french Fransızca, Fransız; german Almanca, Alman; greece Yunanistan; greek Yunanca, Yunan; holland Hollanda;
+india Hindistan; iran İran; iraq Irak; ireland İrlanda; italian İtalyanca, İtalyan; japanese Japonca, Japon;
+madrid Madrid; mexico Meksika; moscow Moskova; new_york New York; norway Norveç; poland Polonya; portugal Portekiz;
+red_sea Kızıldeniz; rome Roma; russian Rusça, Rus; scotland İskoçya; south_korea Güney Kore;
+spanish İspanyolca, İspanyol; sweden İsveç; syria Suriye; tokyo Tokyo; wales Galler
+
+## countries b1
+aegean_sea Ege Denizi; afghanistan Afganistan; african Afrikalı; alaska Alaska; albania Arnavutluk; algeria Cezayir;
+amsterdam Amsterdam; anatolia Anadolu; antalya Antalya; argentina Arjantin; armenia Ermenistan; asian Asyalı;
+australian Avustralyalı; austria Avusturya; azerbaijan Azerbaycan; baghdad Bağdat; baku Bakü; bangladesh Bangladeş;
+barcelona Barselona; beijing Pekin; beirut Beyrut; belgium Belçika; bolivia Bolivya; bosnia Bosna;
+bosphorus İstanbul Boğazı; boston Boston; brazilian Brezilyalı; brussels Brüksel; budapest Budapeşte;
+bulgaria Bulgaristan; california Kaliforniya; canadian Kanadalı; cape_town Cape Town; chicago Chicago; chile Şili;
+cologne Köln; colombia Kolombiya; copenhagen Kopenhag; croatia Hırvatistan; cuba Küba; cyprus Kıbrıs; damascus Şam;
+danish Danca, Danimarkalı; delhi Delhi; dublin Dublin; dutch Felemenkçe, Hollandalı; ecuador Ekvador;
+edinburgh Edinburgh; egyptian Mısırlı; ephesus Efes; ethiopia Etiyopya; european Avrupalı; florence Floransa;
+florida Florida; geneva Cenevre; georgia Gürcistan; ghana Gana; hawaii Hawaii; helsinki Helsinki;
+hong_kong Hong Kong; hungarian Macarca, Macar; hungary Macaristan; iceland İzlanda; indian Hintli;
+indonesia Endonezya; irish İrlandalı; israel İsrail; izmir İzmir; jamaica Jamaika; jerusalem Kudüs; jordan Ürdün;
+kazakhstan Kazakistan; kenya Kenya; korean Korece, Koreli; kuwait Kuveyt; lebanon Lübnan; libya Libya; lisbon Lizbon;
+los_angeles Los Angeles; madagascar Madagaskar; malaysia Malezya; malta Malta; mecca Mekke; milan Milano;
+mongolia Moğolistan; morocco Fas; munich Münih; naples Napoli; netherlands Hollanda; new_zealand Yeni Zelanda;
+nigeria Nijerya; north_korea Kuzey Kore; pakistan Pakistan; palestine Filistin; panama Panama; paraguay Paraguay;
+persian Farsça, Fars; peru Peru; philippines Filipinler; prague Prag; qatar Katar; romania Romanya;
+sarajevo Saraybosna; saudi_arabia Suudi Arabistan; scottish İskoç; senegal Senegal; seoul Seul; serbia Sırbistan;
+shanghai Şanghay; singapore Singapur; sofia Sofya; somalia Somali; south_africa Güney Afrika; stockholm Stokholm;
+sudan Sudan; swedish İsveççe, İsveçli; swiss İsviçreli; switzerland İsviçre; sydney Sidney; tanzania Tanzanya;
+tehran Tahran; texas Teksas; thailand Tayland; tunisia Tunus; ukraine Ukrayna; uruguay Uruguay;
+uzbekistan Özbekistan; venezuela Venezuela; venice Venedik; vienna Viyana; vietnam Vietnam; warsaw Varşova;
+washington Washington; yemen Yemen
+
+## countries b2
+alexandria İskenderiye; angola Angola; arctic_sea Kuzey Buz Denizi; atlantic Atlantik; bahamas Bahamalar;
+bahrain Bahreyn; balkans Balkanlar; belarus Belarus; belgrade Belgrad; botswana Botsvana; bucharest Bükreş;
+cambodia Kamboçya; cambridge Cambridge; cameroon Kamerun; casablanca Kazablanka; caspian_sea Hazar Denizi;
+caucasus Kafkasya; costa_rica Kosta Rika; czech Çek; danube Tuna Nehri; estonia Estonya; euphrates Fırat Nehri;
+frankfurt Frankfurt; greenland Grönland; guatemala Guatemala; haiti Haiti; hamburg Hamburg; himalayas Himalayalar;
+honduras Honduras; kosovo Kosova; latvia Letonya; lithuania Litvanya; liverpool Liverpool; luxembourg Lüksemburg;
+macedonia Makedonya; maldives Maldivler; manchester Manchester; marrakesh Marakeş; marseille Marsilya;
+moldova Moldova; monaco Monako; montenegro Karadağ; mozambique Mozambik; myanmar Myanmar; namibia Namibya;
+nepal Nepal; nicaragua Nikaragua; nicosia Lefkoşa; oman Umman; oxford Oxford; pacific Pasifik; rwanda Ruanda;
+scandinavia İskandinavya; siberia Sibirya; slovakia Slovakya; slovenia Slovenya; sri_lanka Sri Lanka; taiwan Tayvan;
+tbilisi Tiflis; tigris Dicle Nehri; uganda Uganda; zambia Zambiya; zimbabwe Zimbabve
+
+## phrases kids
+get_up kalkmak (yataktan); good_night iyi geceler; sit_down oturmak; stand_up ayağa kalkmak;
+thank_you teşekkür ederim; wake_up uyanmak
+
+## phrases a1
+be_quiet sessiz ol; come_back geri gelmek; come_here buraya gel; come_in içeri girmek; excuse_me affedersiniz;
+go_away gitmek, uzaklaşmak; go_home eve gitmek; go_out dışarı çıkmak; go_shopping alışverişe gitmek;
+good_day iyi günler; have_fun eğlenmek; how_many kaç tane; how_much ne kadar; hurry_up acele etmek;
+listen_to -i dinlemek; look_at -e bakmak; put_on giymek; see_you görüşürüz; take_off çıkarmak (giysi), havalanmak;
+turn_off kapatmak (ışık); turn_on açmak (ışık); watch_tv televizyon izlemek
+
+## phrases a2
+ask_for istemek; be_careful dikkatli ol; break_down bozulmak; call_back geri aramak; check_in giriş yapmak (otel);
+check_out çıkış yapmak (otel); clean_up temizlemek, toplamak; come_on hadi; do_exercise egzersiz yapmak;
+do_homework ödev yapmak; eat_out dışarıda yemek yemek; fall_asleep uykuya dalmak; fall_down yere düşmek;
+fill_in doldurmak (form); find_out öğrenmek, bulmak; get_back geri dönmek; get_dressed giyinmek;
+get_in içine binmek (araba); get_lost kaybolmak; get_married evlenmek; get_off inmek (otobüs);
+get_on binmek (otobüs); get_out dışarı çıkmak; get_ready hazırlanmak; give_up vazgeçmek, bırakmak;
+go_back geri gitmek; good_idea iyi fikir; grow_up büyümek; have_lunch öğle yemeği yemek; lie_down uzanmak;
+look_after bakmak (birine), ilgilenmek; look_for aramak; make_friends arkadaş edinmek; make_sure emin olmak;
+no_problem sorun değil; pay_for ödemek (bir şey için); pick_up yerden almak, birini almak; play_games oyun oynamak;
+right_away hemen; say_goodbye vedalaşmak; say_hello selam söylemek; say_sorry özür dilemek; sit_up doğrulmak;
+stay_up geç saate kadar oturmak; take_care kendine iyi bak; take_photos fotoğraf çekmek; throw_away atmak (çöpe);
+tidy_up ortalığı toplamak; try_on denemek (giysi); turn_down sesini kısmak, reddetmek;
+turn_up sesini açmak, çıkagelmek; wait_for beklemek; wash_up bulaşık yıkamak; well_done aferin; write_down not almak
+
+## phrases b1
+back_up yedeklemek, desteklemek; blow_out üfleyip söndürmek; blow_up patlatmak, şişirmek;
+break_in zorla girmek (eve); break_up ayrılmak (sevgili); bring_back geri getirmek; bring_up yetiştirmek (çocuk);
+call_off iptal etmek; calm_down sakinleşmek; care_for bakmak, özen göstermek; carry_on devam etmek;
+carry_out yerine getirmek; catch_up yetişmek; change_mind fikrini değiştirmek; cheer_up neşelenmek;
+come_across rastlamak; come_out ortaya çıkmak; come_true gerçekleşmek (hayal); count_on güvenmek;
+cut_down azaltmak, kesmek (ağaç); cut_off kesmek (bağlantı); deal_with başa çıkmak; do_without onsuz idare etmek;
+dream_of hayal etmek; dress_up süslenip giyinmek; drop_off arabayla bırakmak; end_up sonunda kendini bulmak;
+fall_apart dağılmak, parçalanmak; fall_behind geri kalmak; fall_over devrilmek; figure_out çözmek, anlamak;
+fill_up ağzına kadar doldurmak; gain_weight kilo almak; get_along iyi geçinmek; get_away kaçmak, uzaklaşmak;
+get_over atlatmak, üstesinden gelmek; give_away bedava vermek; give_back geri vermek; go_ahead devam et, buyur;
+go_off çalmak (alarm), patlamak; go_through yaşamak (zorluk); hand_in teslim etmek; hand_out dağıtmak;
+hang_on beklemek, sıkı tutunmak; hang_out takılmak (arkadaşla); hang_up telefonu kapatmak;
+hold_on beklemek, tutunmak; keep_calm sakin kalmak; keep_on sürdürmek; keep_up ayak uydurmak;
+knock_out nakavt etmek, bayıltmak; leave_out dışarıda bırakmak; let_down hayal kırıklığına uğratmak;
+let_go bırakmak (tutmayı); let_in içeri almak; log_in oturum açmak; log_out oturum kapatmak;
+look_around etrafa bakmak; look_forward dört gözle beklemek; look_like benzemek; look_out dikkat et;
+look_up sözlükte aramak; lose_weight kilo vermek; make_money para kazanmak; make_up uydurmak, barışmak;
+mix_up karıştırmak; move_in taşınmak (eve); move_on yoluna devam etmek; pass_away vefat etmek; pass_out bayılmak;
+pay_attention dikkat etmek; pay_back borcunu ödemek; point_out dikkat çekmek; put_away yerine kaldırmak;
+put_off ertelemek; put_out söndürmek; run_away kaçmak; run_into rastlamak, çarpmak; run_over ezmek (arabayla);
+save_money para biriktirmek; sell_out tükenmek (bilet); send_back geri göndermek; set_off yola çıkmak; set_up kurmak;
+settle_down yerleşik düzene geçmek; show_off gösteriş yapmak; show_up ortaya çıkmak, gelmek;
+shut_down kapatmak (bilgisayar); sign_up kaydolmak; sleep_in geç kalkmak; slow_down yavaşlamak;
+speak_up yüksek sesle konuşmak; speed_up hızlanmak; split_up ayrılmak; stand_for temsil etmek, anlamına gelmek;
+stand_out göze çarpmak; stay_away uzak durmak; stick_to bağlı kalmak; switch_off kapatmak (elektrik);
+switch_on açmak (elektrik); take_after benzemek (aileden birine); take_back geri almak; take_over yönetimi almak;
+take_part katılmak; take_place gerçekleşmek, olmak; take_up başlamak (hobiye); talk_over konuşup tartışmak;
+tear_up parça parça yırtmak; tell_off azarlamak; think_over iyice düşünmek; throw_up kusmak;
+turn_around arkasını dönmek; turn_into dönüşmek; turn_out sonunda ortaya çıkmak; under_control kontrol altında;
+use_up tüketmek, bitirmek; waste_time zaman harcamak; watch_out dikkat et; wear_out eskitmek, yormak;
+work_out egzersiz yapmak, çözmek
+
+## phrases b2
+account_for açıklamak, oluşturmak; all_ears can kulağıyla dinlemek; back_down geri adım atmak;
+back_out sözünden dönmek; bail_out kurtarmak (malî); blind_spot kör nokta; break_even ne kâr ne zarar etmek;
+break_out patlak vermek, kaçmak; bring_about neden olmak; brush_up tazelemek (bilgi); build_up birikmek, çoğalmak;
+burn_out tükenmek (yorgunluk); by_heart ezbere; call_for gerektirmek; catch_on kavramak, tutulmak;
+close_down temelli kapanmak; cold_feet son anda korkma; come_about meydana gelmek; cross_out üstünü çizmek;
+cut_corners işin kolayına kaçmak; draw_up hazırlamak (belge); drop_out yarıda bırakmak (okul);
+fall_for kanmak, vurulmak; fall_out arası bozulmak; fall_through suya düşmek (plan); get_across anlatabilmek;
+get_by idare etmek, geçinmek; get_even öcünü almak; give_in boyun eğmek; go_bankrupt iflas etmek;
+go_viral hızla yayılmak; grey_area belirsiz alan; hands_on uygulamalı; hold_back tutmak, engellemek;
+hold_up geciktirmek; hot_potato kimsenin istemediği sorun; iron_out gidermek (sorun);
+jump_to aceleyle varmak (sonuca); kick_off başlamak (maç); lay_off işten çıkarmak; let_off affetmek, salıvermek;
+look_into araştırmak; lose_temper öfkelenmek; make_sense mantıklı olmak; on_edge gergin, diken üstünde;
+opt_out katılmamayı seçmek; own_up suçunu kabul etmek; phase_out aşamalı kaldırmak; play_down önemsiz göstermek;
+pull_over kenara çekmek (araba); pull_through atlatmak (hastalık); put_forward öne sürmek;
+rule_out olasılık dışı saymak; see_off yolcu etmek; set_aside bir kenara ayırmak; set_out yola çıkmak, amaçlamak;
+settle_for razı olmak; small_print sözleşmenin küçük yazıları; sort_out çözmek, düzene koymak;
+stand_by yanında olmak, hazır beklemek; stem_from kaynaklanmak; step_down görevden çekilmek;
+take_apart parçalarına ayırmak; take_in kavramak, içeri almak; take_on üstlenmek; touch_down yere inmek (uçak);
+turn_away geri çevirmek; turn_over ters çevirmek; wear_off etkisi geçmek; wind_up kurmak (saat), bitirmek;
+wipe_out yok etmek; write_off silmek (borç); zoom_in yakınlaştırmak
+
+## phrases c1
+abide_by uymak (kurala); bottle_up içine atmak; brush_aside önemsememek; cash_cow sürekli para getiren iş;
+clamp_down sıkı önlem almak; dark_horse beklenmedik aday; dawn_on kafasına dank etmek;
+delve_into derinlemesine araştırmak; dish_out dağıtmak (ceza, öğüt); dwell_on üzerinde uzun uzun durmak;
+eager_beaver çalışkan, çok hevesli; eat_into yiyip azaltmak; egg_on kışkırtmak; eke_out zar zor geçinmek;
+embark_on girişmek, başlamak; fend_off savuşturmak; fizzle_out sönüp gitmek; gloss_over üstünü örtmek, geçiştirmek;
+grapple_with uğraşmak (zorlukla); hammer_out güçlükle uzlaşmak; knuckle_down işe ciddiyetle girişmek;
+laugh_off gülüp geçmek; loose_cannon ne yapacağı belli olmayan; mull_over kafa yormak; nod_off uyuklamak;
+peter_out giderek tükenmek; pin_down kesin olarak belirlemek; play_havoc altını üstüne getirmek;
+rack_up biriktirmek (puan, borç); ramp_up artırmak; rat_race yaşam koşuşturması; red_herring dikkat dağıtan ipucu;
+root_out kökünü kazımak; rope_in işe dâhil etmek; scrape_by zar zor geçinmek; shrug_off aldırmamak;
+sift_through elemek, taramak; silver_bullet sihirli çözüm; siphon_off gizlice aktarmak; spur_on teşvik etmek;
+stamp_out ortadan kaldırmak; steer_clear uzak durmak; swan_song son eser, veda; tamper_with kurcalamak, oynamak;
+tide_over idare ettirmek; ward_off savmak, uzak tutmak; water_down hafifletmek, sulandırmak; weed_out ayıklamak;
+whittle_down azar azar azaltmak
+
+## others
+abroad aboard
+acre care race
+add dad
+adept taped
+adhere header
+advise davies
+agree eager
+aim ami
+air ria
+alien aline
+allergy gallery largely
+alloy loyal
+along logan
+alter later alert
+altitude latitude
+amend named
+amenity anytime
+amid maid
+among mango
+ample maple
+amused medusa
+anchor rancho
+angel angle
+anger range
+angle angel
+animal manila
+ant tan
+antler learnt rental
+ape pea
+app pap
+april pilar
+arid raid
+arm ram mar
+arrest rarest
+art rat tar
+article recital
+artist traits strait
+ascend dances
+ash has sha
+aside ideas aides
+asleep please
+aspire praise
+assert stares
+asset seats
+assist stasis
+assume amuses
+astute statue
+athens hasten
+atom moat
+auction caution
+aunt tuna
+bad dab
+badger barged
+bag gab
+bagel gable
+bake beak
+baker break brake
+ban nab
+barely barley
+barley barely
+barn bran
+bat tab
+bath baht
+battle tablet
+bead abed
+beak bake
+bean bane
+bear bare
+beard bread
+beast beats bates
+beat beta
+bed deb
+bedroom boredom
+begin being
+below elbow bowel
+berate beater
+blow bowl
+boar bora
+board broad
+boast boats
+bolster lobster
+boredom bedroom
+boss sobs
+bowl blow
+bowling blowing
+brake break baker
+bread beard
+break baker brake
+breath bertha
+brief fiber fibre
+broad board
+browse bowers
+bruise rubies busier buries
+bud dub
+builder rebuild
+bury ruby
+bus sub
+bust buts stub tubs
+busy buys
+cafe face
+calibrate bacterial
+calm clam
+canoe ocean
+cap pac
+cape pace
+car arc
+caress scares
+caring racing
+carp crap
+carve crave
+cast cats acts scat
+cat act
+catering creating reacting
+cause sauce
+caveat vacate
+cedar cared raced
+cellar recall caller
+charming marching
+chase aches
+cheap peach
+cheat teach
+chin inch
+china chain
+cinema iceman anemic
+citadel dialect
+clam calm
+clasp scalp claps
+clay lacy
+clean lance
+cloud could
+clue luce
+coal cola
+coast coats costa tacos
+coat taco
+cobbler clobber
+cod doc
+coin icon
+cola coal
+cone once
+conserve converse
+cool loco
+coral carol
+cosmic comics
+cost scot
+course source
+crater carter tracer
+crave carve
+craving carving
+creative reactive
+creditor director
+crude cured
+cruel ulcer
+curdle curled
+curse cures
+cutlery cruelty
+dad add
+dairy diary
+daisy sayid
+danger garden gander
+dare dear read
+dawn wand
+deaf fade
+deal lead dale
+dealer leader
+death hated
+decimal medical claimed
+declare cleared
+deep peed
+deer reed
+delight lighted
+delta dealt
+delude eluded
+demand madden
+denim mined
+dense needs
+density destiny
+depart parted
+deposit topside
+desert rested
+deserve severed
+design signed
+designer resigned
+desire reside
+despair diapers praised
+dessert deserts
+destiny density
+detail tailed
+detest tested
+detour routed toured
+devil lived
+dew wed
+dialect citadel
+diary dairy
+dice iced
+diet tied tide edit
+dignity tidying
+dire ride
+direct credit
+discover divorces
+discreet discrete
+discrete discreet
+disease seaside
+diverse revised
+dog god
+dome mode demo
+door odor
+dose does
+download woodland
+drab brad bard
+drag grad
+draw ward
+drawer reward
+dread dared
+dream armed madre
+drive diver
+drop prod
+dust stud
+each ache
+eager agree
+ear are era
+early layer relay leary
+earn near
+earring angrier
+earth heart hater
+easel lease
+east seat eats teas
+eat tea ate tae eta
+edict cited
+education auctioned
+eel lee
+elbow below bowel
+elm mel
+emit time item mite
+enlarge general
+era are ear
+eternity entirety
+ethics itches
+ethos those
+ever veer
+evil live veil vile
+ewe wee
+exist exits
+expect except
+face cafe
+fade deaf
+false fleas
+far arf
+fare fear
+fast fats
+fat aft
+fate feat
+fear fare
+feast fates feats
+feel flee
+feeling fleeing
+ferry fryer
+field filed
+file life
+finger fringe
+fist fits
+flea leaf
+flee feel
+float aloft
+flow wolf fowl
+flower fowler
+foal loaf
+forest foster softer
+foster forest softer
+frail flair
+free reef
+freight fighter
+fresco forces
+friend finder
+frost forts
+gable bagel
+gadget tagged
+gallery largely allergy
+gander danger garden
+garden danger gander
+garner ranger
+garnish sharing
+gas sag
+gear rage
+general enlarge
+generate teenager
+geneva avenge
+genre green
+german manger
+glare large regal
+goat toga
+god dog
+golden longed
+golf flog
+grab brag garb
+grade raged
+grandiose organised
+granite tearing ingrate
+grape pager
+grate great
+grater garret garter
+great grate
+green genre
+grin ring
+groan organ
+gulp plug
+gum mug
+gust guts
+hare hear rhea
+hate heat
+hatred thread
+header adhere
+heal hale
+hear hare rhea
+heart earth hater
+height eighth
+heir hire
+hint thin
+hip phi
+hire heir
+hole helo
+horse shore
+hose shoe
+hostel hotels
+however whoever
+hug ugh
+hurdle hurled
+hurt ruth thru
+icon coin
+idea aide
+idle lied deli
+ignore region
+incessant instances
+inch chin
+inert inter
+infer finer
+inkling linking
+insect nicest
+inside indies
+instead stained
+introduce reduction
+iran rain rani
+irish rishi
+iron noir
+israel serial
+itch chit
+kale lake leak
+keep peek
+kiss skis
+knee keen
+lace alec
+lag gal
+lake leak kale
+lamb balm blam
+lame male meal
+lament mental mantle mantel
+lamp palm
+lane lean
+large glare regal
+last salt
+late tale teal
+latent talent
+later alert alter
+latitude altitude
+lead deal dale
+leader dealer
+leadership dealership
+leaf flea
+lean lane
+leap pale plea
+learn renal
+leash heals shale
+leek keel
+left felt
+leg gel
+lemon melon
+leopard paroled
+lessen lenses
+lever revel
+license silence
+lie lei
+life file
+lime mile
+limestone milestone
+line lien
+lion loin lino
+listen silent enlist
+liter litre
+live evil veil vile
+lively evilly
+loaf foal
+loot tool
+lose sole
+loser roles
+lost lots slot
+low owl
+loyal alloy
+lure rule
+mad dam
+magenta magnate
+magma gamma
+maid amid
+main mina amin
+male meal lame
+man nam
+mane mean name amen
+mango among
+map pam amp
+maple ample
+march charm
+marginal alarming
+marina airman
+marker remark
+maroon romano
+married admirer
+marsh harms
+mattress smartest
+mayor moray
+meal male lame
+mean name amen mane
+meat team mate tame
+meeting teeming
+melon lemon
+meteor remote
+meter metre
+mile lime
+milestone limestone
+miracle reclaim
+miss sims
+moan mano
+moat atom
+monday dynamo
+mood doom
+moon mono
+moor room
+mop pom
+more omer
+mug gum
+nail lain
+name mean amen mane
+nap pan
+naples planes panels
+near earn
+neat ante
+nebula unable
+nectar trance
+nepal plane panel penal
+nerve never
+nest sent tens nets
+net ten
+never nerve
+new wen
+news sewn
+night thing
+nod don
+north thorn
+nose ones eons
+note tone
+now won own
+nuclear unclear
+nurse runes
+oat tao
+obtain bonita
+ocean canoe
+ode doe
+oman moan mano
+omen nome
+once cone
+onus nous
+open nope
+opus soup
+ore roe
+organ groan
+outbreak breakout
+outside tedious
+outsource courteous
+overpass passover
+oversleep sleepover
+overtake takeover
+owe woe
+owl low
+pain pina
+pale leap plea
+palestine penalties
+palm lamp
+paltry partly
+pan nap
+paris pairs
+parrot raptor
+parsley players
+past taps spat pats
+paste tapes
+pastel plates petals staple
+paternal parental prenatal
+pay yap
+pea ape
+peach cheap
+pear reap
+percussion supersonic
+perfect prefect
+permission impression
+persist priests stripes
+peru pure
+pester peters
+petal plate leapt
+phase shape heaps
+pier ripe peri
+pierce recipe
+piston points
+plane panel penal
+plaster stapler
+plate leapt petal
+player replay pearly
+plead pedal
+pleat plate leapt petal
+plug gulp
+plum lump
+poem mope
+point pinto pinot
+pool loop polo
+porter report
+post stop spot tops pots
+pot top opt
+praise aspire
+precise recipes
+premise empires
+present serpent
+presume supreme
+prey pyre
+priest stripe sprite
+process corpses
+prose ropes pores
+protein pointer
+protest spotter
+proton pronto
+purse super
+quiet quite
+quite quiet
+race care acre
+raft frat
+rage gear
+rail liar lair lira
+rain rani
+raise arise
+ram arm mar
+ransom romans
+rare rear
+rat art tar
+raw war
+react trace crate cater carte
+reactor creator
+read dear dare
+real earl lear
+reason senora
+rebuild builder
+recall cellar caller
+recent center centre
+recipe pierce
+recital article
+reef free
+regain regina
+regard grader
+region ignore
+relation oriental
+relay early layer leary
+remain marine airmen
+remark marker
+remote meteor
+renew newer
+report porter
+represent presenter
+rescue secure
+resent enters
+reserve reverse
+resident inserted
+resign singer reigns
+resin siren risen rinse reins
+resist sister
+resort roster
+respect specter scepter
+restrict critters
+result rustle
+retain retina
+retina retain
+return turner
+review viewer
+reward drawer
+ride dire
+ring grin
+rinse siren risen reins resin
+ripe pier peri
+rise sire
+rival viral
+rob bro orb
+robe bore
+rock cork
+role lore
+rome more omer
+room moor
+root toro
+rope repo
+rose sore eros
+route outer
+ruby bury
+rugged grudge
+rule lure
+run urn
+rustic citrus
+sad ads
+sage ages
+sail ails
+sale seal
+salient entails
+salt last
+same mesa seam
+sanction contains
+sap spa pas
+satin saint stain
+sauce cause
+save vase
+saw was
+scale laces
+scalp claps clasp
+scan cans
+scar cars
+scare cares races acres
+scared sacred
+scarlet cartels
+scold colds
+score cores
+scorer crores
+scream creams
+screw crews
+sea sae
+seahorse seashore
+seal sale
+seam same mesa
+search chaser arches
+seaside disease
+seat east eats teas
+secure rescue
+seldom models
+selfish hisself
+seminar remains marines
+send ends dens
+seoul louse
+serbia rabies
+serve verse sever
+several reveals
+severe reeves
+shade heads hades
+shape phase heaps
+share hears
+shatter threats
+sheet these
+shelf flesh
+shell hells
+ship hips
+shoe hose
+shoot hoots
+shop posh soph hops
+shore horse
+short horst
+shout south
+shrub brush
+shun huns
+shut thus huts
+sign sing
+silent listen enlist
+silt list
+silver sliver livers
+sin ins
+sing sign
+singer resign reigns
+sink skin
+sip psi
+sister resist
+sit its tis
+skating staking
+skin sink
+slack lacks
+slap pals laps alps
+sleet steel
+slight lights
+slip lips
+slipper ripples
+slope poles
+slow owls lows
+small malls
+smile miles slime
+smitten mittens
+smother mothers thermos
+smug mugs gums
+snail nails slain
+snake sneak
+snap span pans naps
+snatch chants
+sneak snake
+snore senor
+snow owns sown
+soak oaks
+soar sora oars
+soil oils silo
+solemn lemons melons
+solid idols
+solve loves
+son nos
+sonnet tonnes
+sort rots
+soup opus
+sour ours
+south shout
+space paces
+spain pains
+spam maps
+spar raps
+spare spear pears
+spark parks
+sparse spears spares
+speak peaks
+spear spare pears
+spill pills
+spin pins snip
+spinal plains
+spine pines snipe
+spit tips pits
+split spilt
+spoon snoop
+sport ports
+spread spared drapes
+sprint prints
+stable tables bleats
+stage gates
+stain saint satin
+stale least steal tales slate tesla taels
+stapler plaster
+star rats arts tsar
+starch charts
+stare tears rates
+start tarts
+starter restart
+statue astute
+steady stayed
+steak takes stake skate
+steal least tales slate tesla stale taels
+steam teams mates meats
+steel sleet
+step pets pest
+steroid editors
+stew west
+stick ticks
+stifle itself
+stone notes tones onset
+stool tools
+stop spot post tops pots
+stove votes
+strainer restrain trainers
+strait artist traits
+straw warts
+stream master
+stripe priest sprite
+stroke stoker
+stroll trolls
+study dusty
+subtle bustle
+sugar argus
+sun uns
+sunlight hustling
+supreme presume
+sure user ruse
+swap paws wasp
+swarm warms
+swear wears
+sweat waste
+sweep weeps
+swing wings
+sword words
+tablet battle
+tacit attic
+tale late teal
+talent latent
+tame team mate meat
+tangerine argentine
+tangible bleating
+tap pat apt
+tape pate peat
+tarragon arrogant
+tassel steals
+taste state
+tea eat ate tae eta
+teach cheat
+teacher cheater
+team mate meat tame
+tear rate
+tedious outside
+teenager generate
+tender rented
+tense teens
+tentative attentive
+terrace caterer retrace
+terrain trainer
+texas taxes
+theater theatre
+there three ether
+thin hint
+thing night
+thorn north
+thousand handouts
+thread hatred
+threat hatter
+three there ether
+throw worth
+thus shut huts
+tide tied diet edit
+time item mite emit
+tire rite tier
+tired tried
+tissue suites
+tone note
+tool loot
+topic optic
+torso roots roost
+tough ought
+tower wrote
+town wont nowt
+trace react crate cater carte
+trade tread rated
+trail trial
+trainer terrain
+tram mart
+trap part tarp prat
+tray arty
+tread trade rated
+treat tater
+treatise treaties
+trial trail
+triangle relating altering integral
+trio riot tori
+trounce counter recount
+trout tutor
+truce cuter
+trust strut
+tuna aunt
+turbine tribune
+turn runt
+turnover overturn
+tutor trout
+umpire impure
+underdog grounded
+unite untie
+uphold holdup
+upset setup
+use sue
+various saviour
+vase save
+veal vale
+veil live evil vile
+vein vine
+verbose observe
+versatile relatives
+verse serve sever
+vest vets
+volley lovely
+vote veto
+waist waits
+wake weak
+wander warned warden
+wane anew
+war raw
+ward draw
+wary awry
+wash shaw
+wasp swap paws
+waste sweat
+weak wake
+wear ware
+weird wired wider
+west stew
+wire weir
+wither whiter
+wolf flow fowl
+wonder downer
+woodland download
+wrap warp
+wrong grown
+yemen enemy

@@ -40,6 +40,8 @@ export * from "./kelimeyarisi/view.js";
 export { kelimeYarisiGame, type KelimeYarisiState } from "./kelimeyarisi/game.js";
 export * from "./uclubatak/view.js";
 export { ucluBatakGame, type UcluBatakState } from "./uclubatak/game.js";
+export * from "./wordrace/view.js";
+export { wordRaceGame } from "./wordrace/game.js";
 // yeni-oyun: dışa aktarım
 
 import { okeyGame } from "./okey/game.js";
@@ -59,6 +61,7 @@ import { kastetGame } from "./kastet/game.js";
 import { kelimeDizmeGame } from "./kelimedizme/game.js";
 import { kelimeYarisiGame } from "./kelimeyarisi/game.js";
 import { ucluBatakGame } from "./uclubatak/game.js";
+import { wordRaceGame } from "./wordrace/game.js";
 // yeni-oyun: içe aktarım
 
 /** Oyun kimliği (menüdeki `GameId` ile aynı) → modül. King burada değil: kendi motoru var. */
@@ -81,6 +84,7 @@ export const GAME_MODULES = {
   kelimeDizme: kelimeDizmeGame,
   kelimeYarisi: kelimeYarisiGame,
   ucluBatak: ucluBatakGame,
+  wordRace: wordRaceGame,
   // yeni-oyun: modül
 } as const;
 

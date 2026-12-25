@@ -16,7 +16,7 @@ King (Rıfkı) uygulaması bitti ve yayında. Kullanıcının asıl hayali, büt
 - Kart: King ✓, Batak, Gömmeli Batak (3 kişi), Pişti, Pis Yedili, Papaz Kimde, 3-5-8
 - Taş: Okey, 101, Perişan, Domino, Kastet
 - Tahta: Tavla, Turnuva tavlası, Dama, Satranç (Kız tavlası 26.12.2026'dan beri pasif: kodu durur, listelerde görünmez; `catalog.ts` → `passive`)
-- Kelime: Kelime Dizmece, Kelime Yarışı
+- Kelime: Kelime Dizmece, Kelime Yarışı, Word Race (İngilizce, 26.12.2026)
 
 **Bugünkü durum:** Lobi ve davet oyundan bağımsız (`packages/protocol/src/lobby.ts`, `apps/server/src/lobby.ts`). Motor, yapay zekâ, oda (`apps/server/src/room.ts`), web deposu ve masa King'e özel.
 
@@ -120,7 +120,7 @@ Dama (Türk daması), Satranç, Domino, Kastet, Kelime Dizmece ve Kelime Yarış
 - **Tahta** `screens/tables/squares/`: dama ve satranç aynı 8×8 tahtayı, dokun-seç ve sürüklemeyi, taş çizimlerini kullanır. "Pes et" (`ResignButton`) ikinci dokunuşta onaylanır.
 - **İpucu** (`useHint.ts`): bilgisayara karşı, botun kendi hamlesini gösterir; çevrimiçinde yoktur.
 - **Bir maç daha (rövanş, 24.12.2026)**: çevrimiçi oyun sonunda bütün oyunlarda aynı panel (`screens/online/Rematch.tsx`). Kurucu ayrıcalığı yok: masadaki insanların hepsi "Rövanş iste / Tekrar oyna / Kabul et" deyince maç kendiliğinden başlar. İki kişide karşı taraf onaylamadan başlamaz; üç-dört kişide iki kişi isteyince öbürleri 20 sn beklenir, katılmayanın yerine yapay zekâ oynar ("Masaya dön" ile geri gelir). Kalkan ya da bağlı olmayan beklenmez. Kural `baseRoom.ts` → `planRematch`.
-- **Gerçek zamanlı oyun**: `GameModule.live` (`advance`, `wakeIn`, `botIn`). Saati bilgisayara karşı `tables/store.ts`, çevrimiçinde `moduleRoom.ts` işletir; motor kendisi saate bakmaz. Kelime Yarışı kullanır.
+- **Gerçek zamanlı oyun**: `GameModule.live` (`advance`, `wakeIn`, `botIn`). Saati bilgisayara karşı `tables/store.ts`, çevrimiçinde `moduleRoom.ts` işletir; motor kendisi saate bakmaz. Kelime Yarışı ve Word Race kullanır; ikisinin motoru ortaktır (`kelimeyarisi/race.ts` → `createRace(bank)`), yalnız soruları ayrıdır.
 - **Sözlük**: `packages/games/src/words/` (Zemberek, Apache 2.0). `needsWords: true` olan oyundan önce `@king/games/words` ayrı parça olarak iner. Üretici: `scripts/sozluk.mjs`.
 - **Beraberlik**: `winners: []` maçın berabere bittiği anlamına gelir; istatistikte kayıp sayılmaz.
 - Bölüm resimleri: `design/source/bolum-tahta.svg`, `bolum-kelime.svg` (`npm run icons -w @king/web`).

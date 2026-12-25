@@ -273,7 +273,11 @@ describe("modül odası", () => {
     send(back, { type: "resume", v: PROTOCOL_VERSION, code, token });
     expect(race(back)).toMatchObject({ question: 0, stage: "solve" });
     expect(race(back).clock).toBeLessThan(4_200);
-    // İlk bulandan 20 saniye sonra kelime kapanır.
+    // İlk bulandan 30 saniye sonra kelime kapanır; o arada harfler 10 saniyede bir açılmayı sürdürür.
+    const opened = () => (viewOf(back) as unknown as { hint: (string | null)[] }).hint.filter((h) => h !== null).length;
+    const before = opened();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect([before, opened()]).toEqual([0, 1]);
     await vi.advanceTimersByTimeAsync(19_000);
     expect(race(back).stage).toBe("solve");
     await vi.advanceTimersByTimeAsync(1_500);

@@ -1,6 +1,6 @@
 # Kelime Yarışı
 
-Motorun doğru kaynağı. Kod: `packages/games/src/kelimeyarisi/`. Kullanıcının tarifi (23.12.2026): harfler karışık verilir, kelime bulunur; 2, 3, 4 kişi; bulma süresine göre sıralama ve puan.
+Motorun doğru kaynağı. Kod: `packages/games/src/kelimeyarisi/` (`race.ts` ortak yarış motoru; İngilizcesi [Word Race](wordrace.md) de onu kullanır). Kullanıcının tarifi (23.12.2026): harfler karışık verilir, kelime bulunur; 2, 3, 4 kişi; bulma süresine göre sıralama ve puan.
 
 ## Oynanış
 
@@ -9,9 +9,10 @@ Motorun doğru kaynağı. Kod: `packages/games/src/kelimeyarisi/`. Kullanıcın�
 - Herkese aynı karışık harfler gelir. Harflerin hepsi kullanılınca kelime denenir; yanlışın cezası yok.
 - Aynı harflerden kurulan başka bir sözlük kelimesi de doğrudur (KALP / PLAK).
 - **Kategori ipucu:** 10. saniyede kelimenin kategorisi harflerin üstünde yazar ("Diğer" kelimelerde türü: Eylem, Sıfat, İsim). Tek konu seçiliyse baştan görünür; "Çocuklar" ve "Diğer" konu söylemediği için onlarda da 10. saniyede çıkar.
-- Sürenin yarısında ilk harf, dörtte üçünde son harf herkese açılır; ikili kelimede iki kelimenin de.
+- **Harf ipucu (26.12.2026, kullanıcı isteği):** her 10 saniyede bir harf herkese açılır ve kendi yerine oturur: önce ilk, sonra son harf (ikili kelimede iki kelimenin de), ardından ortadakiler karışık sırayla. En az iki harf hep kapalı kalır. **Biri kelimeyi bulsa da ipuçları sürer.** (Eskiden yalnız sürenin yarısında ve dörtte üçünde açılıyordu; rakip erken bulunca kelime ilk ipucundan önce kapanıyordu.)
+- Açılan harf yerinden kalkmaz; oyuncunun doğru yere koyduğu harfler durur. Son boş yeri ipucu doldurursa kelime kendiliğinden denenir.
 - **İkili kelime** (diş fırçası): harfler birlikte karışır, kutuların arası açıktır; dik telefonda 8 harften uzunsa ikinci kelime alt satırdadır. 10 kelimede 1–2 tane ("Deyimler" payı hariç).
-- Biri bulunca öbürlerine en çok 20 saniye kalır. "Pas" diyen o kelimeyi bırakır.
+- Biri bulunca öbürlerine en çok 30 saniye kalır (üç harf daha açılır). "Pas" diyen o kelimeyi bırakır.
 - "Karıştır" her basışta biraz daha uzun bekletir (3, 5, 7, sonra hep 9 saniye); yeni kelimede baştan başlar. Art arda basıp kelimeyi harflere buldurmak olmasın diye (24.12.2026). Bekleme yalnız ekrandadır, hamle değildir.
 - Kelime kapanınca cevap ve süreler en çok 7 saniye görünür; herkes "Sıradaki kelime" derse hemen geçilir.
 

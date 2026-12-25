@@ -51,6 +51,7 @@ export const tr = {
     kelimeDizme: { name: "Kelime Dizmece", tagline: "Harfleri diz, puanı topla" },
     kelimeYarisi: { name: "Kelime Yarışı", tagline: "Karışık harfte kelimeyi bul" },
     ucluBatak: { name: "Gömmeli Batak", tagline: "3 kişilik batak" },
+    wordRace: { name: "Word Race", tagline: "İngilizce kelimeyi bul, Türkçesini gör" },
     // yeni-oyun: games
   },
   gameMenu: {
@@ -232,6 +233,8 @@ export const tr = {
       kelimeDizme_best: "En iyi hamle: {name}, {n} puan",
       kelimeYarisi_fastest: "En hızlı: {name}, {n} saniye",
       kelimeYarisi_faster: "Puanlar eşit: {name} daha hızlıydı",
+      wordRace_fastest: "En hızlı: {name}, {n} saniye",
+      wordRace_faster: "Puanlar eşit: {name} daha hızlıydı",
       okey_finished: "{name} bitti: herkesten {n} puan düştü",
       okey_pairs: "Yedi çiftle bitti, puan katlandı",
       okey_okeyDiscard: "Okey atarak bitti, puan katlandı",
@@ -801,7 +804,10 @@ export const tr = {
     gaveUp: "pas dedi",
     notFound: "bulamadı",
     pick: "Harflere sırayla dokun",
-    hintShown: "İpucu açıldı",
+    hintShown: "İpucu: {n} harf açıldı",
+    /** Word Race: harflerin üstündeki kategori (İngilizce) ve kelimenin Türkçesi. */
+    categoryEn: "Category: {name}",
+    meaning: "Türkçesi: {text}",
     /** Harflerin üstündeki ipucu: kelimenin kategorisi ("Diğer"de türü). */
     category: "Kategori: {name}",
     kinds: { eylem: "Eylem", sifat: "Sıfat", isim: "İsim" },
@@ -954,6 +960,40 @@ export const tr = {
       rounds: { name: "Kaç el", hint: "Sonunda en çok puanı olan kazanır", option: "{n} el" },
       minBid: { name: "En düşük ihale", hint: "Herkes geçerse ilk konuşana bir eksiği kalır" },
       open: { name: "Önce yerdekiler alınır", hint: "İhaleyi alan 4 kartı eline alıp görür, sonra 4 kart indirir" },
+    },
+    wordRace: {
+      words: { name: "Kaç kelime", hint: "Sonunda en çok puanı olan kazanır", option: "{n} kelime" },
+      time: { name: "Süre", hint: "Bir kelime için en çok", option: "{n} saniye" },
+      categories: {
+        name: "Categories",
+        hint: "Kategoriler: bir ya da birden çok seçebilirsin",
+        options: {
+          all: "All (mixed)",
+          animals: "Animals",
+          food: "Food & Drink",
+          nature: "Nature & Weather",
+          home: "Home & Clothes",
+          people: "People & Health",
+          feelings: "Feelings & Character",
+          jobs: "Jobs & Money",
+          school: "School & Language",
+          tech: "Science & Technology",
+          travel: "Travel & City",
+          sports: "Sports & Games",
+          arts: "Music, Film & Art",
+          actions: "Actions",
+          describing: "Describing Words",
+          society: "Life & Society",
+          time: "Time & Little Words",
+          countries: "Countries & Cities",
+          phrases: "Phrases",
+        },
+      },
+      level: {
+        name: "Level",
+        hint: "Seviye: Kids çocuklar için; A1 başlangıç, C1 en zor",
+        options: { all: "Mixed", kids: "Kids", a1: "A1 Beginner", a2: "A2 Elementary", b1: "B1 Intermediate", b2: "B2 Upper-Intermediate", c1: "C1 Advanced" },
+      },
     },
     // yeni-oyun: gameFields
   },
@@ -1330,7 +1370,7 @@ export const tr = {
       },
       {
         title: "Süre ve ipucu",
-        lines: ["10 saniye sonra kelimenin kategorisi görünür.", "Sürenin yarısında ilk harf, dörtte üçünde son harf açılır. İki kelimeyse ikisinin de.", "Biri bulunca öbürlerine en çok 20 saniye kalır.", "Bulamayacaksan Pas diyebilirsin.", "Karıştır her basışta biraz daha uzun bekletir: önce 3, sonra 5, 7 ve 9 saniye. Yeni kelimede baştan başlar."],
+        lines: ["10 saniye sonra kelimenin kategorisi görünür.", "Her 10 saniyede bir harf yerine oturur: önce ilk, sonra son harf, ardından ortadakiler. En az iki harf kapalı kalır.", "Biri bulunca öbürlerine en çok 30 saniye kalır; harfler yine açılmayı sürdürür.", "Bulamayacaksan Pas diyebilirsin.", "Karıştır her basışta biraz daha uzun bekletir: önce 3, sonra 5, 7 ve 9 saniye. Yeni kelimede baştan başlar."],
       },
       {
         title: "Puan",
@@ -1357,6 +1397,28 @@ export const tr = {
       {
         title: "Puan",
         lines: ["İhaleyi alan sözünü tutarsa söylediği kadar artı, tutamazsa o kadar eksi yazar.", "Diğerleri aldığı el kadar artı yazar. Hiç el alamayan ihale kadar eksi yazar.", "{rounds} el sonunda en çok puanı olan kazanır."],
+      },
+    ],
+    wordRace: [
+      {
+        title: "Amaç",
+        lines: ["Kelime Yarışı'nın İngilizcesi. Herkese aynı karışık harfler gelir; İngilizce kelimeyi önce bulan çok puan alır.", "Kelimeyi bulunca Türkçesi yazar. Bulamayanlar kelime açılınca görür.", "Arkadaşlarla 100 kişiye kadar birlikte yarışılır.", "Çıkan kelime 7 gün boyunca yeniden sorulmaz."],
+      },
+      {
+        title: "Seviyeler",
+        lines: ["Kids: çocuklar için hayvanlar, renkler, oyuncaklar gibi ilk kelimeler.", "A1 ve A2: yeni başlayanlar. B1 ve B2: orta düzey. C1: ileri düzey.", "Mixed kolay başlar, giderek zorlaşır. Birden çok seviye seçebilirsin.", "Kelimeler Amerikan yazımıyladır: color, neighbor."],
+      },
+      {
+        title: "Bulmak",
+        lines: ["Harflere sırayla dokun; hepsini kullanınca kelime denenir. Yanlış denemenin cezası yok.", "Aynı harflerden kurulan başka bir kelime de doğru sayılır.", "Bazıları iki kelimedir (ice cream, give up): kutuların arası ayrıdır, harfler birlikte karışır."],
+      },
+      {
+        title: "Süre ve ipucu",
+        lines: ["10 saniye sonra kelimenin kategorisi görünür.", "Her 10 saniyede bir harf yerine oturur: önce ilk, sonra son harf, ardından ortadakiler. En az iki harf kapalı kalır.", "Biri bulunca öbürlerine en çok 30 saniye kalır; harfler yine açılmayı sürdürür.", "Bulamayacaksan Pas diyebilirsin."],
+      },
+      {
+        title: "Puan",
+        lines: ["Bulma sırasına göre 10, 7, 5 ve 3 puan. Kalabalık yarışta sonrakiler de puan alır: 10. sıraya kadar 2, sonrası 1. Bulamayan puan almaz.", "Oyun sonunda puanlar eşitse toplam süresi kısa olan kazanır."],
       },
     ],
     // yeni-oyun: gameRules

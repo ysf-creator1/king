@@ -279,6 +279,22 @@ const ALL: readonly Game[] = [
       }
     },
   },
+  {
+    name: "Word Race",
+    section: "Kelime oyunları",
+    slow: true,
+    async step(page) {
+      if (await tap(page, /^(Sıradaki kelime|Sonuçlar)$/)) return;
+      const turn = (turns.get(page) ?? 0) + 1;
+      turns.set(page, turn);
+      if (turn % 4 === 0) return tap(page, "Pas");
+      try {
+        await page.getByRole("group", { name: "Karışık harfler" }).locator("button:enabled").first().click({ timeout: 300 });
+      } catch {
+        return;
+      }
+    },
+  },
 ];
 export const GAMES = ALL.filter((game) => !game.passive);
 

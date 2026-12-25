@@ -133,7 +133,7 @@
   top: 48%;
 }
 
-.moduleScreen[data-game="kelimeYarisi"] .note {
+.moduleScreen:is([data-game="kelimeYarisi"], [data-game="wordRace"]) .note {
   top: 21%;
 }
 

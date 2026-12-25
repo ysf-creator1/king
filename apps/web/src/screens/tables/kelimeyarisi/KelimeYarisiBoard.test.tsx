@@ -6,7 +6,8 @@ import { createGameStore } from "../../../game/store";
 import { memorySlot } from "../../../game/saveSlot";
 import { GameStoreProvider } from "../../../game/useGame";
 import { strings } from "../../../i18n";
-import { KelimeYarisiBoard } from "./KelimeYarisiBoard";
+import { KelimeYarisiBoard, settle } from "./KelimeYarisiBoard";
+import { WordRaceBoard } from "./WordRaceBoard";
 
 const view = (question: number, patch: Partial<KelimeYarisiView> = {}) =>
   ({
@@ -35,12 +36,13 @@ const view = (question: number, patch: Partial<KelimeYarisiView> = {}) =>
     wrong: null,
     answers: null,
     gained: null,
+    meaning: null,
     ...patch,
   }) as unknown as KelimeYarisiView;
 
-const board = (question: number, patch: Partial<KelimeYarisiView> = {}) => (
+const board = (question: number, patch: Partial<KelimeYarisiView> = {}, act = vi.fn(), Board = KelimeYarisiBoard as typeof WordRaceBoard) => (
   <GameStoreProvider store={store}>
-    <KelimeYarisiBoard view={view(question, patch)} seats={{ names: ["Sen", "Sabri"], note: () => null, timer: null }} canAct act={vi.fn()} settings={DEFAULT_SETTINGS} say={vi.fn()} />
+    <Board view={view(question, patch)} seats={{ names: ["Sen", "Sabri"], note: () => null, timer: null }} canAct act={act} settings={DEFAULT_SETTINGS} say={vi.fn()} />
   </GameStoreProvider>
 );
 let store: ReturnType<typeof createGameStore>;
@@ -95,5 +97,48 @@ describe("Kelime Yarışı masası", () => {
     expect(screen.getByText("Kategori: Mutfak ve yemek")).toBeInTheDocument();
     rerender(board(0, { ...two, category: "eylem" }));
     expect(screen.getByText("Kategori: Eylem")).toBeInTheDocument();
+  });
+
+  it("ipucu harfi yerine oturur, kalkmaz; oyuncunun harfleri yerinde kalır", () => {
+    const { rerender } = render(board(0));
+    fireEvent.click(screen.getByRole("button", { name: "A" }));
+    fireEvent.click(screen.getByRole("button", { name: "L" }));
+    // K ilk yere oturur: oradaki A geri döner, L ikinci yerde kalır.
+    rerender(board(0, { hint: ["k", null, null, null] }));
+    expect(screen.getByRole("img", { name: "1. harf K" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /harfini geri al/ })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "A" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "K" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: strings.kelimeYarisi.erase }));
+    expect(screen.getByRole("img", { name: "1. harf K" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: strings.kelimeYarisi.erase })).toBeDisabled();
+  });
+
+  it("son boş yeri ipucu doldurunca kelime kendiliğinden bir kez denenir", () => {
+    const guess = vi.fn();
+    const { rerender } = render(board(0, { hint: ["k", null, null, null] }, guess));
+    fireEvent.click(screen.getByRole("button", { name: "A" }));
+    fireEvent.click(screen.getByRole("button", { name: "L" }));
+    expect(guess).not.toHaveBeenCalled();
+    rerender(board(0, { hint: ["k", null, null, "p"] }, guess));
+    rerender(board(0, { hint: ["k", null, null, "p"] }, guess));
+    expect(guess.mock.calls).toEqual([[{ type: "guess", word: "kalp" }]]);
+  });
+
+  it("aynı harften iki tane varsa ipucu oyuncunun doğru yerdeki harfini almaz", () => {
+    const letters = [..."msaa"];
+    expect(settle([0, 2, null, null], [null, null, null, "a"], letters)).toEqual([0, 2, null, 3]);
+    expect(settle([2, 3, null, null], ["m", null, null, "a"], letters)).toEqual([0, 3, null, 2]);
+    expect(settle([null, null, null, null], [null, "a", null, "a"], letters)).toEqual([null, 2, null, 3]);
+  });
+
+  it("Word Race: büyük harfler İngilizce, kategori ve anlam yazar", () => {
+    const word = { letters: "milk", hint: [null, null, null, null] };
+    const { rerender } = render(board(0, { ...word, category: "food" }, vi.fn(), WordRaceBoard));
+    expect(screen.getByRole("button", { name: "I" })).toBeInTheDocument();
+    expect(screen.getByText("Category: Food & Drink")).toBeInTheDocument();
+    rerender(board(0, { ...word, stage: "reveal", answers: ["milk"], gained: [0, 0], meaning: "süt" }, vi.fn(), WordRaceBoard));
+    expect(screen.getByRole("group", { name: "MILK" })).toBeInTheDocument();
+    expect(screen.getByText("süt")).toBeInTheDocument();
   });
 });

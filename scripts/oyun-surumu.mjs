@@ -37,11 +37,12 @@ export const GAME_DIRS = {
   kelimeDizme: "kelimedizme",
   kelimeYarisi: "kelimeyarisi",
   ucluBatak: "uclubatak",
+  wordRace: "wordrace",
   // yeni-oyun: klasör
 };
 
 /** Kendi klasörü dışında kuralı belirleyen klasörler (sözlük değişirse kelime oyununun sürümü değişir). */
-const EXTRA_DIRS = { kelimeDizme: ["words"] };
+const EXTRA_DIRS = { kelimeDizme: ["words"], wordRace: ["kelimeyarisi"] };
 
 function files(dir) {
   return readdirSync(dir)

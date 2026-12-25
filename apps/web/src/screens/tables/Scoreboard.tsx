@@ -33,10 +33,10 @@ export function ranked(rows: readonly Omit<Standing, "place">[], me: number, low
     .sort((a, b) => a.place - b.place || Number(b.seats.includes(me)) - Number(a.seats.includes(me)));
 }
 
-/** Skor tablosu bu oyunda anlamlı mı: tek oyunluk maçta puan ancak sonda yazılır; Kelime Yarışı'nın kendi sıralaması var. */
+/** Skor tablosu bu oyunda anlamlı mı: tek oyunluk maçta puan ancak sonda yazılır; kelime yarışlarının kendi sıralaması var. */
 export function hasScoreboard(game: ModuleId, view: BaseView): boolean {
   const rules = view.rules as { readonly games?: number; readonly matchTo?: number };
-  return game !== "kelimeYarisi" && rules.games !== 1 && rules.matchTo !== 1;
+  return game !== "kelimeYarisi" && game !== "wordRace" && rules.games !== 1 && rules.matchTo !== 1;
 }
 
 /** Masası hep dolu oyunlar: açık tablo hiç denenmez (kullanıcı kararı, 25.12.2026). */

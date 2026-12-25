@@ -67,6 +67,7 @@ const kelimedizmeFiles = loader(async () => {
 });
 const kelimeyarisiFiles = loader(() => import("./kelimeyarisi/KelimeYarisiBoard"));
 const uclubatakFiles = loader(() => import("./uclubatak/UcluBatakBoard"));
+const wordraceFiles = loader(() => import("./kelimeyarisi/WordRaceBoard"));
 // yeni-oyun: dosya
 
 const t = strings.tables;
@@ -196,6 +197,13 @@ export const GAME_UI: Readonly<Record<ModuleId, GameUi>> = {
     Board: lazyPart(uclubatakFiles, (m) => m.UcluBatakBoard),
     Reveal: lazyPart(uclubatakFiles, (m) => m.UcluBatakReveal),
     subtitle: (view) => format(t.dealOf, { n: view.round + 1, total: view.rules.rounds }),
+  }),
+  wordRace: ui<KelimeYarisiView>({
+    load: wordraceFiles,
+    Board: lazyPart(wordraceFiles, (m) => m.WordRaceBoard),
+    roundWord: "game",
+    rank: standing,
+    subtitle: (view) => format(strings.kelimeYarisi.subtitle, { n: view.question + 1, total: view.rules.words }),
   }),
   // yeni-oyun: ekran
 };

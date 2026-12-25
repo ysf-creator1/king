@@ -91,12 +91,12 @@ describe("birikim ve rozetler", () => {
     expect(qualifying(p)).not.toContain("ocakci");
   });
 
-  it("tahta ve kelime rozetleri: zarcı yalnız tavlaları, hamle ustası dama ve satrancı, söz ustası iki kelime oyununu ister", () => {
+  it("tahta ve kelime rozetleri: zarcı yalnız tavlaları, hamle ustası dama ve satrancı, söz ustası bütün kelime oyunlarını ister", () => {
     let p = play(EMPTY_PROGRESS, match({ game: "tavla" }), match({ game: "turnuvaTavla" }), match({ game: "dama" }), match({ game: "kelimeDizme" }));
     expect(qualifying(p)).toContain("zarci");
     expect(qualifying(p)).not.toContain("hamleci");
     expect(qualifying(p)).not.toContain("sozUstasi");
-    p = play(p, match({ game: "satranc" }), match({ game: "kelimeYarisi" }));
+    p = play(p, match({ game: "satranc" }), match({ game: "kelimeYarisi" }), match({ game: "wordRace" }));
     expect(qualifying(p)).toEqual(expect.arrayContaining(["hamleci", "sozUstasi"]));
   });
 
