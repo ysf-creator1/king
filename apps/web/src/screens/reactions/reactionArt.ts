@@ -128,3 +128,33 @@ export function reactionArt(id: string): string | null {
   if (html === undefined) cache.set(id, (html = draw()));
   return html;
 }
+
+const PENCIL = `<g transform="rotate(38)"><rect x="-3" y="-26" width="6" height="26" fill="#f5c542" ${ST}/><path d="M-3 0h6L0 8z" fill="#f4dcb4" ${ST}/><rect x="-3" y="-31" width="6" height="6" rx="1.5" fill="#e0525c" ${ST}/></g>`;
+const NOTEBOOK = (inside: string) => `<rect x="-31" y="-17" width="62" height="38" rx="4" fill="#a0283c" ${ST}/><path d="M-27-14Q-12-19 0-13 12-19 27-14V16Q12 11 0 17-12 11-27 16Z" fill="#fbf3dc" ${ST}/>${line("M0-13V17", "#c9b98f", 2)}${inside}`;
+const WRITING = line("M-22-6q4-3 8 0t8 0M-22 1q4-3 8 0t6 0", "#5a6b86", 2) + `<g class="dy-ink">${line("M6-6q4-3 8 0t7 0M6 1q4-3 8 0", "#5a6b86", 2)}</g>`;
+const WRENCH = `<g transform="rotate(28)"><path d="M-4 26V-8a11 11 0 0 1-5-16l6 6h6l6-6a11 11 0 0 1-5 16V26a4 4 0 0 1-8 0z" fill="#b9c3d0" ${ST}/></g>`;
+
+const SLEEVE = "#f3ead6", VEST = "#6b3a24";
+/** Tespih: elden sarkan 13 tane ve püskül. */
+const BEADS = line("M0 0C-15 12-14 36 0 42 14 36 15 12 0 0", "#5a1420", 1.6)
+  + bits(13, (i) => { const a = (-90 + ((i + 1) * 360) / 14) * (Math.PI / 180); return `<circle cx="${(13 * Math.cos(a)).toFixed(1)}" cy="${(21 + 20 * Math.sin(a)).toFixed(1)}" r="3.6" fill="#b5283a" stroke="#5a1420" stroke-width="1.3"/>`; })
+  + `<rect x="-2.6" y="41" width="5.2" height="9" rx="2.4" fill="#f5c542" ${ST}/>${line("M-3 51l-2 9M0 51v10M3 51l2 9", "#b5283a", 2)}`;
+const TORSO = `<path d="M8 124C8 100 24 90 44 86H76C96 90 112 100 112 124Z" fill="${SLEEVE}" ${ST}/><path d="M36 88L58 124H26V92ZM84 88L62 124H94V92Z" fill="${VEST}" ${ST}/>${line("M60 96v3M60 107v3", "#b9a98a", 3)}`;
+
+/** "Dayı'ya söyle"nin pozları: dinler ve yazar, elini göğsüne koyup eyvallah der, tamir eder, şaşırır, yalnız baş. */
+export type DayiPose = "write" | "thanks" | "fixed" | "worried" | "head";
+const POSES: Record<DayiPose, () => string> = {
+  write: () => g("dy-nod", dayi({ brow: "up", ey: 3, ex: 1 }), "translate(60 47)") + g("", NOTEBOOK(WRITING), "translate(56 96)") + g("dy-pen", PENCIL + g("", FIST, "translate(12 -14) scale(.72)"), "translate(72 92)"),
+  thanks: () =>
+    TORSO + g("dy-bow", dayi({ brow: "up", eyes: "happy", mouth: "joy" }), "translate(60 52) scale(.95)")
+    + `<path d="M16 122Q22 108 46 108" fill="none" stroke="${LN}" stroke-width="20" stroke-linecap="round"/><path d="M16 122Q22 108 46 108" fill="none" stroke="${SLEEVE}" stroke-width="15.500" stroke-linecap="round"/>`
+    + g("dy-pat", HAND, "translate(62 106) rotate(78) scale(1.05)")
+    + `<path d="M106 122Q112 110 106 98" fill="none" stroke="${LN}" stroke-width="20" stroke-linecap="round"/><path d="M106 122Q112 110 106 98" fill="none" stroke="${SLEEVE}" stroke-width="15.500" stroke-linecap="round"/>`
+    + g("dy-swing", BEADS, "translate(108 84)") + g("", FIST, "translate(106 82) scale(1.05)") + twinkle([[12, 30, 8], [110, 26, 9], [10, 78, 6]]),
+  fixed: () => g("dy-nod", dayi({ brow: "up", eyes: "happy", mouth: "joy" }), "translate(50 62)") + g("dy-pen", WRENCH + g("", FIST, "translate(-8 18) scale(.95)"), "translate(97 74)") + twinkle([[14, 24, 8], [104, 26, 9], [76, 14, 6]]),
+  worried: () => g("dy-nod", dayi({ brow: "sad", mouth: "o" }), "translate(60 47)") + g("", NOTEBOOK(WRITING), "translate(56 96)") + g("dy-pen", PENCIL + g("", FIST, "translate(12 -14) scale(.72)"), "translate(72 92)"),
+  head: () => g("", dayi({ brow: "up", eyes: "open", ex: -2 }), "translate(60 66) scale(1.35)"),
+};
+export function dayiArt(pose: DayiPose): string {
+  return svg("dy", POSES[pose]());
+}

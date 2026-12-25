@@ -6,6 +6,9 @@ import { unlockAudio } from "./game/feedback";
 import { attachFeedback } from "./game/feedbackCues";
 import { useGame, useGameStore } from "./game/useGame";
 import { Calc } from "./screens/calc/Calc";
+import { attachFeedbackSync } from "./feedback/sync";
+import { DayiCorner } from "./screens/feedback/DayiCorner";
+import { FeedbackLayer } from "./screens/feedback/FeedbackSheet";
 import { MainMenu } from "./screens/MainMenu";
 import { GamePage } from "./screens/games/GamePage";
 import { SectionScreen } from "./screens/games/SectionScreen";
@@ -85,6 +88,9 @@ export function App() {
   // Lobi: çevrimiçi sayısı ve oyun teklifleri (internet varken ve "Çevrimiçi görün" açıkken).
   useEffect(() => attachLobby(store, appOnlineStore(), appLobbyStore()), [store]);
 
+  // "Dayı'ya söyle": bekleyen notlar gider, cevapları gelir (hiç not yoksa ağa çıkılmaz).
+  useEffect(() => attachFeedbackSync(), []);
+
   useEffect(() => {
     // Tarayıcılar sesi ancak bir dokunuştan sonra açar.
     window.addEventListener("pointerdown", unlockAudio, { once: true });
@@ -122,6 +128,8 @@ export function App() {
       <InviteBanner />
       <ProgressRecorder />
       <ProgressToast />
+      <DayiCorner />
+      <FeedbackLayer />
     </>
   );
 }

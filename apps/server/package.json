@@ -6,7 +6,7 @@
   "type": "module",
   "description": "Çevrimiçi oyun sunucusu (M7): odalar, WebSocket, sunucu yetkili oyun durumu.",
   "scripts": {
-    "build": "rolldown -c rolldown.config.ts && cp src/rapor.html dist/rapor.html",
+    "build": "rolldown -c rolldown.config.ts && cp src/rapor.html src/defter.html dist/",
     "start": "node dist/main.js",
     "dev": "rolldown -c rolldown.config.ts && node dist/main.js",
     "typecheck": "tsc -p tsconfig.json"

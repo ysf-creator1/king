@@ -283,6 +283,7 @@ function ReactionBubble({ rootRef, bubble, own: mine, plate: plateSeat, game, na
       className={[s.bubble, def.kind === "phrase" ? `${s.phrase} rx-say` : s.picture, def.kind === "sticker" ? s.withCaption : ""].join(" ")}
       style={pos ? { left: pos.left, top: pos.top } : { visibility: "hidden" }}
       data-testid="reaction-bubble"
+      data-float
       data-reaction={bubble.r}
     >
       <span className={s.srOnly}>{format(t.from, { name, text })}</span>

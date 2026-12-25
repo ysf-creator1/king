@@ -51,10 +51,11 @@ export function SwitchRow({ id, name, hint, checked, onChange }: { id: string; n
 }
 
 /** Başka ekrana giden satır: ad, açıklama, değer ve ok. */
-export function LinkRow({ name, hint, value, onClick }: { name: string; hint?: string; value?: ReactNode; onClick(): void }) {
+export function LinkRow({ icon, name, hint, value, onClick }: { icon?: ReactNode; name: string; hint?: string; value?: ReactNode; onClick(): void }) {
   return (
     <li>
       <button type="button" className={f.rowButton} onClick={onClick}>
+        {icon}
         <span className={f.rowText}>
           <span className={f.rowName}>{name}</span>
           {hint && <span className={f.rowHint}>{hint}</span>}

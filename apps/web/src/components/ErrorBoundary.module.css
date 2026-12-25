@@ -36,3 +36,13 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+.quiet {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}

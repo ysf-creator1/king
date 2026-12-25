@@ -1,3 +1,5 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 const port = 4173;
@@ -40,6 +42,9 @@ export default defineConfig({
         // Bütün test oyuncuları aynı adresten gelir.
         MAX_ROOMS_PER_IP: "1000",
         MAX_CONNECTIONS_PER_IP: "1000",
+        // Dayı'nın defteri (e2e/feedback.spec.ts anahtarı buradan okur).
+        USAGE_DIR: join(tmpdir(), "oyunhane-e2e"),
+        USAGE_GEO: "0",
       },
     },
   ],

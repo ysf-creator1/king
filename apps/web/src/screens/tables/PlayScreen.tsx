@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Sheet } from "../../components/Sheet";
+import { feedbackStore } from "../../feedback/store";
 import { useGame, useGameStore } from "../../game/useGame";
 import { strings } from "../../i18n";
 import { HUMAN, isModuleId, moduleOf, type LocalTable } from "../../tables/store";
@@ -66,6 +67,10 @@ export function PlayScreen() {
             close();
             store.getState().openSettings(table.game);
           }}
+          onFeedback={() => {
+            close();
+            feedbackStore.getState().show({ page: "write", kind: "bug", where: table.game, atTable: true });
+          }}
           onLeave={() => {
             close();
             exit();
@@ -85,7 +90,7 @@ export function PlayScreen() {
   );
 }
 
-function PlayMenu({ onClose, onRules, onSettings, onLeave, onHome, onAbandon }: { onClose(): void; onRules(): void; onSettings(): void; onLeave(): void; onHome(): void; onAbandon(): void }) {
+function PlayMenu({ onClose, onRules, onSettings, onFeedback, onLeave, onHome, onAbandon }: { onClose(): void; onRules(): void; onSettings(): void; onFeedback(): void; onLeave(): void; onHome(): void; onAbandon(): void }) {
   const [confirm, setConfirm] = useState(false);
   return (
     <Sheet title={confirm ? m.abandonConfirm : m.title} onClose={onClose}>
@@ -106,6 +111,10 @@ function PlayMenu({ onClose, onRules, onSettings, onLeave, onHome, onAbandon }: 
           <button type="button" className={ts.menuItem} onClick={onSettings}>
             <span className={ts.optionName}>{m.settings}</span>
             <span className={ts.optionHint}>{t.settingsMenuHint}</span>
+          </button>
+          <button type="button" className={ts.menuItem} onClick={onFeedback}>
+            <span className={ts.optionName}>{strings.feedback.title}</span>
+            <span className={ts.optionHint}>{strings.feedback.hint}</span>
           </button>
           <button type="button" className={ts.menuItem} onClick={onLeave}>
             <span className={ts.optionName}>{t.leaveTable}</span>

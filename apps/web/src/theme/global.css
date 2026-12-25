@@ -23,6 +23,8 @@ body,
   --card-h: calc(100px * var(--card-k) * var(--card-b));
   /* iPhone ev çubuğu payı (dikeyde 34 px, yatayda 21 px). Vitrin VITRIN_IPHONE=1 ile 34 px taklit eder. */
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* Yan dönük iPhone'da çentik ya da köşe payı (kenardaki Dayı kullanır). */
+  --safe-right: env(safe-area-inset-right, 0px);
   /* Oyun masasının alt payı: ev çubuğu payının yalnız 8 px'i (el ve ıstaka ekranın dibine iner; çubuk ince,
      kartların köşesi altına girebilir). Payı olmayan ekranlarda 0. */
   --table-bottom: max(0px, var(--safe-bottom) - 26px);

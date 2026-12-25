@@ -218,6 +218,19 @@
   text-align: center;
 }
 
+/* Dayı'dan yeni haber: zarf ve çerçevesi altın rengi (davet sayısı sağ üstte kalır). */
+.mailNews {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.mailSection {
+  margin: 4px 0 -2px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-accent);
+}
+
 .mailList {
   margin: 0;
   padding: 0;

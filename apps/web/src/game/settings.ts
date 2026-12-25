@@ -53,6 +53,8 @@ export interface Settings {
   readonly infoTexts: boolean;
   /** 101'de yere işlenebilecek taşı atarken uyar. */
   readonly yuzBirWarn: boolean;
+  /** "Dayı'ya söyle" kafası ana ekran dışında da kenarda dursun (çarpısına basınca kapanır). */
+  readonly dayi: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -73,6 +75,7 @@ export const DEFAULT_SETTINGS: Settings = {
   animSpeed: DEFAULT_ANIM_SPEED,
   infoTexts: false,
   yuzBirWarn: true,
+  dayi: true,
 };
 
 const KEY = "king.settings";
@@ -118,6 +121,7 @@ export function normalizeSettings(raw: unknown): Settings {
     animSpeed: typeof p.animSpeed === "number" && Number.isInteger(p.animSpeed) && p.animSpeed >= 1 && p.animSpeed <= 10 ? p.animSpeed : p.speed === "fast" ? 7 : d.animSpeed,
     infoTexts: bool(p.infoTexts, d.infoTexts),
     yuzBirWarn: bool(p.yuzBirWarn, d.yuzBirWarn),
+    dayi: bool(p.dayi, d.dayi),
   };
 }
 

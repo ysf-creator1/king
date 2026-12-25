@@ -101,7 +101,7 @@ export function DiscardStack({ tiles, okey, label = true, zone, depth = true }: 
   const top = tiles.at(-1);
   // Düğme içinde (soldan al) alttaki taş gösterilmez: düğmenin görünen yazısı adıyla uyuşsun.
   const under = depth ? tiles.at(-2) : undefined;
-  if (top === undefined) return <span className={s.emptyTile} data-zone={zone} />;
+  if (top === undefined) return <span data-block className={s.emptyTile} data-zone={zone} />;
   return (
     <span className={s.stack} data-zone={zone}>
       {under !== undefined && <TileFace key={under} tile={under} okey={okey} label={false} fly />}

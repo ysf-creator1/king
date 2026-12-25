@@ -11,12 +11,14 @@ export function TableMenu({
   onAbandon,
   onTraining,
   onSettings,
+  onFeedback,
 }: {
   onClose(): void;
   onLeave(): void;
   onAbandon(): void;
   onTraining(): void;
   onSettings(): void;
+  onFeedback(): void;
 }) {
   const [confirm, setConfirm] = useState(false);
   return (
@@ -39,6 +41,10 @@ export function TableMenu({
           <button type="button" className={s.menuItem} onClick={onSettings}>
             <span className={s.optionName}>{t.settings}</span>
             <span className={s.optionHint}>{t.settingsHint}</span>
+          </button>
+          <button type="button" className={s.menuItem} onClick={onFeedback}>
+            <span className={s.optionName}>{strings.feedback.title}</span>
+            <span className={s.optionHint}>{strings.feedback.hint}</span>
           </button>
           <button type="button" className={s.menuItem} onClick={onLeave}>
             <span className={s.optionName}>{t.toMenu}</span>

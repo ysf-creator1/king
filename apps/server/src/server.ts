@@ -13,6 +13,7 @@ import type { BotDecider } from "./bots.js";
 import { Lobby } from "./lobby.js";
 import type { Conn, RoomTiming } from "./baseRoom.js";
 import { RoomManager } from "./rooms.js";
+import { createFeedback, type Feedback, type FeedbackOptions } from "./feedback.js";
 import { createUsage, type Usage, type UsageOptions } from "./usage.js";
 
 export interface ServerOptions {
@@ -37,6 +38,8 @@ export interface ServerOptions {
   readonly lobby?: { readonly inviteTtlMs?: number; readonly broadcastMs?: number };
   /** Kullanım kayıtları ve rapor (`/api/...`, usage.ts); verilmezse kapalı. İzinli kaynaklar `allowedOrigins`'ten. */
   readonly usage?: Omit<UsageOptions, "allowedOrigins">;
+  /** "Dayı'ya söyle" notları ve defter (`/api/not`, `/api/defter`, feedback.ts); verilmezse kapalı. */
+  readonly feedback?: Omit<FeedbackOptions, "allowedOrigins">;
 }
 
 export interface KingServer {
@@ -45,6 +48,7 @@ export interface KingServer {
   readonly lobby: Lobby;
   readonly port: number;
   readonly usage: Usage | null;
+  readonly feedback: Feedback | null;
   close(): Promise<void>;
 }
 
@@ -96,9 +100,11 @@ export async function startServer(options: ServerOptions): Promise<KingServer> {
   const origins = options.allowedOrigins?.filter((o) => o.length > 0) ?? [];
 
   const usage = options.usage ? createUsage({ ...options.usage, allowedOrigins: origins }) : null;
+  const feedback = options.feedback ? createFeedback({ ...options.feedback, allowedOrigins: origins }) : null;
 
   const http = createServer((req, res) => {
-    if (usage?.handle(req, res, clientIp(req.socket.remoteAddress, req.headers["x-forwarded-for"]))) return;
+    const ip = clientIp(req.socket.remoteAddress, req.headers["x-forwarded-for"]);
+    if (feedback?.handle(req, res, ip) || usage?.handle(req, res, ip)) return;
     if (req.method === "GET" && req.url === "/health") {
       res.writeHead(200, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
       res.end("ok");
@@ -216,9 +222,11 @@ export async function startServer(options: ServerOptions): Promise<KingServer> {
     lobby,
     port,
     usage,
+    feedback,
     async close() {
       clearInterval(heartbeat);
       usage?.close();
+      feedback?.close();
       lobby.close();
       manager.closeAll();
       for (const ws of wss.clients) ws.terminate();

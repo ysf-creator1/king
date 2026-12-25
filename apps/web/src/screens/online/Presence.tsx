@@ -4,11 +4,13 @@ import { MailIcon } from "../../components/icons";
 import { Sheet } from "../../components/Sheet";
 import { playSound, vibrate } from "../../game/feedback";
 import { useGame, useGameStore } from "../../game/useGame";
+import { answersOf, feedbackStore, newsOf, useFeedback, type FeedbackNote } from "../../feedback/store";
 import { format, strings } from "../../i18n";
 import { displayName } from "../../online/lobby";
 import { acceptInvite, acceptLeavesGame, isPlaying } from "../../online/lobbyLink";
 import { useLobby, useLobbyStore } from "../../online/useLobby";
 import { useOnline, useOnlineStore } from "../../online/useOnline";
+import { NoteCard } from "../feedback/FeedbackSheet";
 import ts from "../table/Table.module.css";
 import { PlayersSheet } from "./PlayersSheet";
 import s from "./Players.module.css";
@@ -99,7 +101,8 @@ function useAccept(): { accept(invite: InviteInfo): void; question: ReactNode } 
 
 /**
  * Davet kutusu: mektup simgesi ve bekleyen davet sayısı. Ana ekranda lobiye bağlıyken hep, masada
- * yalnız davet varken görünür (oyunun önüne hiçbir şey açılmaz).
+ * yalnız davet varken görünür (oyunun önüne hiçbir şey açılmaz). Ana ekranda Dayı'dan gelen haberler de
+ * burada: yeni haber varken zarf altın rengi olur (internetsizken de görünür).
  */
 export function MailButton({ className, onlyWithMail = false }: { className: string | undefined; onlyWithMail?: boolean }) {
   const lobby = useLobbyStore();
@@ -107,16 +110,24 @@ export function MailButton({ className, onlyWithMail = false }: { className: str
   const incoming = useLobby((st) => st.incoming);
   const [open, setOpen] = useState(false);
   const { accept, question } = useAccept();
-  if (!open && question === null && (onlyWithMail ? incoming.length === 0 : !on)) return null;
+  const fresh = useFeedback((st) => !onlyWithMail && newsOf(st.notes) !== null);
+  const hasAnswers = useFeedback((st) => !onlyWithMail && answersOf(st.notes).length > 0);
+  /** Kutu açılınca haberler görülmüş sayılır; liste kapanana kadar aynı kalır. */
+  const [answers, setAnswers] = useState<readonly FeedbackNote[]>([]);
+  if (!open && question === null && (onlyWithMail ? incoming.length === 0 : !on && !hasAnswers)) return null;
   const count = incoming.length;
   return (
     <>
       <button
         type="button"
-        className={[className, s.mail].join(" ")}
-        aria-label={count > 0 ? format(t.mailboxLabel, { n: count }) : t.mailbox}
+        className={[className, s.mail, fresh ? s.mailNews : ""].join(" ")}
+        aria-label={[count > 0 ? format(t.mailboxLabel, { n: count }) : t.mailbox, ...(fresh ? [strings.feedback.mailLabel] : [])].join(", ")}
         onClick={() => {
           lobby.getState().markSeen(incoming.map((i) => i.invite.id));
+          if (!onlyWithMail) {
+            setAnswers(answersOf(feedbackStore.getState().notes));
+            if (fresh) feedbackStore.getState().markSeen();
+          }
           setOpen(true);
         }}
       >
@@ -128,7 +139,18 @@ export function MailButton({ className, onlyWithMail = false }: { className: str
         )}
       </button>
       {open && (
-        <Sheet fixed title={t.mailbox} subtitle={t.mailboxHint} onClose={() => setOpen(false)}>
+        <Sheet fixed title={answers.length > 0 ? t.mailboxAll : t.mailbox} {...(answers.length === 0 ? { subtitle: t.mailboxHint } : {})} onClose={() => setOpen(false)}>
+          {answers.length > 0 && (
+            <>
+              <h3 className={s.mailSection}>{strings.feedback.mailTitle}</h3>
+              <ul className={s.mailList}>
+                {answers.map((n) => (
+                  <NoteCard key={n.id} note={n} />
+                ))}
+              </ul>
+              <h3 className={s.mailSection}>{t.mailboxInvites}</h3>
+            </>
+          )}
           {count === 0 ? (
             <p className={s.note}>{t.mailboxEmpty}</p>
           ) : (

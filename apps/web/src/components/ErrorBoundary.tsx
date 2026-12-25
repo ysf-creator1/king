@@ -1,5 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { feedbackStore } from "../feedback/store";
 import { strings } from "../i18n";
+import { FeedbackLayer } from "../screens/feedback/FeedbackSheet";
 import s from "./ErrorBoundary.module.css";
 
 /** Yeni sürüm yüklenirken eski dosya bulunamazsa sayfa bir kez kendiliğinden yenilenir. */
@@ -28,8 +30,8 @@ export function watchPreloadErrors(win: Window = window): void {
 }
 
 /** Beklenmeyen hata beyaz ekran bırakmasın: kısa açıklama ve "Yeniden aç" düğmesi. */
-export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  override state = { failed: false };
+export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean; detail: string }> {
+  override state = { failed: false, detail: "" };
 
   static getDerivedStateFromError(): { failed: boolean } {
     return { failed: true };
@@ -37,6 +39,8 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
 
   override componentDidCatch(error: unknown, info: ErrorInfo): void {
     console.error("Uygulama hatası", error, info.componentStack);
+    const stack = error instanceof Error ? `${error.message}\n${error.stack ?? ""}` : String(error);
+    this.setState({ detail: `${stack.slice(0, 2000)}\n${(info.componentStack ?? "").slice(0, 1000)}` });
   }
 
   override render(): ReactNode {
@@ -49,6 +53,10 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
         <button type="button" className={s.button} onClick={() => window.location.reload()}>
           {t.reload}
         </button>
+        <button type="button" className={s.quiet} onClick={() => feedbackStore.getState().show({ page: "write", kind: "bug", crash: this.state.detail })}>
+          {strings.feedback.crash}
+        </button>
+        <FeedbackLayer />
       </main>
     );
   }

@@ -76,6 +76,7 @@ describe("ayarlar", () => {
       animSpeed: 9,
       infoTexts: true,
       yuzBirWarn: false,
+      dayi: false,
     } as const;
     saveSettings(all, st);
     expect(loadSettings(st)).toEqual(all);

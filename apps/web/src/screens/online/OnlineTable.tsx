@@ -9,6 +9,7 @@ import { useOnline, useOnlineStore } from "../../online/useOnline";
 import { TableView } from "../table/Table";
 import type { CharacterId } from "../../bots/characters";
 import { characterByName } from "../../bots/characterNames";
+import { feedbackStore } from "../../feedback/store";
 import ts from "../table/Table.module.css";
 import { LeaveSheet } from "./LeaveSheet";
 import { IdleBanner } from "./OnlineExtras";
@@ -43,6 +44,7 @@ export function botNamesFor(seats: readonly SeatStatus[]): string[] {
 /** Çevrimiçi masa menüsü: ayarlar, ana menüye dön (oda açık kalır), odadan çık. */
 export function OnlineMenu({ onClose, onRules, onSettings, onToMenu, onLeave, race = false }: { race?: boolean; onClose(): void; onRules?: () => void; onSettings(): void; onToMenu(): void; onLeave(): void }) {
   const [confirm, setConfirm] = useState(false);
+  const online = useOnlineStore();
   if (confirm) return <LeaveSheet race={race} onCancel={() => setConfirm(false)} onLeave={onLeave} />;
   return (
     <Sheet title={strings.tableMenu.title} onClose={onClose}>
@@ -55,6 +57,17 @@ export function OnlineMenu({ onClose, onRules, onSettings, onToMenu, onLeave, ra
         <button type="button" className={ts.menuItem} onClick={onSettings}>
           <span className={ts.optionName}>{strings.tableMenu.settings}</span>
           <span className={ts.optionHint}>{strings.tableMenu.settingsHint}</span>
+        </button>
+        <button
+          type="button"
+          className={ts.menuItem}
+          onClick={() => {
+            onClose();
+            feedbackStore.getState().show({ page: "write", kind: "bug", where: online.getState().room?.game ?? null, atTable: true });
+          }}
+        >
+          <span className={ts.optionName}>{strings.feedback.title}</span>
+          <span className={ts.optionHint}>{strings.feedback.hint}</span>
         </button>
         <button type="button" className={ts.menuItem} onClick={onToMenu}>
           <span className={ts.optionName}>{t.menuToMenu}</span>

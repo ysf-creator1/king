@@ -26,6 +26,7 @@
     "surum": "node scripts/oyun-surumu.mjs",
     "vitrin": "node scripts/vitrin.mjs",
     "hizli": "node scripts/hizli.mjs",
+    "defter": "node scripts/defter.mjs",
     "yeni-oyun": "node scripts/yeni-oyun.mjs"
   },
   "devDependencies": {

@@ -77,8 +77,8 @@ export function chooseSpot(plate: Box, obstacles: readonly Box[], vw: number, vh
   return { at, left: Math.max(EDGE, Math.min(vw - WIDTH - EDGE, c.left)), top: Math.max(EDGE, Math.min(vh - BTN - EDGE, c.top)) };
 }
 
-/** Engel sayılanlar: düğme, kart/taş, plaka, resim; ve kendi yazısı olan her öğe. İçleri ayrıca taranmaz. */
-const SOLID = "button, [data-fly], [data-seat], img, svg, input, canvas, [role=group], [role=img], [role=list]";
+/** Engel sayılanlar: düğme, kart/taş ve boş taş yeri (`data-block`), plaka, resim; ve kendi yazısı olan her öğe. İçleri ayrıca taranmaz. */
+const SOLID = "button, [data-fly], [data-block], [data-seat], img, svg, input, canvas, [role=group], [role=img], [role=list]";
 
 /** Öğenin kendi yazılarının kutuları (blok tam genişlikte olsa da yalnız yazının kapladığı yer). */
 function textBoxes(el: Element, add: (r: DOMRect) => void): void {
@@ -100,7 +100,8 @@ export function obstaclesIn(root: HTMLElement, skip: Element | null): Box[] {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT, {
     acceptNode(node) {
       const el = node as Element;
-      if (el === skip) return NodeFilter.FILTER_REJECT;
+      // Kısa süre görünen yüzen öğeler (tepki balonu, kenardaki Dayı) engel değildir.
+      if (el === skip || el.hasAttribute("data-float")) return NodeFilter.FILTER_REJECT;
       // Katı öğenin içi taranmaz (kartın çizimleri, düğmenin simgesi).
       if (el.matches(SOLID)) {
         add(el.getBoundingClientRect());

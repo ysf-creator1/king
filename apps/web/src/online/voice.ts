@@ -143,7 +143,11 @@ export class VoiceRecorder {
   /** Ses oturumunu eski türüne döndürür (mikrofon bırakılınca). */
   private restoreSession: (() => void) | null = null;
 
-  constructor(private readonly onAutoStop: () => void = () => {}) {}
+  /** `limit`: en uzun kayıt ve en çok base64 boyu (verilmezse masadaki sesli mesajınki). */
+  constructor(
+    private readonly onAutoStop: () => void = () => {},
+    private readonly limit: { readonly ms: number; readonly chars: number } = { ms: VOICE_MAX_MS, chars: VOICE_MAX_AUDIO_CHARS },
+  ) {}
 
   /** Başarısız denemede hangi adımda kalındı (teşhis): izin, akış, kaydedici, başlat. */
   failedStep: RecordStep | null = null;
@@ -222,7 +226,7 @@ export class VoiceRecorder {
           .arrayBuffer()
           .then((buffer) => {
             const audio = bytesToBase64(new Uint8Array(buffer));
-            resolve(audio.length > VOICE_MAX_AUDIO_CHARS ? "tooBig" : { audio, mime: type, ms: Math.min(ms, VOICE_MAX_MS) });
+            resolve(audio.length > this.limit.chars ? "tooBig" : { audio, mime: type, ms: Math.min(ms, this.limit.ms) });
           })
           .catch(() => resolve("failed"));
       };
@@ -239,7 +243,7 @@ export class VoiceRecorder {
     this.stopTimer = setTimeout(() => {
       this.stopTimer = null;
       this.onAutoStop();
-    }, VOICE_MAX_MS);
+    }, this.limit.ms);
   }
 
   /** Kayıt başladığından beri geçen süre (ms). */

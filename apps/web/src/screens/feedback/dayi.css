@@ -1,0 +1,20 @@
+/* Dayı'nın "söyle" pozları (reactionArt.ts → dayiArt). Çizim HTML metni olduğu için modül değil; sınıflar `dy-` ile sınırlı. */
+.dy {display:block;width:100%;height:100%;overflow:visible}
+.dy .dy-nod {animation:dy-nod 3.2s ease-in-out infinite;transform-origin:0 30px}
+.dy .dy-pen {animation:dy-pen 1.1s ease-in-out infinite}
+.dy .tw {animation:dy-tw 1.6s ease-in-out infinite;animation-delay:calc(var(--n)*-.5s)}
+.dy .dy-bow {animation:dy-bow 2.6s ease-in-out infinite;transform-origin:0 30px}
+.dy .dy-pat {animation:dy-pat 2.6s ease-in-out infinite}
+.dy .dy-swing {animation:dy-swing 1.8s ease-in-out infinite;transform-origin:0 0}
+@keyframes dy-bow {0%,55%,100%{transform:none}25%{transform:rotate(5deg) translateY(4px)}}
+@keyframes dy-pat {0%,30%,100%{transform:none}12%{transform:translateY(-3px)}}
+@keyframes dy-swing {0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+@keyframes dy-nod {0%,100%{transform:none}50%{transform:rotate(3deg) translateY(1px)}}
+@keyframes dy-pen {0%,100%{transform:none}30%{transform:translate(5px,-2px) rotate(4deg)}65%{transform:translate(2px,2px)}}
+@keyframes dy-tw {0%,100%{transform:scale(.4);opacity:.2}50%{transform:scale(1.1);opacity:1}}
+:root[data-reduce-motion] .dy * {animation:none!important}
+@media (prefers-reduced-motion: reduce) {.dy * {animation:none!important}}
+.dy-box {flex:none;display:block}
+/* Panel başlığında: çizim kutusundan dar, yazıya yaklaşsın; kısa ekranda (yatay telefon) küçülür. */
+header > .dy-box {margin:0 -8px 0 -14px}
+@media (max-height: 480px) {header > .dy-box {width:52px!important;height:52px!important}}

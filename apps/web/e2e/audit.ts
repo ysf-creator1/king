@@ -8,6 +8,8 @@ import type { Page } from "@playwright/test";
  *    (dokununca odaklanır) ve mutlak konumlu ::before/::after ile genişletilmiş alan.
  *    Yelpazedeki kartlar üst üste bindiği, tahta kareleri ve Kastet'in yerdeki taşları yan yana dizildiği
  *    için ölçülmez (`data-fan`): orada taş yanlış seçilirse yeniden seçilir, hamle ikinci dokunuş ister.
+ *    Dayı'nın çarpısı (`data-small`) bilerek dar: geniş alanı kafanın ya da taşların üstüne taşardı; yanlış
+ *    dokunuş "Geri gel" ile geri alınır.
  */
 const MIN_TARGET = 44;
 
@@ -24,7 +26,7 @@ async function smallTargets(page: Page): Promise<string[]> {
     for (const el of Array.from(document.querySelectorAll<HTMLElement>(selector))) {
       if (el.closest("[aria-hidden='true'], [inert]") || el.tabIndex < 0 || (el as HTMLButtonElement).disabled) continue;
       // Yelpazedeki kartlar üst üste biner; erişilebilir boyutları FanHand testinde ölçülür.
-      if (el.closest("[data-fan]")) continue;
+      if (el.closest("[data-fan], [data-small]")) continue;
       const box = el.getBoundingClientRect();
       if (box.width === 0 || box.height === 0) continue;
       let { left, top, right, bottom } = box;

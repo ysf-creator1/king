@@ -18,6 +18,13 @@ için yeniden başlatma odaları kapatır: süren oyun varsa betik durur (`ZORLA
 
 Geri dönüş: `ssh oracle 'sudo rsync -a --delete /opt/oyunhane.onceki/ /opt/oyunhane/ && sudo systemctl restart oyunhane'`
 
+## Dayı'nın defteri (oyuncu notları)
+
+Uygulamadaki "Dayı'ya söyle" notları `POST /api/not` ile gelir (`apps/server/src/feedback.ts`), `/var/lib/oyunhane/defter/`
+altında durur (not, ses, görüntü, masanın hâli). Liste: https://oyunhane.gulyabanikoyu.duckdns.org/api/defter
+(anahtar: `sudo cat /var/lib/oyunhane/defter-anahtar.txt`; bağlantı `…/api/defter#k=ANAHTAR`). Anahtarı değiştirmek için dosyayı
+silip servisi yeniden başlat. "Yapalım" denenleri okumak: `npm run defter`; bitince `npm run defter -- yapildi KİMLİK "cevap"`.
+
 ## Kullanım kayıtları ve rapor
 
 Uygulama isimsiz kullanım olaylarını `POST /api/olay`'a gönderir (apps/web/src/usage/). Sunucu bunları

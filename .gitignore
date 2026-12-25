@@ -11,3 +11,4 @@ test-results/
 *.zip
 apps/web/.cert/
 apps/web/vitrin-sonuc/
+.defter/

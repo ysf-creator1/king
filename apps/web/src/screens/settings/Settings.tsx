@@ -2,9 +2,11 @@ import { LinkRow, ScreenHeader, Segmented, SwitchRow, formStyles as f } from "..
 import { CardBack } from "../../components/CardBack";
 import { selectedProfile } from "../../game/ruleProfiles";
 import { ANIM_SPEEDS, GAME_SPEEDS, PLAY_STYLES, CARD_SIZES, RANK_ORDERS, SUIT_ORDERS, TEXT_SIZES } from "../../game/settings";
+import { DAYI_EVERYWHERE, feedbackStore } from "../../feedback/store";
 import { useGame, useGameStore } from "../../game/useGame";
 import { gameInfo, type GameId } from "../../games/catalog";
 import { strings } from "../../i18n";
+import { Dayi } from "../feedback/Dayi";
 import s from "./Settings.module.css";
 
 const t = strings.settings;
@@ -176,6 +178,9 @@ export function Settings() {
       <ul className={f.list}>
         {has("tableRules") && <LinkRow name={t.tableRules} hint={t.tableRulesHint} value={profileName} onClick={() => openScreen("rules")} />}
         <LinkRow name={t.training} hint={t.trainingHint} onClick={openTraining} />
+        <LinkRow icon={<Dayi pose="head" size={40} />} name={strings.feedback.title} hint={strings.feedback.hint} onClick={() => feedbackStore.getState().show({ page: "write", where: game })} />
+        <LinkRow name={strings.feedback.notes} hint={strings.feedback.notesHint} onClick={() => feedbackStore.getState().show({ page: "notes" })} />
+        {DAYI_EVERYWHERE && <SwitchRow id="dayi" name={strings.feedback.cornerSetting} hint={strings.feedback.cornerSettingHint} checked={settings.dayi} onChange={(v) => update({ dayi: v })} />}
       </ul>
 
       <p className={[f.hint, s.about].join(" ")}>{t.about}</p>

@@ -29,6 +29,7 @@ import { ContractAnnounce } from "./ContractAnnounce";
 import { ContractPanel } from "./ContractPanel";
 import { GameShare } from "./GameShare";
 import { HandSummary } from "./HandSummary";
+import { feedbackStore } from "../../feedback/store";
 import { TableMenu } from "./TableMenu";
 import { COLLECT, TrickArea } from "./TrickArea";
 import { AnalysisSheet, CoachBalloon, MoveFeedbackToast, TrackerSheet, VoidBadge, WhySheet } from "./CoachViews";
@@ -271,6 +272,10 @@ export function Table() {
           onSettings={() => {
             close();
             actions.openSettings("king");
+          }}
+          onFeedback={() => {
+            close();
+            feedbackStore.getState().show({ page: "write", kind: "bug", where: "king", atTable: true });
           }}
           onLeave={() => {
             close();
