@@ -39,6 +39,8 @@ body,
 html {
   background: #0e3b2e;
   color-scheme: dark;
+  /* "only": tarayıcı renkleri zorla koyulaştırmasın. Bilmeyen eski tarayıcı üstteki satırı kullanır. */
+  color-scheme: only dark;
   -webkit-text-size-adjust: 100%;
 }
 
