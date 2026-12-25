@@ -1,4 +1,4 @@
-import { GAME_MODULES, MODULE_IDS, defaultRules, isWord, type BaseView, type Rules } from "@king/games";
+import { GAME_MODULES, MODULE_IDS, defaultRules, isWord, multiValue, type BaseView, type Rules } from "@king/games";
 import { GAME_KINDS, PROTOCOL_VERSION, parseClientMessage, type GameClientMessage, type ModuleGameKind } from "@king/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { inlineDecider, moduleOf } from "../src/bots.js";
@@ -37,6 +37,25 @@ const create = (game: ModuleGameKind, patch: object = {}): GameClientMessage => 
 };
 const tableOf = (conn: FakeConn) => conn.last("table")!;
 const viewOf = (conn: FakeConn) => tableOf(conn).view as unknown as BaseView;
+
+describe("çoklu seçim ayarları", () => {
+  // Çok kategori seçilince değer uzar: sunucu "Sunucu isteği anlamadı" deyip odayı açmıyordu (25.12.2026).
+  const fields = MODULE_IDS.flatMap((game) => moduleOf(game).fields.flatMap((f) => (f.kind === "multi" ? [{ game, key: f.key, options: f.options }] : [])));
+  it.each(fields)("$game / $key: kaç seçenek seçilirse seçilsin oda kurulur", ({ game, key, options }) => {
+    for (let n = 1; n < options.length; n++) {
+      for (const picked of [options.slice(0, n), options.slice(-n)]) {
+        const { manager, send } = setup();
+        const ali = new FakeConn();
+        const rules = { ...defaultRules<Rules>(moduleOf(game).fields), [key]: multiValue(options, picked) };
+        send(ali, create(game, { rules }));
+        expect(ali.last("error")).toBeUndefined();
+        expect(ali.last("welcome")).toBeDefined();
+        manager.message(ali, { type: "leave" });
+      }
+    }
+  });
+  it("en az iki çoklu seçim ayarı denendi", () => expect(fields.length).toBeGreaterThanOrEqual(2));
+});
 
 /** Sıra bu bağlantıdaysa yapay zekânın kararını oyuncu gibi gönderir. */
 function act(send: (conn: FakeConn, m: GameClientMessage) => void, game: ModuleGameKind, conn: FakeConn): boolean {

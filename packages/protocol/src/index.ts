@@ -282,11 +282,14 @@ export function sanitizeRules(raw: unknown): TableRules | null {
   return rules;
 }
 
+/** Metin ayarın en uzunu: çoklu seçim virgülle birleşir (Kelime Yarışı'nda 15 kategori ≈ 90 karakter). */
+const MAX_RULE_TEXT = 256;
+
 /** Yeni oyunların ayarları: yalnız ilkel değerli, az sayıda alan. Anlamını sunucuda modül denetler. */
 function moduleRules(raw: unknown): ModuleRules | null {
   if (!isObject(raw)) return null;
   const entries = Object.entries(raw);
-  const primitive = (v: unknown) => typeof v === "boolean" || (typeof v === "number" && Number.isFinite(v)) || (typeof v === "string" && v.length <= 24);
+  const primitive = (v: unknown) => typeof v === "boolean" || (typeof v === "number" && Number.isFinite(v)) || (typeof v === "string" && v.length <= MAX_RULE_TEXT);
   return entries.length <= 24 && entries.every(([, v]) => primitive(v)) ? (Object.fromEntries(entries) as ModuleRules) : null;
 }
 
