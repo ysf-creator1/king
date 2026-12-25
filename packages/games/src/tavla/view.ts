@@ -11,12 +11,18 @@ export interface TavlaRules {
   readonly matchTo: number;
   /** Rakip hiç pul toplamadan biten oyun mars: 2 sayı. */
   readonly mars: boolean;
+  /** Vur-kaç serbest: kendi evinde kıran pul aynı turda yoluna devam edebilir. */
+  readonly hitRun: boolean;
 }
 
 export const TAVLA_FIELDS: readonly RuleField<TavlaRules>[] = [
   { key: "matchTo", kind: "choice", options: [1, 3, 5, 7], fallback: 5 },
   { key: "mars", kind: "toggle", fallback: true },
+  { key: "hitRun", kind: "toggle", fallback: false },
 ];
+
+/** Vur-kaç yapılabilir mi. Turnuva tavlasında (uluslararası kural) hep serbest; ayar öncesi kayıtlı oyun da öyle sürer. */
+export const mayHitRun = (rules: object): boolean => (rules as Partial<TavlaRules>).hitRun !== false;
 
 /** Turnuva tavlası: katlama küpü, Crawford, üçlü mars. */
 export interface TurnuvaRules {
@@ -64,6 +70,8 @@ export type TavlaMove =
 export interface Side {
   readonly me: readonly number[];
   readonly op: readonly number[];
+  /** Vur-kaç yasakken: bu turda kendi evimde pul kırdığım haneler; oralarda en az bir pul kalır. Yalnız tur içinde. */
+  readonly stay?: readonly number[];
 }
 
 export interface TavlaView<R extends { readonly matchTo: number } = TavlaRules> extends BaseView<R> {
@@ -104,13 +112,16 @@ const allHome = (me: readonly number[]) => {
   return true;
 };
 
+/** Bu haneden pul çıkamaz mı: kıran pul yerinde kalır (vur-kaç yasak). */
+export const mustStay = (side: Side, point: number): boolean => side.me[point] === 1 && (side.stay?.includes(point) ?? false);
+
 /** Tek adım yapılabilir mi; yapılabiliyorsa yeni konum. */
-export function applyStep(side: Side, { from, die }: Step): Side | null {
+export function applyStep(side: Side, { from, die }: Step, hitRun = true): Side | null {
   const { me, op } = side;
-  if (me[from]! <= 0) return null;
+  if (me[from]! <= 0 || mustStay(side, from)) return null;
   if (me[BAR]! > 0 && from !== BAR) return null;
   const to = from - die;
-  const next = { me: [...me], op: [...op] };
+  const next: { me: number[]; op: number[]; stay?: readonly number[] } = { me: [...me], op: [...op], ...(side.stay ? { stay: side.stay } : {}) };
   next.me[from]!--;
   if (to <= 0) {
     if (!allHome(me)) return null;
@@ -123,6 +134,7 @@ export function applyStep(side: Side, { from, die }: Step): Side | null {
   if (op[opposite] === 1) {
     next.op[opposite] = 0;
     next.op[BAR]!++;
+    if (!hitRun && to <= 6) next.stay = [...(side.stay ?? []), to];
   }
   next.me[to]!++;
   return next;
@@ -137,9 +149,9 @@ export interface Turn {
 
 /**
  * Bu zarlarla oynanabilecek bütün sıralar. Kural: zarların olabildiğince çoğu oynanır; tek zar
- * oynanabiliyorsa ve ikisi de ayrı ayrı oynanabiliyorsa büyüğü oynanır.
+ * oynanabiliyorsa ve ikisi de ayrı ayrı oynanabiliyorsa büyüğü oynanır. `hitRun` false: vur-kaç yasak.
  */
-export function allTurns(side: Side, dice: readonly number[]): Turn[] {
+export function allTurns(side: Side, dice: readonly number[], hitRun = true): Turn[] {
   const values = diceValues(dice);
   const out: Turn[] = [];
   let best = 0;
@@ -152,7 +164,7 @@ export function allTurns(side: Side, dice: readonly number[]): Turn[] {
       tried.add(die);
       const rest = left.filter((_, i) => i !== k);
       for (let from = BAR; from >= 1; from--) {
-        const next = applyStep(at, { from, die });
+        const next = applyStep(at, { from, die }, hitRun);
         if (next === null) continue;
         moved = true;
         walk(next, rest, [...steps, { from, die }]);
@@ -175,9 +187,9 @@ export function allTurns(side: Side, dice: readonly number[]): Turn[] {
 }
 
 /** Sonucu aynı olan sıralardan biri (yapay zekâ için). */
-export function distinctTurns(side: Side, dice: readonly number[]): Turn[] {
+export function distinctTurns(side: Side, dice: readonly number[], hitRun = true): Turn[] {
   const seen = new Map<string, Turn>();
-  for (const turn of allTurns(side, dice)) seen.set(sideKey(turn.result), seen.get(sideKey(turn.result)) ?? turn);
+  for (const turn of allTurns(side, dice, hitRun)) seen.set(sideKey(turn.result), seen.get(sideKey(turn.result)) ?? turn);
   return [...seen.values()];
 }
 

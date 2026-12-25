@@ -139,6 +139,9 @@ export const tr = {
       openPairs: "{name} {n} çiftle açtı",
       pisti: "{name}: PİŞTİ! +{n}",
       jack: "{name} vale attı: {suit} olsun",
+      ace: "{name} as attı: herkes 1 kart çekti",
+      reverse: "{name} 10 attı: yön değişti",
+      tek: "{name}: TEK!",
       penaltyDraw: "{name} {n} kart çekti",
       out: "{name} kartlarını bitirdi",
       kept: "{name} BATMADI :)",
@@ -153,6 +156,9 @@ export const tr = {
       openPairsMe: "{n} çiftle açtın",
       pistiMe: "PİŞTİ! +{n}",
       jackMe: "Vale attın: {suit} olsun",
+      aceMe: "As attın: herkes 1 kart çekti, sıra yine sende",
+      reverseMe: "10 attın: yön değişti",
+      tekMe: "TEK dedin!",
       penaltyDrawMe: "{n} kart çektin",
       skipMe: "8 attın: sıradaki pas",
       noMoveMe: "{n} attın: oynayacak yer yok, sıra geçti",
@@ -204,7 +210,7 @@ export const tr = {
     notes: {
       dama_captured: "{name} rakibin bütün taşlarını aldı",
       dama_blocked: "{name} rakibini oynayamaz bıraktı",
-      dama_drawAlone: "İki tarafta da tek dama kaldı",
+      dama_drawAlone: "İki tarafta da tek taş kaldı",
       dama_drawQuiet: "{n}'şer hamledir alış yok",
       satranc_mate: "{name} mat etti",
       satranc_mateMe: "Mat ettin!",
@@ -248,6 +254,9 @@ export const tr = {
       pisti_points: "{name} tarafı: {n} puan",
       pisti_majority: "{name} tarafı en çok kartı aldı ({n}): +3",
       pisti_pisti: "{name} tarafı piştilerden {n} puan aldı",
+      pisti_pointsOwn: "{name}: {n} puan",
+      pisti_majorityOwn: "{name} en çok kartı aldı ({n}): +3",
+      pisti_pistiOwn: "{name} piştilerden {n} puan aldı",
       pisYedili_finished: "{name} elini bitirdi",
       pisYedili_double: "Vale ya da 7 ile bitti: cezalar iki katı",
       pisYedili_blocked: "Kart kalmadı, kimse atamadı: herkes elindeki cezayı yazar",
@@ -273,6 +282,9 @@ export const tr = {
       pisti_pointsMe: "Senin tarafın: {n} puan",
       pisti_majorityMe: "En çok kartı senin tarafın aldı ({n}): +3",
       pisti_pistiMe: "Senin tarafın piştilerden {n} puan aldı",
+      pisti_pointsOwnMe: "Senin puanın: {n}",
+      pisti_majorityOwnMe: "En çok kartı sen aldın ({n}): +3",
+      pisti_pistiOwnMe: "Piştilerden {n} puan aldın",
       pisYedili_finishedMe: "Elini bitirdin",
       tavla_wonMe: "Oyunu aldın: {n} sayı",
       tavla_marsMe: "Mars yaptın: {n} sayı",
@@ -293,6 +305,7 @@ export const tr = {
       batak_zeroMe: "Hiç el alamadın: −{n}",
       batak_keptMe: "{n} dedin, tuttun",
       batak_missedMe: "{n} dedin, tutamadın",
+      batak_overMe: "{n} dedin, en az 3 fazla aldın: battın",
       papazKimde_loserMe: "Papaz senin elinde kaldı",
       tavla_won: "{name} oyunu aldı: {n} sayı",
       tavla_mars: "{name} mars yaptı: {n} sayı",
@@ -307,6 +320,7 @@ export const tr = {
       batak_zero: "{name} hiç el alamadı: −{n}",
       batak_kept: "{name} {n} dedi, tuttu",
       batak_missed: "{name} {n} dedi, tutamadı",
+      batak_over: "{name} {n} dedi, en az 3 fazla aldı: battı",
     },
   },
   tiles: {
@@ -433,6 +447,15 @@ export const tr = {
     onlySeven: "Yalnız 7 atabilirsin ya da cezayı çekersin",
     onlyDrawn: "Yalnız çektiğin kartı atabilirsin",
     mustMatch: "Renk {suit} ya da aynı sayı olmalı",
+    sayTek: "Tek de",
+    saidTek: "Tek dedin",
+    tekHint: "İki kartın kaldı: atmadan önce Tek de",
+    tekReady: "Tek dedin: şimdi kartını at",
+    forgotTek: "Tek demeyi unuttun: bu kartla bitiremezsin, kart çek",
+    forgotShort: "Tek demedin",
+    tek: "Tek!",
+    dirRight: "Sıra sağa dönüyor",
+    dirLeft: "Sıra sola dönüyor",
   },
   tavla: {
     matchOf: "{n} sayılık maç · {game}. oyun",
@@ -460,6 +483,7 @@ export const tr = {
     pickTargetSum: "Yeşil yer tek zar, altın çerçeveli yer iki zar birden",
     canGoSum: "buraya iki zarla tek seferde gidilir ({dice})",
     routing: "Pul ilerliyor…",
+    hitStays: "Vur-kaç yasak: kıran pul bu tur yerinde kalır",
     autoDone: "Zarlar oynandı, sıra birazdan geçer. İstersen Geri al",
     pickBar: "Kırık pulun var: önce ortadaki şeritteki pula dokun",
     moveTo: "{n}. haneye ({die})",
@@ -489,6 +513,7 @@ export const tr = {
     tricksOf: "{n}/{of} el",
     yourBid: "İhale sende: kaç el alacağını söyle ya da pas de",
     yourPromise: "Kaç el alacağını söyle",
+    overWarning: "Dikkat: sözünden 3 fazla alan da batar!",
     yourTrump: "İhale senin: kozu seç",
     lead: "Sıra sende: eli sen aç",
     bidding: "{name} ihaleyi düşünüyor",
@@ -773,6 +798,7 @@ export const tr = {
       partners: { name: "Eşli", hint: "Karşındaki eşin olur, puanlarınız toplanır" },
     },
     pisti: {
+      mode: { name: "4 kişide", hint: "Eşlide karşındaki eşindir. Teklide herkes kendi adına oynar", options: { partners: "Eşli", solo: "Tekli" } },
       target: { name: "Oyun kaç puan", hint: "El sonunda biri bu puana ulaşınca oyun biter", option: "{n} puan" },
     },
     pisYedili: {
@@ -801,9 +827,10 @@ export const tr = {
     tavla: {
       matchTo: { name: "Maç kaç sayı", hint: "Bu sayıya ilk ulaşan maçı alır", option: "{n} sayı" },
       mars: { name: "Mars", hint: "Rakip hiç pul toplamadan bitirirsen 2 sayı" },
+      hitRun: { name: "Vur-kaç", hint: "Kendi evinde pul kıran, aynı turda o pulla kaçabilir" },
     },
     batak: {
-      mode: { name: "Oyun türü", hint: "Eşlide karşındaki eşindir, ihaleyi alanın eşi elini açar. Koz maçada ihale yoktur, herkes söz verir", options: { auction: "İhaleli tekli", partners: "İhaleli eşli", spades: "Koz maça" } },
+      mode: { name: "Oyun türü", hint: "Eşlide karşındaki eşindir, ihaleyi alanın eşi elini açar. Koz maçada ihale yoktur, herkes söz verir; 3 fazla alan da batar", options: { auction: "İhaleli tekli", partners: "İhaleli eşli", spades: "Koz maça" } },
       minBid: { name: "En düşük ihale", hint: "Eşli oyunda genelde 8'den başlanır" },
       rounds: { name: "Kaç el", hint: "Sonunda en çok puanı olan kazanır", option: "{n} el" },
       mustBeat: { name: "Büyütme zorunlu", hint: "Yerdeki kartı geçebilen geçmek zorunda" },
@@ -876,7 +903,7 @@ export const tr = {
     pisti: [
       {
         title: "Amaç",
-        lines: ["Yerdeki kartları toplayıp puan kazanmak. {target} puana ilk ulaşan kazanır.", "Dört kişide karşındaki eşindir."],
+        lines: ["Yerdeki kartları toplayıp puan kazanmak. {target} puana ilk ulaşan kazanır.", "Dört kişide karşındaki eşindir. Masa ayarlarından tekli seçersen herkes kendi adına oynar."],
       },
       {
         title: "Oynamak",
@@ -908,7 +935,7 @@ export const tr = {
       },
       {
         title: "Oynamak",
-        lines: ["İlk eli dağıtandan sonraki (sağındaki) açar. Eli alan sonrakini açar. Oyun saatin tersine döner.", "Yerdeki renge uymak zorunludur. Rengin yoksa istediğin kartı atarsın; kozlamak ya da büyütmek zorunlu değildir."],
+        lines: ["İlk kartı kozu seçen (8 el alacak olan) atar. Eli alan sonrakini açar. Oyun saatin tersine döner.", "Yerdeki renge uymak zorunludur. Yerdeki kartı geçebiliyorsan geçmek zorundasın.", "O renk sende yoksa koz atarsın. Koz da yoksa istediğin kartı atarsın."],
       },
       {
         title: "Kart değişimi",
@@ -922,7 +949,7 @@ export const tr = {
       },
       {
         title: "Oynamak",
-        lines: ["Dağıtımdan sonra elindeki çiftler (aynı sayıdan iki kart) kendiliğinden atılır.", "Sırası gelen, sonraki oyuncunun kapalı kartlarından birini çeker. Eşi elindeyse ikisi birlikte atılır.", "Sıra kartını çektiğin oyuncuya geçer. Kartları biten çıkar."],
+        lines: ["Dağıtımdan sonra elindeki çiftler (aynı sayıdan iki kart) kendiliğinden atılır.", "Sırası gelen, bir önceki oyuncunun kapalı kartlarından birini çeker. Eşi elindeyse ikisi birlikte atılır.", "Sonra sıra sıradakine geçer, o da senden çeker. Kartları biten çıkar."],
       },
       {
         title: "Puan",
@@ -936,7 +963,7 @@ export const tr = {
       },
       {
         title: "Oynamak",
-        lines: ["Ortadaki kartla aynı renk ya da aynı sayıda bir kart at.", "Atacak kartın yoksa desteden bir kart çek. Çektiğin uyuyorsa atabilirsin, yoksa sıra geçer."],
+        lines: ["Ortadaki kartla aynı renk ya da aynı sayıda bir kart at.", "Atacak kartın yoksa desteden bir kart çek. Çektiğin uyuyorsa atabilirsin, yoksa sıra geçer.", "Son iki kartından birini atarken önce Tek de düğmesine bas. Demezsen son kartınla bitiremez, kart çekersin."],
       },
       {
         title: "Özel kartlar",
@@ -945,6 +972,8 @@ export const tr = {
           "?stackSevens Elinde 7 varsa atar, ceza büyüyerek sonrakine geçer.",
           "Vale: her kartın üstüne atılır, rengi sen seçersin.",
           "?eightSkips 8: sıradaki oyuncu pas geçer.",
+          "10: oyunun yönü değişir (iki kişide etkisi yoktur).",
+          "As: diğer herkes 1 kart çeker, sen bir daha oynarsın.",
         ],
       },
       {
@@ -969,7 +998,7 @@ export const tr = {
       },
       {
         title: "Kapı ve kırma",
-        lines: ["İki ya da daha çok pulun olan hane kapıdır; rakip oraya giremez.", "Tek duran pula gelirsen onu kırarsın: ortaya çıkar.", "Kırık pulun varsa önce onu rakibin evinden içeri sokarsın."],
+        lines: ["İki ya da daha çok pulun olan hane kapıdır; rakip oraya giremez.", "Tek duran pula gelirsen onu kırarsın: ortaya çıkar.", "Kırık pulun varsa önce onu rakibin evinden içeri sokarsın.", "?!hitRun Vur-kaç yasaktır: kendi evinde kırdığın yerde en az bir pulun tur sonuna kadar kalır."],
       },
       {
         title: "Sayı",
@@ -1038,7 +1067,7 @@ export const tr = {
       },
       {
         title: "Puan",
-        lines: ["İhaleyi alan sözünü tutarsa söylediği kadar artı, tutamazsa o kadar eksi yazar.", "Diğerleri aldığı el kadar artı yazar.", "?zeroPenalty Hiç el alamayan ihale kadar eksi yazar.", "{rounds} el sonunda en çok puanı olan kazanır."],
+        lines: ["İhaleyi alan sözünü tutarsa aldığı el kadar artı (6 deyip 8 alırsa +8), tutamazsa söylediği kadar eksi yazar.", "Diğerleri aldığı el kadar artı yazar.", "?zeroPenalty Hiç el alamayan ihale kadar eksi yazar.", "{rounds} el sonunda en çok puanı olan kazanır."],
       },
       {
         title: "Eşli oyun",
@@ -1051,7 +1080,7 @@ export const tr = {
       },
       {
         title: "Masa ayarları",
-        lines: ["Koz maça: ihale yoktur, koz hep maçadır. Herkes kaç el alacağını söyler."],
+        lines: ["Koz maça: ihale yoktur, koz hep maçadır. Herkes kaç el alacağını söyler.", "Koz maçada sözünü tutan söylediği kadar artı, tutamayan o kadar eksi yazar. Sözünden 3 ya da daha fazla alan da batar."],
       },
     ],
     okey: [
@@ -1146,7 +1175,7 @@ export const tr = {
       },
       {
         title: "Berabere",
-        lines: ["İki tarafta da tek dama kalıp alış yoksa, aynı konum üç kez gelirse ya da 20'şer hamle alışsız ve taş yürütmeden geçerse oyun berabere biter."],
+        lines: ["İki tarafta da tek taş kalıp sıradaki hemen alamıyorsa, aynı konum üç kez gelirse ya da 20'şer hamle alışsız ve taş yürütmeden geçerse oyun berabere biter."],
       },
     ],
     satranc: [

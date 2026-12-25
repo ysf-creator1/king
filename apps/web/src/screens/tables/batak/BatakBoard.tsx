@@ -68,7 +68,14 @@ export function BatakBoard({ view, seats, canAct, act, settings, say }: BoardPro
   else if (canAct) status = view.step === "bid" ? (spades ? t.yourPromise : t.yourBid) : view.step === "trump" ? t.yourTrump : view.trick.length === 0 ? t.lead : strings.table.yourTurn;
   else if (view.phase === "play" && view.turn !== null) status = format(view.step === "bid" ? (spades ? t.promising : t.bidding) : view.step === "trump" ? t.choosing : strings.tables.playing, { name });
 
-  const panel = !canAct ? undefined : view.step === "bid" ? <Auction key={view.round} view={view} act={act} /> : view.step === "trump" ? <TrumpChoice view={view} act={act} /> : undefined;
+  // Koz maçada ilk sözler söylenirken herkes ortada görür: 3 fazla alan da batar.
+  const warning = spades && view.step === "bid" && view.round === 0 ? <p className={c.warning}>{t.overWarning}</p> : undefined;
+  const panel = !canAct ? undefined : view.step === "bid" ? (
+    <>
+      {warning}
+      <Auction key={view.round} view={view} act={act} />
+    </>
+  ) : view.step === "trump" ? <TrumpChoice view={view} act={act} /> : undefined;
   return (
     <CardTable
       view={view}
@@ -86,6 +93,7 @@ export function BatakBoard({ view, seats, canAct, act, settings, say }: BoardPro
       mine={canAct}
       plateLine={plateLine}
       panel={panel}
+      center={warning}
       badge={<TrumpBadge trump={view.trump} />}
       onPlay={(card) => act({ type: "play", card })}
       say={say}

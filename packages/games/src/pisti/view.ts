@@ -3,11 +3,19 @@ import { isRecord, type BaseView, type RuleField } from "../core.js";
 import { isCardId, rankOf, suitOf, type CardId } from "../cards/tricks.js";
 
 export interface PistiRules {
+  /** 4 kişide: `partners` karşılıklılar eş, `solo` herkes kendi adına. 2 kişide anlamı yok. */
+  readonly mode: "partners" | "solo";
   /** Bu puana ulaşan olunca (el sonunda) oyun biter. */
   readonly target: number;
 }
 
-export const PISTI_FIELDS: readonly RuleField<PistiRules>[] = [{ key: "target", kind: "choice", options: [51, 101, 151], fallback: 151 }];
+export const PISTI_FIELDS: readonly RuleField<PistiRules>[] = [
+  { key: "mode", kind: "choice", options: ["partners", "solo"], fallback: "partners" },
+  { key: "target", kind: "choice", options: [51, 101, 151], fallback: 151 },
+];
+
+/** Karşılıklı oturanlar eş mi. Eski kayıtta `mode` yoktur: 4 kişi hep eşliydi. */
+export const pistiPartners = (rules: PistiRules, players: number): boolean => players === 4 && rules.mode !== "solo";
 
 export const JACK = 11;
 
@@ -36,7 +44,7 @@ export interface PistiView extends BaseView<PistiRules> {
   /** Bu elde açık oynanmış bütün kartlar (yapay zekâ ve sayaç için). */
   readonly seen: readonly CardId[];
   readonly lastPlay: LastPlay | null;
-  /** Eşli oyunda (4 kişi) karşılıklılar takım. */
+  /** Eşli oyunda karşılıklılar takım. */
   readonly partners: boolean;
 }
 

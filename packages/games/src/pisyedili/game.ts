@@ -3,7 +3,7 @@ import { ALL_CARD_IDS, type CardId, type Suit } from "@king/engine";
 import { IllegalMove, clone, emit, leaders, randomInt, shuffled, type GameEvent, type GameModule, type Phase, type RoundResult } from "../core.js";
 import { rankOf, suitOf } from "../cards/tricks.js";
 import { decidePisYedili } from "./ai.js";
-import { EIGHT, JACK, PIS_YEDILI_FIELDS, SEVEN, canPlay, parsePisYediliMove, penalty, type PisYediliMove, type PisYediliRules, type PisYediliView } from "./view.js";
+import { ACE, EIGHT, JACK, PIS_YEDILI_FIELDS, SEVEN, TEN, canPlay, parsePisYediliMove, penalty, pisYediliNext, type PisYediliMove, type PisYediliRules, type PisYediliView } from "./view.js";
 
 export interface PisYediliState {
   readonly rules: PisYediliRules;
@@ -24,19 +24,23 @@ export interface PisYediliState {
   lacking: Suit[][];
   /** Üst üste kaç oyuncu oynayamadan geçti (deste ve yığın tükenmiş): herkes geçerse el kilitlenir. */
   passes?: number;
+  /** Yön: 1 sağa, −1 sola; 10 değiştirir. Eski kayıtta yoktur (sağa). */
+  dir?: 1 | -1;
+  /** Kim "Tek" dedi. Eski kayıtta yoktur: o el "Tek" aranmaz. */
+  said?: boolean[];
   result: RoundResult | null;
   winners: number[] | null;
   events: GameEvent[];
   eventId: number;
 }
 
-const next = (state: PisYediliState, seat: number, steps = 1) => (seat + steps) % state.players;
+const next = (state: PisYediliState, seat: number, steps = 1) => pisYediliNext({ players: state.players, dir: state.dir ?? 1 }, seat, steps);
 
 function deal(state: PisYediliState): void {
   state.deck = shuffled(state, ALL_CARD_IDS);
   state.hands = Array.from({ length: state.players }, () => state.deck.splice(0, state.rules.handSize));
-  // Açılan kart özel olmasın (7, 8, vale): sıradan bir kartla başlanır.
-  let at = state.deck.findIndex((c) => ![SEVEN, EIGHT, JACK].includes(rankOf(c)));
+  // Açılan kart özel olmasın (7, 8, 10, vale, as): sıradan bir kartla başlanır.
+  let at = state.deck.findIndex((c) => ![SEVEN, EIGHT, TEN, JACK, ACE].includes(rankOf(c)));
   if (at === -1) at = 0;
   state.discards = state.deck.splice(at, 1);
   state.suit = suitOf(state.discards[0]!);
@@ -44,6 +48,8 @@ function deal(state: PisYediliState): void {
   state.drawn = null;
   state.lacking = Array.from({ length: state.players }, () => []);
   state.passes = 0;
+  state.dir = 1;
+  state.said = Array.from({ length: state.players }, () => false);
   state.turn = next(state, state.dealer);
   state.result = null;
   state.phase = "play";
@@ -86,7 +92,11 @@ function drawOne(state: PisYediliState, seat: number): CardId | null {
     emit(state, "reshuffle", seat);
   }
   const card = state.deck.shift() ?? null;
-  if (card !== null) state.hands[seat]!.push(card);
+  if (card !== null) {
+    state.hands[seat]!.push(card);
+    // Eli büyüyenin "Tek"i düşer: yine tek karta inerse yeniden söyler.
+    if (state.said) state.said[seat] = false;
+  }
   return card;
 }
 
@@ -149,6 +159,8 @@ function apply(input: PisYediliState, seat: number, move: PisYediliMove): PisYed
       if (state.drawn !== null && move.card !== state.drawn) throw new IllegalMove("drawn");
       const at = hand.indexOf(move.card);
       if (at === -1 || !canPlay(move.card, view(state))) throw new IllegalMove("card");
+      // Son kartını "Tek" demeden atamaz.
+      if (hand.length === 1 && state.said && !state.said[seat]) throw new IllegalMove("tek");
       const rank = rankOf(move.card);
       if (rank === JACK && move.suit === undefined) throw new IllegalMove("suit");
       hand.splice(at, 1);
@@ -158,12 +170,23 @@ function apply(input: PisYediliState, seat: number, move: PisYediliMove): PisYed
       state.suit = rank === JACK ? move.suit! : suitOf(move.card);
       state.lacking = state.lacking.map((l) => l.filter((s) => s !== state.suit || l === state.lacking[seat]));
       state.lacking[seat] = state.lacking[seat]!.filter((s) => s !== suitOf(move.card));
-      emit(state, rank === JACK ? "jack" : rank === SEVEN ? "seven" : rank === EIGHT && state.rules.eightSkips ? "skip" : "play", seat, rank === JACK ? state.suit : move.card);
+      const turns = rank === TEN && state.players > 2;
+      emit(state, rank === JACK ? "jack" : rank === SEVEN ? "seven" : rank === ACE ? "ace" : turns ? "reverse" : rank === EIGHT && state.rules.eightSkips ? "skip" : "play", seat, rank === JACK ? state.suit : move.card);
+      if (hand.length === 1 && state.said) {
+        state.said[seat] = move.tek === true;
+        if (move.tek) emit(state, "tek", seat);
+      }
       if (hand.length === 0) {
         endRound(state, seat, move.card);
         return state;
       }
       if (rank === SEVEN) state.pending += state.rules.sevenDraw;
+      if (turns) state.dir = state.dir === -1 ? 1 : -1;
+      if (rank === ACE) {
+        // Herkes birer kart çeker, atan bir daha oynar.
+        for (let i = 1; i < state.players; i++) drawOne(state, next(state, seat, i));
+        return state;
+      }
       state.turn = next(state, seat, rank === EIGHT && state.rules.eightSkips ? 2 : 1);
       return state;
     }
@@ -185,6 +208,8 @@ function viewFor(state: PisYediliState, seat: number): PisYediliView {
     hand: state.hands[seat]!,
     handCounts: state.hands.map((h) => h.length),
     dealer: state.dealer,
+    dir: state.dir ?? 1,
+    said: state.said ?? state.hands.map(() => true),
     deckCount: state.deck.length,
     top: state.discards.at(-1)!,
     suit: state.suit,

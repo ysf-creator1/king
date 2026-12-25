@@ -15,7 +15,7 @@ Motorun doğru kaynağı. Kod: `packages/games/src/dama/`. Oynanan: **Türk dama
 ## Bitiş
 
 - Bütün taşları alınan ya da oynayamayan kaybeder. "Pes et" oyunu kaybettirir.
-- **Berabere:** iki tarafta tek dama kalıp alış yoksa; aynı konum üç kez gelirse; 40 yarım hamle (20'şer) alışsız ve taş yürütmeden geçerse. Herkes yarım puan alır.
+- **Berabere:** iki tarafta da tek taş kalıp (taş ya da dama) sıradaki hemen alamıyorsa (kullanıcı kararı, 26.12.2026; kaynak: [draughts.github.io](https://draughts.github.io/turkish-draughts.html)); aynı konum üç kez gelirse; 40 yarım hamle (20'şer) alışsız ve taş yürütmeden geçerse. Herkes yarım puan alır.
 
 ## Puan ve ayarlar
 

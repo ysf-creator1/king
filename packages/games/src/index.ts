@@ -13,7 +13,7 @@ export * from "./tavla/view.js";
 export { tavlaGame, turnuvaGame, type TurnuvaState, type TavlaState } from "./tavla/game.js";
 export * from "./pisti/view.js";
 export { pistiGame, type PistiState } from "./pisti/game.js";
-export { PIS_YEDILI_FIELDS, canPlay, playable as pisYediliPlayable, penalty, parsePisYediliMove, type PisYediliMove, type PisYediliRules, type PisYediliView } from "./pisyedili/view.js";
+export { PIS_YEDILI_FIELDS, canPlay, forgotTek, playable as pisYediliPlayable, penalty, parsePisYediliMove, type PisYediliMove, type PisYediliRules, type PisYediliView } from "./pisyedili/view.js";
 export { pisYediliGame, type PisYediliState } from "./pisyedili/game.js";
 export * from "./papaz/view.js";
 export * from "./kiz/view.js";

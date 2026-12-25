@@ -149,8 +149,8 @@ function apply(input: UcBesSekizState, seat: number, move: UcBesSekizMove): UcBe
       take(state.hands[seat]!, move.card);
       state.buried.push(move.card);
       if (state.hands[seat]!.length === HAND_SIZE) {
+        // İlk kartı kozu söyleyen (8 alacak olan) atar; sıra zaten onda.
         state.step = "play";
-        state.turn = after(state.dealer);
       }
       return state;
     case "play": {

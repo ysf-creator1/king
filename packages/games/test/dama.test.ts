@@ -70,6 +70,21 @@ describe("dama kuralları", () => {
     expect(stuck.winners).toEqual([0]);
   });
 
+  it("teke tek kalınca (taş ya da dama) berabere; sıradaki hemen alabiliyorsa oyun sürer", () => {
+    // Taş taşa ve dama taşa: sıradaki hemen alamıyor.
+    const manToMan = damaGame.apply(withBoard({ c3: 1, c4: -1, h8: -1 }), 0, move("c3", "c5"));
+    const kingToMan = damaGame.apply(withBoard({ c3: 2, c5: -1, h8: -1 }), 0, move("c3", "c6"));
+    for (const end of [manToMan, kingToMan]) {
+      expect(end.result!.notes[0]!.code).toBe("drawAlone");
+      expect(end.winners).toEqual([]);
+    }
+    // Siyah dama h5'ten beyazı hemen alabiliyor: berabere değil, alır ve kazanır.
+    const s = damaGame.apply(withBoard({ c3: 1, c4: -1, h5: -2 }), 0, move("c3", "c5"));
+    expect(s.phase).toBe("play");
+    const won = damaGame.apply(s, 1, move("h5", "b5"));
+    expect(won.winners).toEqual([1]);
+  });
+
   it("dama damaya kalınca berabere; kazanan yok, yarımşar puan", () => {
     const s = damaGame.apply(withBoard({ a1: 2, c4: -1, h8: -2 }), 0, move("a1", "a2"));
     expect(s.phase).toBe("play");

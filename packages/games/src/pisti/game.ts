@@ -1,8 +1,8 @@
-/** Pişti motoru: 2 ya da 4 (eşli) kişi, 52 kart, 151'e kadar (docs/kurallar/pisti.md). */
+/** Pişti motoru: 2 ya da 4 (eşli ya da tekli) kişi, 52 kart, 151'e kadar (docs/kurallar/pisti.md). */
 import { ALL_CARD_IDS, type CardId } from "@king/engine";
 import { IllegalMove, clone, emit, leaders, randomInt, shuffled, type GameEvent, type GameModule, type Phase, type RoundNote, type RoundResult } from "../core.js";
 import { decidePisti } from "./ai.js";
-import { JACK, PISTI_FIELDS, captures, cardPoints, parsePistiMove, rankOf, teamOf, type LastPlay, type PistiMove, type PistiRules, type PistiView } from "./view.js";
+import { JACK, PISTI_FIELDS, captures, cardPoints, parsePistiMove, pistiPartners, rankOf, teamOf, type LastPlay, type PistiMove, type PistiRules, type PistiView } from "./view.js";
 
 export interface PistiState {
   readonly rules: PistiRules;
@@ -88,7 +88,7 @@ function create(rules: PistiRules, players: number, seed: number): PistiState {
 
 /** El sonu: kart puanları, çoğunluk (3), piştiler. Eşli oyunda takımın toplamı iki eşe de yazılır. */
 function scoreRound(state: PistiState): void {
-  const partners = state.players === 4;
+  const partners = pistiPartners(state.rules, state.players);
   const teams = [...new Set(Array.from({ length: state.players }, (_, s) => teamOf(s, partners)))];
   const cards = (team: number) => state.taken.flatMap((t, s) => (teamOf(s, partners) === team ? t : []));
   const counts = teams.map((team) => cards(team).length);
@@ -98,9 +98,11 @@ function scoreRound(state: PistiState): void {
     const pisti = state.pistis.reduce((sum, list, s) => sum + (teamOf(s, partners) === team ? list.reduce((a, b) => a + b, 0) : 0), 0);
     const points = cards(team).reduce((sum, c) => sum + cardPoints(c), 0);
     const majority = counts[i] === most && counts.filter((c) => c === most).length === 1 ? 3 : 0;
-    notes.push({ code: "points", seat: team, n: points + majority + pisti });
-    if (majority > 0) notes.push({ code: "majority", seat: team, n: counts[i]! });
-    if (pisti > 0) notes.push({ code: "pisti", seat: team, n: pisti });
+    // Eşlide takım ("Ayşe tarafı"), öbürlerinde oyuncunun kendisi yazılır.
+    const code = (name: string) => (partners ? name : `${name}Own`);
+    notes.push({ code: code("points"), seat: team, n: points + majority + pisti });
+    if (majority > 0) notes.push({ code: code("majority"), seat: team, n: counts[i]! });
+    if (pisti > 0) notes.push({ code: code("pisti"), seat: team, n: pisti });
     return points + majority + pisti;
   });
   const deltas = Array.from({ length: state.players }, (_, s) => teamPoints[teams.indexOf(teamOf(s, partners))]!);
@@ -172,7 +174,7 @@ function viewFor(state: PistiState, seat: number): PistiView {
     pistis: state.pistis,
     seen: state.seen,
     lastPlay: state.lastPlay,
-    partners: state.players === 4,
+    partners: pistiPartners(state.rules, state.players),
   };
 }
 
@@ -180,7 +182,7 @@ export const pistiGame: GameModule<PistiState, PistiView, PistiMove, PistiRules>
   id: "pisti",
   seats: [2, 4],
   fields: PISTI_FIELDS,
-  partnered: (_rules, players) => players === 4,
+  partnered: pistiPartners,
   create,
   acting: (state) => (state.phase === "play" ? [state.turn] : []),
   apply,

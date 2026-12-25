@@ -13,6 +13,7 @@ import {
   allTurns,
   applyStep,
   gamePoints,
+  mayHitRun,
   parseTavlaMove,
   sideKey,
   startSide,
@@ -92,7 +93,7 @@ function setUp(state: State, crawford = false, starter: number | null = null): v
 
 /** Oynanacak yer yoksa sıra geçer. */
 function skipIfStuck(state: State): void {
-  if (allTurns(sideOf(state, state.turn), state.dice).length > 0) return;
+  if (allTurns(sideOf(state, state.turn), state.dice, mayHitRun(state.rules)).length > 0) return;
   // Kırık pulu girecek yer yoksa ayrı söylenir: oyuncu nedenini görsün.
   emit(state, sideOf(state, state.turn).me[BAR]! > 0 ? "noMoveBar" : "noMove", state.turn, state.dice.join("-"));
   state.turn = 1 - state.turn;
@@ -156,11 +157,12 @@ function apply<R extends AnyRules>(input: TavlaState<R>, seat: number, move: Tav
   // Adımlar sırayla geçerli olmalı ve sonuç izinli bir sıranınkiyle aynı olmalı (zarın çoğu, büyük zar).
   let side: Side | null = sideOf(state, seat);
   const hitsBefore = side.op[25]!;
+  const hitRun = mayHitRun(state.rules);
   for (const step of move.steps) {
-    side = side && applyStep(side, step);
+    side = side && applyStep(side, step, hitRun);
     if (side === null) throw new IllegalMove("step");
   }
-  const allowed = allTurns(sideOf(state, seat), state.dice);
+  const allowed = allTurns(sideOf(state, seat), state.dice, hitRun);
   const used = [...move.steps.map((s) => s.die)].sort().join();
   if (!allowed.some((t) => sideKey(t.result) === sideKey(side!) && [...t.steps.map((s) => s.die)].sort().join() === used)) throw new IllegalMove("turn");
   state.sides[seat] = [...side!.me];

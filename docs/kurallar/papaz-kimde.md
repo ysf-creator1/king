@@ -15,9 +15,11 @@ biri elde kalır.
 ## Oyun
 
 - Dağıtandan sonraki oyuncu (ekranda sağındaki; oyun saatin tersine döner) başlar.
-- Sırası gelen, **sonraki oyuncunun** (elinde kart olan ilk oyuncu) kapalı kartlarından birini çeker.
+- Sırası gelen, **bir önceki oyuncunun** (geriye doğru elinde kart olan ilk oyuncu) kapalı kartlarından birini çeker.
 - Çektiği kartın eşi elindeyse ikisini birlikte atar; yoksa kart eline geçer.
-- Sıra kartını çektiği oyuncuya geçer.
+- Sıra sonraki oyuncuya geçer; o da az önce çekenden çeker (kullanıcı kararı, 26.12.2026; kaynaklar:
+  [pagat.com](https://www.pagat.com/passing/oldmaid.html),
+  [milliyet.com.tr](https://www.milliyet.com.tr/oyun/papaz-kimde-nasil-oynanir-papaz-kimde-oyunu-kurallari-nelerdir-6482607)).
 - Kartları biten oyuncu çıkar ve atlanır.
 - Kartı kalan tek oyuncu kalınca el biter: elinde papaz kalmıştır, ona **bir kayıp** yazılır.
 

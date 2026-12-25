@@ -108,11 +108,13 @@ describe("batak oynanışı", () => {
 });
 
 describe("batak puanı", () => {
-  it("ihale tutarsa +, batarsa −; diğerleri aldığı kadar; hiç alamayan ihale kadar eksi", () => {
+  it("ihale tutarsa aldığı kadar +, batarsa −ihale; diğerleri aldığı kadar; hiç alamayan ihale kadar eksi", () => {
     const set = { declarer: 0, contract: 6 };
     expect(finish(ending({}, [5, 4, 3, 0], set)).result!.deltas).toEqual([6, 4, 3, -6]);
     expect(finish(ending({}, [4, 5, 3, 0], set)).result).toMatchObject({ deltas: [-6, 5, 3, -6], winner: null });
     expect(finish(ending({ zeroPenalty: false }, [5, 4, 3, 0], set)).result!.deltas).toEqual([6, 4, 3, 0]);
+    // 6 deyip 8 alan 8 yazar.
+    expect(finish(ending({}, [7, 2, 3, 0], set)).result!.deltas).toEqual([8, 2, 3, -6]);
   });
 
   it("eşli: el ve puan takımın", () => {
@@ -156,6 +158,14 @@ describe("batak puanı", () => {
   it("koz maça: herkes kendi sözünü tutar", () => {
     const done = finish(ending({ mode: "spades" }, [2, 4, 3, 3], { bids: [3, 5, 2, 3], declarer: null, contract: null }));
     expect(done.result).toMatchObject({ deltas: [3, -5, 2, 3], winner: null });
+  });
+
+  it("koz maça: sözünden 3 ya da daha fazla alan da batar, 2 fazlası batırmaz", () => {
+    const spades = (tricks: number[], bids: number[]) => finish(ending({ mode: "spades" }, tricks, { bids, declarer: null, contract: null })).result!;
+    const two = spades([4, 4, 3, 1], [3, 1, 3, 1]);
+    expect(two.deltas).toEqual([3, -1, 3, 1]);
+    expect(two.notes.map((n) => n.code)).toEqual(["kept", "over", "kept", "kept"]);
+    expect(spades([5, 4, 2, 1], [3, 4, 4, 1])).toMatchObject({ deltas: [-3, 4, -4, 1], notes: [{ code: "over", seat: 0, n: 3 }, { code: "kept" }, { code: "missed" }, { code: "kept" }] });
   });
 
   it("seçilen el sayısında biter; en çok puan kazanır", () => {

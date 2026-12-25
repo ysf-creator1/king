@@ -3,7 +3,7 @@ import { ALL_CARD_IDS, suitOf, type CardId, type Suit } from "@king/engine";
 import { IllegalMove, clone, emit, leaders, randomInt, shuffled, type GameEvent, type GameModule, type Phase, type RoundNote, type RoundResult } from "../core.js";
 import { legalCards, sortHand, winnerOf, type DoneTrick, type Play } from "../cards/tricks.js";
 import { decideBatak } from "./ai.js";
-import { BATAK_FIELDS, PASS, isTeamGame, lowestBid, openSeatOf, parseBatakMove, playerFor, sideTricks, teamsOf, trickRules, type BatakMove, type BatakRules, type BatakView } from "./view.js";
+import { BATAK_FIELDS, PASS, isTeamGame, lowestBid, openSeatOf, parseBatakMove, playerFor, sideTricks, spadesPoints, teamsOf, trickRules, type BatakMove, type BatakRules, type BatakView } from "./view.js";
 
 const PLAYERS = 4;
 
@@ -120,8 +120,8 @@ function scoreRound(state: BatakState): void {
   if (rules.mode === "spades") {
     tricks.forEach((n, seat) => {
       const bid = state.bids[seat]!;
-      deltas[seat] = n >= bid ? bid : -bid;
-      notes.push({ code: n >= bid ? "kept" : "missed", seat, n: bid });
+      deltas[seat] = spadesPoints(bid, n);
+      notes.push({ code: n < bid ? "missed" : deltas[seat] > 0 ? "kept" : "over", seat, n: bid });
     });
     const best = leaders(deltas);
     winner = best.length === 1 ? best[0]! : null;
@@ -131,8 +131,8 @@ function scoreRound(state: BatakState): void {
     notes.push({ code: made ? "made" : "failed", seat: declarer!, n: contract! });
     for (let seat = 0; seat < PLAYERS; seat++) {
       const mine = sideTricks(state, seat);
-      // Eşlide tutan takım aldığı bütün elleri yazar; teklide yalnız sözünü.
-      if (teams[seat] === teams[declarer!]) deltas[seat] = !made ? -contract! : isTeamGame(rules) ? mine : contract!;
+      // Sözünü tutan aldığı bütün elleri yazar (6 deyip 8 alan +8).
+      if (teams[seat] === teams[declarer!]) deltas[seat] = made ? mine : -contract!;
       else if (mine === 0 && rules.zeroPenalty) {
         deltas[seat] = -contract!;
         notes.push({ code: "zero", seat, n: contract! });

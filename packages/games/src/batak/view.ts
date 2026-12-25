@@ -62,6 +62,11 @@ export interface BatakView extends BaseView<BatakRules> {
   readonly openHand: readonly CardId[];
 }
 
+/** Koz maçada sözünden bu kadar fazla alan da batar. */
+export const SPADES_OVER = 3;
+/** Koz maçada elin puanı: söz tutulduysa (3'ten az fazlayla) söz kadar artı, yoksa söz kadar eksi. */
+export const spadesPoints = (bid: number, tricks: number): number => (tricks >= bid && tricks < bid + SPADES_OVER ? bid : -bid);
+
 export const isTeamGame = (rules: BatakRules): boolean => rules.mode === "partners";
 /** Aynı takım aynı sayı. */
 export const teamsOf = (rules: BatakRules): number[] => [0, 1, 2, 3].map((s) => (isTeamGame(rules) ? s % 2 : s));

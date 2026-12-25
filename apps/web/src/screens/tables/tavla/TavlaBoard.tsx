@@ -1,4 +1,4 @@
-import { BAR, OFF, allTurns, applyStep, canDouble, nextSteps, pips, sumRoutes, type Side, type Step, type SumRoute, type TavlaMove, type TavlaView } from "@king/games";
+import { BAR, OFF, allTurns, applyStep, canDouble, diceValues, mayHitRun, mustStay, nextSteps, pips, sumRoutes, type Side, type Step, type SumRoute, type TavlaMove, type TavlaView } from "@king/games";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { autoPassDelay, motionScale } from "../../../game/motion";
 import { trainingActive } from "../../../game/training";
@@ -72,7 +72,7 @@ const ROUTE_STEP = 300;
 /** Zarın yuvarlanıp durması (ms, temel hızda): Tavla.module.css `.die` ile aynı. */
 const DICE_SETTLE = 250;
 
-export function TavlaBoard({ view, seats, canAct, act, settings }: BoardProps<AnyTavlaView, TavlaMove>) {
+export function TavlaBoard({ view, seats, canAct, act, settings, say }: BoardProps<AnyTavlaView, TavlaMove>) {
   const helps = useGame((st) => trainingActive(st.training));
   const cube = view.cube;
   const offer = cube?.offer ?? null;
@@ -80,12 +80,13 @@ export function TavlaBoard({ view, seats, canAct, act, settings }: BoardProps<An
   const opponent = 1 - view.me;
   const start = view.sides[view.me]!;
   const moving = canAct && offer === null && view.step === "move";
-  const turns = useMemo(() => (moving ? allTurns(start, view.dice) : []), [moving, start, view.dice]);
+  const hitRun = mayHitRun(view.rules);
+  const turns = useMemo(() => (moving ? allTurns(start, view.dice, hitRun) : []), [moving, start, view.dice, hitRun]);
   const [plan, setPlan] = useState<{ key: string; steps: Step[] }>({ key: "", steps: [] });
   const key = `${view.round}-${view.events.at(-1)?.id ?? 0}`;
   const done = useMemo(() => (plan.key === key ? plan.steps : []), [plan, key]);
   const [picked, setPicked] = useState<{ key: string; from: number } | null>(null);
-  const side: Side = useMemo(() => done.reduce<Side>((at, step) => applyStep(at, step) ?? at, start), [done, start]);
+  const side: Side = useMemo(() => done.reduce<Side>((at, step) => applyStep(at, step, hitRun) ?? at, start), [done, start, hitRun]);
   const options = moving ? nextSteps(turns, done) : [];
   const from = picked?.key === `${key}-${done.length}` ? picked.from : null;
   const targets = from === null ? [] : options.filter((o) => o.from === from);
@@ -153,6 +154,13 @@ export function TavlaBoard({ view, seats, canAct, act, settings }: BoardProps<An
     return () => clearTimeout(timer);
   }, [waitFor.id, waitFor.ms, settled]);
   const settling = waitFor.id !== settled && waitFor.ms > 0;
+  // Kalan zar yalnız vur-kaç yasağı yüzünden oynanmıyorsa nedeni yazılır.
+  const heldByHit = (() => {
+    if (!finished || !side.stay) return false;
+    const left = diceValues(view.dice);
+    for (const d of done) left.splice(left.indexOf(d.die), 1);
+    return left.some((die) => side.stay!.some((point) => mustStay(side, point) && applyStep({ me: side.me, op: side.op }, { from: point, die }) !== null));
+  })();
   const opSettling = settling && waitFor.id.startsWith("e");
   const diceSettling = settling && !opSettling;
 
@@ -189,7 +197,10 @@ export function TavlaBoard({ view, seats, canAct, act, settings }: BoardProps<An
       return;
     }
     if (movable.has(point)) setPicked({ key: `${key}-${done.length}`, from: point });
-    else setPicked(null);
+    else {
+      setPicked(null);
+      if (mustStay(side, point) && done.length < diceValues(view.dice).length) say(t.hitStays);
+    }
   };
   const undo = () => {
     setPlan({ key, steps: done.slice(0, -1) });
@@ -229,7 +240,7 @@ export function TavlaBoard({ view, seats, canAct, act, settings }: BoardProps<An
   else if (answering) status = format(t.offered, { name: seats.names[opponent]!, n: cube!.value * 2, lose: cube!.value });
   else if (offer === view.me) status = format(t.waitAnswer, { name: seats.names[opponent]! });
   else if (canAct && view.step === "roll") status = before ? `${before}. ${t.roll}` : t.roll;
-  else if (finished) status = autoPass ? t.autoDone : t.done;
+  else if (finished) status = heldByHit ? t.hitStays : autoPass ? t.autoDone : t.done;
   else if (moving && from === null && side.me[BAR]! > 0) status = t.pickBar;
   else if (moving && pending.length > 0) status = t.routing;
   else if (moving) status = from === null ? t.pick : routes.length > 0 && helps ? t.pickTargetSum : t.pickTarget;

@@ -7,7 +7,7 @@
 import { pickRandom, type Level } from "../core.js";
 import { SUITS, rankOf, suitOf, type CardId, type Suit } from "../cards/tricks.js";
 import { bestCard, dealUnknown, playout, policyCard, toHand, type SimTable } from "../cards/sim.js";
-import { MAX_BID, PASS, lowestBid, playableCards, teamsOf, trickRules, type BatakMove, type BatakView } from "./view.js";
+import { MAX_BID, PASS, SPADES_OVER, lowestBid, playableCards, spadesPoints, teamsOf, trickRules, type BatakMove, type BatakView } from "./view.js";
 
 /** Bu kozla alınması beklenen el sayısı. */
 export function countTricks(hand: readonly CardId[], trump: Suit): number {
@@ -45,6 +45,8 @@ function tableOf(view: BatakView): SimTable {
     rules: trickRules(view.rules),
     team: teamsOf(view.rules),
     declarer: view.declarer,
+    // Koz maçada sözünü tutan, 3 fazla alıp batmamak için bir fazladan sonra el almaktan kaçar.
+    ...(view.rules.mode === "spades" && view.step === "play" ? { enough: view.bids.map((b) => b! + 1) } : {}),
   };
 }
 
@@ -59,8 +61,8 @@ function utilityOf(view: BatakView): (tricks: readonly number[]) => number {
     for (let seat = 0; seat < tricks.length; seat++) {
       let points: number;
       const won = side(tricks, seat);
-      if (rules.mode === "spades") points = won >= bids[seat]! ? bids[seat]! : -bids[seat]!;
-      else if (teams[seat] === teams[declarer!]) points = won < contract! ? -contract! : rules.mode === "partners" ? won : contract!;
+      if (rules.mode === "spades") points = spadesPoints(bids[seat]!, won);
+      else if (teams[seat] === teams[declarer!]) points = won < contract! ? -contract! : won;
       else points = won === 0 && rules.zeroPenalty ? -contract! : won;
       if (teams[seat] === teams[me]) total += points / (rules.mode === "partners" ? 2 : 1);
       else {
@@ -68,8 +70,9 @@ function utilityOf(view: BatakView): (tricks: readonly number[]) => number {
         others++;
       }
     }
-    // Fazladan el puan getirmez ama söz tutmayı güvenceye alır.
-    return total + 0.02 * side(tricks, me) * Math.sign(others);
+    // Eşitlikte bir el fazlası söz tutmayı güvenceye alır; koz maçada fazlası tehlikedir.
+    const spare = rules.mode === "spades" ? Math.min(side(tricks, me), bids[me]! + 1) : side(tricks, me);
+    return total + 0.02 * spare * Math.sign(others);
   };
 }
 
@@ -112,8 +115,10 @@ function bidFor(view: BatakView, level: Level, random: () => number): number {
     const guess = countTricks(view.hand, "S");
     if (level === "hard") {
       const odds = trickOdds(view, "S", (view.dealer + 1) % 4, 400, random);
+      // Sözden 3 fazlası da batırır; oyuncu el almaktan kaçabildiği için fazlanın yalnız bir kısmı sayılır.
+      const value = (n: number) => n * (2 * (atLeast(odds, n) - 0.35 * atLeast(odds, n + SPADES_OVER)) - 1);
       let best = 1;
-      for (let n = 2; n <= MAX_BID; n++) if (n * (2 * atLeast(odds, n) - 1) > best * (2 * atLeast(odds, best) - 1)) best = n;
+      for (let n = 2; n <= MAX_BID; n++) if (value(n) > value(best)) best = n;
       return best;
     }
     const noise = level === "easy" ? (random() - 0.4) * 3 : 0;

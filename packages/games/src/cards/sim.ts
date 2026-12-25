@@ -25,6 +25,8 @@ export interface SimRules extends TrickRules {
   readonly trump: number;
   /** Takım numarası; tekli oyunda koltuğun kendisi. */
   readonly team: readonly number[];
+  /** Bu kadar el alan artık almaktan kaçar (koz maçada fazla el batırır). */
+  readonly enough?: readonly number[];
 }
 
 interface SimState {
@@ -74,11 +76,30 @@ const wins = (s: SimState, trump: number, suit: number, rank: number) => (suit =
 
 const options: Hand = [0, 0, 0, 0];
 
+/** Eli almamaya çalışan: geçmeyen en büyüğünü atar, mecbursa en ucuzuyla alır; en küçükle açar. */
+function dodge(s: SimState, trump: number): number {
+  let pick = -1;
+  let score = -Infinity;
+  for (let suit = 0; suit < 4; suit++) {
+    for (let own = options[suit]!; own !== 0; own &= own - 1) {
+      const rank = high(lowBit(own));
+      const strength = rank + (suit === trump ? 13 : 0);
+      const v = s.count > 0 && !wins(s, trump, suit, rank) ? 100 + strength : -strength;
+      if (v > score) {
+        score = v;
+        pick = suit * 16 + rank;
+      }
+    }
+  }
+  return pick;
+}
+
 /** Basit oyuncu: alabildiğini ucuza alır, alamıyorsa en küçüğünü atar. Dönüş: renk * 16 + değer. */
 function policy(s: SimState, r: SimRules, players: number): number {
   const hand = s.hands[s.turn]!;
   legal(s, r, hand, options);
   const { trump } = r;
+  if (r.enough !== undefined && s.tricks[s.turn]! >= r.enough[s.turn]!) return dodge(s, trump);
   if (s.count === 0) {
     // Kalanların en büyüğü elimdeyse onunla aç; önce koz dışı.
     let longest = -1;
@@ -161,6 +182,7 @@ export interface SimTable {
   readonly tricks: readonly number[];
   readonly rules: TrickRules;
   readonly team?: readonly number[];
+  readonly enough?: readonly number[];
   /** Kozu seçen: elinde koz olması daha olası. */
   readonly declarer?: number | null;
   /** Elimde olmayan ama oyunda da olmadığını bildiğim kartlar (gömdüklerim). */
@@ -249,7 +271,7 @@ function start(table: SimTable, dealt: readonly Hand[]): SimState {
 }
 
 export function simRules(table: SimTable): SimRules {
-  return { ...table.rules, trump: table.trump === null ? -1 : SUITS.indexOf(table.trump), team: table.team ?? Array.from({ length: table.players }, (_, i) => i) };
+  return { ...table.rules, trump: table.trump === null ? -1 : SUITS.indexOf(table.trump), team: table.team ?? Array.from({ length: table.players }, (_, i) => i), ...(table.enough ? { enough: table.enough } : {}) };
 }
 
 /** `first` oynandıktan sonra el biter; kim kaç el aldı. */

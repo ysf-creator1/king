@@ -25,38 +25,47 @@ describe("papaz kimde", () => {
     expect(withoutPairs(["H5", "S5", "C5", "D9", "H9", "C2"] as CardId[])).toEqual(["H5", "C2"]);
   });
 
-  it("sağdakinden çeker; eşi varsa ikisini atar, yoksa eline alır; sıra çekilene geçer", () => {
-    const state = at({ hands: [["H5", "C7"], ["S5", "D9"], ["S13", "H2"]] as CardId[][] });
+  it("önceki oyuncudan çeker; eşi varsa ikisini atar, yoksa eline alır; sıra sonrakine geçer", () => {
+    const state = at({ hands: [["H5", "C7"], ["S13", "H2"], ["S5", "D9"]] as CardId[][] });
     const pair = papazGame.apply(state, 0, { type: "draw", index: 0 });
     expect(pair.hands[0]).toEqual(["C7"]);
-    expect(pair.lastDraw).toEqual({ from: 1, to: 0, pair: 5, paired: ["S5", "H5"] });
+    expect(pair.lastDraw).toEqual({ from: 2, to: 0, pair: 5, paired: ["S5", "H5"] });
     // Atılan çift herkese açık; masa bekler (rakip hemen çekmez).
-    expect(papazGame.viewFor(pair, 2).lastDraw?.paired).toEqual(["S5", "H5"]);
+    expect(papazGame.viewFor(pair, 1).lastDraw?.paired).toEqual(["S5", "H5"]);
     expect(papazGame.holds?.(state, pair)).toBe(true);
     expect(pair.turn).toBe(1);
+    // Sıradaki, az önce çekenden çeker.
+    expect(papazGame.viewFor(pair, 1).target).toBe(0);
     const keep = papazGame.apply(state, 0, { type: "draw", index: 1 });
     expect(keep.lastDraw?.paired).toBeNull();
     expect(papazGame.holds?.(state, keep)).toBe(false);
     expect([...keep.hands[0]!].sort()).toEqual(["C7", "D9", "H5"]);
     expect(papazGame.viewFor(keep, 0).got).toBe("D9");
-    expect(papazGame.viewFor(keep, 1).lost).toBe("D9");
-    expect(papazGame.viewFor(keep, 2).got).toBeNull();
-    expect(papazGame.viewFor(keep, 2).lost).toBeNull();
+    expect(papazGame.viewFor(keep, 2).lost).toBe("D9");
+    expect(papazGame.viewFor(keep, 1).got).toBeNull();
+    expect(papazGame.viewFor(keep, 1).lost).toBeNull();
     expect(() => papazGame.apply(state, 1, { type: "draw", index: 0 })).toThrow(IllegalMove);
     expect(() => papazGame.apply(state, 0, { type: "draw", index: 5 })).toThrow(IllegalMove);
   });
 
   it("eli biten çıkar ve atlanır; papaz elinde kalan kaybeder", () => {
-    // 0, 1'in tek kartını çeker: 1 çıkar, sıra 2'ye geçer.
-    const skip = papazGame.apply(at({ hands: [["H5", "C7"], ["S5"], ["S13", "C3", "D7"]] as CardId[][] }), 0, { type: "draw", index: 0 });
-    expect(skip.out).toEqual([1]);
-    expect(skip.turn).toBe(2);
-    expect(papazGame.viewFor(skip, 2).target).toBe(0);
-    // Son eşleşme: papaz 2'de kalır.
-    const end = papazGame.apply(at({ hands: [["H5"], ["S5"], ["S13"]] as CardId[][] }), 0, { type: "draw", index: 0 });
+    // 0, 2'nin tek kartını çeker: 2 çıkar, sıra 1'e geçer; ondan sonra sıra yine 0'ın, 1'den çeker.
+    const skip = papazGame.apply(at({ hands: [["H5", "C7"], ["S13", "C3", "D7"], ["S5"]] as CardId[][] }), 0, { type: "draw", index: 0 });
+    expect(skip.out).toEqual([2]);
+    expect(skip.turn).toBe(1);
+    expect(papazGame.viewFor(skip, 1).target).toBe(0);
+    const back = papazGame.apply(skip, 1, { type: "draw", index: 0 });
+    expect(back.phase).toBe("roundOver");
+    // Çeken son kartını eşleyip çıkarsa sıradaki, ondan öncekinden çeker.
+    const gone = papazGame.apply(at({ hands: [["H5"], ["S13", "C3"], ["S5", "D3"]] as CardId[][] }), 0, { type: "draw", index: 0 });
+    expect(gone.out).toEqual([0]);
+    expect(gone.turn).toBe(1);
+    expect(papazGame.viewFor(gone, 1).target).toBe(2);
+    // Son eşleşme: papaz 1'de kalır.
+    const end = papazGame.apply(at({ hands: [["H5"], ["S13"], ["S5"]] as CardId[][] }), 0, { type: "draw", index: 0 });
     expect(end.phase).toBe("roundOver");
-    expect(end.result?.notes).toEqual([{ code: "loser", seat: 2 }]);
-    expect(end.scores).toEqual([0, 0, 1]);
+    expect(end.result?.notes).toEqual([{ code: "loser", seat: 1 }]);
+    expect(end.scores).toEqual([0, 1, 0]);
     const next = papazGame.next(end);
     expect(next.round).toBe(1);
     expect(next.phase).toBe("play");

@@ -27,14 +27,17 @@ export interface PapazState {
 
 const DECK = ALL_CARD_IDS.filter((c) => rankOf(c) !== 13 || c === PAPAZ);
 
-/** Sıradaki elinde kart olan oyuncu. */
-function nextIn(state: PapazState, seat: number): number {
+/** Bu yönde elinde kart olan ilk oyuncu: 1 sonraki, −1 önceki. */
+function neighbour(state: PapazState, seat: number, dir: 1 | -1): number {
   for (let i = 1; i <= state.players; i++) {
-    const s = (seat + i) % state.players;
+    const s = (seat + dir * i + state.players * i) % state.players;
     if (state.hands[s]!.length > 0) return s;
   }
   return seat;
 }
+const nextIn = (state: PapazState, seat: number): number => neighbour(state, seat, 1);
+/** Kartı çekilen: önceki oyuncu. */
+const prevIn = (state: PapazState, seat: number): number => neighbour(state, seat, -1);
 
 function settleOut(state: PapazState): void {
   state.hands.forEach((h, seat) => {
@@ -83,7 +86,7 @@ function create(rules: PapazRules, players: number, seed: number): PapazState {
 function apply(input: PapazState, seat: number, move: PapazMove): PapazState {
   if (input.phase !== "play" || input.turn !== seat) throw new IllegalMove("turn");
   const state = clone(input);
-  const from = nextIn(state, seat);
+  const from = prevIn(state, seat);
   const source = state.hands[from]!;
   if (move.index >= source.length) throw new IllegalMove("index");
   const [card] = source.splice(move.index, 1) as [CardId];
@@ -103,8 +106,8 @@ function apply(input: PapazState, seat: number, move: PapazMove): PapazState {
   emit(state, pair === null ? "draw" : "pair", seat, pair ?? from);
   settleOut(state);
   checkEnd(state);
-  // Sıra, kartını çektiğim oyuncuya geçer (eli bittiyse ondan sonrakine).
-  if (state.phase === "play") state.turn = state.hands[from]!.length > 0 ? from : nextIn(state, from);
+  // Sıra sonraki oyuncuya geçer: o da benden çeker (elim bittiyse benden öncekinden).
+  if (state.phase === "play") state.turn = nextIn(state, seat);
   return state;
 }
 
@@ -123,7 +126,7 @@ function viewFor(state: PapazState, seat: number): PapazView {
     winners: state.winners,
     hand: [...state.hands[seat]!].sort(),
     handCounts: state.hands.map((h) => h.length),
-    target: state.phase === "play" ? nextIn(state, state.turn) : null,
+    target: state.phase === "play" ? prevIn(state, state.turn) : null,
     out: state.out,
     lastDraw: draw,
     lost: draw?.from === seat ? state.lastCard : null,

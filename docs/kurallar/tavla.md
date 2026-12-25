@@ -16,6 +16,7 @@ Motorun doğru kaynağı. Kod: `packages/games/src/tavla/`.
 - Kırık pulu olan, önce onu rakibin evinden içeri sokar; sokamazsa oynayamaz.
 - Zarların olabildiğince çoğu oynanır. Yalnız biri oynanabiliyorsa ve ikisi de ayrı ayrı oynanabiliyorsa büyüğü oynanır.
 - Oynanacak yer yoksa sıra geçer.
+- **Vur-kaç yasak** (kullanıcı kararı, 26.12.2026; ayardan açılır): kendi evinde (1–6. haneler) pul kıran, o hanede tur sonuna kadar en az bir pul bırakır; kıran pul ilerleyemez, toplanamaz. Üstüne ikinci pul gelirse biri gidebilir. Evin dışında kıran pul yoluna devam eder. Kalan zar yalnız kaçarak oynanabiliyorsa oynanmaz. Turnuva tavlasında yasak yoktur.
 - **Toplama:** 15 pulun hepsi evdeyse pullar dışarı alınır. Zar tam tutmuyorsa, daha yukarıda pul kalmadığında en yukarıdaki pul toplanır.
 
 ## Puan
@@ -33,6 +34,7 @@ Maç 5 sayıya kadar sürer.
 |---|---|---|
 | Maç kaç sayı | 5 | 1, 3, 7 |
 | Mars | Açık | Kapalı: hep 1 sayı |
+| Vur-kaç (`hitRun`) | Kapalı (yasak) | Açık: kıran pul aynı turda kaçabilir |
 
 Seçilen noktalar: katlama küpü yok (Turnuva tavlasında olacak); "mars" yalnız 2 sayıdır, üç kat (backgammon) yoktur.
 
@@ -46,4 +48,4 @@ Her şey açık; gelecekteki zar bilinmez. Kolay: çoğu zaman en iyi hamleyi, b
 
 ## Kaynak
 
-Yaygın kahvehane kuralı; [bkgm.com/rules.html](https://www.bkgm.com/rules.html) ile karşılaştırıldı.
+Yaygın kahvehane kuralı; [bkgm.com/rules.html](https://www.bkgm.com/rules.html) ile karşılaştırıldı. Vur-kaç yasağı: [bkgm.com/variants/Tavla.html](https://www.bkgm.com/variants/Tavla.html), [mastersofbackgammon.net](https://mastersofbackgammon.net/en/articles/tavla-rules).

@@ -38,6 +38,14 @@ export const TurnIcon = (p: IconProps) => (
   </Icon>
 );
 
+/** Sıranın yönü: saatin tersine (sağa). Ters yön için yatay çevrilir. */
+export const DirectionIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4.5 12a7.5 7.5 0 1 0 2.6-5.7" />
+    <path d="M7.4 2.6v4h4" />
+  </Icon>
+);
+
 export const TutorIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M2 8l10-5 10 5-10 5z" />

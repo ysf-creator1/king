@@ -9,7 +9,8 @@ const RULES = defaultRules<PisYediliRules>(PIS_YEDILI_FIELDS);
 
 function at(set: Partial<PisYediliState>, rules: Partial<PisYediliRules> = {}, players = 3): PisYediliState {
   const base = pisYediliGame.create({ ...RULES, ...rules }, players, 5);
-  return { ...base, turn: 0, discards: ["H9"], suit: "H", pending: 0, drawn: null, ...set };
+  // Kurulan ellerde tek kartı olan "Tek" demiş sayılır (sınanan kural o değilse).
+  return { ...base, turn: 0, said: Array.from({ length: players }, () => true), discards: ["H9"], suit: "H", pending: 0, drawn: null, ...set };
 }
 const go = (s: PisYediliState, move: Parameters<typeof pisYediliGame.apply>[2]) => pisYediliGame.apply(s, s.turn, move);
 
@@ -24,7 +25,7 @@ describe("pis yedili", () => {
     const state = pisYediliGame.create(RULES, 4, 2);
     checkCards(state);
     expect(state.hands.map((h) => h.length)).toEqual([7, 7, 7, 7]);
-    expect(["7", "8", "11"]).not.toContain(state.discards[0]!.slice(1));
+    expect(["7", "8", "10", "11", "14"]).not.toContain(state.discards[0]!.slice(1));
     expect(pisYediliGame.create({ ...RULES, handSize: 5 }, 2, 2).hands[0]).toHaveLength(5);
   });
 
@@ -57,6 +58,52 @@ describe("pis yedili", () => {
     const hands = [["H8", "S3"], ["S2"], ["C2"]] as CardId[][];
     expect(go(at({ hands }), { type: "play", card: "H8" }).turn).toBe(2);
     expect(go(at({ hands }, { eightSkips: false }), { type: "play", card: "H8" }).turn).toBe(1);
+  });
+
+  it("10 yönü değiştirir; iki kişide etkisi yok", () => {
+    const hands = [["H10", "S3"], ["S10", "S2"], ["S5", "C2"]] as CardId[][];
+    const left = go(at({ hands }), { type: "play", card: "H10", tek: true });
+    expect(left).toMatchObject({ turn: 2, dir: -1 });
+    expect(left.events.some((e) => e.type === "reverse")).toBe(true);
+    // Ters yönde 8 de o yönde atlatır; ikinci 10 yönü düzeltir.
+    expect(go(at({ hands: [["H8", "S3"], ["S2"], ["C2"]], dir: -1 }), { type: "play", card: "H8" }).turn).toBe(1);
+    expect(go(at({ hands, turn: 1, dir: -1, discards: ["S9"], suit: "S" }), { type: "play", card: "S10" })).toMatchObject({ turn: 2, dir: 1 });
+    const two = go(at({ hands: [["H10", "S3"], ["S2"]] }, {}, 2), { type: "play", card: "H10" });
+    expect(two).toMatchObject({ turn: 1, dir: 1 });
+    expect(pisYediliGame.next({ ...left, phase: "roundOver" }).dir).toBe(1);
+  });
+
+  it("as: diğer herkes 1 kart çeker, atan bir daha oynar; asla biterse el hemen biter", () => {
+    const state = go(at({ hands: [["H14", "H3", "C4"], ["S2"], ["C2"]], deck: ["D2", "D3", "D4"] }), { type: "play", card: "H14" });
+    expect(state).toMatchObject({ turn: 0, hands: [["H3", "C4"], ["S2", "D2"], ["C2", "D3"]], deck: ["D4"], drawn: null });
+    // Çeken yine tek karta inerse "Tek"i yeniden söylemeli.
+    expect(state.said).toEqual([true, false, false]);
+    expect(playable(pisYediliGame.viewFor(state, 0))).toEqual(["H3"]);
+    const end = go(at({ hands: [["H14"], ["S2"], ["C2"]] }), { type: "play", card: "H14" });
+    expect(end).toMatchObject({ phase: "roundOver", result: { winner: 0, deltas: [0, 2, 2] } });
+  });
+
+  it("Tek demeyen son kartıyla bitiremez, kart çeker; diyen bitirir", () => {
+    const start = at({ hands: [["H3", "H4"], ["H2", "H5", "H6"], ["C2", "C3"]], deck: ["S2", "S4", "H12", "S5"] });
+    const silent = go(start, { type: "play", card: "H3" });
+    expect(silent.said![0]).toBe(false);
+    const mine = { ...silent, turn: 0 };
+    expect(playable(pisYediliGame.viewFor(mine, 0))).toEqual([]);
+    expect(() => go(mine, { type: "play", card: "H4" })).toThrow(IllegalMove);
+    // Çeker; çektiği uyarsa atabilir ama yine "Tek" demesi gerekir.
+    const drew = go({ ...mine, deck: ["H12"] }, { type: "draw" });
+    expect(drew).toMatchObject({ turn: 0, drawn: "H12" });
+    expect(go(drew, { type: "play", card: "H12", tek: true }).said![0]).toBe(true);
+
+    const told = go(start, { type: "play", card: "H3", tek: true });
+    expect(pisYediliGame.viewFor(told, 1).said).toEqual([true, true, true]);
+    expect(told.events.at(-1)).toMatchObject({ type: "tek", seat: 0 });
+    expect(go({ ...told, turn: 0 }, { type: "play", card: "H4" }).result!.winner).toBe(0);
+    // Ayar gelmeden önce kayıtlı el "Tek" aramaz.
+    const old = at({ hands: [["H4"], ["S2"], ["C2"]] });
+    delete old.said;
+    delete old.dir;
+    expect(go(old, { type: "play", card: "H4" }).result!.winner).toBe(0);
   });
 
   it("çekilen kart oynanabiliyorsa oynanır ya da pas; oynanamıyorsa sıra geçer", () => {
@@ -129,6 +176,8 @@ describe("pis yedili", () => {
   it("ağdan gelen hamle okunur", () => {
     expect(pisYediliGame.parseMove({ type: "play", card: "S11", suit: "H" })).toEqual({ type: "play", card: "S11", suit: "H" });
     expect(pisYediliGame.parseMove({ type: "play", card: "S11", suit: "X" })).toBeNull();
+    expect(pisYediliGame.parseMove({ type: "play", card: "S5", tek: true })).toEqual({ type: "play", card: "S5", tek: true });
+    expect(pisYediliGame.parseMove({ type: "play", card: "S5", tek: 1 })).toBeNull();
     expect(pisYediliGame.parseMove({ type: "pass" })).toEqual({ type: "pass" });
   });
 });

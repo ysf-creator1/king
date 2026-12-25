@@ -1,8 +1,9 @@
 import { SUITS, suitOf, type CardId, type Suit } from "@king/engine";
-import { penalty, pisYediliPlayable, type PisYediliMove, type PisYediliView } from "@king/games";
+import { forgotTek, penalty, pisYediliPlayable, type PisYediliMove, type PisYediliView } from "@king/games";
 import { useState } from "react";
 import { CardBack } from "../../../components/CardBack";
 import { PlayingCard } from "../../../components/PlayingCard";
+import { DirectionIcon } from "../../../components/icons";
 import { cardName, format, strings } from "../../../i18n";
 import { CardTable, TrumpBadge } from "../cards/CardTable";
 import { ChoiceBox, SuitChoices } from "../cards/Choices";
@@ -72,24 +73,36 @@ export function PisYediliBoard({ view, seats, canAct, act, settings, say }: Boar
   const legal = canAct ? pisYediliPlayable(view) : [];
   const changed = suitOf(view.top) !== view.suit;
 
+  // Son iki karttan biri atılırken önce "Tek de": demeyen son kartıyla bitiremez.
+  const [tekAt, setTekAt] = useState(-1);
+  const tekTime = canAct && view.hand.length === 2 && legal.length > 0;
+  const tek = tekTime && tekAt === eventId;
+  const forgot = canAct && forgotTek(view);
+  const saying = tekTime ? { tek } : {};
+
   const play = (card: CardId) => {
     if (card.endsWith("11") && card.length === 3) setJack({ card, at: eventId });
-    else act({ type: "play", card });
+    else act({ type: "play", card, ...saying });
   };
 
   // Yerde bir önceki kart altta kalır; yeni kart onun üstüne iner.
   const under = view.discards.at(-1) === view.top ? view.discards.at(-2) : view.discards.at(-1);
   const flights: FlightHints = {
+    // Çekilen kartlar desteden çekenin kutusuna uçar; asta atan hariç herkese birer tane.
     extra: view.events
-      .filter((e) => (e.type === "draw" || e.type === "penaltyDraw") && e.seat !== view.me)
+      .filter((e) => e.type === "draw" || e.type === "penaltyDraw" || e.type === "ace")
       .slice(-3)
-      .map((e) => ({
-        id: `draw-${e.id}`,
-        from: "deck",
-        to: `seat-${e.seat}`,
-        kind: "card" as const,
-        count: e.type === "penaltyDraw" ? Number(e.value ?? 1) : 1,
-      })),
+      .flatMap((e) =>
+        (e.type === "ace" ? view.handCounts.flatMap((_, seat) => (seat === e.seat ? [] : [seat])) : [e.seat])
+          .filter((seat) => seat !== view.me)
+          .map((seat) => ({
+            id: `draw-${e.id}-${seat}`,
+            from: "deck",
+            to: `seat-${seat}`,
+            kind: "card" as const,
+            count: e.type === "penaltyDraw" ? Number(e.value ?? 1) : 1,
+          })),
+      ),
   };
 
   const center = (
@@ -113,10 +126,17 @@ export function PisYediliBoard({ view, seats, canAct, act, settings, say }: Boar
         </div>
         {view.pending > 0 ? (
           <p className={c.alert}>{format(t.pending, { n: view.pending })}</p>
+        ) : forgot ? (
+          <p className={c.alert}>{t.forgotShort}</p>
         ) : (
           <span className={c.caption}>{changed ? format(t.suitNow, { suit: strings.suits[view.suit] }) : " "}</span>
         )}
       </div>
+      {view.players > 2 && (
+        <span className={c.direction} data-dir={view.dir} role="img" aria-label={view.dir === 1 ? t.dirRight : t.dirLeft}>
+          <DirectionIcon size={24} />
+        </span>
+      )}
     </>
   );
 
@@ -128,7 +148,13 @@ export function PisYediliBoard({ view, seats, canAct, act, settings, say }: Boar
         ? legal.length > 0
           ? t.answerSeven
           : format(t.mustDraw, { n: view.pending })
-        : view.drawn !== null
+        : forgot
+          ? t.forgotTek
+          : tekTime
+            ? tek
+              ? t.tekReady
+              : t.tekHint
+            : view.drawn !== null
           ? t.drawnPlayable
           : legal.length > 0
             ? t.yourTurn
@@ -136,7 +162,12 @@ export function PisYediliBoard({ view, seats, canAct, act, settings, say }: Boar
   else if (view.turn !== null) status = format(strings.tables.playing, { name: seats.names[view.turn]! });
 
   // Renk seçilirken "Kart çek" görünmez: önce renk seçilir ya da vazgeçilir.
-  const actions = canAct && !picking ? (
+  const tekButton = tekTime && (
+    <button type="button" className={tek ? s.small : s.main} aria-pressed={tek} onClick={() => setTekAt(tek ? -1 : eventId)}>
+      {tek ? t.saidTek : t.sayTek}
+    </button>
+  );
+  const drawing = canAct && !picking ? (
     view.drawn !== null ? (
       <button type="button" className={s.main} onClick={() => act({ type: "pass" })}>
         {t.pass}
@@ -147,6 +178,12 @@ export function PisYediliBoard({ view, seats, canAct, act, settings, say }: Boar
       </button>
     )
   ) : null;
+  const actions = drawing && (
+    <>
+      {drawing}
+      {tekButton}
+    </>
+  );
 
   return (
     <CardTable
@@ -157,18 +194,18 @@ export function PisYediliBoard({ view, seats, canAct, act, settings, say }: Boar
       legal={picking ? [] : legal}
       status={status}
       mine={canAct}
-      plateLine={(seat) => format(t.cards, { n: view.handCounts[seat]! })}
+      plateLine={(seat) => (view.handCounts[seat] === 1 && view.said[seat] ? t.tek : format(t.cards, { n: view.handCounts[seat]! }))}
       center={center}
       flights={flights}
       handFrom="deck"
       badge={changed ? <TrumpBadge trump={view.suit} label={t.suitLabel} /> : undefined}
       panel={
         picking ? (
-          <SuitPicker hand={view.hand} card={picking} onPick={(suit) => act({ type: "play", card: picking, suit })} onCancel={() => setJack(null)} />
+          <SuitPicker hand={view.hand} card={picking} onPick={(suit) => act({ type: "play", card: picking, suit, ...saying })} onCancel={() => setJack(null)} />
         ) : undefined
       }
       actions={actions}
-      illegal={() => (view.pending > 0 ? t.onlySeven : view.drawn !== null ? t.onlyDrawn : format(t.mustMatch, { suit: strings.suits[view.suit] }))}
+      illegal={() => (forgot ? t.forgotTek : view.pending > 0 ? t.onlySeven : view.drawn !== null ? t.onlyDrawn : format(t.mustMatch, { suit: strings.suits[view.suit] }))}
       onPlay={play}
       say={say}
     />

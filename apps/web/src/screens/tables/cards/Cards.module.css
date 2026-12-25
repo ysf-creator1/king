@@ -357,6 +357,51 @@
   color: #fff;
   font-weight: 800;
   font-size: calc(15px * var(--table-text));
+  white-space: nowrap;
+}
+
+/* Karttan geniş uyarı sütunu genişletip yanındaki yön simgesini itmesin. */
+.stackCol > .alert {
+  margin-right: -40px;
+}
+
+/* Koz maça: ilk sözler söylenirken ortada herkese uyarı. */
+.warning {
+  width: fit-content;
+  margin: 0 auto 8px;
+  padding: 10px 16px;
+  border-radius: var(--radius-panel);
+  background: var(--color-negative-on-cream);
+  color: #fff;
+  font-size: calc(19px * var(--table-text));
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+.center > .warning {
+  width: max-content;
+  max-width: min(320px, 82vw);
+  margin: 0;
+}
+
+/* Pis Yedili: sıranın yönü (10 atılınca döner). */
+.direction {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--color-plate-bg);
+}
+
+.direction[data-dir="-1"] {
+  color: var(--color-accent);
+}
+
+.direction[data-dir="-1"] > svg {
+  transform: scaleX(-1);
 }
 
 .stackCol {
@@ -471,6 +516,21 @@
      Üstteki oyuncu sola, deste ve yığın sağa kayar; yan yana dururlar, yandaki plakalara da değmezler. */
   .middle[data-center] .top {
     left: 30%;
+  }
+
+  /* Yalnız uyarı varken kimse kaymaz; uyarı tek satır, yandaki ellerin altında durur. */
+  .middle[data-center]:has(.warning) .top {
+    left: 50%;
+  }
+
+  .middle[data-center] .center:has(> .warning) {
+    left: 50%;
+    top: 72%;
+  }
+
+  .center > .warning {
+    max-width: none;
+    white-space: nowrap;
   }
 
   .middle[data-center] .center {

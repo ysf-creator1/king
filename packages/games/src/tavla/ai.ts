@@ -5,7 +5,7 @@
  * - Zor: en iyi birkaç sıra için rakibin 21 zar ihtimalini ve en iyi cevabını hesaba katar.
  */
 import { pickRandom, type Level } from "../core.js";
-import { BAR, OFF, canDouble, distinctTurns, pips, type Side, type TavlaMove, type TavlaView, type TurnuvaView } from "./view.js";
+import { BAR, OFF, canDouble, distinctTurns, mayHitRun, pips, type Side, type TavlaMove, type TavlaView, type TurnuvaView } from "./view.js";
 
 /** Bir pulu `d` uzaklıktan vurma ihtimali (tek zar ya da toplam), 36'da. */
 const SHOTS = [0, 11, 12, 14, 15, 15, 17, 6, 6, 5, 3, 2, 3, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0, 0, 1];
@@ -86,11 +86,11 @@ const ROLLS: [number, number, number][] = [];
 for (let a = 1; a <= 6; a++) for (let b = a; b <= 6; b++) ROLLS.push([a, b, a === b ? 1 : 2]);
 
 /** Rakip zar atıp en iyi cevabını verince bana kalan değer (ortalama). */
-function lookahead(after: Side): number {
+function lookahead(after: Side, hitRun: boolean): number {
   const theirs = flip(after);
   let total = 0;
   for (const [a, b, w] of ROLLS) {
-    const replies = distinctTurns(theirs, [a, b]);
+    const replies = distinctTurns(theirs, [a, b], hitRun);
     // Oynayamazsa konum aynı kalır: sıra yine bende, değeri benim gözümden.
     const best = replies.length === 0 ? evaluate(after) : -Math.max(...replies.map((t) => evaluate(t.result)));
     total += best * w;
@@ -101,12 +101,13 @@ function lookahead(after: Side): number {
 export function decideTavla(view: TavlaView, level: Level, random: () => number): TavlaMove {
   if (view.step === "roll") return { type: "roll" };
   const side = view.sides[view.me]!;
-  const turns = distinctTurns(side, view.dice);
+  const hitRun = mayHitRun(view.rules);
+  const turns = distinctTurns(side, view.dice, hitRun);
   if (turns.length === 0) return { type: "play", steps: [] };
   if (level === "easy" && random() < 0.35) return { type: "play", steps: pickRandom(turns, random).steps };
   const ranked = turns.map((t) => ({ t, v: evaluate(t.result) + (level === "easy" ? random() * 20 : random() * 0.01) })).sort((a, b) => b.v - a.v);
   if (level !== "hard") return { type: "play", steps: ranked[0]!.t.steps };
-  const best = ranked.slice(0, 6).map(({ t }) => ({ t, v: lookahead(t.result) })).reduce((a, b) => (b.v > a.v ? b : a));
+  const best = ranked.slice(0, 6).map(({ t }) => ({ t, v: lookahead(t.result, hitRun) })).reduce((a, b) => (b.v > a.v ? b : a));
   return { type: "play", steps: best.t.steps };
 }
 

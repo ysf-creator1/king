@@ -4,8 +4,8 @@ import type { Moment } from "./bots";
 
 /** Botların tepki verebileceği büyük olaylar ve el sonu notları (ModuleTable'daki büyük anlarla aynı). */
 export const BIG_EVENTS: ReadonlySet<string> = new Set(["pisti", "allLetters"]);
-/** Masada büyük yazılan olaylar: `BIG_EVENTS` ve botların tepki vermediği ihale sonuçları (söz tuttu, battı). */
-export const LOUD_EVENTS: ReadonlySet<string> = new Set([...BIG_EVENTS, "kept", "sunk"]);
+/** Masada büyük yazılan olaylar: `BIG_EVENTS` ve botların tepki vermediği ihale sonuçları (söz tuttu, battı), "Tek" sözü. */
+export const LOUD_EVENTS: ReadonlySet<string> = new Set([...BIG_EVENTS, "kept", "sunk", "tek"]);
 export const BIG_NOTES: ReadonlySet<string> = new Set(["okeyDiscard", "pairs", "fromHand", "mars", "backgammon", "failed", "double", "mate"]);
 
 /** En iyi puanı alanlar; herkes eşitse kimse (tepkiye değmez). */

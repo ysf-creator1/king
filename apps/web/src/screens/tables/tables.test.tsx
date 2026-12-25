@@ -389,7 +389,7 @@ describe("Papaz Kimde masası", () => {
   it("atılan çift ortada açık kalır: çekilen kart ve eşi; sonraki çekiş silmez", async () => {
     const game = GAME_MODULES.papazKimde;
     const base = game.create({ rounds: 1 }, 3, 1) as PapazState;
-    const state: PapazState = { ...base, turn: 0, hands: [["H5", "C7"], ["S5", "D9", "C3"], ["S13", "H2", "D4"]], out: [], lastDraw: null, lastCard: null };
+    const state: PapazState = { ...base, turn: 0, hands: [["H5", "C7", "S8"], ["S13", "H2", "D4"], ["S5", "D9", "C3"]], out: [], lastDraw: null, lastCard: null };
     localStorage.setItem("king.games.papazKimde.table", JSON.stringify({ game: "papazKimde", state, players: 3, level: "easy", savedAt: 1 }));
     const { tables, store } = setup();
     act(() => store.getState().resumeTable("papazKimde"));

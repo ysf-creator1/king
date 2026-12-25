@@ -103,6 +103,23 @@ describe("pişti", () => {
   it("eşli: takımın kartları birlikte sayılır, iki eşe de yazılır", () => {
     const end = play(at({ hands: [["H13"], [], [], []], pile: [], deck: [], taken: [["S11"], ["C3"], ["H14"], []], lastCapturer: 0 }, 4), "H13");
     expect(end.result!.deltas).toEqual([2 + 3, 0, 2 + 3, 0]);
+    expect(pistiGame.partnered!(RULES, 4)).toBe(true);
+    // Ayar gelmeden önce kayıtlı 4 kişilik oyun eşli sürer.
+    expect(pistiGame.partnered!({ target: 151 } as PistiRules, 4)).toBe(true);
+    expect(pistiGame.partnered!(RULES, 2)).toBe(false);
+  });
+
+  it("4 kişi tekli: herkes kendi adına; kart puanı, çoğunluk ve pişti yalnız alanın", () => {
+    const SOLO: PistiRules = { ...RULES, mode: "solo" };
+    expect(pistiGame.partnered!(SOLO, 4)).toBe(false);
+    const state = { ...pistiGame.create(SOLO, 4, 3), turn: 0, hidden: 0, hands: [["H13"], [], [], []] as CardId[][], pile: [], deck: [], taken: [["S11"], ["C3", "C4", "C5"], ["H14"], []] as CardId[][], pistis: [[], [], [10], []], lastCapturer: 2 };
+    expect(pistiGame.viewFor(state, 0).partners).toBe(false);
+    const end = play(state, "H13");
+    expect(end.result!.deltas).toEqual([1, 3, 1 + 10, 0]);
+    expect(end.result!.winner).toBe(2);
+    expect(end.result!.notes.map((n) => n.code)).toContain("pointsOwn");
+    // Biri hedefe ulaşınca tek başına kazanır.
+    expect(play({ ...state, scores: [0, 0, 145, 0] }, "H13")).toMatchObject({ phase: "over", winners: [2] });
   });
 
   it("hedefe ulaşan olunca oyun biter; en çok puan kazanır", () => {
@@ -110,8 +127,12 @@ describe("pişti", () => {
     expect(end).toMatchObject({ phase: "over", winners: [0] });
   });
 
-  it.each([2, 4])("%i kişi botlarla oyun biter, kart sayısı korunur", (players) => {
-    for (let seed = 1; seed <= 8; seed++) playOut(pistiGame, { rules: { target: 51 }, players, seed, levels: ["hard", "easy", "medium", "easy"], check: checkCards });
+  it.each([
+    [2, "partners"],
+    [4, "partners"],
+    [4, "solo"],
+  ])("%i kişi (%s) botlarla oyun biter, kart sayısı korunur", (players, mode) => {
+    for (let seed = 1; seed <= 8; seed++) playOut(pistiGame, { rules: { mode, target: 51 }, players, seed, levels: ["hard", "easy", "medium", "easy"], check: checkCards });
   });
 
   it("görüş başkasının elini, desteyi ve kapalı kartları sızdırmaz", () => {

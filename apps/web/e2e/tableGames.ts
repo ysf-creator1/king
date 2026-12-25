@@ -186,6 +186,7 @@ export const GAMES: readonly Game[] = [
     name: "Pis Yedili",
     section: "Kart oyunları",
     async step(page) {
+      await tap(page, "Tek de");
       if (await tap(page, /olsun$/)) return;
       if (await tap(page, "Pas")) return;
       if (await playCard(page)) return;

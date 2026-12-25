@@ -74,10 +74,9 @@ function apply(input: DamaState, seat: number, move: DamaMove): DamaState {
   const mine = damaCount(state.board, side);
   if (theirs.men + theirs.kings === 0) finish(state, seat, { code: "captured", seat });
   else if (damaSteps(state.board, (side * -1) as DamaSide).length === 0) finish(state, seat, { code: "blocked", seat });
-  else if (mine.men + mine.kings === 1 && theirs.men + theirs.kings === 1 && (mine.kings === 1) === (theirs.kings === 1)) {
-    // Teke tek (dama damaya): sıradaki hemen alamıyorsa kimse yenemez.
-    if (mine.kings === 1 && damaSteps(state.board, (side * -1) as DamaSide)[0]!.taken.length === 0) finish(state, null, { code: "drawAlone" });
-  } else if (state.quiet >= DAMA_QUIET_LIMIT) finish(state, null, { code: "drawQuiet", n: DAMA_QUIET_LIMIT / 2 });
+  // Teke tek (taş ya da dama): sıradaki hemen alamıyorsa oyun berabere.
+  else if (mine.men + mine.kings === 1 && theirs.men + theirs.kings === 1 && damaSteps(state.board, (side * -1) as DamaSide)[0]!.taken.length === 0) finish(state, null, { code: "drawAlone" });
+  else if (state.quiet >= DAMA_QUIET_LIMIT) finish(state, null, { code: "drawQuiet", n: DAMA_QUIET_LIMIT / 2 });
   else if (repeats(state) >= 3) finish(state, null, { code: "drawRepeat" });
   return state;
 }

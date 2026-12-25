@@ -25,10 +25,12 @@ export const PIS_YEDILI_FIELDS: readonly RuleField<PisYediliRules>[] = [
 export const JACK = 11;
 export const SEVEN = 7;
 export const EIGHT = 8;
+export const TEN = 10;
+export const ACE = 14;
 
 export type PisYediliMove =
-  /** Vale atan rengi seçer. */
-  | { readonly type: "play"; readonly card: CardId; readonly suit?: Suit }
+  /** Vale atan rengi seçer. `tek`: elinde bir kart bırakan "Tek" der; demezse o kartla bitiremez. */
+  | { readonly type: "play"; readonly card: CardId; readonly suit?: Suit; readonly tek?: boolean }
   | { readonly type: "draw" }
   /** Çektiği kartı oynamadan sırayı bırakır. */
   | { readonly type: "pass" };
@@ -37,6 +39,10 @@ export interface PisYediliView extends BaseView<PisYediliRules> {
   readonly hand: readonly CardId[];
   readonly handCounts: readonly number[];
   readonly dealer: number;
+  /** Oyunun yönü: 1 sağa (olağan), −1 sola. 10 atılınca değişir. */
+  readonly dir: 1 | -1;
+  /** Kim "Tek" dedi (tek kartı kalıp söyleyen); herkes duyar. */
+  readonly said: readonly boolean[];
   readonly deckCount: number;
   readonly top: CardId;
   /** Oynanması gereken renk (vale atıldıysa seçilen). */
@@ -58,8 +64,14 @@ export function canPlay(card: CardId, view: Pick<PisYediliView, "top" | "suit" |
   return rankOf(card) === JACK || suitOf(card) === view.suit || rankOf(card) === rankOf(view.top);
 }
 
+/** Tek kartım kaldı ama "Tek" demedim: onunla bitiremem, kart çekmeliyim. */
+export const forgotTek = (view: Pick<PisYediliView, "hand" | "said" | "me">): boolean => view.hand.length === 1 && !view.said[view.me];
+
+/** Sıradaki oyuncu, oyunun yönüne göre (`steps` −1: bir önceki). */
+export const pisYediliNext = (view: Pick<PisYediliView, "players" | "dir">, seat: number, steps = 1): number => (((seat + view.dir * steps) % view.players) + view.players) % view.players;
+
 export function playable(view: PisYediliView): CardId[] {
-  if (view.phase !== "play" || view.turn !== view.me) return [];
+  if (view.phase !== "play" || view.turn !== view.me || forgotTek(view)) return [];
   if (view.drawn !== null) return canPlay(view.drawn, view) ? [view.drawn] : [];
   return view.hand.filter((c) => canPlay(c, view));
 }
@@ -77,8 +89,9 @@ export function parsePisYediliMove(raw: unknown): PisYediliMove | null {
   if (!isRecord(raw)) return null;
   if (raw.type === "draw" || raw.type === "pass") return { type: raw.type };
   if (raw.type !== "play" || !isCardId(raw.card)) return null;
-  if (raw.suit === undefined) return { type: "play", card: raw.card };
-  return isSuit(raw.suit) ? { type: "play", card: raw.card, suit: raw.suit } : null;
+  if (raw.suit !== undefined && !isSuit(raw.suit)) return null;
+  if (raw.tek !== undefined && typeof raw.tek !== "boolean") return null;
+  return { type: "play", card: raw.card, ...(raw.suit === undefined ? {} : { suit: raw.suit }), ...(raw.tek === undefined ? {} : { tek: raw.tek }) };
 }
 
 export { SUITS };

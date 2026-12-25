@@ -24,7 +24,7 @@ describe("3-5-8", () => {
     expect([0, 1, 2].map((s) => targetOf(1, s))).toEqual([3, 8, 5]);
   });
 
-  it("koz söyleyen dipteki kartları alır, 4 kart gömer; ilk eli solundaki açar", () => {
+  it("koz söyleyen dipteki kartları alır, 4 kart gömer; ilk kartı da o atar", () => {
     let state = ucBesSekizGame.create(RULES, 3, 4);
     const dealer = state.dealer;
     state = ucBesSekizGame.apply(state, dealer, { type: "trump", suit: "H" });
@@ -36,18 +36,27 @@ describe("3-5-8", () => {
     }
     expect(state.buried).toHaveLength(4);
     expect(state.step).toBe("play");
-    expect(state.turn).toBe((dealer + 1) % 3);
+    expect(state.turn).toBe(dealer);
     expect(ucBesSekizGame.viewFor(state, dealer).buried).toHaveLength(4);
     expect(ucBesSekizGame.viewFor(state, (dealer + 1) % 3).buried).toEqual([]);
   });
 
-  it("renge uymak zorunlu; büyütmek ve kozlamak zorunlu değil", () => {
+  it("renge uymak, büyütmek ve kozlamak zorunlu; koz kırılmadan da açılır", () => {
     const base: UcBesSekizState = { ...ucBesSekizGame.create(RULES, 3, 4), step: "play", trump: "S", turn: 1, trick: [{ seat: 0, card: "H10" }] };
     const state: UcBesSekizState = { ...base, hands: [["C2"], ["H2", "H14", "S3", "D4"], ["C3"]] as CardId[][] };
     expect(() => ucBesSekizGame.apply(state, 1, { type: "play", card: "S3" })).toThrow(IllegalMove);
-    expect(ucBesSekizGame.apply(state, 1, { type: "play", card: "H2" }).trick).toHaveLength(2);
+    expect(() => ucBesSekizGame.apply(state, 1, { type: "play", card: "H2" })).toThrow(IllegalMove);
+    expect(ucBesSekizGame.apply(state, 1, { type: "play", card: "H14" }).trick).toHaveLength(2);
+    // Geçemeyen istediği kupayı atar.
+    const small: UcBesSekizState = { ...base, hands: [["C2"], ["H2", "H9", "S3"], ["C3"]] as CardId[][] };
+    expect(ucBesSekizGame.apply(small, 1, { type: "play", card: "H2" }).trick).toHaveLength(2);
     const noHearts: UcBesSekizState = { ...base, hands: [["C2"], ["D4", "S3"], ["C3"]] as CardId[][] };
-    expect(ucBesSekizGame.apply(noHearts, 1, { type: "play", card: "D4" }).trick).toHaveLength(2);
+    expect(() => ucBesSekizGame.apply(noHearts, 1, { type: "play", card: "D4" })).toThrow(IllegalMove);
+    expect(ucBesSekizGame.apply(noHearts, 1, { type: "play", card: "S3" }).trick).toHaveLength(2);
+    const free: UcBesSekizState = { ...base, hands: [["C2"], ["D4", "C9"], ["C3"]] as CardId[][] };
+    expect(ucBesSekizGame.apply(free, 1, { type: "play", card: "D4" }).trick).toHaveLength(2);
+    const lead: UcBesSekizState = { ...base, trick: [], hands: [["C2"], ["S3", "D4"], ["C3"]] as CardId[][] };
+    expect(ucBesSekizGame.apply(lead, 1, { type: "play", card: "S3" }).trick).toHaveLength(1);
   });
 
   it("değişim: fazla alan eksik alana fark kadar kart verir; karşılığı o rengin en büyüğü", () => {
