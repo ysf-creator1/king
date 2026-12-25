@@ -37,7 +37,7 @@ RestrictSUIDSGID=true
 LockPersonality=true
 MemoryMax=1G
 # Aynı makinede başka oyunlar da çalışır: bot hesapları onları yavaşlatmasın.
-CPUQuota=250%
+CPUQuota=125%
 Nice=5
 
 [Install]
