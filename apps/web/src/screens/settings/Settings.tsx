@@ -6,6 +6,7 @@ import { DAYI_EVERYWHERE, feedbackStore } from "../../feedback/store";
 import { useGame, useGameStore } from "../../game/useGame";
 import { gameInfo, type GameId } from "../../games/catalog";
 import { strings } from "../../i18n";
+import { TavlaLook, hasTavlaLook } from "../tables/tavla/TavlaLook";
 import { Dayi } from "../feedback/Dayi";
 import s from "./Settings.module.css";
 
@@ -122,6 +123,8 @@ export function Settings() {
           </ul>
         </>
       )}
+
+      {hasTavlaLook(game) && <TavlaLook />}
 
       <h2 className={f.section}>{t.game}</h2>
       <ul className={f.list}>

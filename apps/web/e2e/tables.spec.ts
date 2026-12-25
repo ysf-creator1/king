@@ -84,11 +84,15 @@ for (const game of GAMES) {
       for (let i = 0; i < 12; i++) {
         for (const [width, height] of [[740, 360], [667, 375], [844, 390], [915, 412]] as const) {
           await page.setViewportSize({ width, height });
-          await page.waitForTimeout(60);
-          for (const found of [await reactionsClipped(page), await plateClipped(page)]) if (found) clipped.add(`${width}×${height} ${found}`);
-          // El ya da ıstaka da ekranın içinde kalır.
-          const low = await page.evaluate(() => Math.round(Math.max(0, ...[...document.querySelectorAll("[data-fan], [data-my-hand], [data-zone=hand]")].map((el) => el.getBoundingClientRect().bottom)) - innerHeight));
-          if (low > 1) clipped.add(`${width}×${height} el ${low} px aşağıda`);
+          // Yavaş makinede yerleşim yeni boya geç oturur (GitHub, 26.12.2026): ancak 1 sn sonra da kesikse hatadır.
+          let found = [""];
+          for (let wait = 0; found.length > 0 && wait < 10; wait++) {
+            await page.waitForTimeout(wait === 0 ? 60 : 100);
+            // El ya da ıstaka da ekranın içinde kalır.
+            const low = await page.evaluate(() => Math.round(Math.max(0, ...[...document.querySelectorAll("[data-fan], [data-my-hand], [data-zone=hand]")].map((el) => el.getBoundingClientRect().bottom)) - innerHeight));
+            found = [await reactionsClipped(page), await plateClipped(page), low > 1 ? `el ${low} px aşağıda` : null].filter((f) => f !== null);
+          }
+          for (const f of found) clipped.add(`${width}×${height} ${f}`);
         }
         await game.step(page);
       }
@@ -194,4 +198,64 @@ test("ana ekran: öbür yarım oyunlar tek düğmenin listesinde, seçilen kald�
   await page.getByRole("dialog").getByRole("button", { name: /^Okey/ }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(table(page)).toBeVisible();
+});
+
+/** Hareketler açıkken (varsayılan ayarlarla) gerçek parmak hareketi: birim testlerinde boy ve çizim yok. */
+test("Tavla › parmakla zar atılır, pul sürüklenir, rakip kendi oynar", async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: "no-preference" });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.addInitScript(() => {
+    localStorage.setItem("king.unfinishedWiped", "1");
+    localStorage.setItem("king.settings", JSON.stringify({ animSpeed: 9, sound: false, tavlaConfirm: true }));
+  });
+  await page.goto("/");
+  const tavla = GAMES.find((g) => g.name === "Tavla")!;
+  await openGame(page, tavla);
+  await page.getByRole("button", { name: /^Oyna/ }).click();
+  await expect(table(page)).toBeVisible();
+  // Başlangıç zarı rastgele: başlangıç dizilişi, sıra bende, zar atılacak.
+  const saved = await page.evaluate(() => {
+    const t = JSON.parse(localStorage.getItem("king.games.tavla.table")!) as { state: Record<string, unknown>; savedAt: number };
+    const start = Array.from({ length: 26 }, (_, i) => ({ 24: 2, 13: 5, 8: 3, 6: 5 })[i] ?? 0);
+    Object.assign(t.state, { turn: 0, step: "roll", dice: [], opening: null, sides: [start, start], events: [], rng: 5 });
+    return JSON.stringify({ ...t, savedAt: Date.now() });
+  });
+  await page.addInitScript((t) => {
+    if (sessionStorage.getItem("hazir")) return;
+    sessionStorage.setItem("hazir", "1");
+    localStorage.setItem("king.games.tavla.table", t);
+  }, saved);
+  await reload(page);
+  await page.getByRole("button", { name: /Devam et/ }).first().click();
+  const board = page.getByRole("group", { name: "Tavla tahtası" });
+  const roll = page.getByRole("button", { name: "Zar at", exact: true });
+  await expect(roll).toBeEnabled();
+  const box = (await board.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.75);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.3, { steps: 5 });
+  await page.mouse.up();
+  const movable = board.getByRole("button", { name: /oynanabilir/ });
+  await expect(movable.first()).toBeVisible();
+  // İlk oynanabilir pul tutulunca gidebileceği yerler yanar; oraya bırakınca pul orada durur.
+  const from = (await movable.first().boundingBox())!;
+  const low = from.y > box.y + box.height / 2;
+  await page.mouse.move(from.x + from.width / 2, low ? from.y + from.height - 40 : from.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2, box.y + box.height / 2, { steps: 5 });
+  const target = board.getByRole("button", { name: /buraya gidebilir/ }).first();
+  const point = (await target.getAttribute("data-point"))!;
+  const to = (await target.boundingBox())!;
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(board.locator(`[data-point="${point}"]`)).toHaveAccessibleName(/senin pulun/);
+  await expect(page.getByRole("button", { name: "Geri al" })).toBeVisible();
+  // Kalan zarlar tek dokunuşla; sıra rakibe geçer, o oynayınca zar yine bende.
+  for (let i = 0; i < 4 && !(await page.getByRole("button", { name: "Tamam" }).isEnabled()); i++) await movable.first().click();
+  await page.getByRole("button", { name: "Tamam" }).click();
+  await expect(roll).toBeEnabled({ timeout: 15_000 });
+  expect(errors).toEqual([]);
+  await context.close();
 });

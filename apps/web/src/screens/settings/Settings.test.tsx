@@ -74,13 +74,13 @@ describe("Ayarlar", () => {
     act(() => store.getState().closeScreen());
 
     act(() => store.getState().openSettings("tavla"));
-    expect(visible(t.tavlaConfirm)).toBe(true);
+    expect([t.tavlaConfirm, strings.tavlaLook.skin, strings.tavlaLook.dice, strings.tavlaLook.names].every(visible)).toBe(true);
     expect([t.hand, t.decks, t.tileShapes, t.playStyle, t.yuzBirWarn].some(visible)).toBe(false);
     act(() => store.getState().closeScreen());
 
     act(() => store.getState().openSettings("pisti"));
     expect([t.decks, t.bigIndices, t.suitOrder, t.rankOrder, t.playStyle].every(visible)).toBe(true);
-    expect([t.tileShapes, t.yuzBirWarn, t.tavlaConfirm, t.tableRules].some(visible)).toBe(false);
+    expect([t.tileShapes, t.yuzBirWarn, t.tavlaConfirm, t.tableRules, strings.tavlaLook.skin].some(visible)).toBe(false);
   });
 
   it("Hareketi azalt sayfaya işlenir", () => {

@@ -86,6 +86,25 @@ export function playSound(name: SoundName): void {
   }
 }
 
+/** Tahtaya vuran pulun ya da zarın tıkırtısı: `pitch` (Hz) büyüdükçe ince. */
+export function playKnock(pitch: number, gain: number, dur = 0.07): void {
+  const c = context();
+  if (!c || c.state !== "running") return;
+  const buffer = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 4;
+  const source = c.createBufferSource();
+  const filter = c.createBiquadFilter();
+  const volume = c.createGain();
+  source.buffer = buffer;
+  filter.type = "bandpass";
+  filter.frequency.value = pitch;
+  filter.Q.value = 2.2;
+  volume.gain.value = gain;
+  source.connect(filter).connect(volume).connect(c.destination);
+  source.start();
+}
+
 /** Titreşim yalnız destekleyen cihazlarda (Android); iOS Safari'de sessizce yok sayılır. */
 export function vibrate(pattern: number | readonly number[]): void {
   try {

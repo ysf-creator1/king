@@ -5,6 +5,7 @@ import { gameInfo } from "../../games/catalog";
 import { format, strings } from "../../i18n";
 import { isModuleId, moduleOf } from "../../tables/store";
 import { useTables, useTablesStore } from "../../tables/useTables";
+import { TavlaLook, hasTavlaLook } from "./tavla/TavlaLook";
 import { fieldText, optionText } from "./fieldText";
 
 const t = strings.tables;
@@ -187,6 +188,7 @@ function ModuleSettings({ game, online, onBack }: { game: ModuleId; online: bool
       <ul className={f.list}>
         <RuleFields game={game} />
       </ul>
+      {!online && hasTavlaLook(game) && <TavlaLook />}
     </main>
   );
 }

@@ -1,22 +1,30 @@
 import { BAR, OFF, allTurns, applyStep, canDouble, closedOut, diceValues, mayHitRun, mustStay, nextSteps, pips, sumRoutes, type Side, type Step, type SumRoute, type TavlaMove, type TavlaView } from "@king/games";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
 import { autoPassDelay, motionScale } from "../../../game/motion";
 import { trainingActive } from "../../../game/training";
 import { useGame } from "../../../game/useGame";
 import { format, strings } from "../../../i18n";
+import { ReactionSlot } from "../../reactions/ReactionSlot";
 import { Plate } from "../Plate";
 import s from "../Tables.module.css";
 import type { BoardProps } from "../types";
+import { barWidth, barX, columnX, diceSpot, geometry, pointAt, spot, type Geometry } from "./layout";
+import { paintBoard } from "./paint";
+import { SKINS, skinVars } from "./skins";
+import { Stage, type StageLook } from "./Stage";
 import b from "./Tavla.module.css";
-import { chainSteps, motionDuration, useCheckerMotion, type CheckerPath } from "./useCheckerMotion";
-import { ReactionSlot } from "../../reactions/ReactionSlot";
 
 const t = strings.tavla;
 type AnyTavlaView = TavlaView<{ readonly matchTo: number }>;
-const SHOWN = 5;
 
-/** Hanenin ekrandaki sütunu (sağdan): 1–12 alt sıra sağdan sola, 13–24 üst sıra soldan sağa. */
-const column = (point: number) => (point <= 12 ? point : 25 - point);
+/** Parmak bu kadar (px) gidince pul sürüklenir; zarı savurmak için daha uzun çekiş. */
+const DRAG_START = 7;
+const THROW_START = 24;
+/** Sürüklenen pul parmağın altında kalmasın. */
+const FINGER_LIFT = 26;
+
+/** Parmakla başlayan iş: zar atma ya da pul sürükleme. */
+type Gesture = { readonly x: number; readonly y: number } & ({ readonly kind: "roll" } | { readonly kind: "piece"; readonly from: number; moved: boolean });
 
 /** Rakibin son turu tek cümle: "Mert 5-3 attı, pulunu kırdı". Yalnız sıra bana geçtiyse. */
 function opponentTurn(view: AnyTavlaView, name: string): string | null {
@@ -29,49 +37,90 @@ function opponentTurn(view: AnyTavlaView, name: string): string | null {
   return format(text, { name, dice });
 }
 
-/** Rakibin son hamlesinin vardığı haneler (benim numaramla), olaydan okunur. */
-function lastMoves(view: AnyTavlaView): number[] {
+/** Rakibin son hamlesinde pulunun kaldığı haneler (benim numaramla), olaydan okunur. */
+function lastMoves(view: AnyTavlaView, side: Side): number[] {
   const event = view.events.findLast((e) => e.type === "move" || e.type === "hit");
   if (!event || event.seat === view.me || typeof event.value !== "string") return [];
-  return event.value.split(" ").map((part) => {
+  const landed = event.value.split(" ").map((part) => {
     const [from, die] = part.split("/").map(Number) as [number, number];
-    const to = from - die;
-    return to <= 0 ? -1 : 25 - to;
+    return from - die;
   });
+  return [...new Set(landed)].filter((to) => to > 0 && side.op[to]! > 0).map((to) => 25 - to);
 }
 
-export function Die({ value, used }: { value: number; used: boolean }) {
-  const dots: Record<number, [number, number][]> = {
-    1: [[2, 2]],
-    2: [[1, 1], [3, 3]],
-    3: [[1, 1], [2, 2], [3, 3]],
-    4: [[1, 1], [1, 3], [3, 1], [3, 3]],
-    5: [[1, 1], [1, 3], [2, 2], [3, 1], [3, 3]],
-    6: [[1, 1], [1, 2], [1, 3], [3, 1], [3, 2], [3, 3]],
-  };
-  return (
-    <svg className={[b.die, used ? b.used : ""].join(" ")} viewBox="0 0 4 4" aria-hidden="true">
-      <rect x="0.1" y="0.1" width="3.8" height="3.8" rx="0.7" />
-      {dots[value]!.map(([x, y]) => (
-        <circle key={`${x}${y}`} cx={x} cy={y} r="0.38" />
-      ))}
-    </svg>
-  );
-}
-
-/** Tavla tahtası: altta benim evim (sağ alt), sağda toplanan pullar, ortada kırık pullar. */
-/** Tek oyun ve turnuva tavlası ortak: turnuvada küp düğmeleri de çıkar. */
 /** Toplam hedefin yazısı: "6+5"; çiftte "3×4" (üç kez 4). */
-function routeLabel(route: SumRoute): string {
-  const dice = route.steps.map((st) => st.die);
+function routeLabel(steps: readonly Step[]): string {
+  const dice = steps.map((st) => st.die);
   return dice.every((d) => d === dice[0]) ? `${dice.length}×${dice[0]}` : dice.join("+");
 }
 
-/** Toplam hedefte iki hamle arası (ms, temel hızda; Normal'de ×2): pul ara haneye uğrar. */
-const ROUTE_STEP = 300;
-/** Zarın yuvarlanıp durması (ms, temel hızda): Tavla.module.css `.die` ile aynı. */
-const DICE_SETTLE = 250;
+/** Bir puldan varılabilecek yerler: tek zarla ve aynı pulla birden çok zarla. */
+interface Reach {
+  readonly singles: readonly Step[];
+  readonly routes: readonly SumRoute[];
+}
+const landOf = ({ from, die }: Step) => Math.max(OFF, from - die);
+const NOWHERE: Reach = { singles: [], routes: [] };
 
+/** Dilimin biçimi, tabandan uca bir kenarı (yarım en ve boy, 0–1): düz üçgen ya da çinideki lale (`paint.ts` ile aynı eğri). */
+const STRAIGHT: readonly (readonly [number, number])[] = [[1, 0], [0, 1]];
+const TULIP = Array.from({ length: 13 }, (_, i): readonly [number, number] => {
+  const k = i / 12;
+  const r = 1 - k;
+  return [r ** 3 + 3 * r * r * k + 0.66 * r * k * k, 1.5 * r * r * k + 1.86 * r * k * k + k ** 3];
+});
+
+/** Işıklı dilim: ucu tahtanın ortasına bakar. */
+function beamStyle(g: Geometry, point: number, tulip: boolean): CSSProperties {
+  const low = point <= 12;
+  const edge = tulip ? TULIP : STRAIGHT;
+  const corner = (side: 1 | -1) => (([half, up]: readonly [number, number]) => `${50 + side * 50 * half}% ${(low ? 1 - up : up) * 100}%`);
+  return {
+    left: columnX(g, point) - g.unit * 0.45,
+    width: g.unit * 0.9,
+    height: g.point,
+    top: low ? g.top + g.field - g.point : g.top,
+    clipPath: `polygon(${[...edge.map(corner(-1)), ...edge.toReversed().map(corner(1))].join(",")})`,
+  };
+}
+
+/** Pulun gideceği yer: ışıklı dilim (pulların altında), hayalet pul, halka ve iki zarla gidilende "6+5" etiketi. */
+function Target({ g, side, to, steps, show, tulip }: { g: Geometry; side: Side; to: number; steps: readonly Step[]; show: "ghost" | "glow" | "both"; tulip: boolean }) {
+  const sum = steps.length > 1;
+  const two = sum ? b.two : "";
+  if (to === OFF) {
+    const { x, y, w, h } = g.trays[0];
+    return (
+      <>
+        <span className={[b.trayRing, two].join(" ")} style={{ left: x, top: y, width: w, height: h }} />
+        <span className={b.tag} style={{ left: x + w / 2, top: y + h / 2 }}>
+          {sum ? routeLabel(steps) : t.collect}
+        </span>
+      </>
+    );
+  }
+  const foe = side.op[25 - to]! > 0;
+  const mine = side.me[to]!;
+  const at = spot(g, 0, to, foe ? 0 : mine, foe ? 1 : mine + 1);
+  const place = { left: at.x - at.w / 2, top: at.y - at.h / 2, width: at.w, height: at.h };
+  return (
+    <>
+      {show !== "ghost" && <span className={[b.beam, two].join(" ")} style={beamStyle(g, to, tulip)} />}
+      {show !== "glow" && <span className={b.ghost} style={place} />}
+      {show !== "glow" && <span className={[b.ring, two].join(" ")} style={place} />}
+      {sum && (
+        <span className={b.tag} style={{ left: Math.max(24, Math.min(g.w - 24, at.x)), top: to <= 12 ? g.top + g.field - g.point - 9 : g.top + g.point + 9 }}>
+          {routeLabel(steps)}
+        </span>
+      )}
+    </>
+  );
+}
+
+/**
+ * Tavla tahtası (tek oyun ve turnuva; turnuvada küp de vardır). Altta benim evim (sağ alt). Zemini tuval
+ * çizer (`paint.ts`), pulları ve zarları `Stage` oynatır; dokunma yerleri ve ekran okuyucu metni düğmelerdedir.
+ */
 export function TavlaBoard({ view, seats, canAct, act, settings, say }: BoardProps<AnyTavlaView, TavlaMove>) {
   const helps = useGame((st) => trainingActive(st.training));
   const cube = view.cube;
@@ -81,33 +130,34 @@ export function TavlaBoard({ view, seats, canAct, act, settings, say }: BoardPro
   const start = view.sides[view.me]!;
   const moving = canAct && offer === null && view.step === "move";
   const hitRun = mayHitRun(view.rules);
+  const oneTap = settings.tavlaMoves === "oneTap";
+  const scale = motionScale(settings);
   const turns = useMemo(() => (moving ? allTurns(start, view.dice, hitRun) : []), [moving, start, view.dice, hitRun]);
   const [plan, setPlan] = useState<{ key: string; steps: Step[] }>({ key: "", steps: [] });
-  const key = `${view.round}-${view.events.at(-1)?.id ?? 0}`;
+  const lastEvent = view.events.at(-1)?.id ?? 0;
+  const key = `${view.round}-${lastEvent}`;
   const done = useMemo(() => (plan.key === key ? plan.steps : []), [plan, key]);
-  const [picked, setPicked] = useState<{ key: string; from: number } | null>(null);
   const side: Side = useMemo(() => done.reduce<Side>((at, step) => applyStep(at, step, hitRun) ?? at, start), [done, start, hitRun]);
-  const options = moving ? nextSteps(turns, done) : [];
-  const from = picked?.key === `${key}-${done.length}` ? picked.from : null;
-  const targets = from === null ? [] : options.filter((o) => o.from === from);
-  const targetOf = (point: number) => targets.find((o) => (point === OFF ? o.from - o.die <= 0 : o.from - o.die === point));
-  // Toplam hedef: aynı pul iki (çiftte üç-dört) zarla tek dokunuşta.
-  const routes = useMemo(() => (from === null ? [] : sumRoutes(turns, done, from)), [turns, done, from]);
-  const routeOf = (point: number) => routes.find((r) => r.to === point);
-  // Toplam hedefin kalan adımları sırayla oynanır: pul ara haneye uğrayıp devam eder.
-  const [queue, setQueue] = useState<{ key: string; steps: readonly Step[] }>({ key: "", steps: [] });
-  const pending = useMemo(() => (queue.key === key ? queue.steps : []), [queue, key]);
-  const scale = motionScale(settings);
-  useEffect(() => {
-    if (pending.length === 0) return;
-    const id = setTimeout(() => {
-      setPlan((p) => ({ key, steps: [...(p.key === key ? p.steps : []), pending[0]!] }));
-      setQueue({ key, steps: pending.slice(1) });
-    }, ROUTE_STEP * scale);
-    return () => clearTimeout(id);
-  }, [pending, key, scale]);
-  const movable = new Set(options.map((o) => o.from));
-  const finished = moving && options.length === 0 && pending.length === 0;
+  const options = useMemo(() => (moving ? nextSteps(turns, done) : []), [moving, turns, done]);
+  const [picked, setPicked] = useState<{ key: string; from: number } | null>(null);
+  /** Parmağın altındaki pul: basılıyken ya da sürüklenirken gidebileceği yerler görünür. */
+  const [pressed, setPressed] = useState<number | null>(null);
+  const [smallFirst, setSmallFirst] = useState("");
+
+  // Yeni olay sahnede oynanana kadar (zar durana, pul yerine oturana) sıra bana geçmiş görünmez.
+  const [settledId, setSettledId] = useState(lastEvent);
+  const settling = settledId !== lastEvent;
+  const opSettling = settling && view.events.some((e) => e.id > settledId && e.seat !== view.me);
+
+  const chosen = picked?.key === `${key}-${done.length}` ? picked.from : null;
+  const from = pressed ?? chosen;
+  const reachOf = (point: number): Reach => ({ singles: options.filter((o) => o.from === point), routes: sumRoutes(turns, done, point) });
+  const reach = from === null ? NOWHERE : reachOf(from);
+  const targetOf = (point: number) => reach.singles.find((o) => landOf(o) === point);
+  const routeOf = (point: number) => reach.routes.find((r) => r.to === point);
+  const movable = useMemo(() => new Set(settling ? [] : options.map((o) => o.from)), [settling, options]);
+  const finished = moving && options.length === 0;
+
   // Son zar oynandı: Ayarlar'da "Tamam ile onayla" kapalıysa sıra kısa süre sonra kendiliğinden geçer.
   const autoPass = finished && done.length > 0 && !settings.tavlaConfirm;
   const passDelay = autoPassDelay(settings);
@@ -120,40 +170,68 @@ export function TavlaBoard({ view, seats, canAct, act, settings, say }: BoardPro
     const id = setTimeout(() => actRef.current({ type: "play", steps: done }), passDelay);
     return () => clearTimeout(id);
   }, [autoPass, done, passDelay]);
-  // Rakibin son hamlesi ben zarımı atana dek çerçeveli kalır.
-  const recent = canAct && view.step !== "roll" ? [] : lastMoves(view);
 
-  // Hareket: benim son adımım ya da rakibin son hamlesi kayarak görünür.
+  // ---- Tahtanın boyu ve zemini ----
   const boardRef = useRef<HTMLDivElement>(null);
-  const lastStep = done.at(-1);
-  const opEvent = view.events.findLast((e) => e.type === "move" || e.type === "hit");
-  const motion = useMemo((): { id: string; paths: CheckerPath[] } => {
-    if (lastStep) return { id: `${key}-${done.length}-${lastStep.from}-${lastStep.die}`, paths: chainSteps([lastStep], (p) => (p === BAR ? "bar" : p), "me") };
-    if (opEvent && opEvent.seat !== view.me && typeof opEvent.value === "string") {
-      const steps = opEvent.value.split(" ").map((part) => {
-        const [f, d] = part.split("/").map(Number) as [number, number];
-        return { from: f, die: d };
-      });
-      return { id: `e${opEvent.id}`, paths: chainSteps(steps, (p) => (p === BAR ? "bar" : 25 - p), "op") };
-    }
-    return { id: "", paths: [] };
-  }, [lastStep, key, done.length, opEvent, view.me]);
-  useCheckerMotion(boardRef, motion.id, motion.paths, scale);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [geo, setGeo] = useState(() => geometry(0, 0));
+  useLayoutEffect(() => {
+    const board = boardRef.current!;
+    const measure = () => {
+      const text = Number.parseFloat(getComputedStyle(board).getPropertyValue("--table-text")) || 1;
+      setGeo((g) => (g.w === board.clientWidth && g.h === board.clientHeight ? g : geometry(board.clientWidth, board.clientHeight, text)));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(board);
+    return () => observer.disconnect();
+  }, []);
+  useLayoutEffect(() => paintBoard(canvasRef.current!, geo, SKINS[settings.tavlaSkin]), [geo, settings.tavlaSkin]);
 
-  // Rakibin pulları yerine oturana kadar sıra bana geçmiş görünmez; zarım durmadan oynanabilir haneler yanmaz.
-  const rollEvent = view.events.findLast((e) => e.type === "roll" || e.type === "opening");
-  const waitFor = (() => {
-    if (motion.id.startsWith("e")) return { id: motion.id, ms: motionDuration(motion.paths, scale) };
-    if (rollEvent && rollEvent.seat === view.me && view.dice.length > 0) return { id: `r${rollEvent.id}`, ms: DICE_SETTLE * scale };
-    return { id: "", ms: 0 };
-  })();
-  const [settled, setSettled] = useState(waitFor.id);
-  useEffect(() => {
-    if (waitFor.id === settled) return;
-    const timer = setTimeout(() => setSettled(waitFor.id), waitFor.ms);
-    return () => clearTimeout(timer);
-  }, [waitFor.id, waitFor.ms, settled]);
-  const settling = waitFor.id !== settled && waitFor.ms > 0;
+  // ---- Sahne: pullar ve zarlar ----
+  const layerRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<Stage | null>(null);
+  const look = useMemo(
+    (): StageLook => ({
+      geo,
+      scale,
+      sound: settings.sound,
+      air: settings.tavlaMoves !== "slide",
+      dice: settings.tavlaDice,
+      nameOf: (big, small) => (settings.tavlaNames ? (t.diceNames[`${big}${small}` as keyof typeof t.diceNames] ?? null) : null),
+    }),
+    [geo, scale, settings.sound, settings.tavlaMoves, settings.tavlaDice, settings.tavlaNames],
+  );
+  const lookRef = useRef(look);
+  useLayoutEffect(() => {
+    const stage = new Stage(layerRef.current!, lookRef.current, setSettledId);
+    stageRef.current = stage;
+    return () => stage.destroy();
+  }, []);
+  useLayoutEffect(() => {
+    lookRef.current = look;
+    stageRef.current!.setLook(look);
+  }, [look]);
+  const rolled = view.dice.length === 0 || view.step !== "move" ? null : view.turn === view.me ? 0 : 1;
+  useLayoutEffect(() => {
+    stageRef.current!.update({ events: view.events, me: view.me, key, done, side, rolled, dice: view.dice });
+  }, [view.events, view.me, key, done, side, rolled, view.dice]);
+  const canRoll = canAct && offer === null && view.step === "roll" && !settling;
+  const mayDouble = canDouble(view);
+  useLayoutEffect(() => {
+    stageRef.current!.mark(from === null ? movable : new Set(), from);
+  }, [movable, from]);
+  useLayoutEffect(() => {
+    stageRef.current!.wait(canRoll);
+  }, [canRoll]);
+
+  // Tek dokunuşta önce büyük zar oynanır; zarlara dokununca küçük öne geçer.
+  const mayOrder = oneTap && moving && !settling && done.length === 0 && view.dice[0] !== view.dice[1];
+  const small = Math.min(...view.dice);
+  const big = Math.max(...view.dice);
+  const bigFirst = smallFirst !== key;
+
   // Kalan zar yalnız vur-kaç yasağı yüzünden oynanmıyorsa nedeni yazılır.
   const heldByHit = (() => {
     if (!finished || !side.stay) return false;
@@ -161,42 +239,26 @@ export function TavlaBoard({ view, seats, canAct, act, settings, say }: BoardPro
     for (const d of done) left.splice(left.indexOf(d.die), 1);
     return left.some((die) => side.stay!.some((point) => mustStay(side, point) && applyStep({ me: side.me, op: side.op }, { from: point, die }) !== null));
   })();
-  const opSettling = settling && waitFor.id.startsWith("e");
-  const diceSettling = settling && !opSettling;
 
-  // Rakibin zarları, ben zarımı atana dek masada kalır (gerçek tavladaki gibi).
-  const heldDice = view.dice.length === 0 && rollEvent && rollEvent.seat !== view.me && typeof rollEvent.value === "string" ? rollEvent.value.split("-").map(Number) : null;
+  // Masadaki zar: atılan, ya da ben atana dek duran rakip zarı.
+  const rollEvent = view.events.findLast((e) => e.type === "roll" || e.type === "opening");
+  const diceOnTable = view.dice.length > 0 ? view.dice : rollEvent && rollEvent.seat !== view.me ? String(rollEvent.value).split("-") : [];
 
-  const usedDice = (() => {
-    const left = done.map((d) => d.die);
-    const values = view.dice.length === 2 && view.dice[0] === view.dice[1] ? [...view.dice, ...view.dice] : [...view.dice];
-    return values.map((v) => {
-      const at = left.indexOf(v);
-      if (at === -1) return { v, used: false };
-      left.splice(at, 1);
-      return { v, used: true };
-    });
-  })();
-
-  const playRoute = (route: SumRoute) => {
-    setPlan({ key, steps: [...done, route.steps[0]!] });
-    setQueue({ key, steps: route.steps.slice(1) });
+  const play = (steps: readonly Step[]) => {
+    setPlan({ key, steps: [...done, ...steps] });
     setPicked(null);
   };
   const tap = (point: number) => {
-    if (!moving || pending.length > 0) return;
-    const target = from === null ? undefined : targetOf(point);
-    if (target) {
-      setPlan({ key, steps: [...done, target] });
-      setPicked(null);
+    if (!moving || settling) return;
+    if (oneTap && movable.has(point)) {
+      const { singles } = reachOf(point);
+      play([singles.reduce((a, o) => (o.die > a.die === bigFirst ? o : a))]);
       return;
     }
-    const route = from === null ? undefined : routeOf(point);
-    if (route) {
-      playRoute(route);
-      return;
-    }
-    if (movable.has(point)) setPicked({ key: `${key}-${done.length}`, from: point });
+    const target = chosen === null ? undefined : targetOf(point);
+    const steps = target ? [target] : chosen === null ? undefined : routeOf(point)?.steps;
+    if (steps) play(steps);
+    else if (movable.has(point)) setPicked({ key: `${key}-${done.length}`, from: point });
     else {
       setPicked(null);
       if (mustStay(side, point) && done.length < diceValues(view.dice).length) say(t.hitStays);
@@ -204,16 +266,114 @@ export function TavlaBoard({ view, seats, canAct, act, settings, say }: BoardPro
   };
   const undo = () => {
     setPlan({ key, steps: done.slice(0, -1) });
-    setQueue({ key, steps: [] });
     setPicked(null);
+  };
+
+  // ---- Parmak: zarı savur, fincanı salla, pulu sürükle ----
+  const gesture = useRef<Gesture | null>(null);
+  /** Parmakla biten işten sonra gelen `click` hamle sayılmaz. */
+  const skipClick = useRef(false);
+  const at = (e: PointerEvent) => {
+    const box = boardRef.current!.getBoundingClientRect();
+    return { x: e.clientX - box.left, y: e.clientY - box.top };
+  };
+  const capture = (e: PointerEvent) => boardRef.current!.setPointerCapture?.(e.pointerId);
+  const pointerDown = (e: PointerEvent) => {
+    skipClick.current = false;
+    if (gesture.current || e.button > 0) return;
+    const p = at(e);
+    if (canRoll) {
+      // Katlama hakkım varken yalnız zarlardan (fincandan) tutunca atılır: yanlış dokunuş katlamayı kaçırmasın.
+      const near = diceSpot(geo, 0, 0, 1);
+      if (mayDouble && Math.hypot(p.x - near.x, p.y - near.y) > geo.die * 2) return;
+      gesture.current = { kind: "roll", ...p };
+      capture(e);
+      if (settings.tavlaDice === "cup") stageRef.current!.shake(true);
+      return;
+    }
+    const point = pointAt(geo, p.x, p.y);
+    if (!moving || !movable.has(point)) return;
+    gesture.current = { kind: "piece", from: point, moved: false, ...p };
+    if (oneTap) setPressed(point);
+  };
+  const pointerMove = (e: PointerEvent) => {
+    const g = gesture.current;
+    if (g?.kind !== "piece") return;
+    const p = at(e);
+    if (!g.moved) {
+      if (Math.hypot(p.x - g.x, p.y - g.y) < DRAG_START) return;
+      if (!stageRef.current!.grab(g.from)) {
+        endGesture();
+        return;
+      }
+      g.moved = true;
+      capture(e);
+      setPicked(null);
+      setPressed(g.from);
+    }
+    stageRef.current!.drag(p.x, p.y - (e.pointerType === "touch" ? FINGER_LIFT : 0));
+  };
+  const endGesture = () => {
+    gesture.current = null;
+    setPressed(null);
+    stageRef.current!.shake(false);
+  };
+  const pointerUp = (e: PointerEvent) => {
+    const g = gesture.current;
+    if (!g) return;
+    endGesture();
+    const p = at(e);
+    if (g.kind === "roll") {
+      skipClick.current = true;
+      if (!canRoll) return;
+      const pull = { x: p.x - g.x, y: p.y - g.y };
+      if (settings.tavlaDice === "cup") throwCup();
+      else {
+        if (Math.hypot(pull.x, pull.y) > THROW_START) stageRef.current!.throwFrom(p, pull);
+        act({ type: "roll" });
+      }
+      return;
+    }
+    if (!g.moved) return;
+    skipClick.current = true;
+    const { singles, routes } = reachOf(g.from);
+    const stepsTo = (point: number): readonly Step[] | undefined => {
+      const single = singles.find((o) => landOf(o) === point);
+      return single ? [single] : routes.find((r) => r.to === point)?.steps;
+    };
+    // Önce pulun durduğu yer, olmazsa parmağın yeri.
+    const lifted = p.y - (e.pointerType === "touch" ? FINGER_LIFT : 0);
+    const steps = moving ? (stepsTo(pointAt(geo, p.x, lifted)) ?? stepsTo(pointAt(geo, p.x, p.y))) : undefined;
+    stageRef.current!.drop(steps !== undefined);
+    if (steps) play(steps);
+  };
+  const pointerCancel = () => {
+    const g = gesture.current;
+    if (!g) return;
+    endGesture();
+    if (g.kind === "piece" && g.moved) stageRef.current!.drop(false);
+  };
+  const pointerLeave = () => {
+    if (gesture.current?.kind === "piece" && !gesture.current.moved) endGesture();
+  };
+  /** Fincan dökülür: zarlar durduğu yerden saçılır. */
+  const throwCup = () => {
+    const from = diceSpot(geo, 0, 0, 1);
+    stageRef.current!.throwFrom({ x: from.x, y: from.y - 20 }, { x: -1, y: 0.5 });
+    act({ type: "roll" });
+  };
+  const rollNow = () => (settings.tavlaDice === "cup" ? throwCup() : act({ type: "roll" }));
+  const clickCapture = (e: MouseEvent) => {
+    if (skipClick.current) e.stopPropagation();
+    skipClick.current = false;
   };
 
   /** Ekran okuyucu ve test için: buradan oynanabilir / buraya gidilebilir / seçili. */
   const hintOf = (point: number) => {
-    const route = targetOf(point) ? undefined : routeOf(point);
     if (targetOf(point)) return `, ${t.canGo}`;
-    if (route) return `, ${format(t.canGoSum, { dice: routeLabel(route) })}`;
-    return movable.has(point) && from === null ? `, ${t.canMove}` : point === from ? `, ${t.picked}` : "";
+    const route = routeOf(point);
+    if (route) return `, ${format(t.canGoSum, { dice: routeLabel(route.steps) })}`;
+    return point === from ? `, ${t.picked}` : movable.has(point) && from === null ? `, ${t.canMove}` : "";
   };
   const pointLabel = (point: number) => {
     const mine = side.me[point]!;
@@ -222,32 +382,39 @@ export function TavlaBoard({ view, seats, canAct, act, settings, say }: BoardPro
     return `${format(t.point, { n: point })}: ${what}${hintOf(point)}`;
   };
 
-  const stack = (n: number, owner: "me" | "op", top: boolean, step = 17.5) =>
-    Array.from({ length: Math.min(n, SHOWN) }, (_, i) => (
-      <span key={i} className={[b.checker, b[owner]].join(" ")} data-owner={owner} style={{ [top ? "top" : "bottom"]: `${i * step}%` } as CSSProperties} data-n={i === SHOWN - 1 && n > SHOWN ? n : undefined} />
-    ));
+  // Rakibin son oynadığı pullar ben zarımı atana dek halkalı kalır.
+  const recent = settling || (canAct && view.step !== "roll") ? [] : lastMoves(view, start);
 
   // Plakanın alt satırı: pulun rengi, toplanan pul ve kalan yol; küp ondaysa "· Küp ×2".
   const cubeLine = (seat: number, off: number, road: readonly number[]) => {
     const text = `${format(t.off, { n: off })} · ${format(t.pips, { n: pips(road) })}`;
     return cube && cube.owner === seat ? `${text} · ${format(t.cubeOwned, { n: cube.value })}` : text;
   };
-  const chip = (owner: "me" | "op") => <span className={[b.chip, b[owner]].join(" ")} role="img" aria-label={owner === "me" ? t.yourColor : t.theirColor} />;
+  const vars = skinVars(settings.tavlaSkin);
+  const chip = (owner: "me" | "op") => <span className={b.chip} data-owner={owner} style={vars} role="img" aria-label={owner === "me" ? t.yourColor : t.theirColor} />;
 
-  let status: string;
-  const before = opponentTurn(view, seats.names[opponent]!);
-  if (opSettling) status = format(strings.tables.playing, { name: seats.names[opponent]! });
-  else if (answering) status = format(t.offered, { name: seats.names[opponent]!, n: cube!.value * 2, lose: cube!.value });
-  else if (offer === view.me) status = format(t.waitAnswer, { name: seats.names[opponent]! });
-  else if (canAct && view.step === "roll" && closedOut(view.sides[opponent]!)) status = format(t.closedRoll, { name: seats.names[opponent]! });
-  else if (canAct && view.step === "roll") status = before ? `${before}. ${t.roll}` : t.roll;
-  else if (finished) status = heldByHit ? t.hitStays : autoPass ? t.autoDone : t.done;
-  else if (moving && from === null && side.me[BAR]! > 0) status = t.pickBar;
-  else if (moving && pending.length > 0) status = t.routing;
-  else if (moving) status = from === null ? t.pick : routes.length > 0 && helps ? t.pickTargetSum : t.pickTarget;
-  else if (view.turn === opponent && closedOut(start)) status = format(t.closedWait, { name: seats.names[opponent]! });
-  else if (view.turn !== null) status = format(strings.tables.playing, { name: seats.names[view.turn]! });
-  else status = "";
+  const status = ((): string => {
+    const name = seats.names[opponent]!;
+    const before = opponentTurn(view, name);
+    if (opSettling) return format(strings.tables.playing, { name });
+    if (answering) return format(t.offered, { name, n: cube!.value * 2, lose: cube!.value });
+    if (offer === view.me) return format(t.waitAnswer, { name });
+    if (canAct && view.step === "roll") {
+      if (closedOut(view.sides[opponent]!)) return format(t.closedRoll, { name });
+      const how = t.rollHow[settings.tavlaDice];
+      return before ? `${before}. ${how}` : how;
+    }
+    if (finished) return heldByHit ? t.hitStays : autoPass ? t.autoDone : t.done;
+    if (moving && chosen === null) return side.me[BAR]! > 0 ? t.pickBar : oneTap ? t.pickOneTap : t.pick;
+    if (moving) return reach.routes.length > 0 && helps ? t.pickTargetSum : t.pickTarget;
+    if (view.turn === opponent && closedOut(start)) return format(t.closedWait, { name });
+    return view.turn === null ? "" : format(strings.tables.playing, { name: seats.names[view.turn]! });
+  })();
+
+  const middle = geo.top + geo.field / 2;
+  const cubeShift = cube === null || cube.owner === null ? 0 : (cube.owner === view.me ? 0.42 : -0.42) * geo.field;
+  const tray = geo.trays[0];
+  const tulip = SKINS[settings.tavlaSkin].ground === "tile";
 
   return (
     <>
@@ -260,66 +427,88 @@ export function TavlaBoard({ view, seats, canAct, act, settings, say }: BoardPro
         </Plate>
       </div>
 
-      <div ref={boardRef} className={b.board} role="group" aria-label={t.board} data-fan>
+      <div
+        ref={boardRef}
+        className={b.board}
+        style={vars}
+        role="group"
+        aria-label={t.board}
+        data-fan
+        data-skin={settings.tavlaSkin}
+        onPointerDown={pointerDown}
+        onPointerMove={pointerMove}
+        onPointerUp={pointerUp}
+        onPointerCancel={pointerCancel}
+        onPointerLeave={pointerLeave}
+        onClickCapture={clickCapture}
+      >
+        <canvas ref={canvasRef} className={b.ground} aria-hidden="true" />
+        <div className={b.marks} aria-hidden="true">
+          {recent.map((point) => {
+            const n = side.op[25 - point]!;
+            const top = spot(geo, 1, 25 - point, n - 1, n);
+            return <span key={point} className={b.recent} style={{ left: top.x - top.w / 2, top: top.y - top.h / 2, width: top.w, height: top.h }} />;
+          })}
+          {reach.singles.map((o) => (
+            <Target key={o.die} g={geo} side={side} to={landOf(o)} steps={[o]} show={settings.tavlaTargets} tulip={tulip} />
+          ))}
+          {reach.routes.map((r) => (
+            <Target key={`r${r.to}`} g={geo} side={side} to={r.to} steps={r.steps} show={settings.tavlaTargets} tulip={tulip} />
+          ))}
+        </div>
+        <div ref={layerRef} aria-hidden="true" />
         {Array.from({ length: 24 }, (_, i) => i + 1).map((point) => {
           const top = point > 12;
-          const col = column(point);
-          const mine = side.me[point]!;
-          const theirs = side.op[25 - point]!;
-          const target = targetOf(point) !== undefined;
-          const route = target ? undefined : routeOf(point);
           return (
             <button
               key={point}
               type="button"
-              className={[b.point, top ? b.upper : b.lower, col % 2 === 0 ? b.dark : "", target ? b.target : "", route ? b.sumTarget : "", point === from ? b.from : "", movable.has(point) && from === null && !diceSettling ? b.movable : "", recent.includes(point) ? b.recent : ""].join(" ")}
-              // Sağdan: toplama yeri (1,4 birim), 7. sütundan sonra kırık sütunu (1 birim).
-              style={{ right: `calc(var(--u) * ${1.4 + col - 1 + (col > 6 ? 1 : 0)})` }}
+              className={b.point}
+              style={{ left: columnX(geo, point) - geo.unit / 2, width: geo.unit, top: top ? geo.top - geo.strip : middle, height: geo.field / 2 + geo.strip }}
               aria-label={pointLabel(point)}
               data-point={point}
               data-row={top ? "upper" : "lower"}
               onClick={() => tap(point)}
             >
-              <span className={b.triangle} />
-              <span className={b.pointNo} aria-hidden="true">
+              <span className={b.pointNo} style={{ height: geo.strip }} aria-hidden="true">
                 {point}
               </span>
-              {mine > 0 ? stack(mine, "me", top) : stack(theirs, "op", top)}
-              {route && (
-                <span className={b.sumBadge} aria-hidden="true">
-                  {routeLabel(route)}
-                </span>
-              )}
             </button>
           );
         })}
-        <button type="button" data-point="bar" className={[b.bar, movable.has(BAR) && from === null && !diceSettling ? b.movable : "", from === BAR ? b.from : ""].join(" ")} aria-label={format(t.bar, { mine: side.me[BAR]!, theirs: side.op[BAR]! }) + hintOf(BAR)} onClick={() => tap(BAR)}>
-          {stack(side.op[BAR]!, "op", true, 8)}
-          {stack(side.me[BAR]!, "me", false, 8)}
-        </button>
-        <button type="button" className={[b.tray, targetOf(OFF) ? b.target : routeOf(OFF) ? b.sumTarget : ""].join(" ")} aria-label={format(t.tray, { mine: side.me[OFF]!, theirs: side.op[OFF]! }) + hintOf(OFF)} onClick={() => tap(OFF)}>
-          <span className={b.trayCount} data-n={side.op[OFF]! > 0 ? side.op[OFF] : ""} />
-          <span className={b.trayCount} data-n={side.me[OFF]! > 0 ? side.me[OFF] : ""} />
-        </button>
+        <button
+          type="button"
+          data-point="bar"
+          className={b.point}
+          style={{ left: barX(geo) - barWidth(geo) / 2, width: barWidth(geo), top: geo.top, height: geo.field }}
+          aria-label={format(t.bar, { mine: side.me[BAR]!, theirs: side.op[BAR]! }) + hintOf(BAR)}
+          onClick={() => tap(BAR)}
+        />
+        <button
+          type="button"
+          className={b.point}
+          style={{ left: tray.x, width: tray.w, top: tray.y, height: tray.h }}
+          aria-label={format(t.tray, { mine: side.me[OFF]!, theirs: side.op[OFF]! }) + hintOf(OFF)}
+          onClick={() => tap(OFF)}
+        />
+        {mayOrder && (
+          <button
+            type="button"
+            className={[b.point, b.order].join(" ")}
+            style={{ left: diceSpot(geo, 0, 0, 1).x - geo.die * 1.3, width: geo.die * 2.6, top: middle - geo.die * 0.7, height: geo.die * 1.4 }}
+            aria-label={format(t.diceFirst, { n: bigFirst ? big : small, other: bigFirst ? small : big })}
+            onClick={() => {
+              setSmallFirst(bigFirst ? key : "");
+              stageRef.current!.order(bigFirst ? small : big);
+            }}
+          />
+        )}
         {cube && (
-          <span className={b.cube} data-owner={cube.owner === null ? "none" : cube.owner === view.me ? "me" : "op"} aria-hidden="true">
+          <span className={b.cube} style={{ left: barX(geo), top: middle + cubeShift }} aria-hidden="true">
             {cube.value}
           </span>
         )}
-        {heldDice && (
-          <div key={`h${rollEvent!.id}`} className={[b.dice, b.diceOp, b.held].join(" ")} role="img" aria-label={format(t.dice, { dice: heldDice.join(" ve ") })}>
-            {heldDice.map((d, i) => (
-              <Die key={i} value={d} used={!opSettling} />
-            ))}
-          </div>
-        )}
-        {view.dice.length > 0 && (
-          <div key={view.events.findLast((e) => e.type === "roll" || e.type === "opening")?.id ?? 0} className={[b.dice, view.turn !== view.me ? b.diceOp : ""].join(" ")} role="img" aria-label={format(t.dice, { dice: view.dice.join(" ve ") })}>
-            {usedDice.map((d, i) => (
-              <Die key={i} value={d.v} used={d.used} />
-            ))}
-          </div>
-        )}
+        {diceOnTable.length > 0 && <span className={b.diceText} role="img" aria-label={format(t.dice, { dice: diceOnTable.join(" ve ") })} />}
       </div>
 
       <div className={s.status}>
@@ -334,7 +523,6 @@ export function TavlaBoard({ view, seats, canAct, act, settings, say }: BoardPro
           {status}
         </p>
       </div>
-
 
       <div className={[s.actions, b.actions].join(" ")}>
         <ReactionSlot className={b.actionSlot} />
@@ -354,34 +542,26 @@ export function TavlaBoard({ view, seats, canAct, act, settings, say }: BoardPro
           </>
         ) : canAct && offer === null && view.step === "roll" ? (
           <>
-            {canDouble(view) && !opSettling && (
+            {mayDouble && !settling && (
               <button type="button" className={s.small} onClick={() => act({ type: "double" })}>
                 {format(t.double, { n: cube!.value * 2 })}
               </button>
             )}
-            <button type="button" className={[s.main, opSettling ? s.idle : ""].join(" ")} disabled={opSettling} onClick={() => act({ type: "roll" })}>
+            <button type="button" className={[s.main, settling ? s.idle : ""].join(" ")} disabled={settling} onClick={rollNow}>
               {t.rollButton}
             </button>
           </>
-        ) : targets.length > 0 || routes.length > 0 ? (
+        ) : chosen !== null && !oneTap && pressed === null ? (
           // Haneler dar (≈ 24 px): seçili pulun gidebileceği yerler büyük düğme olarak da sunulur.
           <>
-            {targets.map((o, i) => (
-              <button
-                key={`${o.die}-${i}`}
-                type="button"
-                className={s.main}
-                onClick={() => {
-                  setPlan({ key, steps: [...done, o] });
-                  setPicked(null);
-                }}
-              >
+            {reach.singles.map((o) => (
+              <button key={o.die} type="button" className={[s.main, b.targetButton].join(" ")} onClick={() => play([o])}>
                 {o.from - o.die <= 0 ? format(t.bearOff, { die: o.die }) : format(t.moveTo, { n: o.from - o.die, die: o.die })}
               </button>
             ))}
-            {routes.map((r) => (
-              <button key={`r${r.to}`} type="button" className={[s.main, b.sumButton].join(" ")} onClick={() => playRoute(r)}>
-                {r.to === OFF ? format(t.bearOff, { die: routeLabel(r) }) : format(t.moveTo, { n: r.to, die: routeLabel(r) })}
+            {reach.routes.map((r) => (
+              <button key={`r${r.to}`} type="button" className={[s.main, b.targetButton, b.sumButton].join(" ")} onClick={() => play(r.steps)}>
+                {r.to === OFF ? format(t.bearOff, { die: routeLabel(r.steps) }) : format(t.moveTo, { n: r.to, die: routeLabel(r.steps) })}
               </button>
             ))}
           </>

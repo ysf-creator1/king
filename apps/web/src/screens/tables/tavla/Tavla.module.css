@@ -1,5 +1,5 @@
-/* Tavla tahtası (Kahvehane teması: ceviz çerçeve, açık zemin, koyu ve altın haneler, fildişi ve abanoz pullar).
-   Birim: 12 hane + ortadaki kırık sütunu + sağda toplama yeri (14,4 birim). */
+/* Tavla tahtası. Zemini `paint.ts` çizer, ölçüleri `layout.ts` verir, renkler görünüşten gelir (`skins.ts` → --tv-*).
+   `.me`, `.op`, `.die`, `.used`, `.top`, `.line` Kız tavlasında da kullanılır. */
 
 .top {
   flex: none;
@@ -20,70 +20,145 @@
   margin-right: 5px;
   border-radius: 50%;
   vertical-align: -0.12em;
+  background: var(--tv-me);
+  box-shadow: var(--tv-me-rim), 0 0 0 1px #0006;
+}
+
+.chip[data-owner="op"] {
+  background: var(--tv-op);
+  box-shadow: var(--tv-op-rim), 0 0 0 1px #fff6;
 }
 
 .board {
-  --u: calc(100% / 14.4);
   position: relative;
+  isolation: isolate;
   flex: 1;
   min-height: 260px;
-  max-height: 460px;
+  max-height: calc((min(100vw, 560px) - 12px) * 1.5);
   margin: 4px 6px;
-  /* Üst ve alt çerçeve kalın: hane numaraları orada yazar. */
-  border: solid #5a3418;
-  border-width: 15px 6px;
-  border-radius: 10px;
-  background: #ead9b5;
-  box-shadow:
-    inset 0 0 0 2px rgba(0, 0, 0, 0.18),
-    0 6px 16px rgba(0, 0, 0, 0.35);
+  border-radius: 12px;
+  background: var(--tv-frame);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  user-select: none;
+  -webkit-user-select: none;
+  /* Parmak zar atar, pul sürükler: sayfa kaymaz. */
+  touch-action: none;
 }
 
+.ground {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+/* Dokunma yerleri görünmez: pullar ve zarlar altlarında. */
 .point {
   position: absolute;
-  width: var(--u);
-  height: 47%;
+  z-index: 7;
   padding: 0;
   border: 0;
+  border-radius: 6px;
   background: none;
   cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.lower {
-  bottom: 0;
+.point.order {
+  z-index: 8;
 }
 
-.upper {
+/* Hane numarası: çerçevedeki şeritte, benim sayımımla. */
+.pointNo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  font-size: calc(13px * var(--table-text));
+  font-weight: 700;
+  line-height: 1;
+  color: var(--tv-number);
+}
+
+.point[data-row="upper"] .pointNo {
   top: 0;
 }
 
-.triangle {
+.point[data-row="lower"] .pointNo {
+  bottom: 0;
+}
+
+/* Gidilecek yerler: ışıklı dilim pulların altında, hayalet pul ve halka üstünde. */
+.marks > * {
   position: absolute;
-  inset: 0 6%;
-  background: #b0823f;
-  clip-path: polygon(0 100%, 100% 100%, 50% 8%);
   pointer-events: none;
 }
 
-.upper .triangle {
-  clip-path: polygon(0 0, 100% 0, 50% 92%);
+.beam {
+  --light: var(--tv-glow);
+  z-index: 1;
+  background: var(--light);
+  animation: breathe 1.3s ease-in-out infinite;
 }
 
-.dark .triangle {
-  background: #5a2e1a;
+.beam.two,
+.ring.two,
+.trayRing.two {
+  --light: var(--tv-two);
 }
 
-.checker {
-  position: absolute;
-  left: 4%;
-  width: 92%;
-  aspect-ratio: 1;
+.ghost {
+  z-index: 4;
   border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-weight: 800;
+  background: var(--tv-me);
+  opacity: 0.62;
+}
+
+.ring,
+.trayRing {
+  --light: var(--tv-glow);
+  z-index: 4;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--light), 0 0 14px 3px var(--light);
+}
+
+.trayRing {
+  border-radius: 6px;
+}
+
+.tag {
+  z-index: 7;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: #08241b;
+  color: #fff;
   font-size: calc(13px * var(--table-text));
-  pointer-events: none;
+  font-weight: 800;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+
+/* Rakibin son oynadığı pullar. */
+.recent {
+  z-index: 4;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2.5px #fff, 0 0 0 4px #000a;
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+/* Ekran okuyucu için zar değerleri. */
+.diceText {
+  position: absolute;
+  width: 1px;
+  height: 1px;
 }
 
 .me {
@@ -102,85 +177,7 @@
     0 2px 2px rgba(0, 0, 0, 0.3);
 }
 
-.movable .triangle,
-.bar.movable {
-  background: #f0c75a;
-}
-
-.from .triangle,
-.bar.from {
-  background: var(--color-accent);
-}
-
-.target .triangle {
-  background: #3d9c6e;
-}
-
-.recent .triangle {
-  box-shadow: inset 0 0 0 3px #fff;
-  background: #a2683a;
-}
-
-.bar {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: calc(var(--u) * 7.4);
-  width: var(--u);
-  padding: 0;
-  border: 0;
-  background: #5a3418;
-  cursor: pointer;
-}
-
-.bar .checker {
-  position: absolute;
-}
-
-.tray {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 0;
-  width: calc(var(--u) * 1.4);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 6px 0;
-  border: 0;
-  border-left: 4px solid #5a3418;
-  background: #4a2a12;
-  color: #fff;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.tray.target {
-  background: #3d9c6e;
-}
-
-/* Sayılar CSS'ten: düğmenin adı ("Toplama yeri: ...") görünen yazıyla çelişmesin. */
-.checker[data-n]::before,
-.trayCount::before {
-  content: attr(data-n);
-}
-
-.trayCount {
-  font-size: calc(15px * var(--table-text));
-}
-
-/* Zarlar oynayanın tarafında: benimkiler sağ yarıda (evim), rakibinkiler sol yarıda. */
-.dice {
-  position: absolute;
-  top: 50%;
-  right: calc(var(--u) * 2.2);
-  display: flex;
-  gap: 6px;
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-/* Zar tahtayla büyür: telefonda 30 px, bilgisayarda ~44 px. */
+/* Düz zar (Kız tavlası): telefonda 30 px, bilgisayarda ~44 px. */
 .die {
   width: clamp(30px, 4.6vmin, 46px);
   height: clamp(30px, 4.6vmin, 46px);
@@ -217,62 +214,10 @@
   opacity: 0.35;
 }
 
-.diceOp {
-  right: calc(var(--u) * 9.6);
-}
-
-/* Hane numarası: çerçevede, benim sayımımla. */
-.pointNo {
-  position: absolute;
-  left: 0;
-  right: 0;
-  font-size: calc(13px * var(--table-text));
-  font-weight: 700;
-  line-height: 1;
-  text-align: center;
-  color: #ead9b5;
-  pointer-events: none;
-}
-
-.upper .pointNo {
-  top: -13px;
-}
-
-.lower .pointNo {
-  bottom: -13px;
-}
-
-/* Toplam hedef (iki zar birden): altın üçgen ve "6+5" rozeti. */
-.sumTarget .triangle {
-  background: var(--color-accent);
-}
-
-.tray.sumTarget {
-  background: var(--color-accent);
-}
-
-.sumBadge {
-  position: absolute;
-  left: 50%;
-  z-index: 2;
-  padding: 2px 5px;
-  border-radius: 999px;
-  background: var(--color-felt-deep);
-  color: var(--color-accent);
-  box-shadow: 0 0 0 2px var(--color-accent);
-  font-size: calc(13px * var(--table-text));
-  font-weight: 800;
-  white-space: nowrap;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
-.upper .sumBadge {
-  bottom: 8%;
-}
-
-.lower .sumBadge {
-  top: 8%;
+/* Gidilecek yer düğmeleri yan yana üç dört tane olabilir. */
+.actions .targetButton {
+  padding: 0 6px;
+  font-size: calc(17px * var(--table-text));
 }
 
 .sumButton {
@@ -282,9 +227,7 @@
 /* Katlama küpü (Turnuva): barın ortasında, sahibine doğru kayar. */
 .cube {
   position: absolute;
-  right: calc(var(--u) * 7.4 + var(--u) / 2);
-  top: 50%;
-  z-index: 3;
+  z-index: 5;
   display: grid;
   place-items: center;
   width: 30px;
@@ -295,19 +238,10 @@
   font-weight: 800;
   font-size: 14px;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
-  transform: translate(50%, -50%);
+  transform: translate(-50%, -50%);
   transition: top calc(300ms * var(--motion, 2)) ease-out;
   pointer-events: none;
 }
-
-.cube[data-owner="me"] {
-  top: 82%;
-}
-
-.cube[data-owner="op"] {
-  top: 18%;
-}
-
 
 /* Yatay ekran: tahta sol sütunun bütün yüksekliğini kaplar (yaklaşık 1,6:1), rakip sağ sütunda. */
 @media (orientation: landscape) and (max-height: 560px), (min-width: 960px) and (min-aspect-ratio: 5/4) {
@@ -328,11 +262,6 @@
     max-height: none;
     margin: 8px 6px;
   }
-}
-
-/* Rakibin zarları: ben zarımı atana dek masada durur; yeniden yuvarlanmaz. */
-.held .die {
-  animation: none;
 }
 
 /* Bilgisayar: oyunun adı tahtanın üstünde ortada; tahta onun altından başlar. */

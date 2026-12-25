@@ -13,6 +13,14 @@ export type PlayStyle = "tap" | "oneTap" | "drag";
 /** El sıralaması: renk sırası. Siyah–kırmızı sırayla iki seçenek. */
 export type SuitOrder = "SHCD" | "HSDC";
 export type RankOrder = "desc" | "asc";
+/** Tavla tahtasının görünüşü: Sedefli ceviz, İznik çinisi, Bordo kadife, Klasik. */
+export type TavlaSkin = "walnut" | "tile" | "velvet" | "classic";
+/** Zar atma: parmakla savur, fincanla salla, hızlı. */
+export type TavlaDice = "throw" | "cup" | "quick";
+/** Pul: havadan (dokun-seç), kayarak (dokun-seç), tek dokunuş (büyük zar hemen oynanır). Sürüklemek hepsinde olur. */
+export type TavlaMoves = "air" | "slide" | "oneTap";
+/** Gidilecek yer: hayalet pul, ışıklı dilim, ikisi. */
+export type TavlaTargets = "ghost" | "glow" | "both";
 
 /** Ayarlar'da seçilenler: hareketli (hız 1–10 ile) ya da anında. "fast" eski kayıtlarda kalır, okunurken hız 7 olur. */
 export const GAME_SPEEDS: readonly GameSpeed[] = ["normal", "instant"];
@@ -26,6 +34,10 @@ export const CARD_BOOST: Readonly<Record<CardSize, number>> = { normal: 1, large
 export const PLAY_STYLES: readonly PlayStyle[] = ["tap", "oneTap", "drag"];
 export const SUIT_ORDERS: readonly SuitOrder[] = ["SHCD", "HSDC"];
 export const RANK_ORDERS: readonly RankOrder[] = ["desc", "asc"];
+export const TAVLA_SKINS: readonly TavlaSkin[] = ["walnut", "tile", "velvet", "classic"];
+export const TAVLA_DICE: readonly TavlaDice[] = ["throw", "cup", "quick"];
+export const TAVLA_MOVES: readonly TavlaMoves[] = ["air", "slide", "oneTap"];
+export const TAVLA_TARGETS: readonly TavlaTargets[] = ["ghost", "glow", "both"];
 
 export interface Settings {
   readonly speed: GameSpeed;
@@ -47,6 +59,13 @@ export interface Settings {
   readonly tileShapes: boolean;
   /** Tavlada son zardan sonra sıra "Tamam" ile mi geçsin (kapalıyken kendiliğinden geçer, kısa süre "Geri al" kalır). */
   readonly tavlaConfirm: boolean;
+  /** Tavla tahtası (kullanıcının seçtiği varsayılanlar, 26.12.2026). */
+  readonly tavlaSkin: TavlaSkin;
+  readonly tavlaDice: TavlaDice;
+  readonly tavlaMoves: TavlaMoves;
+  readonly tavlaTargets: TavlaTargets;
+  /** Atılan zarın kahvehane adı ("Şeş beş") tahtada belirir. */
+  readonly tavlaNames: boolean;
   /** Animasyon ve bekleme hızı: 1 en yavaş, 10 en hızlı. */
   readonly animSpeed: number;
   /** Masada açıklama yazıları (durum satırı, ipuçları). Kapalıyken yalnız kritik bilgi ve uyarılar çıkar. */
@@ -72,6 +91,11 @@ export const DEFAULT_SETTINGS: Settings = {
   showOnline: true,
   tileShapes: true,
   tavlaConfirm: false,
+  tavlaSkin: "walnut",
+  tavlaDice: "throw",
+  tavlaMoves: "oneTap",
+  tavlaTargets: "both",
+  tavlaNames: true,
   animSpeed: DEFAULT_ANIM_SPEED,
   infoTexts: false,
   yuzBirWarn: true,
@@ -117,6 +141,11 @@ export function normalizeSettings(raw: unknown): Settings {
     // 22.12.2026'dan beri şekiller varsayılan açık (kullanıcı kararı): o günden önce kaydedilen "kapalı" bir kez açılır.
     tileShapes: p[SHAPES_MARK] === true ? bool(p.tileShapes, d.tileShapes) : true,
     tavlaConfirm: bool(p.tavlaConfirm, d.tavlaConfirm),
+    tavlaSkin: pick(TAVLA_SKINS, p.tavlaSkin, d.tavlaSkin),
+    tavlaDice: pick(TAVLA_DICE, p.tavlaDice, d.tavlaDice),
+    tavlaMoves: pick(TAVLA_MOVES, p.tavlaMoves, d.tavlaMoves),
+    tavlaTargets: pick(TAVLA_TARGETS, p.tavlaTargets, d.tavlaTargets),
+    tavlaNames: bool(p.tavlaNames, d.tavlaNames),
     // Eski "Hızlı" seçimi hız 7 olur.
     animSpeed: typeof p.animSpeed === "number" && Number.isInteger(p.animSpeed) && p.animSpeed >= 1 && p.animSpeed <= 10 ? p.animSpeed : p.speed === "fast" ? 7 : d.animSpeed,
     infoTexts: bool(p.infoTexts, d.infoTexts),

@@ -41,7 +41,21 @@ Seçilen noktalar: katlama küpü yok (Turnuva tavlasında olacak); "mars" yaln�
 
 ## Ekran
 
-Pula dokununca gidebileceği yerler yeşillenir; birine dokunulur. Tur bitene dek **Geri al** ile adımlar geri alınır, **Tamam** ile sıra rakibe geçer. Rakibin son hamlesinin vardığı haneler çerçeveli görünür.
+Tahta, pullar ve zarlar kodla çizilir ve oynatılır (kullanıcı kararı, 26.12.2026; Turnuva tavlasında da aynı, Kız tavlasının tahtası ayrı). Görünüş ve oynama biçimi Ayarlar'da ve Masa ayarları'nda "Tahta" başlığında seçilir; kurallara ve çevrimiçi oyuna etkisi yoktur, herkes kendi ekranında kendi seçimini görür.
+
+| Ayar | Varsayılan | Seçenek |
+|---|---|---|
+| Görünüş | Sedefli ceviz | İznik çinisi, Bordo kadife, Klasik |
+| Zar atma | Savur (parmakla ya da düğmeyle) | Fincanla salla, Hızlı |
+| Pul oynama | Tek dokunuş | Havadan, Kayarak (önce pul, sonra yer) |
+| Gidilecek yer | İkisi birden | Hayalet pul, Işıklı dilim |
+| Zar adı ("Şeş beş") | Açık | Kapalı |
+
+- **Tek dokunuş:** dokunulan pul büyük zarla gider (oynanamıyorsa küçükle). Zarlara dokununca küçük zar öne geçer.
+- **Sürükleme** her seçenekte olur; iki zarla (çiftte dört) gidilen yere tek seferde bırakılabilir.
+- Turnuvada katlama hakkı varken zar yalnız zarlardan ya da fincandan tutularak atılır: yanlış dokunuş katlamayı kaçırmasın. Zar at düğmesi hep çalışır.
+- Tur bitene dek **Geri al** ile adımlar geri alınır. Rakibin zarı ve son oynadığı pullar ben zar atana dek belli olur.
+- Hareket kapalıyken (Anında, Hareketi azalt) her şey beklemeden yerine geçer.
 
 ## Yapay zekâ
 

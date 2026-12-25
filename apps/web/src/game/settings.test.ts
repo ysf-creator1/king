@@ -41,6 +41,12 @@ describe("ayarlar", () => {
     expect(normalizeSettings({ tileShapes: "x" })).toMatchObject({ tileShapes: true, tavlaConfirm: false });
   });
 
+  it("tavla tahtası: kullanıcının seçtiği varsayılanlar; bozuk değer varsayılana döner", () => {
+    const defaults = { tavlaSkin: "walnut", tavlaDice: "throw", tavlaMoves: "oneTap", tavlaTargets: "both", tavlaNames: true };
+    expect(normalizeSettings({})).toMatchObject(defaults);
+    expect(normalizeSettings({ tavlaSkin: "x", tavlaDice: 1, tavlaMoves: null, tavlaTargets: "", tavlaNames: "x" })).toMatchObject(defaults);
+  });
+
   it("taş şekli varsayılan açık: eski kayıttaki 'kapalı' bir kez açılır, sonra seçim korunur", () => {
     expect(DEFAULT_SETTINGS.tileShapes).toBe(true);
     expect(normalizeSettings({ tileShapes: false }).tileShapes).toBe(true);
@@ -73,6 +79,11 @@ describe("ayarlar", () => {
       cardSize: "large",
       tileShapes: true,
       tavlaConfirm: true,
+      tavlaSkin: "tile",
+      tavlaDice: "cup",
+      tavlaMoves: "slide",
+      tavlaTargets: "glow",
+      tavlaNames: false,
       animSpeed: 9,
       infoTexts: true,
       yuzBirWarn: false,

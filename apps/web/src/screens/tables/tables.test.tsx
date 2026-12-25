@@ -152,6 +152,78 @@ describe("yeni oyunların ekranları", () => {
     expect(tables.getState().view).toMatchObject({ turn: 1, cube: { value: 2, owner: 0, offer: null } });
   });
 
+  describe("tavla tahtası", () => {
+    const mk = (points: Record<number, number>) => Array.from({ length: 26 }, (_, i) => points[i] ?? 0);
+    const open = (dice: number[], settings: object = {}) => {
+      const base = GAME_MODULES.tavla.create({ matchTo: 3, mars: true, hitRun: false }, 2, 1);
+      const sides = [mk({ 24: 2, 13: 5, 8: 3, 6: 5 }), mk({ 24: 2, 13: 5, 8: 3, 6: 5 })];
+      const state = { ...base, phase: "play" as const, turn: 0, step: "move" as const, dice, opening: null, sides };
+      localStorage.setItem("king.games.tavla.table", JSON.stringify({ game: "tavla", state, players: 2, level: "easy", savedAt: Date.now() }));
+      const { store } = setup();
+      act(() => {
+        store.getState().updateSettings({ speed: "instant", tavlaConfirm: true, ...settings });
+        store.getState().resumeTable("tavla");
+      });
+    };
+    const point = (n: number) => within(screen.getByRole("group", { name: strings.tavla.board })).getByRole("button", { name: new RegExp(`^${n}\\. hane`) });
+
+    it("tek dokunuş: büyük zar oynanır; zarlara dokununca küçük öne geçer; Geri al geri alır", () => {
+      open([2, 5]);
+      fireEvent.click(point(13));
+      expect(point(8)).toHaveAccessibleName(/4 senin pulun/);
+      fireEvent.click(button(strings.tavla.undo));
+      expect(point(8)).toHaveAccessibleName(/3 senin pulun/);
+      fireEvent.click(button(format(strings.tavla.diceFirst, { n: 5, other: 2 })));
+      fireEvent.click(point(13));
+      expect(point(11)).toHaveAccessibleName(/1 senin pulun/);
+      // Kalan zar 5: aynı pul 6. haneye.
+      fireEvent.click(point(11));
+      expect(point(6)).toHaveAccessibleName(/6 senin pulun/);
+      expect(button(strings.tavla.confirm)).toBeEnabled();
+    });
+
+    it("tek dokunuş: büyük zar oynanamıyorsa küçük oynanır; çiftte zar sırası düğmesi yok", () => {
+      open([5, 1]);
+      fireEvent.click(point(6));
+      expect(point(5)).toHaveAccessibleName(/1 senin pulun/);
+      expect(point(6)).toHaveAccessibleName(/4 senin pulun/);
+    });
+
+    it("dokun-seç: önce pul, sonra yer; iki zar birden ve alttaki düğmeler", () => {
+      open([2, 3], { tavlaMoves: "air" });
+      fireEvent.click(point(13));
+      expect(point(13)).toHaveAccessibleName(new RegExp(strings.tavla.picked));
+      expect(point(11)).toHaveAccessibleName(new RegExp(strings.tavla.canGo));
+      expect(point(8)).toHaveAccessibleName(/iki zarla/);
+      expect(button(format(strings.tavla.moveTo, { n: 11, die: 2 }))).toBeEnabled();
+      fireEvent.click(point(8));
+      expect(point(8)).toHaveAccessibleName(/4 senin pulun/);
+      expect(button(strings.tavla.confirm)).toBeEnabled();
+    });
+  });
+
+  it("tahta ayarları: tavla ve turnuvanın masa ayarlarında; çevrimiçi oda kurarken ve başka oyunda yok", () => {
+    const { store } = setup();
+    act(() => store.getState().openGame("turnuvaTavla"));
+    fireEvent.click(button(t.tableSettings));
+    fireEvent.click(screen.getByRole("radio", { name: strings.tavlaLook.skins.tile }));
+    fireEvent.click(screen.getByRole("radio", { name: strings.tavlaLook.diceModes.cup }));
+    fireEvent.click(screen.getByRole("radio", { name: strings.tavlaLook.moveModes.slide }));
+    fireEvent.click(screen.getByRole("radio", { name: strings.tavlaLook.targetModes.glow }));
+    fireEvent.click(screen.getByRole("switch", { name: strings.tavlaLook.names }));
+    expect(store.getState().settings).toMatchObject({ tavlaSkin: "tile", tavlaDice: "cup", tavlaMoves: "slide", tavlaTargets: "glow", tavlaNames: false });
+    act(() => {
+      store.getState().openScreen("online");
+      store.getState().openScreen("gameSettings");
+    });
+    expect(screen.queryByText(strings.tavlaLook.skin)).toBeNull();
+    act(() => {
+      store.getState().openGame("kizTavlasi");
+      store.getState().openScreen("gameSettings");
+    });
+    expect(screen.queryByText(strings.tavlaLook.skin)).toBeNull();
+  });
+
   it("3-5-8 gömme: dört kart tek dokunuşla seçilir, bırakılabilir, Göm hepsini gömer", () => {
     const game = GAME_MODULES.ucBesSekiz;
     let state = null as ReturnType<typeof game.create> | null;

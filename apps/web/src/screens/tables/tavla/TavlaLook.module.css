@@ -1,0 +1,28 @@
+.skins {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  gap: 8px;
+}
+
+.skin {
+  display: grid;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-button);
+  background: var(--color-felt-deep);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.skin[aria-checked="true"] {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.swatch {
+  height: 38px;
+  border-radius: 8px;
+}

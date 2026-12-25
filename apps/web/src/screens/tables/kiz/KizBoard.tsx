@@ -4,7 +4,7 @@ import { motionScale } from "../../../game/motion";
 import { format, strings } from "../../../i18n";
 import { Plate } from "../Plate";
 import s from "../Tables.module.css";
-import { Die } from "../tavla/TavlaBoard";
+import { Die } from "../tavla/Die";
 import b from "../tavla/Tavla.module.css";
 import type { BoardProps } from "../types";
 import k from "./Kiz.module.css";

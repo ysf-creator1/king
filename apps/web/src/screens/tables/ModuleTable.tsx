@@ -67,7 +67,7 @@ export interface TableReactions {
 }
 
 /** Yeni olayların sesi ve sıra bana gelince çan (Ayarlar → Ses, Titreşim). */
-function useCues(view: BaseView, canAct: boolean, { sound, vibration }: Settings): void {
+function useCues(view: BaseView, canAct: boolean, { sound, vibration }: Settings, ownSounds = false): void {
   const last = view.events.at(-1)?.id ?? 0;
   const seen = useRef(last);
   const acted = useRef(canAct);
@@ -84,11 +84,11 @@ function useCues(view: BaseView, canAct: boolean, { sound, vibration }: Settings
       else if (fresh.some((e) => LOUD_EVENTS.has(e.type)) || (fresh.some((e) => e.type === "finish") && view.result?.notes.some((n) => BIG_NOTES.has(n.code)))) playSound("big");
       else if (fresh.some((e) => e.type === "finish" || e.type === "trick")) playSound("trick");
       else if (fresh.some((e) => e.type.startsWith("penalty"))) playSound("penalty");
-      else if (fresh.length > 0) playSound("card");
+      else if (fresh.length > 0 && !ownSounds) playSound("card");
       if (turn) playSound("turn");
     }
     if (vibration && fresh.some((e) => e.type.startsWith("penalty") && e.seat === view.me)) vibrate([40, 60, 40]);
-  }, [view, last, canAct, sound, vibration]);
+  }, [view, last, canAct, sound, vibration, ownSounds]);
 }
 
 /** El bitince özet, son hamle görülsün diye kısa süre sonra açılır. Masaya dönünce hemen. */
@@ -131,7 +131,7 @@ export function ModuleTable({
   const say = useCallback((text: string) => setNote({ id: Date.now(), text }), []);
   const hold = Math.max(700, ui.summaryHold ?? 0, timingFor(settings).trickHold);
   const summary = useSummaryOpen(view, hold);
-  useCues(view, canAct, settings);
+  useCues(view, canAct, settings, ui.ownSounds);
   // Sorulan kelime yakın saatlerde yeniden çıkmasın (bilgisayara karşı ve çevrimiçi).
   const question = moduleOf(game).question?.(view as never);
   useEffect(() => {

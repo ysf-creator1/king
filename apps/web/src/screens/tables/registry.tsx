@@ -25,6 +25,8 @@ export interface GameUi {
   readonly roundWord?: "game" | "deal";
   /** El bitince özetin açılmadan önce en az beklemesi (ms; örn. Perişan'da eller açık durur). */
   readonly summaryHold?: number;
+  /** Tahta hamle seslerini kendi çalar (tavla: zar ve pul tıkırtısı); ortak kart sesi çıkmaz. */
+  readonly ownSounds?: boolean;
 }
 
 /** Tahtalar kendi görüş türüyle yazılır; kayıt ortak türle tutulur (görüş o oyunun modülünden gelir). */
@@ -39,6 +41,7 @@ const ui = <V extends BaseView>(entry: {
   lowWins?: boolean;
   roundWord?: "game" | "deal";
   summaryHold?: number;
+  ownSounds?: boolean;
 }): GameUi => entry as unknown as GameUi;
 
 
@@ -94,6 +97,8 @@ export const GAME_UI: Readonly<Record<ModuleId, GameUi>> = {
     roundWord: "game",
     load: tavlaFiles,
     Board: lazyPart(tavlaFiles, (m) => m.TavlaBoard) as never,
+    summaryHold: 1600,
+    ownSounds: true,
     subtitle: (view) => format(strings.tavla.matchOf, { n: view.rules.matchTo, game: view.round + 1 }) + (view.cube?.crawford ? " · Crawford" : ""),
     totalLabel: strings.tavla.matchScore,
   }),
@@ -101,6 +106,8 @@ export const GAME_UI: Readonly<Record<ModuleId, GameUi>> = {
     roundWord: "game",
     load: tavlaFiles,
     Board: lazyPart(tavlaFiles, (m) => m.TavlaBoard),
+    summaryHold: 1600,
+    ownSounds: true,
     subtitle: (view) => format(strings.tavla.matchOf, { n: view.rules.matchTo, game: view.round + 1 }),
     totalLabel: strings.tavla.matchScore,
   }),
