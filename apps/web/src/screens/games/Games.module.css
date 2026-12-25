@@ -189,3 +189,10 @@
   font-weight: 700;
   text-align: left;
 }
+
+/* Yatay telefon: süs resmi yer kaplamaz, Oyna kaydırmadan görünür. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .banner {
+    display: none;
+  }
+}

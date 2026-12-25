@@ -1,0 +1,303 @@
+/* Masadaki skor tablosu: köşede açık tablo, üst çubukta canlı kürsü, dokununca saydam puan durumu. */
+
+.table {
+  position: fixed;
+  z-index: 4;
+  display: grid;
+  gap: 1px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(4, 22, 17, 0.55);
+  color: var(--color-cream);
+  font: 600 calc(13px * var(--table-text)) / 1.4 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+  transition: top calc(120ms * var(--motion, 2)) ease;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 1.1em minmax(0, 5.4em) auto;
+  gap: 5px;
+}
+
+.line > i {
+  font-style: normal;
+  opacity: 0.8;
+}
+
+.line > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.line > b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.line[data-first] > i,
+.line[data-first] > b {
+  color: var(--color-accent);
+  opacity: 1;
+}
+
+.line[data-me] {
+  color: #9bd6ff;
+}
+
+.mini {
+  grid-area: exit;
+  justify-self: start;
+  align-self: start;
+  position: relative;
+  width: 66px;
+  height: 44px;
+  margin-left: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.22);
+  color: inherit;
+  cursor: pointer;
+}
+
+.steps > i {
+  position: absolute;
+  bottom: 5px;
+  width: 17px;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(#d9a066, #8a5426);
+}
+
+.steps > [data-spot="second"] {
+  left: 7px;
+  height: 11px;
+}
+
+.steps > [data-spot="first"] {
+  left: 24.5px;
+  height: 17px;
+  background: linear-gradient(#f6d067, #b8801b);
+}
+
+.steps > [data-spot="third"] {
+  left: 42px;
+  height: 7px;
+}
+
+.dot {
+  position: absolute;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--color-cream);
+  color: var(--color-suit-black);
+  font: 800 11px/17px var(--font-body);
+  text-align: center;
+  transition:
+    left calc(260ms * var(--motion, 2)) ease,
+    bottom calc(260ms * var(--motion, 2)) ease;
+}
+
+.dot[data-spot="second"] {
+  left: 7px;
+  bottom: 16px;
+}
+
+.dot[data-spot="first"] {
+  left: 24.5px;
+  bottom: 22px;
+}
+
+.dot[data-spot="third"] {
+  left: 42px;
+  bottom: 12px;
+}
+
+.dot[data-me],
+.big[data-me] {
+  background: #56b9ff;
+  color: #06263d;
+}
+
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 16px;
+  background: rgba(6, 28, 22, 0.66);
+  backdrop-filter: blur(2px);
+  animation: veilIn 160ms ease-out;
+}
+
+.stage {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  order: 2;
+}
+
+.column[data-spot="second"] {
+  order: 1;
+}
+
+.column[data-spot="third"] {
+  order: 3;
+}
+
+.big {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--color-cream);
+  color: var(--color-suit-black);
+  font: 800 25px/52px var(--font-body);
+  text-align: center;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+}
+
+.block {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 58px;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(#d9a066, #8a5426);
+  color: #2a1505;
+  font: 800 28px/1 var(--font-display);
+  transform-origin: bottom;
+  animation: rise 320ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+
+[data-spot="first"] > .block {
+  height: 92px;
+  background: linear-gradient(#f6d067, #c08a20);
+}
+
+[data-spot="third"] > .block {
+  height: 38px;
+}
+
+.rows {
+  list-style: none;
+  width: min(360px, 100%);
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.rows > li {
+  display: grid;
+  grid-template-columns: 24px 1fr auto 54px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: rgba(4, 22, 17, 0.72);
+  font-size: 17px;
+}
+
+.rows > li[data-me] {
+  box-shadow: inset 0 0 0 2px #56b9ff;
+}
+
+.place {
+  color: var(--color-accent);
+  font-weight: 800;
+}
+
+.name {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gap {
+  font-size: 14px;
+  opacity: 0.85;
+}
+
+.rows b {
+  font-size: 21px;
+  text-align: right;
+}
+
+.close {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 500 14px/1.2 var(--font-body);
+  opacity: 0.85;
+}
+
+/* Yatay telefon: kürsü solda, liste sağda. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .veil {
+    flex-flow: row wrap;
+    align-content: center;
+    gap: 10px 28px;
+  }
+
+  .close {
+    width: 100%;
+  }
+}
+
+@keyframes veilIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veil,
+  .block {
+    animation: none;
+  }
+}
+
+/* Bilgisayar: üst çubuk dağılır (Tables.module.css), çıkış ve menü "head" alanındadır; kürsü ikisinin arasında. */
+@media (min-width: 960px) and (min-height: 561px) and (min-aspect-ratio: 5/4) {
+  .mini {
+    grid-area: head;
+    justify-self: center;
+    align-self: center;
+    margin: calc(6px + env(safe-area-inset-top)) 0 2px;
+  }
+}
+
+/* Yalnız ekran okuyucuya. */
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

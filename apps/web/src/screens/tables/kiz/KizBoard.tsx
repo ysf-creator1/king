@@ -128,7 +128,7 @@ export function KizBoard({ view, seats, canAct, act, settings }: BoardProps<KizV
           <span className={b.line}>{line(theirs)}</span>
         </Plate>
       </div>
-      <div className={k.board} data-board>
+      <div className={k.board} data-solid data-board>
         <Home home={theirs} owner="op" name={format(t.homeOf, { name: seats.names[opponent]! })} lit={lit(opponent)} />
         <div className={k.middle}>
           {roll && (

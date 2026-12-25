@@ -11,7 +11,7 @@ export function ExitButton({ className, online = false, text, onExit }: { classN
   const [asking, setAsking] = useState(false);
   return (
     <>
-      <button type="button" className={className} aria-label={e.button} onClick={() => setAsking(true)}>
+      <button type="button" data-exit className={className} aria-label={e.button} onClick={() => setAsking(true)}>
         <ExitIcon size={20} />
       </button>
       {asking && (

@@ -99,6 +99,14 @@ describe("yeni oyunların ekranları", () => {
     expect(button(new RegExp(strings.menu.continueTitle))).toBeInTheDocument();
   });
 
+  it("Batak sayfası: tür Oyna'nın üstünde seçilir, eşli ihaleyi 8'e çeker, Oyna'nın altında yazar", () => {
+    const { store, tables } = setup();
+    act(() => store.getState().openGame("batak"));
+    fireEvent.click(screen.getByRole("radio", { name: "Eşli" }));
+    expect(tables.getState().options.batak.rules).toMatchObject({ mode: "partners", minBid: 8 });
+    expect(screen.getByRole("button", { name: /^Oyna/ })).toHaveTextContent("Eşli · 10 el");
+  });
+
   it("Batak ayarları: eşli ihaleyi 8'e çeker, koz maçada en düşük ihale gizlenir", () => {
     const { store, tables } = setup();
     act(() => store.getState().openGame("batak"));

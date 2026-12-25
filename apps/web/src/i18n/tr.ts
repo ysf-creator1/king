@@ -72,8 +72,25 @@ export const tr = {
     puzzles: "Bulmacalar",
     stats: "İstatistik",
   },
+  /** Oyna'nın üstündeki tür seçimi (`GameSettings.tsx` → `TYPE_FIELDS`). */
+  gameTypes: {
+    batak: { auction: "Tekli", partners: "Eşli", spades: "Koz maça" },
+    perisan: { solo: "Tekli", partners: "Eşli" },
+    yuzBir: { false: "Tekli", true: "Eşli" },
+  },
+  /** Masadaki kürsü ve puan durumu. */
+  podium: {
+    open: "Puan durumu",
+    title: "Puan durumu",
+    leader: "Önde",
+    even: "Berabere",
+    behind: "{n} geride",
+    close: "Kapatmak için dokun",
+    start: "Henüz puan yok",
+  },
   /** Yeni oyunların ortak masası (King dışı). */
   tables: {
+    gameType: "Nasıl oynayalım?",
     round: "{n}. el",
     roundOf: "El {n}/{total}",
     /** El almalı oyunlarda "el" alınan el demek; dağıtımlar böyle sayılır. */

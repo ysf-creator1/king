@@ -2,6 +2,7 @@ import { CardBack } from "../../components/CardBack";
 import type { CharacterId } from "../../bots/characters";
 import { characterByName } from "../../bots/characterNames";
 import { useCharacterPlate } from "../characters/CharacterCard";
+import { Scoreboard, ranked } from "../tables/Scoreboard";
 import { TurnButton } from "../../components/TurnButton";
 import { ExitButton } from "../../components/ExitButton";
 import { FlightHintsOf, FlightProvider } from "../../components/flight/Flights";
@@ -60,6 +61,8 @@ function Flash({ flash, seat }: { flash: ScoreFlash | null; seat: Seat }) {
     </span>
   );
 }
+
+const SEATS = [0, 1, 2, 3] as const;
 
 /** Puan: el sürerken o ana kadar alınanlar da eklenir (toplam el bitince güncellenir). */
 function liveTotal(view: PlayerView, seat: Seat): number {
@@ -465,6 +468,7 @@ export function TableView({
         {online?.banner}
         <div className={s.topBar}>
           <ExitButton className={[s.roundButton, s.barButton, s.exitButton].join(" ")} online={online !== null && online !== undefined} onExit={actions.toMenu} />
+          <Scoreboard rows={ranked(SEATS.map((seat) => ({ seats: [seat], score: liveTotal(view, seat) })), 0)} me={0} names={names} rootRef={rootRef} />
           <button ref={chipRef} type="button" className={s.chip} onClick={() => setShowRule((v) => !v)} aria-expanded={showRule}>
             <ContractIcon contract={view.contract} trump={view.trump} />
             <span className={s.chipText}>

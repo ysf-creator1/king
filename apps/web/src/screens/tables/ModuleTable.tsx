@@ -24,6 +24,7 @@ import { useTables } from "../../tables/useTables";
 import { VOICE_MAX_SEATS, type ReactionId } from "@king/protocol";
 import { moduleOf } from "../../tables/store";
 import { rememberQuestion } from "../../tables/recentQuestions";
+import { ICON_ONLY, Scoreboard, hasScoreboard, standingsOf } from "./Scoreboard";
 import { BIG_NOTES, LOUD_EVENTS, moduleMoment } from "../../reactions/moments";
 import { Reactions } from "../reactions/Reactions";
 
@@ -184,6 +185,7 @@ export function ModuleTable({
         <main ref={rootRef} className={[ts.screen, s.moduleScreen].join(" ")} data-testid="module-table" data-game={game} data-info={settings.infoTexts ? "on" : "off"}>
           <header className={s.topBar}>
             <ExitButton className={[ts.roundButton, ts.barButton, s.exitButton].join(" ")} online={online} text={online && moduleOf(game).open ? strings.exitGame.race : undefined} onExit={onExit} />
+            {hasScoreboard(game, view) && <Scoreboard rows={standingsOf(game, view, ui.lowWins ?? false)} me={view.me} names={seats.names} rootRef={rootRef} iconOnly={ICON_ONLY.has(game)} />}
             <div className={s.chip}>
               <h1 className={s.chipTitle}>{strings.games[game].name}</h1>
               <span className={s.chipSub}>{ui.subtitle(view)}</span>

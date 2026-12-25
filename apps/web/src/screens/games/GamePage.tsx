@@ -15,7 +15,7 @@ import { useTables, useTablesStore } from "../../tables/useTables";
 import ts from "../table/Table.module.css";
 import s from "./Games.module.css";
 import { preloadGame } from "../tables/registry";
-import { QuickFields } from "../tables/GameSettings";
+import { QuickFields, hasTypeField, playSummary } from "../tables/GameSettings";
 import { RankRow } from "../progress/ProgressSheet";
 
 const t = strings.gameMenu;
@@ -130,7 +130,8 @@ function ModulePage({ game }: { game: ModuleId }) {
   const store = useGameStore();
   const tables = useTablesStore();
   const saved = useTables((st) => st.saved[game] ?? null);
-  const { level } = useTables((st) => st.options[game]);
+  const options = useTables((st) => st.options[game]);
+  const { level } = options;
   const [confirm, setConfirm] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
   const { openScreen, openRules } = store.getState();
@@ -143,7 +144,7 @@ function ModulePage({ game }: { game: ModuleId }) {
   const view = saved === null ? null : moduleOf(game).viewFor(saved.state, HUMAN);
   const primary =
     view === null
-      ? { title: t.play, hint: format(t.playHint, { level: gameInfo(game).chance ? t.chanceGame : strings.difficulty[level] }), onClick: start }
+      ? { title: t.play, hint: playSummary(game, options) ?? format(t.playHint, { level: gameInfo(game).chance ? t.chanceGame : strings.difficulty[level] }), onClick: start }
       : {
           title: strings.menu.continueTitle,
           hint: format(strings.tables.resumeHint, { n: view.round + 1, score: view.scores[HUMAN]! }),
@@ -153,7 +154,7 @@ function ModulePage({ game }: { game: ModuleId }) {
     <>
       <GamePageLayout
         game={game}
-        quick={moduleOf(game).fields.some((x) => x.kind === "choice" && x.quick) && <QuickFields game={game} />}
+        quick={(hasTypeField(game) ? view === null : moduleOf(game).fields.some((x) => x.kind === "choice" && x.quick)) && <QuickFields game={game} />}
         primary={primary}
         onNewGame={view === null ? undefined : () => setConfirm(true)}
         onOnline={() => openScreen("online")}
@@ -166,6 +167,12 @@ function ModulePage({ game }: { game: ModuleId }) {
       {statsOpen && <ModuleStats game={game} onClose={() => setStatsOpen(false)} />}
       {confirm && (
         <Sheet fixed title={t.newGame} subtitle={strings.newGame.replaceWarning} onClose={() => setConfirm(false)}>
+          {/* Yarım oyun varken tür burada seçilir: sayfadaki seçim süren oyunun türü sanılmasın. */}
+          {hasTypeField(game) && (
+            <ul className={f.list}>
+              <QuickFields game={game} />
+            </ul>
+          )}
           <div className={ts.buttonRow}>
             <button type="button" className={ts.secondary} onClick={() => setConfirm(false)}>
               {strings.tableMenu.cancel}
