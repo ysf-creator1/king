@@ -17,10 +17,10 @@ h1 { margin: 0; font: 800 26px/1.15 Georgia, serif; }
 .ozet { margin: 2px 0 0; color: var(--mut); font-size: 14px; }
 .suz { display: flex; gap: 8px; }
 .suz select { min-height: 44px; padding: 0 10px; border: 1px solid #ffffff40; border-radius: 12px; background: var(--panel); }
-.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; margin-bottom: 14px; border-radius: 14px; background: var(--deep); }
+.tabs { display: grid; grid-template-columns: 1fr 1.4fr 1.1fr 1.1fr; gap: 4px; padding: 4px; margin-bottom: 14px; border-radius: 14px; background: var(--deep); }
 .tabs button { min-height: 44px; padding: 0 2px; border: 0; border-radius: 10px; background: transparent; font-weight: 700; font-size: 15px; }
 .tabs [aria-selected="true"] { background: var(--gold); color: var(--on); }
-.cols { display: grid; gap: 18px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .col h2 { display: none; margin: 0 0 10px; font-size: 16px; }
 .col h2 span { color: var(--gold); }
 .col { display: none; } .col.acik { display: block; }
@@ -124,6 +124,8 @@ app.addEventListener('click', e => {
   else if ('f' in b.dataset) { d.onclose = null; d.innerHTML = '<img alt="" style="width:100%;border-radius:10px"><div class="is"><button data-v>Kapat</button></div>'; d.querySelector('[data-v]').onclick = () => d.close(); dosya(n.id, 'foto').then(u => { d.querySelector('img').src = u; }); d.showModal(); }
   else if ('x' in b.dataset) { d.onclose = null; d.innerHTML = '<h2>Not silinsin mi?</h2><p class="ozet">Sesi ve görüntüsüyle birlikte silinir, geri gelmez.</p><div class="is"><button data-v>Vazgeç</button><button class="ana" data-g>Sil</button></div>'; d.querySelector('[data-v]').onclick = () => d.close(); d.querySelector('[data-g]').onclick = async () => { d.close(); await iste('guncelle', { id: n.id, sil: true }); await yukle(); }; d.showModal(); }
 });
+// Telefonda sayfaya dönünce yeni notlar gelsin (yazarken ya da ses çalarken değil).
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !d.open && ![...app.querySelectorAll('audio')].some(x => !x.paused)) yukle(); });
 yukle();
 </script>
 </body>
