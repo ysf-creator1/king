@@ -152,14 +152,16 @@ export function MainMenu() {
           <h1 className={s.title}>{t.app.name}</h1>
           <p className={s.tagline}>{t.app.tagline}</p>
         </div>
-        <PresenceChip />
-        <MailButton className={s.iconButton} />
-        <button type="button" className={s.iconButton} aria-label={t.progress.button} onClick={() => setProgressOpen(true)} data-testid="progress-button">
-          <MedalIcon size={24} />
-        </button>
-        <button type="button" className={s.iconButton} aria-label={t.app.settings} onClick={() => store.getState().openSettings(null)}>
-          <SettingsIcon size={24} />
-        </button>
+        <div className={s.actions}>
+          <PresenceChip />
+          <MailButton className={s.iconButton} />
+          <button type="button" className={s.iconButton} aria-label={t.progress.button} onClick={() => setProgressOpen(true)} data-testid="progress-button">
+            <MedalIcon size={24} />
+          </button>
+          <button type="button" className={s.iconButton} aria-label={t.app.settings} onClick={() => store.getState().openSettings(null)}>
+            <SettingsIcon size={24} />
+          </button>
+        </div>
       </header>
 
       <ContinueRow />

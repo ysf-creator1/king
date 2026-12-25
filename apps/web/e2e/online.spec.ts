@@ -177,6 +177,26 @@ test("çevrimiçi oyuncular: sayı görünür, davet gönderilir, kabul eden ayn
   await banu.context().close();
 });
 
+test("ana ekranın üst satırı bölünmez: ad, çevrimiçi sayısı ve üç simge her telefonda aynı satırda", async ({ browser }) => {
+  const page = await player(browser);
+  await page.goto("/");
+  const chip = page.getByRole("button", { name: /çevrimiçi: oyuncu listesini aç/ });
+  await expect(chip).toBeVisible();
+  const row = [chip, page.getByRole("button", { name: /^Davetler/ }), page.getByTestId("progress-button"), page.getByRole("button", { name: "Ayarlar", exact: true })];
+  const sizes = [320, 360, 375, 390, 393, 402, 440].map((width) => ({ width, text: "normal" }));
+  for (const { width, text } of [...sizes, { width: 390, text: "large" }]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.evaluate((t) => (document.documentElement.dataset.text = t), text);
+    const title = (await page.getByRole("heading", { name: "Oyunhane" }).boundingBox())!;
+    const boxes = await Promise.all(row.map(async (button) => (await button.boundingBox())!));
+    expect(new Set(boxes.map((b) => Math.round(b.y))).size, `${width} px: düğmeler aynı satırda`).toBe(1);
+    expect(boxes[0]!.y, `${width} px: düğmeler adın yanında`).toBeLessThan(title.y + title.height);
+    expect(boxes[0]!.x, `${width} px: ad düğmelere binmez`).toBeGreaterThanOrEqual(title.x + title.width);
+    expect(boxes[3]!.x + boxes[3]!.width, `${width} px: ekrandan taşmaz`).toBeLessThanOrEqual(width);
+  }
+  await page.context().close();
+});
+
 test("ana ekrandan davet: oyunun ayarları gönderilmeden önce seçilir ve odada yazar, çağır düğmesinde sayı görünür", async ({ browser }) => {
   const tag = Math.floor(Math.random() * 1e6).toString(36);
   const ali = await player(browser);

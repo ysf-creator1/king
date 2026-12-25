@@ -10,42 +10,135 @@
   gap: 14px;
 }
 
+/* Tek satır: solda ad, sağda çevrimiçi sayısı ve üç simge. Yazı boyları satırın genişliğine göre
+   basamaklı (aşağıda). `cqw` kullanma: Safari onu `zoom` altında (Yazı boyutu: Büyük) yanlış hesaplar. */
 .topBar {
+  container-type: inline-size;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
+  justify-content: space-between;
+  gap: 8px 4px;
 }
 
-/* Yazı büyütülünce ad kendi satırına geçer, simgeler altına iner. */
 .brand {
-  flex: 1 0 auto;
-  max-width: 100%;
+  flex: none;
+  white-space: nowrap;
 }
 
+/* 390 px telefon (satır 358 px) */
 .title {
   margin: 0;
-  font: 800 clamp(22px, 6.6vw, 34px) / 1.1 var(--font-display);
+  font: 800 22.5px / 1.1 var(--font-display);
   letter-spacing: -0.5px;
 }
 
 .tagline {
   margin: 2px 0 0;
-  font-size: 14px;
+  font-size: 12.5px;
   color: var(--color-text-muted);
+}
+
+.actions {
+  --button: 48px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
 }
 
 .iconButton {
   flex: none;
-  width: 48px;
-  height: 48px;
+  width: var(--button);
+  height: var(--button);
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 50%;
   background: transparent;
   display: grid;
   place-items: center;
   cursor: pointer;
+}
+
+@container (min-width: 368px) {
+  .title {
+    font-size: 24.5px;
+  }
+
+  .tagline {
+    font-size: 13.5px;
+  }
+}
+
+@container (min-width: 400px) {
+  .title {
+    font-size: 30px;
+  }
+
+  .tagline {
+    font-size: 14px;
+  }
+}
+
+/* 375 px ve daha dar telefon: düğmeler en küçük dokunma boyuna (44 px) iner. */
+@container (max-width: 355px) {
+  .title {
+    font-size: 21.8px;
+  }
+
+  .tagline {
+    font-size: 12px;
+  }
+
+  .actions {
+    --button: 44px;
+  }
+}
+
+/* Küçük telefon ya da büyük yazı: çevrimiçi düğmesinde yalnız sayı kalır (Players.module.css), alt yazı kalkar. */
+@container (max-width: 341px) {
+  .title {
+    font-size: 24px;
+  }
+
+  .tagline {
+    display: none;
+  }
+
+  .actions {
+    gap: 3px;
+  }
+}
+
+@container (max-width: 319px) {
+  .title {
+    font-size: 20px;
+  }
+}
+
+@container (max-width: 299px) {
+  .title {
+    font-size: 17.5px;
+  }
+}
+
+/* Çok büyük yazı: ad kendi satırında, düğmeler hep birlikte altında. */
+@container (max-width: 280px) {
+  .brand,
+  .actions {
+    width: 100%;
+  }
+
+  .title {
+    font-size: 26px;
+  }
+
+  .tagline {
+    display: block;
+  }
+
+  .actions > :nth-last-child(3) {
+    margin-left: auto;
+  }
 }
 
 .resume {
