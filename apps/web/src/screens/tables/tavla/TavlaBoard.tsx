@@ -6,6 +6,8 @@ import { useGame } from "../../../game/useGame";
 import { format, strings } from "../../../i18n";
 import { ReactionSlot } from "../../reactions/ReactionSlot";
 import { Plate } from "../Plate";
+import { UndoIcon } from "../../../components/icons";
+import { Ending } from "./Ending";
 import s from "../Tables.module.css";
 import type { BoardProps } from "../types";
 import { barWidth, barX, columnX, diceSpot, geometry, pointAt, spot, type Geometry } from "./layout";
@@ -217,7 +219,11 @@ export function TavlaBoard({ view, seats, canAct, act, settings, say }: BoardPro
   useLayoutEffect(() => {
     stageRef.current!.update({ events: view.events, me: view.me, key, done, side, rolled, dice: view.dice });
   }, [view.events, view.me, key, done, side, rolled, view.dice]);
-  const canRoll = canAct && offer === null && view.step === "roll" && !settling;
+  // Sonuç kesinleşti: kaybeden cevap verene dek oyun bekler. Erken biten oyunda (mars duyurusu yoksa) yazı özete kadar durur.
+  const ending = view.ending;
+  const asking = ending?.answer === null;
+  const showEnding = ending !== null && !settling && (asking || (ending.answer === "concede" && ending.kind === "won" && ending.seat !== view.me));
+  const canRoll = canAct && !asking && offer === null && view.step === "roll" && !settling;
   const mayDouble = canDouble(view);
   useLayoutEffect(() => {
     stageRef.current!.mark(from === null ? movable : new Set(), from);
@@ -397,6 +403,7 @@ export function TavlaBoard({ view, seats, canAct, act, settings, say }: BoardPro
     const name = seats.names[opponent]!;
     const before = opponentTurn(view, name);
     if (opSettling) return format(strings.tables.playing, { name });
+    if (asking) return ending.seat === view.me ? "" : format(t.ending.waiting, { name });
     if (answering) return format(t.offered, { name, n: cube!.value * 2, lose: cube!.value });
     if (offer === view.me) return format(t.waitAnswer, { name });
     if (canAct && view.step === "roll") {
@@ -411,6 +418,9 @@ export function TavlaBoard({ view, seats, canAct, act, settings, say }: BoardPro
     return view.turn === null ? "" : format(strings.tables.playing, { name: seats.names[view.turn]! });
   })();
 
+  const undoable = moving && done.length > 0;
+  /** Seçili pulun gidebileceği yerler düğme olarak da duruyor. */
+  const choosing = chosen !== null && !oneTap && pressed === null;
   const middle = geo.top + geo.field / 2;
   const cubeShift = cube === null || cube.owner === null ? 0 : (cube.owner === view.me ? 0.42 : -0.42) * geo.field;
   const tray = geo.trays[0];
@@ -511,7 +521,7 @@ export function TavlaBoard({ view, seats, canAct, act, settings, say }: BoardPro
         {diceOnTable.length > 0 && <span className={b.diceText} role="img" aria-label={format(t.dice, { dice: diceOnTable.join(" ve ") })} />}
       </div>
 
-      <div className={s.status}>
+      <div className={[s.status, b.mine].join(" ")}>
         <Plate view={view} seats={seats} seat={view.me} score={format(t.score, { n: view.scores[view.me]!, of: view.rules.matchTo })}>
           <span className={b.line}>
             {chip("me")}
@@ -524,10 +534,15 @@ export function TavlaBoard({ view, seats, canAct, act, settings, say }: BoardPro
         </p>
       </div>
 
-      <div className={[s.actions, b.actions].join(" ")}>
+      {showEnding && (
+        <Ending ending={ending} mine={ending.seat === view.me} name={seats.names[opponent]!} still={scale === 0} sound={settings.sound} onAnswer={(type) => act({ type })} />
+      )}
+
+      <div className={[s.actions, b.actions, undoable && !choosing ? b.withUndo : ""].join(" ")}>
         <ReactionSlot className={b.actionSlot} />
-        {moving && done.length > 0 && (
-          <button type="button" className={s.small} onClick={undo}>
+        {undoable && (
+          <button type="button" className={[s.small, choosing ? "" : b.undo].join(" ")} onClick={undo}>
+            {!choosing && <UndoIcon size={22} />}
             {t.undo}
           </button>
         )}
@@ -540,7 +555,7 @@ export function TavlaBoard({ view, seats, canAct, act, settings, say }: BoardPro
               {format(t.take, { n: cube!.value * 2 })}
             </button>
           </>
-        ) : canAct && offer === null && view.step === "roll" ? (
+        ) : canAct && !asking && offer === null && view.step === "roll" ? (
           <>
             {mayDouble && !settling && (
               <button type="button" className={s.small} onClick={() => act({ type: "double" })}>
@@ -551,7 +566,7 @@ export function TavlaBoard({ view, seats, canAct, act, settings, say }: BoardPro
               {t.rollButton}
             </button>
           </>
-        ) : chosen !== null && !oneTap && pressed === null ? (
+        ) : choosing ? (
           // Haneler dar (≈ 24 px): seçili pulun gidebileceği yerler büyük düğme olarak da sunulur.
           <>
             {reach.singles.map((o) => (

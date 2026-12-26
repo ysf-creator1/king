@@ -63,6 +63,9 @@ export function OkeyBoard({ view, seats, canAct, act, say, settings }: BoardProp
   const [right, top, leftSeat] = [absolute(view, 1), absolute(view, 2), absolute(view, 3)];
   useFlightHints(tileFlights(view));
 
+  /** Elim bitiyor: "At" ile "Bitir" yan yana, karar oyuncuda (okeye dönmek isteyen atar). */
+  const closing = finishing.length > 0;
+
   const discard = (tile: number) => {
     if (!discarding) return say(drawing ? t.drawFirst : t.notYourTurn);
     setPicked(null);
@@ -79,6 +82,7 @@ export function OkeyBoard({ view, seats, canAct, act, say, settings }: BoardProp
 
   let status: string;
   if (drawing) status = t.draw;
+  else if (closing) status = t.finishHint;
   else if (discarding) status = selected === null ? t.pickTile : t.discardHint;
   else if (view.phase === "play" && view.turn !== null) status = format(strings.tables.playing, { name: seats.names[view.turn]! });
   else status = "";
@@ -142,21 +146,13 @@ export function OkeyBoard({ view, seats, canAct, act, say, settings }: BoardProp
           {format(t.myScore, { n: view.scores[view.me]! })}
         </MeChip>
         <ReactionSlot />
-        {finishing.length > 0 ? (
-          <button type="button" className={s.special} onClick={() => finish(selected !== null && finishing.some((x) => kindOf(x) === kindOf(selected)) ? selected : null)}>
-            {t.finish}
+        <p className={[s.statusText, canAct ? s.statusMine : ""].join(" ")} role="status">
+          {status}
+        </p>
+        {canAct && view.canShow && !closing && (
+          <button type="button" className={s.special} aria-label={t.showLabel} onClick={() => act({ type: "show" })}>
+            {t.show}
           </button>
-        ) : (
-          <>
-            <p className={[s.statusText, canAct ? s.statusMine : ""].join(" ")} role="status">
-              {status}
-            </p>
-            {canAct && view.canShow && (
-              <button type="button" className={s.special} aria-label={t.showLabel} onClick={() => act({ type: "show" })}>
-                {t.show}
-              </button>
-            )}
-          </>
         )}
       </div>
 
@@ -169,7 +165,8 @@ export function OkeyBoard({ view, seats, canAct, act, say, settings }: BoardProp
         fresh={view.drawn}
         onSelect={(tile) => {
           // Tek dokunuşta sıra bendeyse taş atılır; dokun-seçte seçili taşa ikinci dokunuş atar; sürüklemede yalnız seçer.
-          if (discarding && (settings.playStyle === "oneTap" || (settings.playStyle === "tap" && tile === selected))) discard(tile);
+          // El bitiyorken dokunuş yalnız seçer: yanlışlıkla ne atılır ne bitirilir, düğmeler karar verir.
+          if (discarding && !closing && (settings.playStyle === "oneTap" || (settings.playStyle === "tap" && tile === selected))) discard(tile);
           else setPicked(tile === selected ? null : tile);
         }}
         onMove={(from, to) => {
@@ -191,15 +188,22 @@ export function OkeyBoard({ view, seats, canAct, act, say, settings }: BoardProp
             {t.drawButton}
           </button>
         ) : (
-          <button
-            type="button"
-            className={[s.main, discarding ? "" : s.idle].join(" ")}
-            // Atma sırası bende ama taş seçilmedi (ilk el gibi): düğme yine renkli, dokununca ne yapılacağını söyler.
-            disabled={!discarding}
-            onClick={() => (selected === null ? say(t.pickTile) : discard(selected))}
-          >
-            {t.discard}
-          </button>
+          <div className={s.pair}>
+            <button
+              type="button"
+              className={[s.main, discarding ? "" : s.idle].join(" ")}
+              // Atma sırası bende ama taş seçilmedi (ilk el gibi): düğme yine renkli, dokununca ne yapılacağını söyler.
+              disabled={!discarding}
+              onClick={() => (selected === null ? say(t.pickTile) : discard(selected))}
+            >
+              {t.discard}
+            </button>
+            {closing && (
+              <button type="button" className={[s.main, s.finish].join(" ")} onClick={() => finish(selected !== null && finishing.some((x) => kindOf(x) === kindOf(selected)) ? selected : null)}>
+                {t.finish}
+              </button>
+            )}
+          </div>
         )}
       </div>
       {peek && <DiscardHistory discards={view.discards} okey={view.okey} names={seats.names} me={view.me} onClose={() => setPeek(false)} />}

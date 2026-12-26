@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { humanStep, openKing } from "../e2e/helpers";
 import { openHandTable, saveBatak } from "../e2e/openHand";
 import { GAMES, openGame, table } from "../e2e/tableGames";
+import { FINISHING, saveTable } from "../e2e/finishing";
 
 /**
  * Vitrin: her oyunun masası, bilgisayara karşı, her ekran boyunda (proje: telefon, yatay, bilgisayar)
@@ -167,3 +168,17 @@ test("33_Ayarlar", async ({ page }, info) => {
   await expect(page.getByRole("heading", { name: "Ayarlar" })).toBeVisible();
   await shoot(page, info.project.name, "33_Ayarlar_ortak");
 });
+
+// Eli ya da oyunu bitiren anlar: "Eli bitir" düğmesi, tavlada Geri al/Tamam, kesinleşen oyun.
+for (const [name, moment] of Object.entries(FINISHING)) {
+  test(`34_Bitiş ${name}`, async ({ page }, info) => {
+    await saveTable(page, moment);
+    await page.goto("/");
+    await page.getByRole("button", { name: /^Devam et/ }).click();
+    await expect(table(page)).toBeVisible();
+    for (const tap of moment.taps ?? []) await page.getByRole("button", { name: tap }).first().click();
+    // Bilgisayarın cevabı yazıyı kapatmadan.
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: `${OUT}/${info.project.name}/34_Bitiş_${name}.png` });
+  });
+}

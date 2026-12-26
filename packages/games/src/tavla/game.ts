@@ -4,6 +4,7 @@
  */
 import { IllegalMove, clone, emit, randomInt, type GameEvent, type GameModule, type Phase, type RoundNote, type RoundResult, type RuleField } from "../core.js";
 import { decideTavla, decideTurnuva } from "./ai.js";
+import { settledEnding } from "./ending.js";
 import {
   BAR,
   CHECKERS,
@@ -19,6 +20,7 @@ import {
   sideKey,
   startSide,
   type Cube,
+  type Ending,
   type Side,
   type TavlaMove,
   type TavlaRules,
@@ -46,6 +48,8 @@ export interface TavlaState<R extends AnyRules = TavlaRules> {
   cube: Cube | null;
   /** Crawford oyunu oynandı mı (bir kez oynanır). */
   crawfordDone?: boolean;
+  /** Sonuç kesinleşince kaybedene sorulur (eski kayıtlarda yok). */
+  ending?: Ending | null;
   result: RoundResult | null;
   winners: number[] | null;
   events: GameEvent[];
@@ -64,6 +68,7 @@ const usesCube = (rules: AnyRules): rules is TurnuvaRules => "crawford" in rules
  */
 function setUp(state: State, crawford = false, starter: number | null = null): void {
   state.sides = [startSide(), startSide()];
+  state.ending = null;
   state.cube = usesCube(state.rules) ? { value: 1, owner: null, offer: null, crawford } : null;
   if (starter !== null) {
     state.opening = null;
@@ -109,6 +114,15 @@ function passTurn(state: State): void {
   if (last?.type !== "closed") emit(state, "closed", next);
 }
 
+const KIND_POINTS: Readonly<Record<Ending["kind"], number>> = { won: 1, mars: 2, backgammon: 3 };
+
+/** Kaybeden artık yetişemiyorsa ona sorulur: oyun bitsin mi (docs/kurallar/tavla.md → Kesinleşen oyun). */
+function askIfSettled(state: State): void {
+  if (state.ending) return;
+  const settled = settledEnding(state.sides, state.turn, state.rules);
+  if (settled) state.ending = { ...settled, points: KIND_POINTS[settled.kind] * (state.cube?.value ?? 1), answer: null };
+}
+
 /** Oynanacak yer yoksa sıra geçer. */
 function skipIfStuck(state: State): void {
   if (allTurns(sideOf(state, state.turn), state.dice, mayHitRun(state.rules)).length > 0) return;
@@ -124,11 +138,11 @@ function create<R extends AnyRules>(rules: R, _players: number, seed: number): T
 }
 
 /** Oyun biter: kazanan sayıyı alır; maç biterse "over". Turnuvada Crawford oyunu sırası belirlenir. */
-function finishGame(state: State, seat: number, points: number, note: RoundNote): void {
+function finishGame(state: State, seat: number, points: number, ...notes: RoundNote[]): void {
   state.scores[seat]! += points;
   const deltas = [0, 0];
   deltas[seat] = points;
-  state.result = { deltas, winner: seat, notes: [note] };
+  state.result = { deltas, winner: seat, notes };
   state.phase = state.scores[seat]! >= state.rules.matchTo ? "over" : "roundOver";
   if (state.phase === "over") state.winners = [seat];
   state.dice = [];
@@ -137,6 +151,16 @@ function finishGame(state: State, seat: number, points: number, note: RoundNote)
 
 function apply<R extends AnyRules>(input: TavlaState<R>, seat: number, move: TavlaMove): TavlaState<R> {
   if (input.phase !== "play") throw new IllegalMove("phase");
+  const ending = input.ending ?? null;
+  if (move.type === "concede" || move.type === "playOn") {
+    if (ending?.answer !== null || ending.seat !== seat) throw new IllegalMove("turn");
+    const state = clone(input);
+    state.ending = { ...ending, answer: move.type };
+    if (move.type === "playOn") emit(state, "playOn", seat);
+    else finishGame(state, 1 - seat, ending.points, { code: ending.kind, seat: 1 - seat, n: ending.points }, { code: "conceded", seat });
+    return state;
+  }
+  if (ending?.answer === null) throw new IllegalMove("ending");
   const offer = input.cube?.offer ?? null;
   if (move.type === "take" || move.type === "drop") {
     if (offer === null || seat !== 1 - offer) throw new IllegalMove("turn");
@@ -191,6 +215,7 @@ function apply<R extends AnyRules>(input: TavlaState<R>, seat: number, move: Tav
     return state;
   }
   passTurn(state);
+  askIfSettled(state);
   return state;
 }
 
@@ -211,6 +236,7 @@ function viewFor<R extends AnyRules>(state: TavlaState<R>, seat: number): TavlaV
     sides: [sideOf(state, 0), sideOf(state, 1)],
     opening: state.opening,
     cube: state.cube,
+    ending: state.ending ?? null,
   };
 }
 
@@ -220,9 +246,11 @@ function makeTavla<R extends AnyRules>(id: string, fields: readonly RuleField<R>
     seats: [PLAYERS],
     fields,
     create,
-    // Küp teklif edildiyse karşı taraf karar verir.
-    acting: (state) => (state.phase !== "play" ? [] : state.cube?.offer != null ? [1 - state.cube.offer] : [state.turn]),
+    // Sonuç kesinleştiyse kaybeden, küp teklif edildiyse karşı taraf karar verir.
+    acting: (state) => (state.phase !== "play" ? [] : state.ending?.answer === null ? [state.ending.seat] : state.cube?.offer != null ? [1 - state.cube.offer] : [state.turn]),
     apply,
+    // Kazanan "Kesin kazandın" yazısını okuyup sevinsin: bilgisayar hemen cevap vermez.
+    holds: (before, after) => (after.ending?.answer === null && before.ending?.answer !== null ? 4 : 0),
     next(input) {
       if (input.phase !== "roundOver") throw new IllegalMove("phase");
       const state = clone(input);

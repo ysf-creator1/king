@@ -49,6 +49,17 @@ export interface Cube {
   readonly crawford: boolean;
 }
 
+/** Kaybedenin artık yetişemeyeceği oyun: ona "bitirelim mi" diye sorulur, cevap gelene dek oyun bekler. */
+export interface Ending {
+  /** Kaybeden (sorulan) oyuncu. */
+  readonly seat: number;
+  /** Kesinleşen sonuç; `points` kazananın alacağı sayı (küple). */
+  readonly kind: "won" | "mars" | "backgammon";
+  readonly points: number;
+  /** null: cevap bekleniyor. Bir oyunda bir kez sorulur. */
+  readonly answer: "concede" | "playOn" | null;
+}
+
 export const BAR = 25;
 export const OFF = 0;
 export const CHECKERS = 15;
@@ -65,7 +76,12 @@ export type TavlaMove =
   /** Turnuva tavlası: zar atmadan önce katla; karşı taraf kabul eder ya da pes eder. */
   | { readonly type: "double" }
   | { readonly type: "take" }
-  | { readonly type: "drop" };
+  | { readonly type: "drop" }
+  /** Sonuç kesinleşince kaybeden: oyunu bitir ya da sonuna kadar oyna. */
+  | { readonly type: "concede" }
+  | { readonly type: "playOn" };
+
+const PLAIN_MOVES = ["roll", "double", "take", "drop", "concede", "playOn"] as const;
 
 export interface Side {
   readonly me: readonly number[];
@@ -84,6 +100,8 @@ export interface TavlaView<R extends { readonly matchTo: number } = TavlaRules> 
   readonly opening: readonly number[] | null;
   /** Yalnız turnuva tavlasında. */
   readonly cube: Cube | null;
+  /** Sonuç kesinleştiyse; değilse null. */
+  readonly ending: Ending | null;
 }
 
 export type TurnuvaView = TavlaView<TurnuvaRules>;
@@ -91,7 +109,7 @@ export type TurnuvaView = TavlaView<TurnuvaRules>;
 /** Küpü şimdi katlayabilir miyim (zar atmadan önce). */
 export function canDouble(view: TavlaView<{ readonly matchTo: number }>): boolean {
   const { cube } = view;
-  return cube !== null && view.phase === "play" && view.turn === view.me && view.step === "roll" && cube.offer === null && !cube.crawford && (cube.owner === null || cube.owner === view.me) && view.scores[view.me]! < view.rules.matchTo;
+  return cube !== null && view.ending?.answer !== null && view.phase === "play" && view.turn === view.me && view.step === "roll" && cube.offer === null && !cube.crawford && (cube.owner === null || cube.owner === view.me) && view.scores[view.me]! < view.rules.matchTo;
 }
 
 /** Başlangıç dizilişi: 24'te 2, 13'te 5, 8'de 3, 6'da 5. */
@@ -251,7 +269,8 @@ export function gamePoints(loser: readonly number[], rules: Partial<TavlaRules &
 
 export function parseTavlaMove(raw: unknown): TavlaMove | null {
   if (!isRecord(raw)) return null;
-  if (raw.type === "roll" || raw.type === "double" || raw.type === "take" || raw.type === "drop") return { type: raw.type };
+  const plain = PLAIN_MOVES.find((type) => type === raw.type);
+  if (plain) return { type: plain };
   if (raw.type !== "play" || !Array.isArray(raw.steps) || raw.steps.length > 4) return null;
   const steps: Step[] = [];
   for (const s of raw.steps as unknown[]) {

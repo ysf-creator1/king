@@ -43,6 +43,7 @@ Sonraki oyunlarda yine kullanılır. Bir maçta bir kez uygulanır.
 
 ## Varsayılan olarak seçilenler
 
+- Sonucu kesinleşen oyun kaybedene sorulur (docs/kurallar/tavla.md → Kesinleşen oyun); sayı küple çarpılır.
 - Jacoby kuralı ve otomatik katlama yok (maç oyununda zaten kullanılmaz).
 - Altı kapısı kapalı olan (kırık pulu giremeyen) oyuncu sıra almaz, katlayamaz da; bir kapı açılınca sıra gelir.
 - Yeniden katlama (beaver) yok.

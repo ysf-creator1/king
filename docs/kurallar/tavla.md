@@ -20,6 +20,16 @@ Motorun doğru kaynağı. Kod: `packages/games/src/tavla/`.
 - **Vur-kaç yasak** (kullanıcı kararı, 26.12.2026; ayardan açılır): kendi evinde (1–6. haneler) pul kıran, o hanede tur sonuna kadar en az bir pul bırakır; kıran pul ilerleyemez, toplanamaz. Üstüne ikinci pul gelirse biri gidebilir. Evin dışında kıran pul yoluna devam eder. Kalan zar yalnız kaçarak oynanabiliyorsa oynanmaz. Turnuva tavlasında yasak yoktur.
 - **Toplama:** 15 pulun hepsi evdeyse pullar dışarı alınır. Zar tam tutmuyorsa, daha yukarıda pul kalmadığında en yukarıdaki pul toplanır.
 
+## Kesinleşen oyun
+
+Kullanıcı kararı, 26.12.2026; Turnuva tavlasında da aynı. Kod: `packages/games/src/tavla/ending.ts`.
+
+- Pullar birbirini geçtikten sonra, kazanana hep en kötü (2-1), kaybedene hep en iyi zar (6-6) verilse bile sonuç değişmiyorsa oyun **kesinleşmiştir**. Tahmin değildir.
+- Kaybedene ekranın ortasında sorulur: "Bu oyunu artık kazanamazsın" ya da "Mars'tan artık kurtulamazsın", oyunu bitirelim mi? Aynı anda karşısında "Kesin kazandın!" ya da "Kesin mars ettin!" kutlaması çıkar. Cevap gelene dek kimse oynamaz.
+- **Evet:** oyun kesinleşen sayıyla (turnuvada küple çarpılmış) biter. **Hayır:** oyun sonuna kadar sürer, o oyunda bir daha sorulmaz. Bilgisayar hep bitirir.
+- Kazanan belli ama mars (ya da üçlü mars) hâlâ kurtulabiliyorsa sorulmaz: oynanacak bir şey vardır. Kazanan zaten bu atışta kesin bitiriyorsa da sorulmaz.
+- Ölçüm (Orta–Orta, 500 oyun): sınırı "binde beş ihtimal"e gevşetmek soruyu ortalama yalnız 0,6 atış öne alıyor; bu yüzden kesin hesap seçildi.
+
 ## Puan
 
 | Durum | Sayı |
@@ -54,6 +64,7 @@ Tahta, pullar ve zarlar kodla çizilir ve oynatılır (kullanıcı kararı, 26.1
 - **Tek dokunuş:** dokunulan pul büyük zarla gider (oynanamıyorsa küçükle). Zarlara dokununca küçük zar öne geçer.
 - **Sürükleme** her seçenekte olur; iki zarla (çiftte dört) gidilen yere tek seferde bırakılabilir.
 - Turnuvada katlama hakkı varken zar yalnız zarlardan ya da fincandan tutularak atılır: yanlış dokunuş katlamayı kaçırmasın. Zar at düğmesi hep çalışır.
+- **Geri al** ile **Tamam** arasında geniş boşluk vardır; Geri al çerçeveli ve oklu, büyük bir düğmedir (yanlış basılmasın).
 - Tur bitene dek **Geri al** ile adımlar geri alınır. Rakibin zarı ve son oynadığı pullar ben zar atana dek belli olur.
 - Hareket kapalıyken (Anında, Hareketi azalt) her şey beklemeden yerine geçer.
 

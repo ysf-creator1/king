@@ -1,0 +1,93 @@
+/* Sonucu kesinleşen oyun: ekranın ortasında soru (kaybeden) ya da erken zafer (kazanan). */
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(8, 18, 14, 0.5);
+  pointer-events: none;
+  animation: veilIn calc(140ms * var(--motion, 2)) ease-out;
+}
+
+.card {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 340px);
+  padding: 20px 18px 16px;
+  border: 2px solid var(--color-accent);
+  border-radius: 18px;
+  background: var(--color-felt-deep);
+  color: #fdf3dc;
+  text-align: center;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.6);
+  pointer-events: auto;
+  animation: cardIn calc(200ms * var(--motion, 2)) cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+
+.card h2,
+.card p {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.card h2 {
+  font-size: calc(21px * var(--table-text));
+  line-height: 1.25;
+}
+
+.card p {
+  font-size: calc(16px * var(--table-text));
+  line-height: 1.4;
+}
+
+.card .yes {
+  min-height: 56px;
+  margin-top: 6px;
+}
+
+.card .no {
+  min-height: 46px;
+}
+
+.win {
+  justify-items: center;
+  gap: 4px;
+  padding: 16px 22px 20px;
+  box-shadow:
+    0 0 0 6px rgba(232, 180, 60, 0.25),
+    0 16px 44px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+.win strong {
+  color: var(--color-accent);
+  font-size: calc(28px * var(--table-text));
+  line-height: 1.15;
+}
+
+.cup {
+  font-size: 52px;
+  line-height: 1.1;
+  animation: hop calc(190ms * var(--motion, 2)) ease-out 6 alternate;
+}
+
+@keyframes veilIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+@keyframes hop {
+  to {
+    transform: translateY(-10px) rotate(-6deg);
+  }
+}

@@ -214,6 +214,28 @@
   opacity: 0.35;
 }
 
+/* Geri al ile Tamam yanlış basılmasın: araları açık, Geri al da büyük ama rengi ve çerçevesi ayrı.
+   Gidilecek yer düğmeleri (Havadan, Kayarak) çıkınca yer onlara kalır: olağan küçük düğme. */
+.actions.withUndo {
+  gap: 26px;
+}
+
+.actions .undo {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 2px solid rgba(253, 243, 220, 0.55);
+  background: rgba(255, 255, 255, 0.08);
+  font-size: calc(18px * var(--table-text));
+  white-space: nowrap;
+}
+
+.withUndo > .undo + button {
+  flex-grow: 1.35;
+}
+
 /* Gidilecek yer düğmeleri yan yana üç dört tane olabilir. */
 .actions .targetButton {
   padding: 0 6px;
@@ -303,5 +325,30 @@
 
   .actions > .actionSlot + * {
     flex: 1 1 0;
+  }
+
+  /* Geri al ile Tamam alt alta: boşluk aralarında, tepki düğmeleriyle değil. */
+  .actions.actions.withUndo {
+    gap: 18px 6px;
+  }
+
+  .withUndo > .undo {
+    min-height: 46px;
+  }
+}
+
+/* En kısa yan telefon (667×375): sütunda boş yer yok. Geri al varken kutumdaki "Sıra sende" etiketi yerini
+   düğmelere bırakır (kutu yine mavi parlar), aradaki boşluk biraz daralır. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .actions.actions.withUndo {
+    row-gap: 13px;
+  }
+
+  .withUndo > .undo {
+    min-height: 42px;
+  }
+
+  .mine:has(+ .withUndo) [data-label] {
+    display: none;
   }
 }

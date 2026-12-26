@@ -34,7 +34,7 @@ const ALL: readonly Game[] = [
     name: "Okey",
     section: "Taş oyunları",
     async step(page) {
-      if (await tap(page, "Bitir")) return;
+      if (await tap(page, /^(Eli bitir|Bitir)$/)) return;
       if (await tap(page, "Taş çek")) return;
       // Taş seçili kaldıysa (önceki "At" dokunuşu sıra değişirken boşa gittiyse) yalnız atılır.
       if (await page.getByText("Şimdi At düğmesine dokun").first().isVisible()) {
@@ -56,6 +56,7 @@ const ALL: readonly Game[] = [
     async step(page) {
       if (await tap(page, "Taş çek")) return;
       if (await tap(page, /^Aç \d|^Yere indir$/)) return;
+      if (await tap(page, "Eli bitir")) return;
       if (await page.getByText("Şimdi At düğmesine dokun").first().isVisible()) {
         await tap(page, "At");
         await tap(page, "Yine de at");
@@ -93,6 +94,7 @@ const ALL: readonly Game[] = [
     section: "Tahta oyunları",
     slow: true,
     async step(page) {
+      if (await tap(page, "Evet, oyunu bitir")) return;
       if (await tap(page, "Zar at")) return;
       if (await tap(page, "Tamam")) return;
       const board = page.getByRole("group", { name: "Tavla tahtası" });
@@ -113,6 +115,7 @@ const ALL: readonly Game[] = [
     slow: true,
     async step(page) {
       if (await tap(page, /^Kabul et/)) return;
+      if (await tap(page, "Evet, oyunu bitir")) return;
       if (await tap(page, "Zar at")) return;
       if (await tap(page, "Tamam")) return;
       const board = page.getByRole("group", { name: "Tavla tahtası" });
@@ -201,7 +204,7 @@ const ALL: readonly Game[] = [
     section: "Taş oyunları",
     async step(page) {
       if (await tap(page, /^Gösterge: eşini göster/)) return;
-      if (await tap(page, "Bitir")) return;
+      if (await tap(page, /^(Eli bitir|Bitir)$/)) return;
       if (await tap(page, "Taş çek")) return;
       if (await page.getByText("Şimdi At düğmesine dokun").first().isVisible()) {
         await tap(page, "At");
@@ -233,7 +236,7 @@ const ALL: readonly Game[] = [
       if (await tap(page, "Taş çek")) return;
       if (await tap(page, "Pas geç")) return;
       if (await tap(page, /^Sağa koy/)) return;
-      if (await tap(page, "Koy")) return;
+      if (await tap(page, /^(Koy|Eli bitir)$/)) return;
       await tap(page, /, uyuyor$/);
     },
   },
@@ -242,7 +245,7 @@ const ALL: readonly Game[] = [
     section: "Taş oyunları",
     slow: true,
     async step(page) {
-      if (await tap(page, "Onayla")) return;
+      if (await tap(page, /^(Onayla|Eli bitir)$/)) return;
       // Bilgisayara karşı ipucu, konacak taş varsa yere dizer.
       const turn = turns.get(page) ?? 0;
       turns.set(page, turn + 1);

@@ -124,6 +124,9 @@ export function PerisanBoard({
   );
   useFlightHints(tileFlights(view));
 
+  /** Elim bitiyor: "At" ile "Bitir" yan yana, karar oyuncuda (okeye dönmek isteyen atar). */
+  const closing = finishing.length > 0;
+
   const discard = (tile: number) => {
     if (!discarding) return say(drawing ? o.drawFirst : o.notYourTurn);
     setPicked(null);
@@ -144,6 +147,7 @@ export function PerisanBoard({
 
   let status: string;
   if (drawing) status = o.draw;
+  else if (closing) status = o.finishHint;
   else if (discarding) status = selected === null ? o.pickTile : o.discardHint;
   else if (view.phase === "play" && view.turn !== null)
     status = format(strings.tables.playing, { name: seats.names[view.turn]! });
@@ -264,35 +268,13 @@ export function PerisanBoard({
           )}
         </MeChip>
         <ReactionSlot />
-        {finishing.length > 0 ? (
-          <>
-            <button
-              type="button"
-              className={s.special}
-              onClick={() =>
-                finish(
-                  selected !== null &&
-                    finishing.some((x) => kindOf(x) === kindOf(selected))
-                    ? selected
-                    : null,
-                )
-              }
-            >
-              {o.finish}
-            </button>
-            {showButton}
-          </>
-        ) : (
-          <>
-            <p
-              className={[s.statusText, canAct ? s.statusMine : ""].join(" ")}
-              role="status"
-            >
-              {status}
-            </p>
-            {showButton}
-          </>
-        )}
+        <p
+          className={[s.statusText, canAct ? s.statusMine : ""].join(" ")}
+          role="status"
+        >
+          {status}
+        </p>
+        {showButton}
       </div>
 
       <Rack
@@ -303,8 +285,10 @@ export function PerisanBoard({
         selected={selected === null ? [] : [selected]}
         fresh={view.drawn}
         onSelect={(tile) => {
+          // El bitiyorken dokunuş yalnız seçer: yanlışlıkla ne atılır ne bitirilir, düğmeler karar verir.
           if (
             discarding &&
+            !closing &&
             (settings.playStyle === "oneTap" ||
               (settings.playStyle === "tap" && tile === selected))
           )
@@ -344,16 +328,27 @@ export function PerisanBoard({
             {o.drawButton}
           </button>
         ) : (
-          <button
-            type="button"
-            className={[s.main, discarding ? "" : s.idle].join(" ")}
-            disabled={!discarding}
-            onClick={() =>
-              selected === null ? say(o.pickTile) : discard(selected)
-            }
-          >
-            {o.discard}
-          </button>
+          <div className={s.pair}>
+            <button
+              type="button"
+              className={[s.main, discarding ? "" : s.idle].join(" ")}
+              disabled={!discarding}
+              onClick={() =>
+                selected === null ? say(o.pickTile) : discard(selected)
+              }
+            >
+              {o.discard}
+            </button>
+            {closing && (
+              <button
+                type="button"
+                className={[s.main, s.finish].join(" ")}
+                onClick={() => finish(selected !== null && finishing.some((x) => kindOf(x) === kindOf(selected)) ? selected : null)}
+              >
+                {o.finish}
+              </button>
+            )}
+          </div>
         )}
       </div>
       {peek && (

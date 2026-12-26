@@ -38,10 +38,10 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-/** Eli bitmeye hazır bir Okey masası: 14 taşlık perler + atılacak bir taş, sıra oyuncuda. */
-function readyToFinish(scores = [20, 20, 20, 20]) {
+/** Eli bitmeye hazır bir Okey masası: 14 taşlık perler + atılacak bir taş, sıra oyuncuda. `ready` false: bir taş eksik. */
+function readyToFinish(scores = [20, 20, 20, 20], ready = true) {
   const run = (color: number, from: number, n: number) => Array.from({ length: n }, (_, i) => kindFrom(color, from + i));
-  const hand = [...run(0, 1, 5), ...run(1, 3, 5), ...run(2, 6, 4), kindFrom(3, 13)];
+  const hand = [...run(0, 1, 5), ...run(1, 3, 5), ...run(2, 6, 3), ready ? kindFrom(2, 9) : kindFrom(3, 8), kindFrom(3, 13)];
   const game = GAME_MODULES.okey;
   const state = game.create({ startPoints: 20, showIndicator: false, pairsFinish: true, doubleFinish: true }, 4, 1);
   const used = new Set(hand);
@@ -200,6 +200,51 @@ describe("yeni oyunların ekranları", () => {
       fireEvent.click(point(8));
       expect(point(8)).toHaveAccessibleName(/4 senin pulun/);
       expect(button(strings.tavla.confirm)).toBeEnabled();
+    });
+  });
+
+  describe("tavlada sonucu kesinleşen oyun", () => {
+    const mk = (points: Record<number, number>) => Array.from({ length: 26 }, (_, i) => points[i] ?? 0);
+    /** Kaybeden `seat`: sekiz pulu evinin dışında, karşısının 1. hanede dört pulu kaldı (mars kesin). */
+    const settled = (seat: number, onCreate?: (tables: TablesStore) => void) => {
+      const base = GAME_MODULES.tavla.create({ matchTo: 5, mars: true, hitRun: false }, 2, 1);
+      const sides = [mk({ 1: 4, 0: 11 }), mk({ 1: 4, 0: 11 })];
+      sides[seat] = mk({ 12: 8, 6: 7 });
+      const state = { ...base, turn: seat, step: "roll" as const, dice: [], opening: null, sides, ending: { seat, kind: "mars" as const, points: 2, answer: null } };
+      localStorage.setItem("king.games.tavla.table", JSON.stringify({ game: "tavla", state, players: 2, level: "easy", savedAt: Date.now() }));
+      const made = setup(onCreate);
+      act(() => made.store.getState().resumeTable("tavla"));
+      return made;
+    };
+    const e = strings.tavla.ending;
+
+    it("kaybedene sorulur, zar atılamaz; Evet oyunu bitirir", async () => {
+      const { tables } = settled(0);
+      const ask = screen.getByRole("alertdialog", { name: e.ask.mars });
+      expect(within(ask).getByRole("button", { name: e.yes })).toHaveFocus();
+      expect(screen.queryByRole("button", { name: strings.tavla.rollButton })).toBeNull();
+      fireEvent.click(button(e.yes));
+      expect(tables.getState().view).toMatchObject({ phase: "roundOver", scores: [0, 2] });
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      await act(() => vi.advanceTimersByTimeAsync(3000));
+      expect(within(screen.getByRole("dialog")).getByText(strings.tables.notes.concededMe)).toBeInTheDocument();
+    });
+
+    it("Hayır: soru kapanır, oyun sürer", () => {
+      const { tables } = settled(0);
+      fireEvent.click(button(e.no));
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(tables.getState().view).toMatchObject({ phase: "play", turn: 0 });
+      expect(button(strings.tavla.rollButton)).toBeEnabled();
+    });
+
+    it("kazanana erken zafer yazılır; bilgisayar oyunu bitirir", async () => {
+      const { tables } = settled(1);
+      expect(screen.getByText(e.sure.mars)).toBeInTheDocument();
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      await act(() => vi.advanceTimersByTimeAsync(3000));
+      expect(tables.getState().view).toMatchObject({ phase: "roundOver", scores: [2, 0] });
+      expect(screen.queryByText(e.sure.mars)).toBeNull();
     });
   });
 
@@ -457,6 +502,14 @@ describe("101 masası", () => {
     expect(rack().getAllByRole("button")).toHaveLength(2);
     expect(screen.queryByRole("button", { name: tables.addAll })).toBeNull();
   });
+  it("elde tek taş kalınca At yerine Eli bitir yazar; taş seçmeden dokununca el biter", () => {
+    const made = seed([kindFrom(2, 2)], opened());
+    expect(screen.getByText(tables.lastTile)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: strings.okey.discard })).toBeNull();
+    fireEvent.click(button(strings.okey.finishHand));
+    expect(made.tables.getState().view).toMatchObject({ phase: "roundOver", result: { winner: 0 } });
+  });
+
   it("elde yerdeki okeyi alan taş varsa Okeyi al seçim yapmadan da görünür ve okeyi alır", () => {
     // Okey mavi 6; yerde Sarı 5 · okey (Sarı 6) · Sarı 7. Elde Sarı 6 var.
     const okeyTile = kindFrom(1, 6);
@@ -509,7 +562,7 @@ describe("Okey masası", () => {
   const rack = () => within(screen.getByRole("group", { name: strings.tiles.rack }));
 
   it("taş seçilir, At ile atılır; sıra rakibe geçer, rakipler oynar, sonra taş çekilir", async () => {
-    readyToFinish();
+    readyToFinish(undefined, false);
     const { tables, store } = open();
     act(() => store.getState().updateSettings({ playStyle: "tap" }));
     const discard = () => button(strings.okey.discard);
@@ -527,6 +580,28 @@ describe("Okey masası", () => {
     fireEvent.click(button(strings.okey.drawButton));
     expect(rack().getAllByRole("button")).toHaveLength(15);
     expect(rack().getAllByRole("button", { name: /yeni çektin/ })).toHaveLength(1);
+  });
+
+  it("el bitiyorken At ile Bitir yan yana; dokunuş yalnız seçer, At bitirmeden atar (okeye dönmek için)", () => {
+    readyToFinish();
+    const { tables } = open();
+    expect(button(strings.okey.discard)).toBeEnabled();
+    expect(button(strings.okey.finish)).toBeEnabled();
+    // Tek dokunuş ayarında bile bitiren taş ne atılır ne eli bitirir.
+    fireEvent.click(rack().getByRole("button", { name: "Kırmızı 13" }));
+    expect(tables.getState().view).toMatchObject({ turn: 0, phase: "play" });
+    expect(rack().getByRole("button", { name: "Kırmızı 13" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(button(strings.okey.discard));
+    expect(tables.getState().view).toMatchObject({ turn: 1, phase: "play" });
+    expect(screen.queryByRole("button", { name: strings.okey.finish })).toBeNull();
+  });
+
+  it("başka taş seçiliyken de Bitir bitiren taşla bitirir", () => {
+    readyToFinish();
+    const { tables } = open();
+    fireEvent.click(rack().getByRole("button", { name: "Sarı 1" }));
+    fireEvent.click(button(strings.okey.finish));
+    expect(tables.getState().view).toMatchObject({ phase: "roundOver", result: { winner: 0 } });
   });
 
   it("el bitiyorsa Bitir çıkar; özet kimin bittiğini ve puanları yazar; sonraki el başlar", async () => {
@@ -556,7 +631,7 @@ describe("Okey masası", () => {
   });
 
   it("tek dokunuşta (ön ayar) sıra bendeyken dokunulan taş hemen atılır", () => {
-    readyToFinish();
+    readyToFinish(undefined, false);
     const { tables } = open();
     fireEvent.click(rack().getByRole("button", { name: "Sarı 1" }));
     expect(tables.getState().view).toMatchObject({ turn: 1 });

@@ -84,6 +84,8 @@ export function KastetBoard({ view, seats, canAct, act, say }: BoardProps<Kastet
   const toggle = (tile: number) => setPicked(selected.includes(tile) ? selected.filter((x) => x !== tile) : [...selected, tile]);
 
   const problem = steps.length > 0 ? kastetProblem(view.table, view.hand, groups, okey) : null;
+  /** Son taşlarım da yerde: onaylayınca el biter. */
+  const closing = steps.length > 0 && problem === null && left.length === 0;
   const canDraw = canDrawKastet(view);
   /** Seçim yokken "Yere indir": ıstakadaki hazır perlerin hepsi. */
   const canLay = canAct && selected.length === 0 && ready.length > 0;
@@ -108,7 +110,7 @@ export function KastetBoard({ view, seats, canAct, act, say }: BoardProps<Kastet
 
   let status = "";
   if (canAct) {
-    if (steps.length > 0) status = problem === "meld" ? t.broken : problem === null ? t.confirmHint : t.layOne;
+    if (steps.length > 0) status = problem === "meld" ? t.broken : closing ? t.finishHint : problem === null ? t.confirmHint : t.layOne;
     else if (drawBest) status = t.nothingToLay;
     else status = selected.length > 0 ? t.placeHint : ready.length > 0 ? t.readyHint : canDraw ? t.turnHint : t.passHint;
   } else if (view.turn !== null) status = format(strings.tables.playing, { name: seats.names[view.turn]! });
@@ -224,8 +226,8 @@ export function KastetBoard({ view, seats, canAct, act, say }: BoardProps<Kastet
             {t.place}
           </button>
         ) : steps.length > 0 && selected.length === 0 ? (
-          <button type="button" className={s.main} onClick={confirm}>
-            {t.confirm}
+          <button type="button" className={[s.main, closing ? s.finish : ""].join(" ")} onClick={confirm}>
+            {closing ? strings.okey.finishHand : t.confirm}
           </button>
         ) : (
           selected.length === 0 && (

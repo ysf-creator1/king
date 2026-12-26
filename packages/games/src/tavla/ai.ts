@@ -99,6 +99,8 @@ function lookahead(after: Side, hitRun: boolean): number {
 }
 
 export function decideTavla(view: TavlaView, level: Level, random: () => number): TavlaMove {
+  // Yetişemeyeceği kesinse uzatmaz.
+  if (view.ending?.answer === null) return { type: "concede" };
   if (view.step === "roll") return { type: "roll" };
   const side = view.sides[view.me]!;
   const hitRun = mayHitRun(view.rules);

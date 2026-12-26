@@ -214,3 +214,10 @@ export const BackspaceIcon = (p: IconProps) => (
     <path d="m12.5 9.5 5 5M17.5 9.5l-5 5" />
   </Icon>
 );
+
+export const UndoIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M9 14 4 9l5-5" />
+    <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+  </Icon>
+);

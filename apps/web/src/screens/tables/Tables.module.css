@@ -548,6 +548,46 @@
   font-size: calc(19px * var(--table-text));
 }
 
+/* "At" ve el bitiyorken yanında "Bitir": her ekranda aynı satırda, araları açık. */
+.pair {
+  display: flex;
+  flex: 1;
+  gap: 14px;
+  min-width: 0;
+}
+
+.pair > .main {
+  flex: 1 1 0;
+}
+
+/* Düğmeler alt alta dizilen ekranda (yan telefon, bilgisayar) boyuna uzamasın. */
+@media (orientation: landscape) and (max-height: 560px), (min-width: 960px) and (min-aspect-ratio: 5/4) {
+  .actions > .pair {
+    flex: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .actions > .pair {
+    flex: 1 1 100%;
+  }
+}
+
+/* Eli bitiren hamle ("Eli bitir", "Bitir"): düğme yeşerir ve parlar. */
+.main.finish:enabled {
+  background: var(--color-ready);
+  animation: finishGlow calc(500ms * var(--motion, 2)) ease-in-out infinite alternate;
+}
+
+@keyframes finishGlow {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-ready) 60%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-ready) 35%, transparent);
+  }
+}
+
 .main:disabled,
 .small:disabled {
   background: rgba(255, 255, 255, 0.08);

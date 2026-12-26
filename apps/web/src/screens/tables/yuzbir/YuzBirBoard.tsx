@@ -217,6 +217,8 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
   const drawing = canAct && view.step === "draw";
   const playing = canAct && view.step === "play";
   const open = view.opened[view.me] ?? null;
+  /** Elimde tek taş kaldı: onu atınca el biter, ana düğme "At" yerine "Eli bitir" der. */
+  const lastTile = playing && view.must === null && view.hand.length === 1 ? view.hand[0]! : null;
   const left = leftDiscard(view);
   const leftSeat = (view.me + view.players - 1) % view.players;
   useFlightHints(tileFlights(view));
@@ -329,6 +331,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
   let status: string;
   if (drawing) status = strings.okey.draw;
   else if (playing && view.must !== null) status = format(t.useIt, { tile: tileName(view.must, view.okey) });
+  else if (lastTile !== null) status = t.lastTile;
   else if (playing && selected !== null && warned === selected) status = discardFine(view, selected) === "okey" ? t.warnOkeyStatus : t.warnFitsStatus;
   else if (playing && selected !== null) status = canSwap ? t.tapSwap : canAdd ? t.tapMeld : strings.okey.discardHint;
   else if (playing) status = strings.okey.pickTile;
@@ -533,11 +536,11 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
           ) : (
             <button
               type="button"
-              className={[s.main, playing ? "" : s.idle].join(" ")}
+              className={[s.main, lastTile !== null ? s.finish : playing ? "" : s.idle].join(" ")}
               disabled={!playing}
-              onClick={() => (selected === null ? say(strings.okey.pickTile) : discard(selected))}
+              onClick={() => (lastTile !== null ? discard(lastTile) : selected === null ? say(strings.okey.pickTile) : discard(selected))}
             >
-              {warned !== null && warned === selected ? t.discardAnyway : strings.okey.discard}
+              {lastTile !== null ? strings.okey.finishHand : warned !== null && warned === selected ? t.discardAnyway : strings.okey.discard}
             </button>
           )}
         </div>

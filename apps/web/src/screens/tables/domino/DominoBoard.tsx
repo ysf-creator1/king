@@ -23,7 +23,9 @@ export function DominoBoard({ view, seats, canAct, act, settings, say }: BoardPr
   const landscape = useLandscape();
   const plays = useMemo(() => (canAct ? dominoPlays(view.hand, view.chain, view.opener) : []), [canAct, view]);
   const [picked, setPicked] = useState<number | null>(null);
-  const selected = picked !== null && plays.some((p) => p.tile === picked) ? picked : null;
+  /** Son taşım ve uyuyor: kendiliğinden seçilidir, koyunca el biter. */
+  const closing = view.hand.length === 1 && plays.length > 0;
+  const selected = picked !== null && plays.some((p) => p.tile === picked) ? picked : closing ? view.hand[0]! : null;
   const ends = plays.filter((p) => p.tile === selected).map((p) => p.end);
   const { hint, available, show } = useHint<DominoMove>("domino", view, "hard");
   const layout = useMemo(() => (view.chain.length > 0 ? layoutChain(view.chain, view.start, landscape ? 1.9 : 1) : null), [view.chain, view.start, landscape]);
@@ -70,6 +72,7 @@ export function DominoBoard({ view, seats, canAct, act, settings, say }: BoardPr
   if (canDraw) status = t.mustDraw;
   else if (mustPass) status = t.mustPass;
   else if (canAct && view.opener !== null) status = format(t.mustOpen, { tile: nameOf(view.opener) });
+  else if (closing) status = t.lastTile;
   else if (canAct) status = selected === null ? t.pick : ends.length > 1 ? t.pickEnd : t.tapAgain;
   else if (view.turn !== null) status = format(strings.tables.playing, { name: seats.names[view.turn]! });
 
@@ -166,8 +169,8 @@ export function DominoBoard({ view, seats, canAct, act, settings, say }: BoardPr
             </button>
           </>
         ) : (
-          <button type="button" className={[s.main, canAct ? "" : s.idle].join(" ")} disabled={selected === null} onClick={() => play(selected!, ends[0]!)}>
-            {t.put}
+          <button type="button" className={[s.main, closing ? s.finish : canAct ? "" : s.idle].join(" ")} disabled={selected === null} onClick={() => play(selected!, ends[0]!)}>
+            {closing ? strings.okey.finishHand : t.put}
           </button>
         )}
       </div>
