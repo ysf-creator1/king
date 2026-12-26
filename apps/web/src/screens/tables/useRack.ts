@@ -67,7 +67,7 @@ export function useRack(key: string, hand: readonly number[], arrange: () => Slo
 
 /**
  * Istakanın satır ve sütunu. Yatayda 2×15; dikeyde normalde `normal`, büyük kart ayarında `large`
- * (Okey/Perişan 2×10 → 3×8; 101 3×10 → 3×9: per alanı daralmasın diye satır eklenmez).
+ * (Okey/Perişan 2×10 → 3×8; 101 hep 3×10: per alanı daralmasın diye satır eklenmez, taşlara boşluk kalsın diye sütun azalmaz).
  */
 export function useRackShape(normal: readonly [number, number], large: readonly [number, number]): readonly [number, number] {
   const landscape = useLandscape();

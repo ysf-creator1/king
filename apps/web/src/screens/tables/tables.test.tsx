@@ -13,6 +13,7 @@ import { TablesStoreProvider } from "../../tables/useTables";
 import { fieldText } from "./fieldText";
 import { gameInfo } from "../../games/catalog";
 import { ruleLines } from "./GameRules";
+import { layable } from "./yuzbir/YuzBirBoard";
 
 const t = strings.gameMenu;
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
@@ -321,6 +322,29 @@ describe("101 masası", () => {
     expect(within(screen.getByRole("list", { name: tables.table })).getAllByRole("img")).toHaveLength(3);
     expect(rack().getAllByRole("button")).toHaveLength(4);
     expect(screen.getByText(format(strings.tables.events.openMe, { n: 107 }))).toBeInTheDocument();
+  });
+
+  /** Istakayı elle dizilmiş gibi açar (3×10). */
+  const placed = (rows: (number | null)[][]) => {
+    const slots = rows.flatMap((r) => [...r, ...Array.from({ length: 10 - r.length }, () => null)]);
+    return { hand: slots.filter((x) => x !== null), view: { okey: kindFrom(1, 6) } as YuzBirView, slots };
+  };
+
+  it("perin yanına değen taş sayacı bozmaz; puanlar per per bilinir", () => {
+    const { view, slots } = placed([[...run(2, 8, 3), kindFrom(3, 8), kindFrom(3, 13)], [kindFrom(0, 2), ...run(0, 10, 4)], []]);
+    expect(layable(view, slots, 10)).toMatchObject({ melds: [run(2, 8, 3), run(0, 10, 4)], values: [27, 46], points: 73 });
+  });
+
+  it("çiftler: araya başka taş karışsa da aynı komşular sayılır, okey kendiliğinden eş olmaz", () => {
+    const pair = (color: number, n: number) => [kindFrom(color, n), kindFrom(color, n) + 53];
+    const okey = kindFrom(1, 6);
+    const { view, slots } = placed([[...pair(0, 3), kindFrom(2, 9), ...pair(3, 12)], [okey, kindFrom(2, 1), kindFrom(0, 9)], [okey + 53, kindFrom(3, 2)]]);
+    expect(layable(view, slots, 10).pairs).toEqual([pair(0, 3), pair(3, 12), [okey + 53, kindFrom(3, 2)]]);
+  });
+
+  it("ıstakada sayılan perlerin altında puanı yazar", () => {
+    seed([...run(0, 10, 4), ...run(2, 10, 4), ...run(3, 4, 3), kindFrom(0, 1), kindFrom(1, 9), kindFrom(2, 2), kindFrom(3, 12)]);
+    for (const n of ["46", "15"]) expect(rack().getAllByText(n).length).toBeGreaterThan(0);
   });
 
   it("elin anlık değeri hep görünür; bilgi yazıları kapalıyken boş masa açıklaması çıkmaz", () => {

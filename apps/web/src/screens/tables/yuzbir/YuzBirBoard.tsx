@@ -35,6 +35,7 @@ import { kindName, tileName } from "../tiles";
 import type { BoardProps } from "../types";
 import { useLandscape } from "../../../game/useLandscape";
 import { useFitTiles } from "../fitTiles";
+import { meldsInRack } from "../meldsInRack";
 import { useRack, useRackShape } from "../useRack";
 import { DiscardHistory, PeekButton } from "../DiscardHistory";
 import y from "./YuzBir.module.css";
@@ -43,21 +44,31 @@ import { Countdown } from "../../table/Table";
 
 const t = strings.yuzBir;
 
-/** Istakada yan yana duran taşlardan yere konabilecek olanlar ve sayaç. */
+/**
+ * Istakada yan yana duran taşlardan yere konabilecek olanlar ve sayaç. Perlerin arasında boşluk gerekmez:
+ * dar ıstakada perin yanına değen taş hesabı bozmaz (`meldsInRack`).
+ */
 export function layable(view: YuzBirView, slots: readonly (number | null)[], cols: number) {
-  const groups = rackGroups(slots, cols);
-  const melds = groups.filter((g) => g.length >= 3 && readGroups([g], view.okey) !== null);
-  const pairs = groups.flatMap((g) => {
+  const melds = meldsInRack(slots, cols, (tiles) => {
+    const laying = readGroups([tiles], view.okey);
+    return laying && { meld: { tiles: [...tiles], points: laying.points }, value: laying.points };
+  });
+  const pairs = rackGroups(slots, cols).flatMap((g) => {
     // Çift diz yan yana dizebilir: iki taşlık grup ya da aralıksız çiftler.
     const list: number[][] = [];
-    if (g.length % 2 !== 0) return list;
-    for (let i = 0; i < g.length; i += 2) list.push([g[i]!, g[i + 1]!]);
-    return readGroups(list, view.okey) ? list : [];
+    for (let i = 0; i + 1 < g.length; i += 2) list.push([g[i]!, g[i + 1]!]);
+    if (g.length % 2 === 0 && readGroups(list, view.okey)) return list;
+    // Araya başka taş karışmışsa yalnız birbirinin aynı komşular (okey burada kendiliğinden eş sayılmaz).
+    const same: number[][] = [];
+    for (let i = 0; i + 1 < g.length; i++) if (kindOf(g[i]!) === kindOf(g[i + 1]!) && kindOf(g[i]!) !== view.okey) same.push([g[i]!, g[++i]!]);
+    return same;
   });
   return {
-    melds,
+    melds: melds.map((m) => m.tiles),
     pairs,
-    points: melds.length === 0 ? 0 : readGroups(melds, view.okey)!.points,
+    /** Her perin puanı (`melds` sırasıyla) ve toplamı. */
+    values: melds.map((m) => m.points),
+    points: melds.reduce((sum, m) => sum + m.points, 0),
   };
 }
 
@@ -186,9 +197,9 @@ function Melds({
 
 /** 101 masası: üstte oyuncular, ortada açılan perler, altında deste, en altta üç sıralı ıstaka. */
 export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardProps<YuzBirView, YuzBirMove>) {
-  // Dikeyde 3×10, yatayda gerçek ıstaka gibi 2×15.
+  // Dikeyde 3×10 (büyük kartta da: her sırada bir boş yer daha), yatayda gerçek ıstaka gibi 2×15.
   const landscape = useLandscape();
-  const [ROWS, COLS] = useRackShape([3, 10], [3, 9]);
+  const [ROWS, COLS] = useRackShape([3, 10], [3, 10]);
   const [slots, setSlots] = useRack(
     `yuzBir-${view.round}`,
     view.hand,
@@ -330,6 +341,8 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
   const count = byPairs
     ? format(t.pairCount, { n: ready.pairs.length, need: view.need.pairs })
     : format(t.pointCount, { n: ready.points, need: view.need.points });
+  // Istakada işaretlenen gruplar: sayacın saydıkları (çifte giderken çiftler), perlerin altında puanı.
+  const marks = byPairs || open === "pairs" ? ready.pairs.map((tiles) => ({ tiles })) : ready.melds.map((tiles, i) => ({ tiles, label: String(ready.values[i]) }));
   const enough = byPairs ? ready.pairs.length >= view.need.pairs : ready.points >= view.need.points;
   /** "Aç"a dokunuş: açar; açılamıyorsa nedenini söyler. */
   const onOpen = () => {
@@ -461,6 +474,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
         okey={view.okey}
         selected={selected === null ? [] : [selected]}
         fresh={view.drawn}
+        marks={marks}
         onSelect={tapTile}
         onMove={(from, to) => {
           pick(null);

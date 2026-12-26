@@ -1,6 +1,6 @@
 import type { Slots } from "@king/games";
 import { kindOf } from "@king/games";
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { format, strings } from "../../i18n";
 import { TileBack, TileFace } from "./Tile";
 import tb from "./Tables.module.css";
@@ -25,6 +25,11 @@ interface Drag {
   readonly mates: readonly number[];
 }
 
+export interface RackMark {
+  readonly tiles: readonly number[];
+  readonly label?: string;
+}
+
 /** Parmağın altındaki hedef: ıstakada yuva (`slot`) ya da masada `data-drop` alanı. */
 function targetAt(x: number, y: number): { slot: number } | { drop: string } | null {
   const el = document.elementFromPoint?.(x, y);
@@ -45,6 +50,7 @@ export function Rack({
   selected,
   fresh = null,
   turn = false,
+  marks = [],
   onSelect,
   onMove,
   onDrop,
@@ -58,6 +64,8 @@ export function Rack({
   fresh?: number | null;
   /** Sıra bende: çerçeve sıra renginde, üstünde üçgen. */
   turn?: boolean;
+  /** Tanınan perler: altlarında birleşik ışıklı çizgi, ortasında `label` (puanı). Taşları yan yana durmalı. */
+  marks?: readonly RackMark[];
   onSelect(tile: number): void;
   onMove(from: number, to: number): void;
   onDrop(tile: number, target: string): void;
@@ -123,6 +131,13 @@ export function Rack({
     if (slot && chosen >= 0 && slots[Number(slot.dataset.slot)] === null) onMove(chosen, Number(slot.dataset.slot));
   };
 
+  /** Yuva → perdeki yeri. Per taşları kendi içinde sıralanmış gelebilir; yer ıstakadan okunur. */
+  const parts = new Map<number, { readonly first: boolean; readonly last: boolean; readonly label: string | undefined }>();
+  for (const mark of marks) {
+    const at = mark.tiles.map((tile) => slots.indexOf(tile)).sort((a, b) => a - b);
+    at.forEach((slot, i) => parts.set(slot, { first: i === 0, last: i === at.length - 1, label: i === 0 ? mark.label : undefined }));
+  }
+
   return (
     <div
       className={[s.rack, turn ? tb.handTurn : ""].join(" ")}
@@ -138,8 +153,14 @@ export function Rack({
       {slots.map((tile, i) => {
         const chosen = tile !== null && selected.includes(tile);
         const dragging = drag !== null && drag.moved && tile !== null && (drag.tile === tile || drag.mates.includes(tile));
+        const part = parts.get(i);
+        const size = part?.label === undefined ? 0 : marks.find((m) => m.tiles.includes(tile!))!.tiles.length;
         return (
-          <div key={i} className={s.slot} data-slot={i}>
+          <div
+            key={i}
+            className={[s.slot, part ? s.marked : "", part?.first ? s.markFirst : "", part?.last ? s.markLast : ""].filter(Boolean).join(" ")}
+            data-slot={i}
+          >
             {tile !== null && (
               <button
                 key={tile}
@@ -176,6 +197,11 @@ export function Rack({
                   <TileFace key="face" tile={tile} okey={okey} label={false} fly />
                 )}
               </button>
+            )}
+            {part?.label !== undefined && (
+              <span className={s.markLabel} style={{ "--n": size } as CSSProperties} aria-hidden="true">
+                {part.label}
+              </span>
             )}
           </div>
         );
