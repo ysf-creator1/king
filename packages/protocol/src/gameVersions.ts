@@ -21,5 +21,5 @@ export const GAME_VERSIONS: Readonly<Record<GameKind, string>> = {
   kelimeDizme: "220d215c",
   kelimeYarisi: "0f586994",
   ucluBatak: "a30ba0dc",
-  wordRace: "551d0219",
+  wordRace: "3edf4112",
 };
