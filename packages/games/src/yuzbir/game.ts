@@ -51,8 +51,8 @@ export interface YuzBirState {
   drawn: number | null;
   must: number | null;
   declined: boolean;
-  /** Bu turda elini açan koltuk (elden bitme denetimi). */
-  openedThisTurn: boolean;
+  /** Sıradaki oyuncu elini bu turda açtı ve başkasının perine dokunmadı: şimdi biterse elden biter. */
+  fromHand: boolean;
   result: RoundResult | null;
   winners: number[] | null;
   events: GameEvent[];
@@ -80,7 +80,7 @@ function deal(state: YuzBirState): void {
   state.drawn = null;
   state.must = null;
   state.declined = false;
-  state.openedThisTurn = false;
+  state.fromHand = false;
   state.result = null;
   state.phase = "play";
   emit(state, "deal", state.starter);
@@ -171,7 +171,7 @@ function apply(input: YuzBirState, seat: number, move: YuzBirMove): YuzBirState 
       for (const tile of tiles) if (faceOf(tile, okey) === WILD) state.okeyBy[tile] = seat;
       if (state.opened[seat] === null) {
         state.opened[seat] = laying.kind;
-        state.openedThisTurn = true;
+        state.fromHand = true;
         if (state.rules.rising) {
           if (laying.kind === "pairs") state.need.pairs = Math.max(state.need.pairs, move.groups.length + 1);
           else state.need.points = Math.max(state.need.points, laying.points + 1);
@@ -190,6 +190,7 @@ function apply(input: YuzBirState, seat: number, move: YuzBirMove): YuzBirState 
       if (!placesFor(meld, move.tile, okey).includes(move.end)) throw new IllegalMove("fit");
       hand.splice(hand.indexOf(move.tile), 1);
       state.table[at] = extendMeld(meld, move.tile, move.end, okey);
+      if (meld.seat !== seat) state.fromHand = false;
       if (faceOf(move.tile, okey) === WILD) state.okeyBy[move.tile] = seat;
       if (state.must === move.tile) state.must = null;
       emit(state, "add", seat, move.tile);
@@ -203,6 +204,7 @@ function apply(input: YuzBirState, seat: number, move: YuzBirMove): YuzBirState 
       if (wild === null) throw new IllegalMove("fit");
       hand.splice(hand.indexOf(move.tile), 1, wild);
       state.table[at] = swapMeld(meld, move.tile, wild, okey);
+      if (meld.seat !== seat) state.fromHand = false;
       if (state.must === move.tile) state.must = null;
       const owner = state.okeyBy[wild] ?? meld.seat;
       delete state.okeyBy[wild];
@@ -226,9 +228,10 @@ function apply(input: YuzBirState, seat: number, move: YuzBirMove): YuzBirState 
       emit(state, "discard", seat, move.tile);
       if (hand.length === 0) {
         const open = state.opened[seat]!;
-        // Elden bitme: bütün taşlar bu turda bir kerede indi (başkaları açmış olsa da). Bitenin kazancı
-        // 2 katına çıkar, rakiplerin cezası değişmez (kullanıcı kararı, 22.12.2026).
-        const fromHand = state.openedThisTurn;
+        // Elden bitme: bütün taşlar bu turda kendi perleri olarak indi (başkaları açmış olsa da). Bitenin kazancı
+        // 2 katına çıkar, rakiplerin cezası değişmez (kullanıcı kararı, 22.12.2026). Başkasının perine taş işleyen
+        // ya da oradan okey alan elden bitmiş sayılmaz (kullanıcı kararı, 26.12.2026).
+        const fromHand = state.fromHand;
         const factor = (withOkey ? 2 : 1) * (open === "pairs" ? 2 : 1);
         const winnerFactor = factor * (fromHand ? 2 : 1);
         const notes: RoundNote[] = [{ code: "finished", seat, n: FINE * winnerFactor }];
@@ -245,7 +248,7 @@ function apply(input: YuzBirState, seat: number, move: YuzBirMove): YuzBirState 
       state.turn = (seat + 1) % PLAYERS;
       state.step = "draw";
       state.declined = false;
-      state.openedThisTurn = false;
+      state.fromHand = false;
       if (state.pile.length === 0) endRound(state, null, 1, [{ code: "pileEmpty" }]);
       return state;
     }

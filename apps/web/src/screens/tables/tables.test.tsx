@@ -426,6 +426,38 @@ describe("101 masası", () => {
     expect(made.tables.getState().view).toMatchObject({ opened: ["pairs", null, null, null] });
   });
 
+  it("Seri diz hep puanı, Çift diz hep çifti sayar; masaya dönünce de öyle kalır", () => {
+    const pair = (color: number, n: number) => [kindFrom(color, n), kindFrom(color, n) + KINDS];
+    // Bir seri (38) ve dört çift: çift sayısı çok olsa da Seri diz'de puan ve serinin altında değeri görünür.
+    const made = seed([...run(3, 8, 4), ...pair(3, 2), ...pair(0, 9), ...pair(1, 10), ...pair(1, 13), kindFrom(2, 1), kindFrom(2, 6)]);
+    const counter = () => screen.getByTestId("counter").textContent;
+    expect(counter()).toBe("38 / 101");
+    fireEvent.click(button(strings.okey.arrangePairs));
+    expect(counter()).toBe("4 / 5 çift");
+    expect(rack().queryByText("38")).toBeNull();
+    fireEvent.click(button(strings.okey.arrangeMelds));
+    expect(counter()).toBe("38 / 101");
+    expect(rack().getByText("38")).toBeInTheDocument();
+    fireEvent.click(button(strings.okey.arrangePairs));
+    act(() => made.store.getState().goTo("menu"));
+    act(() => made.store.getState().resumeTable("yuzBir"));
+    expect(counter()).toBe("4 / 5 çift");
+  });
+
+  it("Çift diz az çiftte de çift sayısını gösterir, seriye dönmez", () => {
+    seed([...run(3, 8, 4), kindFrom(0, 9), kindFrom(0, 9) + KINDS, kindFrom(2, 1), kindFrom(1, 3)]);
+    fireEvent.click(button(strings.okey.arrangePairs));
+    expect(screen.getByTestId("counter")).toHaveTextContent("1 / 5 çift");
+  });
+
+  it("çifte giderken okeyli çiftin yanına düşen taş çifti bozmaz", () => {
+    const okey = kindFrom(1, 6);
+    const [a, b, c] = [kindFrom(0, 3), kindFrom(2, 9), kindFrom(3, 12)];
+    const { view, slots } = placed([[a, a + KINDS, c, b, okey], [b, okey + KINDS, c], []]);
+    expect(layable(view, slots, 10, true).pairs).toEqual([[a, a + KINDS], [b, okey], [b, okey + KINDS]]);
+    expect(layable(view, slots, 10).pairs).toEqual([[a, a + KINDS]]);
+  });
+
   it("yeten el taş çekmeden açılmaz: Aç önce taş çektirir", () => {
     const made = seed(strong(), { step: "draw" });
     fireEvent.click(passive("107 / 101"));
@@ -468,8 +500,12 @@ describe("101 masası", () => {
     fireEvent.click(rack().getByRole("button", { name: "Sarı 1" }));
     fireEvent.click(button(strings.okey.discard));
     expect(screen.getAllByText(format(tables.useIt, { tile: "Sarı 11" })).length).toBeGreaterThan(0);
+    expect(button(tables.leftEmpty)).toBeDisabled();
     fireEvent.click(button(tables.putBack));
     expect(button(strings.okey.drawButton)).toBeInTheDocument();
+    // Geri konan taş yerinde durur, bu turda yeniden alınamaz.
+    expect(button(`Sarı 11 ${tables.left}`)).toBeDisabled();
+    expect(screen.getByText(tables.drawPile)).toBeInTheDocument();
     expect(rack().getAllByRole("button")).toHaveLength(4);
   });
 

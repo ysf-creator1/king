@@ -230,6 +230,30 @@ describe("101 motoru", () => {
     expect(again.result!.notes.map((n) => n.code)).toContain("fromHand");
   });
 
+  it("başkasının perine taş işleyen ya da oradan okey alan elden bitmiş sayılmaz; kendi perine eklemek bozmaz", () => {
+    const mine = (seat: number, tiles: number[]) => ({ id: 9, seat, type: "run" as const, tiles, faces: run(3, 9, 3) });
+    const finish = (state: YuzBirState) => play(state, 0, { type: "discard", tile: id(1, 13) }).result!;
+    const codes = (state: YuzBirState) => finish(state).notes.map((n) => n.code);
+    // Rakibin perine işleyerek: −100, "elden bitti" yazılmaz.
+    const fits = rigged([...HIGH.flat(), id(3, 12), id(1, 13)], {}, { table: [mine(1, run(3, 9, 3))], nextMeld: 10, opened: [null, "melds", null, null] });
+    const opened = play(fits, 0, { type: "lay", groups: HIGH });
+    const added = play(opened, 0, { type: "add", tile: id(3, 12), meld: 9, end: "end" });
+    expect(finish(added).deltas[0]).toBe(-100);
+    expect(codes(added)).not.toContain("fromHand");
+    // Rakibin perindeki okeyi alıp kendi perinde kullanarak: yine −100.
+    const wild = [id(3, 9), OKEY, id(3, 11)];
+    const swapped = play(play(rigged([...HIGH.flat(), id(3, 10), id(0, 2), id(0, 3), id(1, 13)], {}, { table: [mine(1, wild)], nextMeld: 10, opened: [null, "melds", null, null] }), 0, { type: "lay", groups: HIGH }), 0, { type: "swap", tile: id(3, 10), meld: 9 });
+    const laid = play(swapped, 0, { type: "lay", groups: [[id(0, 2), id(0, 3), OKEY]] });
+    expect(finish(laid).deltas[0]).toBe(-100);
+    expect(codes(laid)).not.toContain("fromHand");
+    // Aynı turda parça parça ama hep kendi perleri: elden bitme.
+    const own = play(rigged([...HIGH.flat(), id(3, 7), ...run(2, 1, 3), id(1, 13)]), 0, { type: "lay", groups: HIGH });
+    const meld = own.table.find((m) => m.tiles.includes(id(3, 6)))!;
+    const both = play(play(own, 0, { type: "add", tile: id(3, 7), meld: meld.id, end: "end" }), 0, { type: "lay", groups: [run(2, 1, 3)] });
+    expect(finish(both).deltas[0]).toBe(-200);
+    expect(codes(both)).toContain("fromHand");
+  });
+
   it("katlamalı: sonraki açan en az bir fazlasıyla açar; kapalıyken 101 yeter", () => {
     for (const rising of [true, false]) {
       const state = play(rigged([...HIGH.flat(), ...JUNK], { rising }), 0, { type: "lay", groups: HIGH });

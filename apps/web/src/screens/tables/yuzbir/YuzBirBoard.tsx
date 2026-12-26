@@ -46,9 +46,10 @@ const t = strings.yuzBir;
 
 /**
  * Istakada yan yana duran taşlardan yere konabilecek olanlar ve sayaç. Perlerin arasında boşluk gerekmez:
- * dar ıstakada perin yanına değen taş hesabı bozmaz (`meldsInRack`).
+ * dar ıstakada perin yanına değen taş hesabı bozmaz (`meldsInRack`). `wildPairs`: çifte gidiliyor, okey yanındaki
+ * taşın eşi sayılır (çekilen taş okeyli çiftin yanına düşünce çift bozulmasın).
  */
-export function layable(view: YuzBirView, slots: readonly (number | null)[], cols: number) {
+export function layable(view: YuzBirView, slots: readonly (number | null)[], cols: number, wildPairs = false) {
   const melds = meldsInRack(slots, cols, (tiles) => {
     const laying = readGroups([tiles], view.okey);
     return laying && { meld: { tiles: [...tiles], points: laying.points }, value: laying.points };
@@ -58,10 +59,15 @@ export function layable(view: YuzBirView, slots: readonly (number | null)[], col
     const list: number[][] = [];
     for (let i = 0; i + 1 < g.length; i += 2) list.push([g[i]!, g[i + 1]!]);
     if (g.length % 2 === 0 && readGroups(list, view.okey)) return list;
-    // Araya başka taş karışmışsa yalnız birbirinin aynı komşular (okey burada kendiliğinden eş sayılmaz).
-    const same: number[][] = [];
-    for (let i = 0; i + 1 < g.length; i++) if (kindOf(g[i]!) === kindOf(g[i + 1]!) && kindOf(g[i]!) !== view.okey) same.push([g[i]!, g[++i]!]);
-    return same;
+    // Araya başka taş karışmışsa eş komşular: en çok çift veren bölünme, eşitse soldaki.
+    const mates = (a: number, b: number) => (wildPairs || (kindOf(a) !== view.okey && kindOf(b) !== view.okey)) && readGroups([[a, b]], view.okey) !== null;
+    const best: number[][][] = [[], []];
+    for (let end = 2; end <= g.length; end++) {
+      const [a, b] = [g[end - 2]!, g[end - 1]!];
+      const before = best[end - 2]!;
+      best.push(mates(a, b) && before.length + 1 > best[end - 1]!.length ? [...before, [a, b]] : best[end - 1]!);
+    }
+    return best[g.length]!;
   });
   return {
     melds: melds.map((m) => m.tiles),
@@ -200,7 +206,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
   // Dikeyde 3×10 (büyük kartta da: her sırada bir boş yer daha), yatayda gerçek ıstaka gibi 2×15.
   const landscape = useLandscape();
   const [ROWS, COLS] = useRackShape([3, 10], [3, 10]);
-  const [slots, setSlots] = useRack(
+  const [slots, setSlots, mode] = useRack(
     `yuzBir-${view.round}`,
     view.hand,
     () => arrangeRack(view.hand, view.okey, "melds", ROWS, COLS, "points", false),
@@ -212,7 +218,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
   /** Ceza uyarısı gösterilen taş: ikinci "At" cezayı kabul eder. */
   const [warned, setWarned] = useState<number | null>(null);
   const selected = picked !== null && view.hand.includes(picked) ? picked : null;
-  const ready = useMemo(() => layable(view, slots, COLS), [view, slots, COLS]);
+  const ready = useMemo(() => layable(view, slots, COLS, mode === "pairs"), [view, slots, COLS, mode]);
 
   const drawing = canAct && view.step === "draw";
   const playing = canAct && view.step === "play";
@@ -221,6 +227,8 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
   const lastTile = playing && view.must === null && view.hand.length === 1 ? view.hand[0]! : null;
   const left = leftDiscard(view);
   const leftSeat = (view.me + view.players - 1) % view.players;
+  // Geri konan taş bu turda yeniden alınamaz (`left` null) ama yerinde durur.
+  const leftTop = view.discards[leftSeat]!.at(-1) ?? null;
   useFlightHints(tileFlights(view));
   const tableBox = useRef<HTMLDivElement>(null);
   // Önce boy, sonra kaydırma: görünmeyen per yeni boya göre aranır.
@@ -233,9 +241,20 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
     setWarned(null);
   };
 
-  // Yere konabilecek gruplar: açtıysa aynı türden (per açan, yerde çift varsa çift de); açmadıysa önce per, olmazsa çift.
+  // Sayaç, çizgiler ve "Aç" hep aynı türü sayar: son basılan düğmeninkini ("Seri diz" per, "Çift diz" çift). Düğmeye
+  // hiç basılmadıysa per; ıstakada hiç per yokken en az üç çift duruyorsa çift. Açtıktan sonra açtığı tür; per açan,
+  // yerde çift varken "Çift diz" derse çift.
+  const byPairs =
+    open === null
+      ? mode === null
+        ? ready.melds.length === 0 && ready.pairs.length >= 3
+        : mode === "pairs"
+      : open === "pairs" || (mode === "pairs" && view.opened.includes("pairs"));
+
+  // Yere konabilecek gruplar: per açan, yerde çift varsa öbür türü de indirebilir.
   const test = (groups: number[][]) => (groups.length > 0 && layProblem(view, groups) === null ? groups : null);
-  const lay = !playing ? null : open === "pairs" ? test(ready.pairs) : (test(ready.melds) ?? test(ready.pairs));
+  const [counted, other] = byPairs ? [ready.pairs, ready.melds] : [ready.melds, ready.pairs];
+  const lay = !playing ? null : (test(counted) ?? (open === "melds" ? test(other) : null));
 
   const discard = (tile: number) => {
     if (!playing) return say(drawing ? strings.okey.drawFirst : strings.okey.notYourTurn);
@@ -279,7 +298,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
     if (end === undefined) say(t.doesNotFit);
     else add(tile, meld, end);
   };
-  const arrange = (mode: "melds" | "pairs") => setSlots(rearrangeRack(slots, view.hand, view.okey, mode, ROWS, COLS, "points", false));
+  const arrange = (mode: "melds" | "pairs") => setSlots(rearrangeRack(slots, view.hand, view.okey, mode, ROWS, COLS, "points", false), mode);
 
   const canAdd = playing && open !== null && selected !== null && view.hand.length > 1 ? fittingMeld(view.table, selected, view.okey) : null;
   const canSwap = playing && open !== null && selected !== null ? swappableMeld(view.table, selected, view.okey) : null;
@@ -329,7 +348,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
   };
 
   let status: string;
-  if (drawing) status = strings.okey.draw;
+  if (drawing) status = view.declined ? t.drawPile : strings.okey.draw;
   else if (playing && view.must !== null) status = format(t.useIt, { tile: tileName(view.must, view.okey) });
   else if (lastTile !== null) status = t.lastTile;
   else if (playing && selected !== null && warned === selected) status = discardFine(view, selected) === "okey" ? t.warnOkeyStatus : t.warnFitsStatus;
@@ -340,12 +359,11 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
 
   // Elin anlık değeri, açana dek "Aç" düğmesinin altında: ıstakadaki perlerin toplamı ("87 / 101"; katlamalıda sınır yükselir)
   // ya da çifte gidiliyorsa çift sayısı. Yetince düğme renklenir.
-  const byPairs = ready.points < view.need.points && ready.pairs.length >= 3 && ready.pairs.length > ready.melds.length;
   const count = byPairs
     ? format(t.pairCount, { n: ready.pairs.length, need: view.need.pairs })
     : format(t.pointCount, { n: ready.points, need: view.need.points });
   // Istakada işaretlenen gruplar: sayacın saydıkları (çifte giderken çiftler), perlerin altında puanı.
-  const marks = byPairs || open === "pairs" ? ready.pairs.map((tiles) => ({ tiles })) : ready.melds.map((tiles, i) => ({ tiles, label: String(ready.values[i]) }));
+  const marks = byPairs ? ready.pairs.map((tiles) => ({ tiles })) : ready.melds.map((tiles, i) => ({ tiles, label: String(ready.values[i]) }));
   const enough = byPairs ? ready.pairs.length >= view.need.pairs : ready.points >= view.need.points;
   /** "Aç"a dokunuş: açar; açılamıyorsa nedenini söyler. */
   const onOpen = () => {
@@ -418,17 +436,17 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
         className={[ti.take, drawing && left !== null ? ti.callout : ""].join(" ")}
         disabled={!drawing || left === null}
         aria-label={
-          left === null
+          leftTop === null
             ? t.leftEmpty
-            : drawing
+            : drawing && left !== null
               ? format(strings.okey.take, {
                   tile: tileName(left, view.okey),
                 })
-              : `${tileName(left, view.okey)} ${t.left}`
+              : `${tileName(leftTop, view.okey)} ${t.left}`
         }
         onClick={() => act({ type: "draw", from: "left" })}
       >
-        <DiscardStack tiles={left === null ? [] : view.discards[leftSeat]!} okey={view.okey} label={false} depth={false} zone={`corner-${leftSeat}`} />{" "}
+        <DiscardStack tiles={view.discards[leftSeat]!} okey={view.okey} label={false} depth={false} zone={`corner-${leftSeat}`} />{" "}
         <span className={ti.caption}>{drawing && left !== null ? strings.okey.takeShort : t.left}</span>
       </button>
       <button

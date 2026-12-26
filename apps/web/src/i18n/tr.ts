@@ -657,6 +657,8 @@ export const tr = {
     pairsTitle: "Çiftler",
     pairsTable: "Açılan çiftler",
     putBack: "Geri koy",
+    /** Geri koyduktan sonra: soldaki taş yerinde durur ama bu turda yeniden alınamaz. */
+    drawPile: "Taşı geri koydun: ortadan çek",
     useIt: "Aldığın {tile} bu turda yere inmeli",
     openFirst: "Önce elini açmalısın",
     keepLast: "Son taşını atarak bitirirsin",
@@ -1255,7 +1257,7 @@ export const tr = {
       },
       {
         title: "Puan",
-        lines: ["Biten 100 puan düşer. Açan, elindeki taşların toplamını yazar; çift açan iki katını.", "Hiç açamayan 200 yazar.", "Çiftle ya da okey atarak bitince puanlar iki katı olur.", "Elden (bütün taşlarını bir turda indirip) biten iki kat kazanır; rakiplerin cezası değişmez.", "Okey ya da yerdeki pere işleyen taş atmanın cezası 100. Oyun önce uyarır."],
+        lines: ["Biten 100 puan düşer. Açan, elindeki taşların toplamını yazar; çift açan iki katını.", "Hiç açamayan 200 yazar.", "Çiftle ya da okey atarak bitince puanlar iki katı olur.", "Elden (bütün taşlarını bir turda kendi perleriyle indirip) biten iki kat kazanır; başkasının perine taş işleyen elden bitmiş sayılmaz. Rakiplerin cezası değişmez.", "Okey ya da yerdeki pere işleyen taş atmanın cezası 100. Oyun önce uyarır."],
       },
     ],
     perisan: [
