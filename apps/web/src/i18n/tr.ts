@@ -926,7 +926,7 @@ export const tr = {
     },
     kelimeYarisi: {
       words: { name: "Kaç kelime", hint: "Sonunda en çok puanı olan kazanır", option: "{n} kelime" },
-      time: { name: "Süre", hint: "Bir kelime için en çok", option: "{n} saniye" },
+      time: { name: "Süre", hint: "Uzun kelimede harf başına biraz artar", option: "{n} saniye" },
       categories: {
         name: "Kategoriler",
         hint: "Bir ya da birden çok seçebilirsin; kelimeler eşit dağılır",
@@ -963,7 +963,7 @@ export const tr = {
     },
     wordRace: {
       words: { name: "Kaç kelime", hint: "Sonunda en çok puanı olan kazanır", option: "{n} kelime" },
-      time: { name: "Süre", hint: "Bir kelime için en çok", option: "{n} saniye" },
+      time: { name: "Süre", hint: "Uzun kelimede harf başına biraz artar", option: "{n} saniye" },
       categories: {
         name: "Categories",
         hint: "Kategoriler: bir ya da birden çok seçebilirsin",
@@ -982,9 +982,14 @@ export const tr = {
           sports: "Sports & Games",
           arts: "Music, Film & Art",
           actions: "Actions",
+          verbs: "Verb Forms",
           describing: "Describing Words",
+          adverbs: "Adverbs",
+          pronouns: "Pronouns & Questions",
+          prepositions: "Prepositions",
+          linking: "Linking Words",
           society: "Life & Society",
-          time: "Time & Little Words",
+          time: "Time & Numbers",
           countries: "Countries & Cities",
           phrases: "Phrases",
         },
@@ -1370,7 +1375,7 @@ export const tr = {
       },
       {
         title: "Süre ve ipucu",
-        lines: ["10 saniye sonra kelimenin kategorisi görünür.", "Her 10 saniyede bir harf yerine oturur: önce ilk, sonra son harf, ardından ortadakiler. En az iki harf kapalı kalır.", "Biri bulunca öbürlerine en çok 30 saniye kalır; harfler yine açılmayı sürdürür.", "Bulamayacaksan Pas diyebilirsin.", "Karıştır her basışta biraz daha uzun bekletir: önce 3, sonra 5, 7 ve 9 saniye. Yeni kelimede baştan başlar."],
+        lines: ["10 saniye sonra kelimenin kategorisi görünür.", "Her 10 saniyede bir harf yerine oturur: önce ilk, sonra son harf, ardından ortadakiler. En az iki harf kapalı kalır.", "Uzun kelimede süre de ipucu da artar: 6 harften sonraki her harf 5 saniye ekler; 8 harften başlayarak ilk ipuçları ikişer harf açar.", "Biri bulunca öbürlerine en çok 30 saniye (uzun kelimede biraz daha çok) kalır; harfler yine açılmayı sürdürür.", "Bulamayacaksan Pas diyebilirsin.", "Karıştır her basışta biraz daha uzun bekletir: önce 3, sonra 5, 7 ve 9 saniye. Yeni kelimede baştan başlar."],
       },
       {
         title: "Puan",
@@ -1409,12 +1414,16 @@ export const tr = {
         lines: ["Kids: çocuklar için hayvanlar, renkler, oyuncaklar gibi ilk kelimeler.", "A1 ve A2: yeni başlayanlar. B1 ve B2: orta düzey. C1: ileri düzey.", "Mixed kolay başlar, giderek zorlaşır. Birden çok seviye seçebilirsin.", "Kelimeler Amerikan yazımıyladır: color, neighbor."],
       },
       {
+        title: "Dil bilgisi kelimeleri",
+        lines: ["Pronouns & Questions: zamirler ve soru kelimeleri (she, this, where).", "Prepositions: edatlar (under, next to, at school). Linking Words: bağlaçlar (but, because, even if).", "Adverbs: zarflar (slowly, never, at last).", "Verb Forms: düzensiz fiillerin geçmiş hâlleri ve yardımcı fiiller. Türkçesinin yanında fiilin kendisi yazar: went, gitti (go)."],
+      },
+      {
         title: "Bulmak",
         lines: ["Harflere sırayla dokun; hepsini kullanınca kelime denenir. Yanlış denemenin cezası yok.", "Aynı harflerden kurulan başka bir kelime de doğru sayılır.", "Bazıları iki kelimedir (ice cream, give up): kutuların arası ayrıdır, harfler birlikte karışır."],
       },
       {
         title: "Süre ve ipucu",
-        lines: ["10 saniye sonra kelimenin kategorisi görünür.", "Her 10 saniyede bir harf yerine oturur: önce ilk, sonra son harf, ardından ortadakiler. En az iki harf kapalı kalır.", "Biri bulunca öbürlerine en çok 30 saniye kalır; harfler yine açılmayı sürdürür.", "Bulamayacaksan Pas diyebilirsin."],
+        lines: ["10 saniye sonra kelimenin kategorisi görünür.", "Her 10 saniyede bir harf yerine oturur: önce ilk, sonra son harf, ardından ortadakiler. En az iki harf kapalı kalır.", "Uzun kelimede süre de ipucu da artar: 6 harften sonraki her harf 5 saniye ekler; 8 harften başlayarak ilk ipuçları ikişer harf açar.", "Biri bulunca öbürlerine en çok 30 saniye (uzun kelimede biraz daha çok) kalır; harfler yine açılmayı sürdürür.", "Bulamayacaksan Pas diyebilirsin."],
       },
       {
         title: "Puan",

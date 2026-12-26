@@ -5,7 +5,7 @@ import { isWord } from "../src/words/dictionary";
 import { botTime } from "../src/kelimeyarisi/ai";
 import { PUZZLES, answersFor } from "../src/kelimeyarisi/bank";
 import { kelimeYarisiGame as G, type KelimeYarisiState } from "../src/kelimeyarisi/game";
-import { KELIMEYARISI_FIELDS, YARIS_AFTER_FIRST, YARIS_CATEGORIES, YARIS_CATEGORY_AT, YARIS_HINT_EVERY, YARIS_LEVELS, YARIS_REVEAL, lettersKey, sameLetters, standing, type KelimeYarisiRules } from "../src/kelimeyarisi/view";
+import { KELIMEYARISI_FIELDS, YARIS_AFTER_FIRST, YARIS_CATEGORIES, YARIS_CATEGORY_AT, YARIS_HINT_EVERY, YARIS_LEVELS, YARIS_REVEAL, extraTime, lettersKey, lettersOpen, sameLetters, standing, type KelimeYarisiRules } from "../src/kelimeyarisi/view";
 import { expectNoLeak, playOut } from "./harness";
 
 const RULES = defaultRules<KelimeYarisiRules>(KELIMEYARISI_FIELDS);
@@ -61,8 +61,9 @@ describe("kelime yarışı kuralları", () => {
 
   it("ilk bulandan sonra öbürlerine 30 saniye kalır; süre bitince cevap görünür", () => {
     let s = guess(G.create(RULES, 2, 5), 0, 5000);
-    expect(s.limit).toBe(5000 + YARIS_AFTER_FIRST);
-    s = live.advance(s, YARIS_AFTER_FIRST);
+    const left = YARIS_AFTER_FIRST + extraTime(word(s).length);
+    expect(s.limit).toBe(5000 + left);
+    s = live.advance(s, left);
     expect(s.stage).toBe("reveal");
     expect(G.viewFor(s, 1).answers![0]).toBe(word(s));
     s = live.advance(s, YARIS_REVEAL);
@@ -104,9 +105,30 @@ describe("kelime yarışı kuralları", () => {
         const length = answers[0]!.length;
         expect(new Set(s.hints).size).toBe(length - 2);
         expect(s.hints.slice(0, 2)).toEqual([0, gap > 0 ? gap : length - 1]);
-        s = live.advance(live.advance(s, 90_000), YARIS_REVEAL);
+        s = live.advance(live.advance(s, s.limit), YARIS_REVEAL);
       }
     }
+  });
+
+  it("uzun kelimede süre ve açılan harf artar", () => {
+    expect([4, 6, 7, 8, 10, 12].map(extraTime)).toEqual([0, 0, 5_000, 10_000, 20_000, 30_000]);
+    const open = (length: number) => [9_999, 10_000, 20_000, 30_000].map((ms) => lettersOpen(length, ms));
+    expect([7, 8, 9, 10, 12].map(open)).toEqual([[0, 1, 2, 3], [0, 2, 3, 4], [0, 2, 3, 4], [0, 2, 4, 5], [0, 2, 4, 5]]);
+    const at = PUZZLES.findIndex((p) => p.answers[0]!.length === 10 && p.gap === 0);
+    let s = { ...G.create(RULES, 2, 5), question: 9 };
+    s = { ...s, order: s.order.map(() => at), question: 8 };
+    // Sıradaki kelimeye geçince yeni kelimenin süresi kurulur.
+    s = live.advance(live.advance(s, s.limit), YARIS_REVEAL);
+    expect(s).toMatchObject({ question: 9, stage: "solve", limit: 80_000 });
+    expect(live.wakeIn(live.advance(s, 10_000))).toBe(10_000);
+    const last = live.advance(s, 79_000);
+    expect(G.viewFor(last, 0).hint.filter((h) => h === null)).toHaveLength(2);
+    // Rakip bulunca kalan süre de uzundur; bulamayana kelimenin tam süresi yazılır.
+    s = G.apply(live.advance(s, 1_000), 0, { type: "guess", word: PUZZLES[at]!.answers[0]! });
+    expect(s.limit).toBe(1_000 + YARIS_AFTER_FIRST + 20_000);
+    const before = s.times[1]!;
+    s = live.advance(s, s.limit);
+    expect(s.times[1]! - before).toBe(80_000);
   });
 
   it("rakip kelimeyi bulsa da ipucu 10 saniyede bir sürer", () => {
@@ -249,7 +271,8 @@ describe("kelime yarışı kategorileri ve seviyeleri", () => {
     const s: KelimeYarisiState = { ...G.create(RULES, 2, 5), order: [k], letters: "dişfırçası", hints: [0, 3, 9, 2] };
     expect(G.viewFor(s, 0).gap).toBe(3);
     const open = (ms: number) => G.viewFor(live.advance(s, ms), 0).hint.map((h) => h ?? "_").join("");
-    expect([open(10_000), open(20_000), open(40_000)]).toEqual(["d_________", "d__f______", "d_şf_____ı"]);
+    // 10 harf: ilk iki ipucu ikişer harf açar.
+    expect([open(9_999), open(10_000), open(20_000)]).toEqual(["__________", "d__f______", "d_şf_____ı"]);
     expect(G.apply(s, 0, { type: "guess", word: "dişfırçası" }).found[0]).not.toBeNull();
   });
 

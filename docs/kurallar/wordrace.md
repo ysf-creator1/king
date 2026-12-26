@@ -21,8 +21,15 @@ Bir kelime tek seviyededir. "Mixed" Kids ile başlar, C1 ile biter. Birden çok 
 
 ## Kategoriler
 
-Animals, Food & Drink, Nature & Weather, Home & Clothes, People & Health, Feelings & Character, Jobs & Money, School & Language, Science & Technology, Travel & City, Sports & Games, Music/Film/Art, Actions, Describing Words, Life & Society, Time & Little Words, Countries & Cities, Phrases.
+Animals, Food & Drink, Nature & Weather, Home & Clothes, People & Health, Feelings & Character, Jobs & Money, School & Language, Science & Technology, Travel & City, Sports & Games, Music/Film/Art, Actions, Verb Forms, Describing Words, Adverbs, Pronouns & Questions, Prepositions, Linking Words, Life & Society, Time & Numbers, Countries & Cities, Phrases.
+
+**Dil bilgisi kelimeleri (26.12.2026, kullanıcı isteği):** İngilizcede edat, zamir, zarf ve bağlaç Türkçedeki gibi ek değil, ayrı kelimedir; oyun İngilizce öğrenmek için de kullanılacak.
+
+- Pronouns & Questions: zamirler, iyelikler, soru kelimeleri, miktar kelimeleri (she, their, where, some).
+- Prepositions: edatlar. İki harfli edatlar (in, on, at, by) tek başına sorulamaz; kalıp içinde geçer (at home, on foot, by bus).
+- Linking Words: bağlaçlar. Adverbs: zarflar.
+- Verb Forms: yardımcı fiiller ve düzensiz fiillerin geçmiş hâlleri; anlamın sonunda fiilin kendisi yazar: went → "gitti (go)".
 
 ## Kelime listesi
 
-`scripts/word-race-words.txt`: 7 122 kelime, kategorisi, seviyesi ve Türkçesiyle. `node scripts/word-race.mjs` denetler (uzunluk, tekrar, anlam) ve `wordrace/puzzles.ts`'i yazar. Aynı harflerden kurulan kelimelerden kolay olanı sorulur, öbürü de doğru sayılır (6 920 soru). Kaynaklar: `packages/games/src/words/KAYNAK.md`.
+`scripts/word-race-words.txt`: 9 375 kelime, kategorisi, seviyesi ve Türkçesiyle. `node scripts/word-race.mjs` denetler (uzunluk, tekrar, anlam) ve `wordrace/puzzles.ts`'i yazar. Aynı harflerden kurulan iki kelimenin (who / how) ikisi de sorulur ve ikisi de doğru sayılır; yalnız ikili sözlerde kolay olan sorulur (9 335 soru). Kaynaklar: `packages/games/src/words/KAYNAK.md`.

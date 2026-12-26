@@ -4,7 +4,7 @@ import { MULTI_ALL, isRecord, type BaseView, type RuleField } from "../core.js";
 export interface KelimeYarisiRules {
   /** Kaç kelime sorulur. */
   readonly words: number;
-  /** Bir kelimenin süresi, saniye. */
+  /** Bir kelimenin süresi, saniye; uzun kelimede `extraTime` eklenir. */
   readonly time: number;
   /** Seçilen kategoriler (`YARIS_CATEGORIES`); hepsi `MULTI_ALL`. */
   readonly categories: string;
@@ -33,12 +33,22 @@ export const YARIS_CROWD = 4;
 /** Bulma sırasına göre puan: ilk dördü, ardından 10. sıraya kadar 2, sonrası 1. */
 export const YARIS_POINTS = [10, 7, 5, 3] as const;
 export const pointsFor = (rank: number): number => YARIS_POINTS[rank] ?? (rank < 10 ? 2 : 1);
-/** İlk bulandan sonra öbürlerine kalan süre (kelimenin kendi süresini aşmaz), ms. */
+/** İlk bulandan sonra öbürlerine kalan süre (kelimenin kendi süresini aşmaz; uzun kelimede `extraTime` eklenir), ms. */
 export const YARIS_AFTER_FIRST = 30_000;
 /** Cevap ekranı bu kadar durur (herkes "Sıradaki" derse daha kısa), ms. */
 export const YARIS_REVEAL = 7_000;
 /** Bu kadar sürede bir, bir harf daha açılır (biri kelimeyi bulsa da), ms. */
 export const YARIS_HINT_EVERY = 10_000;
+/** Uzun kelime: bu uzunluktan sonraki her harf süreyi `YARIS_LETTER_TIME` uzatır. */
+const YARIS_LONG = 6;
+const YARIS_LETTER_TIME = 5_000;
+/** Uzun kelimenin ek süresi (kelimenin süresine de ilk bulandan sonra kalana da eklenir), ms. */
+export const extraTime = (length: number): number => Math.max(0, length - YARIS_LONG) * YARIS_LETTER_TIME;
+/** `ms` geçince açık olması gereken harf sayısı: 8-9 harfte ilk ipucu, 10 harften sonra ilk iki ipucu ikişer harf açar. */
+export function lettersOpen(length: number, ms: number): number {
+  const steps = Math.floor(ms / YARIS_HINT_EVERY);
+  return steps + Math.min(steps, length >= 10 ? 2 : length >= 8 ? 1 : 0);
+}
 /** İpucu en az bu kadar harfi kapalı bırakır. */
 export const YARIS_KEEP_CLOSED = 2;
 /** Kelimenin kategorisi bu kadar sonra görünür, ms. */

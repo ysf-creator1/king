@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 /** Sıraları önemli: puzzles.ts'te harf ve rakam olarak yazılır (wordrace/view.ts ile aynı). */
-const CATEGORIES = ["animals", "food", "nature", "home", "people", "feelings", "jobs", "school", "tech", "travel", "sports", "arts", "actions", "describing", "society", "time", "countries", "phrases"];
+const CATEGORIES = ["animals", "food", "nature", "home", "people", "feelings", "jobs", "school", "tech", "travel", "sports", "arts", "actions", "verbs", "describing", "adverbs", "pronouns", "prepositions", "linking", "society", "time", "countries", "phrases"];
 const LEVELS = ["kids", "a1", "a2", "b1", "b2", "c1"];
 const code = (category) => {
   const at = CATEGORIES.indexOf(category);
@@ -50,12 +50,19 @@ for (const block of source.split(/^## /m).slice(1)) {
 for (const [word, list] of others) for (const o of list) if (!asked.has(word) || key(o) !== key(word)) problems.push(`others: ${word} ${o}`);
 if (problems.length > 0) throw new Error(problems.join("\n"));
 
-// Aynı harflerden iki soru varsa kolay olanı sorulur; öbürü (ikili değilse) doğru cevap sayılır.
+// Aynı harflerden kurulan tek kelimelerin (who / how) her biri sorulur ve hepsi doğru sayılır. İkili söz başka bir
+// kelimeyle aynı harflerdense kolay olan sorulur.
 const puzzles = new Map();
+const letters = new Map();
 for (const [word, info] of [...asked].sort((a, b) => a[1].level - b[1].level)) {
-  const same = puzzles.get(key(word));
-  if (!same) puzzles.set(key(word), { ...info, answers: [word, ...(others.get(word) ?? [])] });
-  else if (!word.includes("_") && !same.answers[0].includes("_") && !same.answers.includes(word)) same.answers.push(word);
+  const same = letters.get(key(word)) ?? [];
+  if (same.length > 0 && [word, ...same].some((w) => w.includes("_"))) continue;
+  letters.set(key(word), [...same, word]);
+  puzzles.set(word, info);
+}
+for (const list of letters.values()) {
+  const all = new Set(list.flatMap((w) => [w, ...(others.get(w) ?? [])]));
+  for (const word of list) puzzles.get(word).answers = [word, ...[...all].filter((w) => w !== word)];
 }
 const groups = new Map();
 for (const { level, codes, answers, meaning } of puzzles.values()) {

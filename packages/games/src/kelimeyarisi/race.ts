@@ -12,7 +12,9 @@ import {
   YARIS_KEEP_CLOSED,
   YARIS_MAX_PLAYERS,
   YARIS_REVEAL,
+  extraTime,
   lettersKey,
+  lettersOpen,
   parseRaceMove,
   pointsFor,
   type KelimeYarisiMove,
@@ -100,6 +102,9 @@ export function createRace(bank: RaceBank): GameModule<KelimeYarisiState, Kelime
     return bank.climb.findIndex((end) => part < end);
   }
 
+  /** Bu kelimenin tam süresi, ms: uzun kelimede daha çok. */
+  const fullTime = (state: KelimeYarisiState): number => state.rules.time * 1000 + extraTime(state.letters.length);
+
   const current = (state: KelimeYarisiState): Puzzle => bank.puzzles()[state.order[state.question]!]!;
 
   function ask(state: KelimeYarisiState): void {
@@ -112,7 +117,7 @@ export function createRace(bank: RaceBank): GameModule<KelimeYarisiState, Kelime
     state.hints = hintOrder(state, word.length, gap);
     state.stage = "solve";
     state.clock = 0;
-    state.limit = state.rules.time * 1000;
+    state.limit = fullTime(state);
     const none = <T>(value: T): T[] => Array.from({ length: state.players }, () => value);
     state.found = none(null);
     state.gaveUp = none(false);
@@ -138,7 +143,11 @@ export function createRace(bank: RaceBank): GameModule<KelimeYarisiState, Kelime
     const PUZZLES = bank.puzzles();
     const { rules } = state;
     const age = new Map(recent.map((k, i) => [k, i]));
-    const ageOf = PUZZLES.map((p) => age.get(lettersKey(p.answers[0]!)));
+    const keys = PUZZLES.map((p) => lettersKey(p.answers[0]!));
+    const ageOf = keys.map((k) => age.get(k));
+    /** Bu oyunda sorulan harfler: aynı harflerden iki kelime (who / how) bir oyunda sorulmaz. */
+    const asked = new Set<string>();
+    const isFresh = (j: number): boolean => ageOf[j] === undefined && !asked.has(keys[j]!);
     const picked = multiPicked(rules.categories);
     const categories = picked.length > 0 ? picked : bank.categories;
     const levels = levelsOf(rules);
@@ -158,6 +167,9 @@ export function createRace(bank: RaceBank): GameModule<KelimeYarisiState, Kelime
       const chosen = (p: Puzzle) => p.categories.some((c) => categories.includes(c));
       const kind = (p: Puzzle) => category === bank.phrases || p.gap > 0 === phraseAt.has(i);
       const tiers: ((p: Puzzle) => boolean)[] = [
+        ...near.slice(0, 1).map((l) => (p: Puzzle) => p.level === l && mine(p) && kind(p)),
+        // Kategori seçilmediyse: o seviyeden kelimesi olmayan kategorinin (zamirler gibi) sırası başka kategoriye geçer.
+        ...(picked.length === 0 ? near.slice(0, 1).flatMap((l) => [(p: Puzzle) => p.level === l && mine(p), (p: Puzzle) => p.level === l && kind(p)]) : []),
         ...near.map((l) => (p: Puzzle) => p.level === l && mine(p) && kind(p)),
         ...near.map((l) => (p: Puzzle) => p.level === l && mine(p)),
         (p) => levels.includes(p.level) && chosen(p),
@@ -165,18 +177,19 @@ export function createRace(bank: RaceBank): GameModule<KelimeYarisiState, Kelime
       const fallback: ((p: Puzzle) => boolean)[] = [(p) => levels.includes(p.level) && mine(p), (p) => levels.includes(p.level) && chosen(p), ...rest.map((l) => (p: Puzzle) => p.level === l && chosen(p)), () => true];
       let k = -1;
       for (const tier of tiers) {
-        const fresh = search(tier).filter((j) => ageOf[j] === undefined);
+        const fresh = search(tier).filter(isFresh);
         if (fresh.length === 0) continue;
         k = fresh[randomInt(state, fresh.length)]!;
         break;
       }
       for (let t = 0; k < 0; t++) {
         const pool = search(fallback[t]!);
-        const fresh = pool.filter((j) => ageOf[j] === undefined);
+        const fresh = pool.filter(isFresh);
         if (fresh.length > 0) k = fresh[randomInt(state, fresh.length)]!;
-        else if (pool.length > 0) k = pool.reduce((a, b) => (ageOf[b]! < ageOf[a]! ? b : a));
+        else if (pool.length > 0) k = pool.reduce((a, b) => ((ageOf[b] ?? Infinity) < (ageOf[a] ?? Infinity) ? b : a));
       }
       used.add(k);
+      asked.add(keys[k]!);
       const label = PUZZLES[k]!.categories.includes(category) && !bank.vague.includes(category) ? category : PUZZLES[k]!.label;
       chosenWords.push({ k, label });
     });
@@ -206,7 +219,7 @@ export function createRace(bank: RaceBank): GameModule<KelimeYarisiState, Kelime
       state.gained[seat] = pointsFor(rank);
     });
     state.gained.forEach((g, seat) => (state.scores[seat]! += g));
-    state.found.forEach((f, seat) => (state.times[seat]! += f ? f.ms : state.rules.time * 1000));
+    state.found.forEach((f, seat) => (state.times[seat]! += f ? f.ms : fullTime(state)));
     const first = order[0];
     if (first && (state.fastest === null || first.ms < state.fastest.ms)) state.fastest = first;
     state.stage = "reveal";
@@ -252,7 +265,7 @@ export function createRace(bank: RaceBank): GameModule<KelimeYarisiState, Kelime
     } else if (current(state).answers.includes(move.word)) {
       const first = state.found.every((f) => f === null);
       state.found[seat] = { ms: state.clock, word: move.word };
-      if (first) state.limit = Math.min(state.limit, state.clock + YARIS_AFTER_FIRST);
+      if (first) state.limit = Math.min(state.limit, state.clock + YARIS_AFTER_FIRST + extraTime(state.letters.length));
       emit(state, first ? "foundFirst" : "found", seat, Math.round(state.clock / 100) / 10);
     } else {
       // Yanlış deneme yalnız deneyene görünür; ceza yok.
@@ -269,8 +282,8 @@ export function createRace(bank: RaceBank): GameModule<KelimeYarisiState, Kelime
     return picked.length === 1 && !bank.vague.includes(picked[0]!) ? 0 : YARIS_CATEGORY_AT;
   }
 
-  /** Her `YARIS_HINT_EVERY`de bir harf daha açılır; biri kelimeyi bulsa da sürer. */
-  const hintsOpen = (state: KelimeYarisiState): number => (state.stage === "solve" ? Math.min(state.hints.length, Math.floor(state.clock / YARIS_HINT_EVERY)) : 0);
+  /** Her `YARIS_HINT_EVERY`de bir harf (uzun kelimede başta ikişer) daha açılır; biri kelimeyi bulsa da sürer. */
+  const hintsOpen = (state: KelimeYarisiState): number => (state.stage === "solve" ? Math.min(state.hints.length, lettersOpen(state.letters.length, state.clock)) : 0);
 
   function hintFor(state: KelimeYarisiState): (string | null)[] {
     const open = state.hints.slice(0, hintsOpen(state));
@@ -278,7 +291,7 @@ export function createRace(bank: RaceBank): GameModule<KelimeYarisiState, Kelime
   }
 
   /** Sıradaki harfin açılacağı an; hepsi açıldıysa yok. */
-  const nextHint = (state: KelimeYarisiState): number[] => (hintsOpen(state) < state.hints.length ? [(hintsOpen(state) + 1) * YARIS_HINT_EVERY] : []);
+  const nextHint = (state: KelimeYarisiState): number[] => (hintsOpen(state) < state.hints.length ? [(Math.floor(state.clock / YARIS_HINT_EVERY) + 1) * YARIS_HINT_EVERY] : []);
 
   function viewFor(state: KelimeYarisiState, seat: number): KelimeYarisiView {
     const open = state.stage === "reveal";

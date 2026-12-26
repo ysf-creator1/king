@@ -2,7 +2,7 @@
 import { MULTI_ALL, type RuleField } from "../core.js";
 import { KELIMEYARISI_FIELDS, type KelimeYarisiRules } from "../kelimeyarisi/view.js";
 
-export const RACE_CATEGORIES = ["animals", "food", "nature", "home", "people", "feelings", "jobs", "school", "tech", "travel", "sports", "arts", "actions", "describing", "society", "time", "countries", "phrases"] as const;
+export const RACE_CATEGORIES = ["animals", "food", "nature", "home", "people", "feelings", "jobs", "school", "tech", "travel", "sports", "arts", "actions", "verbs", "describing", "adverbs", "pronouns", "prepositions", "linking", "society", "time", "countries", "phrases"] as const;
 /** Çocuklar, sonra Avrupa dil seviyeleri (CEFR). */
 export const RACE_LEVELS = ["kids", "a1", "a2", "b1", "b2", "c1"] as const;
 

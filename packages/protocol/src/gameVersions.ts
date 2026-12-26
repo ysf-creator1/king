@@ -19,7 +19,7 @@ export const GAME_VERSIONS: Readonly<Record<GameKind, string>> = {
   domino: "2440183d",
   kastet: "256b5b0c",
   kelimeDizme: "220d215c",
-  kelimeYarisi: "0f586994",
+  kelimeYarisi: "13a4f66b",
   ucluBatak: "a30ba0dc",
-  wordRace: "3edf4112",
+  wordRace: "f1674375",
 };

@@ -1,4 +1,4 @@
-import { YARIS_CROWD, YARIS_POINTS, standing, upperTr, type KelimeYarisiMove, type KelimeYarisiView } from "@king/games";
+import { YARIS_CROWD, YARIS_POINTS, extraTime, standing, upperTr, type KelimeYarisiMove, type KelimeYarisiView } from "@king/games";
 import { useEffect, useRef, useState } from "react";
 import { BackspaceIcon, ChevronIcon } from "../../../components/icons";
 import { Sheet } from "../../../components/Sheet";
@@ -68,7 +68,7 @@ function Clock({ view }: { view: KelimeYarisiView }) {
     const id = setInterval(tick, 200);
     return () => clearInterval(id);
   }, [left, view]);
-  const full = view.rules.time * 1000;
+  const full = view.rules.time * 1000 + extraTime(view.letters.length);
   return (
     <div className={[y.clock, now < 10_000 ? y.hurry : ""].join(" ")} role="timer" aria-label={format(t.timeLeft, { n: Math.ceil(now / 1000) })}>
       <span className={y.bar}>

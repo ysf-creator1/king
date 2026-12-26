@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LEVELS, defaultRules, multiValue } from "../src/core";
 import { type KelimeYarisiState } from "../src/kelimeyarisi/game";
-import { lettersKey, sameLetters, type KelimeYarisiRules } from "../src/kelimeyarisi/view";
+import { lettersKey, lettersOpen, sameLetters, type KelimeYarisiRules } from "../src/kelimeyarisi/view";
 import { englishFor, wordRacePuzzles } from "../src/wordrace/bank";
 import { wordRaceGame as G } from "../src/wordrace/game";
 import { RACE_CATEGORIES, RACE_LEVELS, WORD_RACE_FIELDS } from "../src/wordrace/view";
@@ -13,9 +13,9 @@ const live = G.live!;
 const puzzle = (s: KelimeYarisiState) => PUZZLES[s.order[s.question]!]!;
 
 describe("Word Race kelimeleri", () => {
-  it("en az 5 000 kelime; hepsinin Türkçesi, kategorisi ve seviyesi var", () => {
-    expect(PUZZLES.length).toBeGreaterThan(5000);
-    expect(new Set(PUZZLES.map((p) => lettersKey(p.answers[0]!))).size).toBe(PUZZLES.length);
+  it("en az 9 000 kelime; hepsinin Türkçesi, kategorisi ve seviyesi var", () => {
+    expect(PUZZLES.length).toBeGreaterThan(9000);
+    expect(new Set(PUZZLES.map((p) => p.answers[0]!)).size).toBe(PUZZLES.length);
     for (const { answers, gap, categories, level, meaning, label } of PUZZLES) {
       const [first, ...others] = answers as [string, ...string[]];
       const size = gap === 0 ? first.length >= 3 && first.length <= 11 : first.length >= 5 && first.length <= 12 && Math.max(gap, first.length - gap) <= 9;
@@ -26,11 +26,37 @@ describe("Word Race kelimeleri", () => {
   });
 
   it("her seviyede ve kategoride bol kelime var; çocuk kelimeleri kısa", () => {
-    for (const c of RACE_CATEGORIES) expect([c, PUZZLES.filter((p) => p.categories.includes(c)).length > 200]).toEqual([c, true]);
+    // Zamir, edat, bağlaç ve sayılar az sayıda kelimedir.
+    const small = ["pronouns", "prepositions", "linking", "time"];
+    for (const c of RACE_CATEGORIES) expect([c, PUZZLES.filter((p) => p.categories.includes(c)).length > (small.includes(c) ? 80 : 200)]).toEqual([c, true]);
     RACE_LEVELS.forEach((name, l) => expect([name, PUZZLES.filter((p) => p.level === l).length > 350]).toEqual([name, true]));
     const kids = PUZZLES.filter((p) => p.level === 0);
     expect(kids.map((p) => p.answers[0])).toEqual(expect.arrayContaining(["dog", "apple", "red", "icecream"]));
     expect(kids.reduce((n, p) => n + p.answers[0]!.length, 0) / kids.length).toBeLessThan(5.5);
+  });
+
+  it("dil bilgisi kelimeleri var: zamir, edat, bağlaç, zarf, düzensiz fiil", () => {
+    const has = (category: string, words: string[]) => {
+      const all = PUZZLES.filter((p) => p.categories.includes(category)).map((p) => p.answers[0]);
+      expect(words.filter((w) => !all.includes(w))).toEqual([]);
+    };
+    has("pronouns", ["you", "she", "him", "their", "myself", "this", "these", "who", "how", "where", "which", "some", "any"]);
+    has("prepositions", ["with", "from", "for", "under", "between", "nextto", "athome", "becauseof"]);
+    has("linking", ["and", "but", "because", "although", "while", "evenif"]);
+    has("adverbs", ["very", "always", "never", "quickly", "slowly", "atlast"]);
+    has("verbs", ["was", "were", "did", "can", "should", "went", "gone", "bought", "taken", "saw", "left"]);
+  });
+
+  it("aynı harflerden iki kelimenin ikisi de sorulur ve ikisi de doğru sayılır", () => {
+    for (const [a, b] of [["who", "how"], ["was", "saw"], ["from", "form"]] as const) {
+      expect(PUZZLES.find((p) => p.answers[0] === a)!.answers).toContain(b);
+      expect(PUZZLES.find((p) => p.answers[0] === b)!.answers).toContain(a);
+    }
+    for (const p of PUZZLES) expect(p.answers).toEqual(expect.arrayContaining([...englishFor(p.answers[0]!)]));
+    for (let seed = 0; seed < 30; seed++) {
+      const order = G.create({ ...RULES, words: 20, categories: multiValue(RACE_CATEGORIES, ["pronouns"]) }, 2, seed).order;
+      expect(new Set(order.map((k) => lettersKey(PUZZLES[k]!.answers[0]!))).size).toBe(20);
+    }
   });
 
   it("aynı harflerden kurulan kelimeler bulunur", () => {
@@ -76,7 +102,7 @@ describe("Word Race kuralları", () => {
       copy.rng ^= 0xffff;
       copy.luck = [];
       copy.labels = copy.labels.slice(0, 1);
-      copy.hints = copy.hints.slice(0, 2);
+      copy.hints = copy.hints.slice(0, lettersOpen(copy.letters.length, 21_000));
       copy.order = copy.order.map((k: number, i: number) => (i === copy.question ? k : 0));
       if (seat !== 0) copy.found[0].word = "xxxx";
     });
