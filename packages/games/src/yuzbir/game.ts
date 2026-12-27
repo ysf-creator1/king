@@ -243,7 +243,7 @@ function apply(input: YuzBirState, seat: number, move: YuzBirMove): YuzBirState 
       }
       if (fine !== null) {
         state.fines[seat]! += FINE;
-        emit(state, fine === "okey" ? "penaltyOkey" : "penaltyFits", seat, FINE);
+        emit(state, fine === "okey" ? "penaltyOkey" : fine === "fits" ? "penaltyFits" : "penaltySwap", seat, FINE);
       }
       state.turn = (seat + 1) % PLAYERS;
       state.step = "draw";

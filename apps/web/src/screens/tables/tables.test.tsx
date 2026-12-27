@@ -521,6 +521,19 @@ describe("101 masası", () => {
     expect(rack().getAllByRole("button")).toHaveLength(2);
   });
 
+  it("yerdeki okeyi aldıran taş atılırken açmamış oyuncu da uyarılır; yine de atınca 100 ceza", () => {
+    const okey = kindFrom(1, 6);
+    const table = [{ id: 4, seat: 1, type: "run" as const, tiles: [kindFrom(0, 5), okey, kindFrom(0, 7)], faces: run(0, 5, 3) }];
+    const made = seed([kindFrom(0, 6), kindFrom(2, 2), kindFrom(3, 12)], { table, nextMeld: 5, okeyBy: { [okey]: 1 }, opened: [null, "melds", null, null] });
+    fireEvent.click(rack().getByRole("button", { name: "Sarı 6" }));
+    expect(screen.getByText(tables.warnSwap)).toBeInTheDocument();
+    expect(screen.getByText(tables.warnSwapStatus)).toBeInTheDocument();
+    expect(rack().getAllByRole("button")).toHaveLength(3);
+    fireEvent.click(button(tables.discardAnyway));
+    expect(made.tables.getState().view).toMatchObject({ turn: 1, fines: [100, 0, 0, 0] });
+    expect(screen.getByText(strings.tables.events.penaltySwapMe)).toBeInTheDocument();
+  });
+
   it("işler taş uyarısı kapalıyken işleyen taş da tek dokunuşta atılır", () => {
     localStorage.setItem("king.settings", JSON.stringify({ yuzBirWarn: false }));
     const made = seed([kindFrom(0, 8), kindFrom(2, 2), kindFrom(3, 12)], opened());

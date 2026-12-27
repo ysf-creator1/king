@@ -264,7 +264,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
     if (fine !== null && warned !== tile && settings.yuzBirWarn) {
       setPicked(tile);
       setWarned(tile);
-      return say(fine === "okey" ? t.warnOkey : t.warnFits);
+      return say(fine === "okey" ? t.warnOkey : fine === "fits" ? t.warnFits : t.warnSwap);
     }
     pick(null);
     act({ type: "discard", tile });
@@ -351,7 +351,10 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
   if (drawing) status = view.declined ? t.drawPile : strings.okey.draw;
   else if (playing && view.must !== null) status = format(t.useIt, { tile: tileName(view.must, view.okey) });
   else if (lastTile !== null) status = t.lastTile;
-  else if (playing && selected !== null && warned === selected) status = discardFine(view, selected) === "okey" ? t.warnOkeyStatus : t.warnFitsStatus;
+  else if (playing && selected !== null && warned === selected) {
+    const fine = discardFine(view, selected);
+    status = fine === "okey" ? t.warnOkeyStatus : fine === "swap" ? t.warnSwapStatus : t.warnFitsStatus;
+  }
   else if (playing && selected !== null) status = canSwap ? t.tapSwap : canAdd ? t.tapMeld : strings.okey.discardHint;
   else if (playing) status = strings.okey.pickTile;
   else if (view.phase === "play" && view.turn !== null) status = format(strings.tables.playing, { name: seats.names[view.turn]! });

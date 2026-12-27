@@ -198,6 +198,33 @@ describe("101 motoru", () => {
     }
   });
 
+  it("ceza: yerdeki okeyi aldıran taşı atınca da 100 (açmış ya da açmamış); almıyorsa, ayar kapalıysa ya da son taşsa yok", () => {
+    const seq = { id: 1, seat: 2, type: "run" as const, tiles: [id(0, 5), OKEY, id(0, 7)], faces: run(0, 5, 3) };
+    const set4 = { id: 2, seat: 2, type: "set" as const, tiles: [id(0, 12), id(2, 12), id(3, 12), OKEY + KINDS], faces: [id(0, 12), id(2, 12), id(3, 12), id(1, 12)] };
+    const pair = { id: 3, seat: 2, type: "pair" as const, tiles: [id(0, 4), OKEY + KINDS], faces: [id(0, 4), id(0, 4)] };
+    const cases = [
+      { table: [seq], tile: id(0, 6) },
+      { table: [set4], tile: id(1, 12) },
+      { table: [pair], tile: id(0, 4, 1) },
+    ];
+    for (const { table, tile } of cases) {
+      const hand = [tile, ...JUNK];
+      for (const mine of [null, "melds", "pairs"] as const) {
+        const state = rigged(hand, {}, { table, opened: [mine, null, "melds", null] });
+        expect(discardFine(viewOf(state), tile)).toBe("swap");
+        const done = play(state, 0, { type: "discard", tile });
+        expect(done.fines).toEqual([100, 0, 0, 0]);
+        expect(done.events.at(-1)).toMatchObject({ type: "penaltySwap", seat: 0, value: 100 });
+      }
+      const off = rigged(hand, { tilePenalty: false }, { table });
+      expect(play(off, 0, { type: "discard", tile }).fines[0]).toBe(0);
+      const last = rigged([tile], {}, { table, opened: ["melds", null, "melds", null] });
+      expect(discardFine(viewOf(last), tile)).toBeNull();
+    }
+    // Aynı sayının yanlış rengi okeyi almaz: ceza yok.
+    expect(discardFine(viewOf(rigged([id(3, 6), ...JUNK], {}, { table: [seq] })), id(3, 6))).toBeNull();
+  });
+
   it("puanlama: biten −100; açmayan 200; açan elindeki, çift açan iki katı; okey elde 100", () => {
     const last = (tile: number, opened: YuzBirState["opened"], rules: Partial<YuzBirRules> = {}) => {
       const state = rigged([tile], rules, { opened });

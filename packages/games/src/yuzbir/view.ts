@@ -225,11 +225,15 @@ export function fittingMeld(table: readonly TableMeld[], tile: number, okey: num
   return null;
 }
 
-/** Bu taşı atmanın cezası (eli bitiren son taşta yok). */
-export function discardFine(view: Pick<YuzBirView, "hand" | "okey" | "table" | "rules">, tile: number): "okey" | "fits" | null {
+/**
+ * Bu taşı atmanın cezası (eli bitiren son taşta yok). Yerdeki okeyin yerine geçen taş da işler sayılır ("swap"):
+ * atan elini açmış olsun olmasın yazılır (oyuncu notu, kullanıcı kararı, 27.12.2026).
+ */
+export function discardFine(view: Pick<YuzBirView, "hand" | "okey" | "table" | "rules">, tile: number): "okey" | "fits" | "swap" | null {
   if (!view.rules.tilePenalty || view.hand.length === 1) return null;
   if (faceOf(tile, view.okey) === WILD) return "okey";
-  return fittingMeld(view.table, tile, view.okey) === null ? null : "fits";
+  if (fittingMeld(view.table, tile, view.okey) !== null) return "fits";
+  return swappableMeld(view.table, tile, view.okey) === null ? null : "swap";
 }
 
 /** Solumdaki oyuncunun attığı, alabileceğim taş. */
