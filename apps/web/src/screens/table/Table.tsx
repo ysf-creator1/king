@@ -27,10 +27,12 @@ import { motionScale } from "../../game/motion";
 import { announceFor, suitOrderOf, timingFor } from "../../game/settings";
 import { useGame, useGameStore } from "../../game/useGame";
 import { contractName, format, formatScore, strings } from "../../i18n";
+import { TeaGlass } from "../../components/TeaGlass";
 import { ContractAnnounce } from "./ContractAnnounce";
 import { ContractPanel } from "./ContractPanel";
 import { GameShare } from "./GameShare";
 import { HandSummary } from "./HandSummary";
+import { HandsTable } from "./HandsTable";
 import { feedbackStore } from "../../feedback/store";
 import { TableMenu } from "./TableMenu";
 import { COLLECT, TrickArea } from "./TrickArea";
@@ -121,6 +123,7 @@ function OpponentPlate({
         {note && <span className={s.plateNote}>{note}</span>}
       </span>
       {timer}
+      {view.selector === seat && <TeaGlass />}
       <Flash flash={flash} seat={seat} />
       {card.sheet}
     </div>
@@ -470,7 +473,7 @@ export function TableView({
         {online?.banner}
         <div className={s.topBar}>
           <ExitButton className={[s.roundButton, s.barButton, s.exitButton].join(" ")} online={online !== null && online !== undefined} onExit={actions.toMenu} />
-          <Scoreboard rows={ranked(SEATS.map((seat) => ({ seats: [seat], score: liveTotal(view, seat) })), 0)} me={0} names={names} rootRef={rootRef} />
+          <Scoreboard rows={ranked(SEATS.map((seat) => ({ seats: [seat], score: liveTotal(view, seat) })), 0)} me={0} names={names} rootRef={rootRef} detail={{ label: strings.kingHands.tab, content: <HandsTable view={view} names={names} /> }} />
           <button ref={chipRef} type="button" className={s.chip} onClick={() => setShowRule((v) => !v)} aria-expanded={showRule}>
             <ContractIcon contract={view.contract} trump={view.trump} />
             <span className={s.chipText}>
@@ -583,13 +586,14 @@ export function TableView({
           ) : (
             <span className={s.roundSpacer} aria-hidden="true" />
           )}
-          <div className={[s.myPlate, myTurn ? s.myTurn : ""].join(" ")} data-seat={HUMAN_SEAT}>
+          <div className={[s.myPlate, myTurn ? s.myTurn : ""].join(" ")} data-seat={HUMAN_SEAT} data-starter={view.selector === HUMAN_SEAT || undefined}>
             <span className={s.plateName}>
               {names[HUMAN_SEAT]} {formatScore(liveTotal(view, HUMAN_SEAT))}
             </span>
             <Taken view={view} seat={HUMAN_SEAT} />
             {myTurn && <span className={s.turnText}>{t.yourTurn}</span>}
             {timerFor(HUMAN_SEAT)}
+            {view.selector === HUMAN_SEAT && <TeaGlass />}
             <Flash flash={flash} seat={HUMAN_SEAT} />
           </div>
           {coach && supports.suggestion ? (

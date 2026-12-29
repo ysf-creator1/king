@@ -71,6 +71,17 @@ const settled = (loser: number, kind: "won" | "mars"): FinishingTable => {
   return { game: "tavla", players: 2, state: tavla({ turn: loser, step: "roll", sides, ending: { seat: loser, kind, points: kind === "mars" ? 2 : 1, answer: null } }), settings: { speed: "slow" } };
 };
 
+/** Kırık pulum var, rakibin evinde tek kapı açık: sıradaki zar giremiyor (`rng` öyle seçilir). */
+function stuck(): FinishingTable {
+  const { apply } = GAME_MODULES.tavla as unknown as { apply(state: unknown, seat: number, move: unknown): { events: readonly { type: string }[] } };
+  const sides = [side({ 25: 1, 6: 5, 8: 3, 13: 5, 5: 1 }), side({ 1: 2, 2: 2, 3: 3, 4: 2, 5: 3, 12: 3 })];
+  for (let rng = 1; rng < 200; rng++) {
+    const state = tavla({ step: "roll", sides, rng });
+    if (apply(state, 0, { type: "roll" }).events.at(-1)?.type === "noMoveBar") return { game: "tavla", players: 2, state, taps: [/^Zar at$/], settings: { speed: "slow" } };
+  }
+  throw new Error("Giremeyen zar bulunamadı");
+}
+
 const domino = search("domino", 4, (view: DominoView) => view.hand.length === 1 && dominoPlays(view.hand, view.chain, view.opener).length === 1);
 /** İpucu son taşları yere dizer, onay kalır. */
 const kastet = search("kastet", 4, (view: KastetView) => {
@@ -86,6 +97,7 @@ export const FINISHING = {
   "Kastet": { ...kastet, taps: [/^İpucu$/] },
   "Tavla havadan": { game: "tavla", players: 2, state: tavla({ step: "move", dice: [3, 3] }), taps: [/^13\. hane/, /^10\. hane/, /^13\. hane/], settings: { tavlaMoves: "air", tavlaConfirm: true } },
   "Tavla geri al": { game: "tavla", players: 2, state: tavla({ step: "move", dice: [5, 2] }), taps: [/^13\. hane/, /^13\. hane/], settings: { tavlaConfirm: true } },
+  "Tavla giremedin": stuck(),
   "Tavla soru mars": settled(0, "mars"),
   "Tavla soru yenilgi": settled(0, "won"),
   "Tavla kesin mars": settled(1, "mars"),

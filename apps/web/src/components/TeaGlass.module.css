@@ -1,0 +1,12 @@
+/* Plakanın köşesinde durur (varsayılan sağ alt); plaka konumlu (relative/absolute) olmalı. Yer ve boy plakadan ayarlanır. */
+.glass {
+  position: absolute;
+  z-index: 2;
+  top: var(--glass-top, auto);
+  right: var(--glass-right, -9px);
+  bottom: var(--glass-bottom, -8px);
+  width: var(--glass, 26px);
+  aspect-ratio: 26 / 32;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+}

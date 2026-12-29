@@ -161,7 +161,7 @@ export function ModuleTable({
   if (lastId !== announced) {
     setAnnounced(lastId);
     const texts = t.events as Record<string, string | undefined>;
-    const event = view.events.findLast((e) => e.id > announced && texts[e.type] !== undefined);
+    const event = view.events.findLast((e) => e.id > announced && textFor(texts, [e.type], e.seat === view.me) !== undefined);
     const big = view.result !== null && view.events.some((e) => e.id > announced && e.type === "finish") ? view.result.notes.find((n) => BIG_NOTES.has(n.code)) : undefined;
     if (big) setNote({ id: -lastId, text: noteText(game, big, seats.names, view.me), big: true });
     else if (event)

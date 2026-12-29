@@ -189,6 +189,7 @@ export function UcluBatakBoard({ view, seats, canAct, act, settings, say }: Boar
       {...(burying ? { marked: chosen } : {})}
       actions={actions}
       mine={canAct}
+      starter={view.declarer ?? (view.dealer + 1) % view.players}
       plateLine={plateLine}
       panel={panel}
       badge={<TrumpBadge trump={view.trump} />}

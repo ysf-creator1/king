@@ -2,6 +2,7 @@ import { relative, type BaseView } from "@king/games";
 import type { ReactNode } from "react";
 import { formatTotal, strings } from "../../i18n";
 import { Countdown } from "../table/Table";
+import { TeaGlass } from "../../components/TeaGlass";
 import { useCharacterPlate } from "../characters/CharacterCard";
 import s from "./Tables.module.css";
 import type { SeatsInfo } from "./types";
@@ -31,14 +32,14 @@ export function MeChip({ view, seats, label, children }: { view: BaseView; seats
   );
 }
 
-/** Oyuncu plakası: adı, puanı, sıra çerçevesi, kalan süre ve bağlantı notu. `size`: "compact" küçük, iki satır (ad; puan ve not); "line" küçük, tek satır (yatay ekran). `yours`: sırası gelince kararı ben veriyorum ("Sıra sende"); verilmezse yalnız kendi plakamda. */
-export function Plate({ view, seats, seat, score, size, yours = seat === view.me, children }: { view: BaseView; seats: SeatsInfo; seat: number; score?: ReactNode; size?: "compact" | "line"; yours?: boolean; children?: ReactNode }) {
+/** Oyuncu plakası: adı, puanı, sıra çerçevesi, kalan süre ve bağlantı notu. `size`: "compact" küçük, iki satır (ad; puan ve not); "line" küçük, tek satır (yatay ekran). `yours`: sırası gelince kararı ben veriyorum ("Sıra sende"); verilmezse yalnız kendi plakamda. `starter`: eli bu oyuncu başlattı (çay bardağı). */
+export function Plate({ view, seats, seat, score, size, yours = seat === view.me, starter = false, children }: { view: BaseView; seats: SeatsInfo; seat: number; score?: ReactNode; size?: "compact" | "line"; yours?: boolean; starter?: boolean; children?: ReactNode }) {
   const name = seats.names[seat]!;
   const note = seats.note(seat);
   const turn = view.turn === seat;
   const character = useCharacterPlate(seat === view.me ? null : seats.character?.(seat));
   return (
-    <div className={[s.plate, turn ? s.plateTurn : "", size === "compact" ? s.plateCompact : size === "line" ? s.plateLine : ""].join(" ")} data-seat={seat} aria-current={turn || undefined} {...character.props}>
+    <div className={[s.plate, turn ? s.plateTurn : "", size === "compact" ? s.plateCompact : size === "line" ? s.plateLine : ""].join(" ")} data-seat={seat} data-starter={starter || undefined} aria-current={turn || undefined} {...character.props}>
       <span className={s.avatar} aria-hidden="true">
         {name.charAt(0)}
       </span>
@@ -50,6 +51,7 @@ export function Plate({ view, seats, seat, score, size, yours = seat === view.me
         {note && <span className={s.plateNote}>{note}</span>}
       </span>
       {seats.timer?.seats.includes(seat) && <Countdown deadline={seats.timer.deadline} />}
+      {starter && <TeaGlass />}
       {character.sheet}
     </div>
   );

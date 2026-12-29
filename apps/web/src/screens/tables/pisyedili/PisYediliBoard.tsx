@@ -194,6 +194,7 @@ export function PisYediliBoard({ view, seats, canAct, act, settings, say }: Boar
       legal={picking ? [] : legal}
       status={status}
       mine={canAct}
+      starter={(view.dealer + 1) % view.players}
       plateLine={(seat) => (view.handCounts[seat] === 1 && view.said[seat] ? t.tek : format(t.cards, { n: view.handCounts[seat]! }))}
       center={center}
       flights={flights}

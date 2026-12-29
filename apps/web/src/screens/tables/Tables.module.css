@@ -449,6 +449,14 @@
   font-size: calc(13px * var(--table-text));
 }
 
+/* Küçük plakada çay bardağı küçülür ve yanında yer açılır: yazıya binmesin. */
+.plateCompact[data-starter],
+.plateLine[data-starter] {
+  --glass: 20px;
+  --glass-right: -5px;
+  padding-right: 20px;
+}
+
 /* Tek satır plaka (kart masaları, yatay ekran): simge, ad, puan, el sayısı yan yana. */
 .plateLine {
   gap: 6px;

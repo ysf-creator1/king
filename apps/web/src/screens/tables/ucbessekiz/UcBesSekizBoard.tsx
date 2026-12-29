@@ -199,6 +199,7 @@ export function UcBesSekizBoard({
         ) : undefined
       }
       mine={canAct}
+      starter={view.dealer}
       plateLine={plateLine}
       panel={
         canAct && view.step === "trump" ? (

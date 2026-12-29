@@ -70,6 +70,15 @@
   --plate-justify: center;
 }
 
+/* Dik plakada çay bardağı simgenin yanındaki boş köşede: alttaki yazı ve kartlar örtülmez. */
+.left > div[data-starter],
+.right > div[data-starter] {
+  --glass-top: 3px;
+  --glass-right: 4px;
+  --glass-bottom: auto;
+  padding-right: 3px;
+}
+
 .left > div > span,
 .right > div > span {
   max-width: 100%;
@@ -478,6 +487,20 @@
     padding: 3px 10px 3px 3px;
     border-radius: var(--radius-chip);
     text-align: start;
+  }
+
+  .left > div[data-starter],
+  .right > div[data-starter] {
+    --glass-top: auto;
+    --glass-right: -5px;
+    --glass-bottom: -7px;
+    padding-right: 20px;
+  }
+
+  /* Kendi plakam sütun kadar geniş ve dolu: bardak dışarı taşar, ada yer kalır. */
+  .middle + .meRow > div[data-starter] {
+    --glass-right: -10px;
+    padding-right: 10px;
   }
 
   /* Üstteki oyuncunun kapalı eli plakanın yanında: yerdeki kartlara yer kalsın. */

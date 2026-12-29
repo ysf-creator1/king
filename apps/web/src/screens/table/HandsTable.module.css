@@ -1,0 +1,119 @@
+/* Puan durumunun "Eller" sekmesi (King). Kendi içinde kayar; başlık ve toplam satırı yerinde kalır. */
+
+.hands {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.hands th,
+.hands td {
+  padding: 7px 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.hands td {
+  width: 14%;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.hands td[data-tone="neg"] {
+  color: var(--color-negative);
+}
+
+.hands td[data-tone="pos"] {
+  color: var(--color-positive);
+}
+
+.hands thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  max-width: 0;
+  overflow: hidden;
+  background: #08261d;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hands thead th:first-child {
+  max-width: none;
+  text-align: left;
+}
+
+.hands thead th[data-me] {
+  color: #9bd6ff;
+}
+
+.hands tbody th {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+}
+
+.hands tbody th > i {
+  min-width: 1.2em;
+  font-size: 12px;
+  font-style: normal;
+  opacity: 0.8;
+}
+
+.hands tbody th > span:last-child {
+  display: grid;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.hands b {
+  font-size: 13.5px;
+}
+
+/* Süren el, sabit başlık ve toplam satırının altında kalmasın. */
+.hands tbody > tr {
+  scroll-margin: 36px 0 52px;
+}
+
+@media (min-width: 560px) {
+  .hands td {
+    font-size: 16px;
+  }
+
+  .hands thead th {
+    font-size: 14px;
+  }
+}
+
+.hands small {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.85;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hands tr[data-live] > * {
+  background: rgba(86, 185, 255, 0.13);
+}
+
+.hands tfoot > tr > * {
+  position: sticky;
+  bottom: 0;
+  border: 0;
+  border-top: 2px solid var(--color-accent);
+  background: #08261d;
+}
+
+.hands tfoot th {
+  text-align: left;
+}
+
+.empty {
+  margin: 28px 0;
+  text-align: center;
+}

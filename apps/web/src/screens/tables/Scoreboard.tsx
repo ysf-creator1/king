@@ -1,5 +1,5 @@
 import type { BaseView, ModuleId } from "@king/games";
-import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { format, formatTotal, strings } from "../../i18n";
 import { useBackLayer } from "../../nav/layers";
@@ -72,13 +72,20 @@ function freeSpot(root: HTMLElement, box: HTMLElement, current: Spot | null | un
   return null;
 }
 
+/** Puan durumunun ikinci sekmesi (King: her elde ne oynandı, kim ne aldı). */
+export interface ScoreDetail {
+  readonly label: string;
+  readonly content: ReactNode;
+}
+
 /**
  * Masadaki skor tablosu. Yer varsa köşede açık durur (kim önde, kaç puan); hiçbir şeyin üstüne binmez.
  * Yer yoksa ya da telefon yataysa üst çubukta canlı kürsü olur: sıra değişince oyuncular basamak değiştirir.
  * İkisine de dokununca masanın üstünde yarı saydam puan durumu açılır, bir daha dokununca kapanır.
  */
-export function Scoreboard({ rows, me, names, rootRef, iconOnly = false }: { rows: readonly Standing[]; me: number; names: readonly string[]; rootRef: RefObject<HTMLElement | null>; iconOnly?: boolean }) {
+export function Scoreboard({ rows, me, names, rootRef, iconOnly = false, detail }: { rows: readonly Standing[]; me: number; names: readonly string[]; rootRef: RefObject<HTMLElement | null>; iconOnly?: boolean; detail?: ScoreDetail }) {
   const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<"now" | "detail">("now");
   const boxRef = useRef<HTMLButtonElement>(null);
   /** null: tablo sığmıyor (kürsü); undefined: daha ölçülmedi. */
   const [spot, setSpot] = useState<Spot | null | undefined>(iconOnly ? null : undefined);
@@ -169,30 +176,47 @@ export function Scoreboard({ rows, me, names, rootRef, iconOnly = false }: { row
       )}
       {open &&
         createPortal(
-          <div className={s.veil} role="dialog" aria-label={t.title} onClick={close}>
-            <div className={s.stage} aria-hidden="true">
-              {rows.slice(0, 3).map((row, i) => (
-                <div key={row.seats[0]} className={s.column} data-spot={SPOTS[i]} style={{ "--i": i } as CSSProperties}>
-                  <span className={s.big} data-me={isMe(row)}>
-                    {letter(row)}
-                  </span>
-                  <span className={s.block}>{started ? row.place : ""}</span>
+          <div className={s.veil} role="dialog" aria-label={t.title} data-tabs={detail ? true : undefined} onClick={close}>
+            {detail && (
+              <div className={s.tabs} role="tablist" onClick={(e) => e.stopPropagation()}>
+                {(["now", "detail"] as const).map((id) => (
+                  <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
+                    {id === "now" ? t.now : detail.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {detail && tab === "detail" ? (
+              <div className={s.detail} role="tabpanel" onClick={(e) => e.stopPropagation()}>
+                {detail.content}
+              </div>
+            ) : (
+              <>
+                <div className={s.stage} aria-hidden="true">
+                  {rows.slice(0, 3).map((row, i) => (
+                    <div key={row.seats[0]} className={s.column} data-spot={SPOTS[i]} style={{ "--i": i } as CSSProperties}>
+                      <span className={s.big} data-me={isMe(row)}>
+                        {letter(row)}
+                      </span>
+                      <span className={s.block}>{started ? row.place : ""}</span>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-            <ol className={s.rows}>
-              {rows.map((row) => {
-                const gap = Math.abs(row.score - rows[0]!.score);
-                return (
-                  <li key={row.seats[0]} data-me={isMe(row)}>
-                    <span className={s.place}>{started ? row.place : "–"}</span>
-                    <span className={s.name}>{nameOf(row)}</span>
-                    <span className={s.gap}>{!started ? "" : gap > 0 ? format(t.behind, { n: gap }) : rows.filter((r) => r.place === 1).length > 1 ? t.even : t.leader}</span>
-                    <b>{formatTotal(row.score)}</b>
-                  </li>
-                );
-              })}
-            </ol>
+                <ol className={s.rows}>
+                  {rows.map((row) => {
+                    const gap = Math.abs(row.score - rows[0]!.score);
+                    return (
+                      <li key={row.seats[0]} data-me={isMe(row)}>
+                        <span className={s.place}>{started ? row.place : "–"}</span>
+                        <span className={s.name}>{nameOf(row)}</span>
+                        <span className={s.gap}>{!started ? "" : gap > 0 ? format(t.behind, { n: gap }) : rows.filter((r) => r.place === 1).length > 1 ? t.even : t.leader}</span>
+                        <b>{formatTotal(row.score)}</b>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </>
+            )}
             <button type="button" className={s.close} autoFocus>
               {started ? t.close : `${t.start} · ${t.close}`}
             </button>

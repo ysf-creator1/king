@@ -29,6 +29,8 @@ export interface PapazView extends BaseView<PapazRules> {
   readonly handCounts: readonly number[];
   /** Sırası gelenin kart çekeceği oyuncu. */
   readonly target: number | null;
+  /** Bu elde ilk çeken (eski kayıtta yok). */
+  readonly starter: number | null;
   /** Elini bitirip çıkanlar, çıkış sırasıyla. */
   readonly out: readonly number[];
   readonly lastDraw: LastDraw | null;

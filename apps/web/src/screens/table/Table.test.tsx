@@ -66,7 +66,11 @@ describe("oyun masası", () => {
     expect(screen.getByRole("group", { name: strings.table.yourHand })).toBeInTheDocument();
 
     let finished = false;
-    for (let i = 0; i < 40 && !finished; i++) finished = await humanStep(store);
+    for (let i = 0; i < 40 && !finished; i++) {
+      // Çay bardağı el boyunca kontratı seçenin plakasında durur.
+      expect(screen.getByRole("img", { name: strings.table.starter }).closest("[data-seat]")).toHaveAttribute("data-seat", String(store.getState().session!.state.selector));
+      finished = await humanStep(store);
+    }
     expect(finished).toBe(true);
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByRole("heading", { name: /El 1 bitti/ })).toBeInTheDocument();

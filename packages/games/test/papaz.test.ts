@@ -71,6 +71,16 @@ describe("papaz kimde", () => {
     expect(next.phase).toBe("play");
   });
 
+  it("eli başlatan el boyunca aynı kalır; eski kayıtta yoktur", () => {
+    const start = papazGame.create(RULES, 4, 7);
+    const first = start.turn;
+    expect(papazGame.viewFor(start, 0).starter).toBe(first);
+    const next = papazGame.apply(start, first, { type: "draw", index: 0 });
+    expect(next.turn).not.toBe(first);
+    expect(papazGame.viewFor(next, 2).starter).toBe(first);
+    expect(papazGame.viewFor({ ...start, starter: undefined } as unknown as PapazState, 0).starter).toBeNull();
+  });
+
   it("görüş: başkasının eli ve çekilen kart sızmaz", () => {
     const state = papazGame.apply(papazGame.create(RULES, 4, 9), papazGame.create(RULES, 4, 9).turn, { type: "draw", index: 0 });
     expectNoLeak(papazGame, state, (copy, seat) => {

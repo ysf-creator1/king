@@ -9,7 +9,7 @@ export const GAME_VERSIONS: Readonly<Record<GameKind, string>> = {
   tavla: "21865b93",
   pisti: "49c8eb82",
   pisYedili: "4aa14b0a",
-  papazKimde: "586ad9ac",
+  papazKimde: "435ddc4b",
   ucBesSekiz: "cc153b96",
   turnuvaTavla: "21865b93",
   kizTavlasi: "9cb045f9",

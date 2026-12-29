@@ -14,6 +14,8 @@ export interface PapazState {
   scores: number[];
   dealer: number;
   turn: number;
+  /** Bu elde ilk çeken; eski kayıtlarda yok. */
+  starter?: number;
   hands: CardId[][];
   out: number[];
   lastDraw: LastDraw | null;
@@ -60,6 +62,7 @@ function deal(state: PapazState): void {
   state.phase = "play";
   settleOut(state);
   state.turn = nextIn(state, state.dealer);
+  state.starter = state.turn;
   emit(state, "deal", state.dealer);
   checkEnd(state);
 }
@@ -127,6 +130,7 @@ function viewFor(state: PapazState, seat: number): PapazView {
     hand: [...state.hands[seat]!].sort(),
     handCounts: state.hands.map((h) => h.length),
     target: state.phase === "play" ? prevIn(state, state.turn) : null,
+    starter: state.starter ?? null,
     out: state.out,
     lastDraw: draw,
     lost: draw?.from === seat ? state.lastCard : null,

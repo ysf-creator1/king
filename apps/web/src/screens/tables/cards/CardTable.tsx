@@ -91,6 +91,8 @@ export interface CardTableProps {
   readonly tapAgain?: string;
   /** Durum yazısı vurgulu mu (karar oyuncuda). */
   readonly mine: boolean;
+  /** Eli başlatan (ihaleyi alan ya da ilk oynayan): plakasında çay bardağı durur. */
+  readonly starter: number | null;
   /** Plakadaki ikinci satır ("3 el", "Geçti"). */
   plateLine(seat: number): string | null;
   /** Ortadaki karar paneli (ihale, koz seçimi); varken yerdeki kartlar görünmez. */
@@ -143,6 +145,7 @@ export function CardTable({
   status,
   tapAgain,
   mine,
+  starter,
   plateLine,
   panel,
   badge,
@@ -264,7 +267,7 @@ export function CardTable({
         {badge && (head ? createPortal(<span className={c.headBadge}>{badge}</span>, head) : badge)}
         {opponents.map((seat) => (
           <div key={seat} className={[c.seat, c[placeOf(view, seat)]].join(" ")}>
-            <Plate view={view} seats={seats} seat={seat} score={view.scores[seat]} size={plateSize} yours={fromOpen && seat === open.seat}>
+            <Plate view={view} seats={seats} seat={seat} score={view.scores[seat]} size={plateSize} yours={fromOpen && seat === open.seat} starter={seat === starter}>
               <span className={c.line}>{plateLine(seat)}</span>
             </Plate>
             {open?.seat === seat
@@ -309,7 +312,7 @@ export function CardTable({
         )}
       </div>
       <div className={[s.status, c.meRow].join(" ")} data-single={(!landscape && cards.length <= 7) || undefined} data-actions={actions ? true : undefined}>
-        <Plate view={view} seats={seats} seat={view.me} score={view.scores[view.me]} size={plateSize} yours={open?.seat !== view.me}>
+        <Plate view={view} seats={seats} seat={view.me} score={view.scores[view.me]} size={plateSize} yours={open?.seat !== view.me} starter={view.me === starter}>
           <span className={c.line}>{plateLine(view.me)}</span>
         </Plate>
         <ReactionSlot />

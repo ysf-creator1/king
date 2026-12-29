@@ -598,6 +598,36 @@ describe("101 masası", () => {
   });
 });
 
+describe("eli başlatanın çay bardağı", () => {
+  type AnyState = { dealer: number; turn: number };
+  const cards: readonly { id: "batak" | "ucluBatak" | "ucBesSekiz" | "pisti" | "pisYedili" | "papazKimde"; players: number; change?: object; seat: (s: AnyState) => number }[] = [
+    { id: "batak", players: 4, seat: (s) => (s.dealer + 1) % 4 },
+    { id: "batak", players: 4, change: { step: "play", declarer: 2, contract: 6, trump: "H", turn: 2, bids: [0, 0, 6, 0] }, seat: () => 2 },
+    { id: "ucluBatak", players: 3, seat: (s) => (s.dealer + 1) % 3 },
+    { id: "ucBesSekiz", players: 3, seat: (s) => s.dealer },
+    { id: "pisti", players: 4, seat: (s) => (s.dealer + 1) % 4 },
+    { id: "pisYedili", players: 4, seat: (s) => (s.dealer + 1) % 4 },
+    { id: "papazKimde", players: 4, seat: (s) => s.turn },
+  ];
+  it.each(cards)("$id $change", ({ id, players, change, seat }) => {
+    const game = GAME_MODULES[id];
+    const start = game.create(Object.fromEntries(game.fields.map((f) => [f.key, f.fallback])) as never, players, 3) as unknown as AnyState;
+    const state = { ...start, ...change };
+    localStorage.setItem(`king.games.${id}.table`, JSON.stringify({ game: id, state, players, level: "easy", savedAt: Date.now() }));
+    const { store } = setup();
+    act(() => store.getState().resumeTable(id));
+    const mark = screen.getByRole("img", { name: strings.table.starter });
+    expect(mark.closest("[data-seat]")).toHaveAttribute("data-seat", String(seat(start)));
+  });
+
+  it("tahta oyununda çıkmaz", () => {
+    const { store } = setup();
+    act(() => store.getState().openGame("tavla"));
+    fireEvent.click(button(/^Oyna/));
+    expect(screen.queryByRole("img", { name: strings.table.starter })).toBeNull();
+  });
+});
+
 describe("Papaz Kimde masası", () => {
   it("atılan çift ortada açık kalır: çekilen kart ve eşi; sonraki çekiş silmez", async () => {
     const game = GAME_MODULES.papazKimde;

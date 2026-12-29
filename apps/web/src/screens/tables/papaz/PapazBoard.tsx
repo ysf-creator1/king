@@ -153,6 +153,7 @@ export function PapazBoard({ view, seats, canAct, act, settings, say }: BoardPro
       legal={[]}
       status={status}
       mine={canAct}
+      starter={view.starter}
       plateLine={plateLine}
       panel={panel}
       center={pairView ?? undefined}

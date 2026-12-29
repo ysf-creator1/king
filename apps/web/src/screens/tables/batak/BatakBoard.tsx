@@ -91,6 +91,7 @@ export function BatakBoard({ view, seats, canAct, act, settings, say }: BoardPro
       {...(openSeat === view.me ? { illegal: () => format(t.partnerPlays, { name: boss }) } : openSeat !== null && !canAct ? { illegal: () => strings.okey.notYourTurn } : {})}
       status={status}
       mine={canAct}
+      starter={view.declarer ?? (view.dealer + 1) % view.players}
       plateLine={plateLine}
       panel={panel}
       center={warning}

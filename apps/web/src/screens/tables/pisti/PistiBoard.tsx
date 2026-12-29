@@ -154,6 +154,7 @@ export function PistiBoard({ view: live, seats, canAct: liveCanAct, act, setting
       legal={canAct ? view.hand : []}
       status={status}
       mine={canAct}
+      starter={(view.dealer + 1) % view.players}
       plateLine={plateLine}
       center={center}
       flights={flights}

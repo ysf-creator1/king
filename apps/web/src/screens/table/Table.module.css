@@ -530,6 +530,11 @@
   transition: box-shadow 200ms ease-out;
 }
 
+/* Çay bardağı "Sıra sende"nin üstüne binmesin. */
+.myPlate[data-starter] {
+  padding-right: 20px;
+}
+
 .myTurn {
   border-color: var(--color-turn);
   box-shadow:

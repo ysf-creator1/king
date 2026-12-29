@@ -75,6 +75,7 @@ Ekran 390×844 referans; diğer boyutlar orantılı.
 
 - **Koltuklar:** İnsan her zaman 0. koltukta (alt). 1. koltuk sağda, 2. üstte, 3. solda. `ccw` yönünde sıradaki oyuncu sağdaki, `cw` yönünde soldaki olur.
 - **Plakalar:** Sırası gelen ya da kontrat seçen rakibin plakasında mavi halka ve üstünde yarı saydam üçgen. Bir el alınınca puan değişimi plakada kısa süre görünür (−30, +50).
+- **Çay bardağı** (30.12.2026, kullanıcı seçimi): kart oyunlarında eli başlatanın plakasında, sağ alt köşede, el bitene kadar durur (`components/TeaGlass.tsx`). King'de kontratı seçen; Batak ve Gömmeli'de ihaleyi alan (ihale sürerken ilk konuşan); 3-5-8'de 8'lik; Pişti, Pis Yedili ve Papaz Kimde'de ilk oynayan.
 - **Kontrat seçimi:** Sıra sendeyse orta alanda bir panel açılır; el görünür kalır. Seçilemeyen kontratlar üstü çizili, nedeni yazılı ("2/2 oynandı", "Ceza hakkın bitti", "İlk 1 el ceza"). Koz seçilince renk satırı çıkar; varsayılan renk elde en uzun renk, her rengin yanında elindeki kart sayısı yazar.
 - **Yeniden dağıtım:** İnsan isteyebiliyorsa ("Yeniden dağıt" / "Böyle oyna") karar verene kadar botlar oynamaz.
 - **El toplama:** Dördüncü kart atılınca el yerde kalır (normal hızda 1 sn), sonra kazanana doğru toplanır. Bu sırada kimse oynamaz.
