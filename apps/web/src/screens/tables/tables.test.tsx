@@ -108,6 +108,21 @@ describe("yeni oyunların ekranları", () => {
     expect(screen.getByRole("button", { name: /^Oyna/ })).toHaveTextContent("Eşli · 10 el");
   });
 
+  it("Batak: sıra rakipteyken karta dokununca kart kuralı değil, sıranın onda olmadığı yazar", () => {
+    const game = GAME_MODULES.batak;
+    const rules = Object.fromEntries(game.fields.map((f) => [f.key, f.fallback])) as never;
+    const start = game.create(rules, 4, 3);
+    // Koz kupa, ihale sağdakinde ve ilk kartı o atacak: yerde kart yok, "koz kırılmadan" denebilecek an.
+    const state = { ...start, step: "play", declarer: 1, contract: 6, trump: "H", turn: 1, trick: [], bids: [0, 6, 0, 0] };
+    localStorage.setItem("king.games.batak.table", JSON.stringify({ game: "batak", state, players: 4, level: "easy", savedAt: Date.now() }));
+    const { store } = setup();
+    act(() => store.getState().openGame("batak"));
+    fireEvent.click(button(new RegExp(strings.menu.continueTitle)));
+    fireEvent.click(within(screen.getByRole("group", { name: strings.table.yourHand })).getAllByRole("button")[0]!);
+    expect(screen.getByText(strings.illegal.notYourTurn)).toBeInTheDocument();
+    for (const wrong of [strings.illegal.noTrumpLead, strings.illegal.followSuit]) expect(screen.queryByText(wrong)).toBeNull();
+  });
+
   it("Batak ayarları: eşli ihaleyi 8'e çeker, koz maçada en düşük ihale gizlenir", () => {
     const { store, tables } = setup();
     act(() => store.getState().openGame("batak"));

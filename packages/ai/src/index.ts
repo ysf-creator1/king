@@ -6,6 +6,7 @@ import type { CardPolicy, Difficulty } from "./policy.js";
 
 export { DIFFICULTIES, pick, type CardPolicy, type ContractChoice, type Difficulty } from "./policy.js";
 export { easyPolicy, easyRuleCard, EASY_RANDOM_SHARE } from "./easy.js";
+export { isBlunder, withoutBlunders } from "./guard.js";
 export { mediumPolicy } from "./medium.js";
 export { hardPolicy } from "./hard.js";
 export { createExpertPolicy, expertPolicy, DEFAULT_EXPERT_OPTIONS, type ExpertOptions } from "./expert.js";

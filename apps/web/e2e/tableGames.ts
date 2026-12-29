@@ -261,9 +261,9 @@ const ALL: readonly Game[] = [
     async step(page) {
       if (await tap(page, /^Oyna: /)) return;
       if (await tap(page, "Pas geç")) return;
-      if (await tap(page, "İpucu")) return;
-      // Çevrimiçinde ipucu yok: harf değiştirme panelinden pas geçilir.
-      await tap(page, "Değiştir");
+      if ((await tap(page, "İpucu")) && (await page.getByRole("button", { name: /^Oyna: / }).isVisible())) return;
+      // Çevrimiçinde ipucu yok, ünlüsüz elde de yazılacak kelime yok: harf değiştirme panelinden pas geçilir.
+      if (await tap(page, "Değiştir")) await tap(page, "Pas geç");
     },
   },
   {

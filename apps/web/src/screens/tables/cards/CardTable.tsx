@@ -250,7 +250,12 @@ export function CardTable({
   /** `why`: öbür elin sırası; verilmezse kart kuralı. */
   const refuse = (card: CardId, from: readonly CardId[], why?: string) => {
     if (settings.vibration) vibrate(30);
-    if (!held) say(why ?? (illegal ? illegal(card) : illegalText(from, trick, trump, card)));
+    // Yerdeki el toplanırken ya da "Geri al" beklerken neden aranmaz: kart az sonra oynanabilir.
+    if (held || pending !== null) return;
+    const partnerPlays = open?.seat === view.me;
+    if (why === undefined && !mine && !partnerPlays) say(strings.illegal.notYourTurn);
+    else if (why === undefined && panel) say(status);
+    else say(why ?? (illegal ? illegal(card) : illegalText(from, trick, trump, card)));
   };
 
   return (

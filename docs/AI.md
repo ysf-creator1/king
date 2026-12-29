@@ -30,7 +30,7 @@ Bunu "dikkat ederek" değil, **mimariyle** garanti et:
 
 | Seviye | Kart oynama | Kontrat seçimi |
 |---|---|---|
-| **Kolay** | Yasal kartlardan çoğunlukla rastgele (≈%70), bazen basit kural (≈%30): "ceza kartını alacaksan en küçüğü at". | Elin gücüne bakmadan, kalan haklardan rastgele. |
+| **Kolay** | Temel hatalar elendikten sonra kalan kartlardan çoğunlukla rastgele (≈%70), bazen basit kural (≈%30): "ceza kartını alacaksan en küçüğü at". | Elin gücüne bakmadan, kalan haklardan rastgele. |
 | **Orta** | Kontrata özel sezgisel kurallar (aşağıda). Çıkan kartları **saymaz**, yalnız o anki ele bakar. | Basit el gücü puanı: koz için uzun ve güçlü renk; cezalar için o cezaya karşı güvenlik puanı. |
 | **Zor** | Orta + kart sayma: çıkan kartları ve renk bitti çıkarımlarını kullanır. "Güvenli altından girme", kalan büyük kartları takip. | El değerlendirmesi + kalan hakların stratejik kullanımı (kolay cezaları sona saklama gibi). |
 | **Ekstra zor** | Zor + **olasılık örneklemesi** (Monte Carlo / determinizasyon): bilinmeyen kartları çıkarımlara uyan rastgele dağılımlarla 200–500 kez dağıtır, her yasal kart için eli sonuna kadar Zor politikasıyla oynatır, beklenen puanı en iyi kartı seçer. Süre bütçesi ≈ 300–800 ms (ayarlanabilir). | Aynı örnekleme ile her seçeneğin beklenen puanı. |
@@ -40,6 +40,22 @@ Notlar:
 - Örneklemede dağılımlar **yalnız çıkarımlara** dayanır; gerçek dağılıma asla bakılmaz.
 - Yapay zekâ hesaplaması arayüzü dondurmasın: Web Worker / ayrı iş parçacığı ya da parçalara bölünmüş hesap. Rakip hamlesi görsel olarak ≈ 1 sn (850–1150 ms) gecikmeyle gelsin (doğal his; kullanıcı geri bildirimi 15.12: daha hızlısı izlenemiyordu).
 - Her rakip ayrı seviyede olabilir (Yeni oyun ekranında "rakipleri ayrı ayrı ayarla").
+
+### Temel hatalar (30.12.2026, defter notu 20a948bc)
+
+Hiçbir seviye, Kolay bile, masaya bakan herkesin göreceği hataları yapmaz (`packages/ai/src/guard.ts` → `isBlunder`):
+
+- Rıfkı'da kupa papazıyla, Kız'da kızla, Erkek'te papazla açmak (başka kart varken).
+- El Almaz'da küçük kart varken As ya da papazla açmak.
+- Kozda As çıkmadan o rengin papazıyla açmak; son sırada alınabilen eli bırakmak; alınamayan ele As ya da papaz harcamak.
+- Cezası belli olan eli, almama imkânı varken almak.
+
+Kolay ve Orta bu süzgeçten geçen kartlar arasından seçer. Zor ve Ekstra zor aynı sonuca hesapla varır; hesapta iki yanlış düzeltildi (`heuristics.ts`):
+
+- Üstünde kart kalmayan ceza kartını elde tutmak kesin kayıp sayılıyordu, Zor bu yüzden kupa papazını kendi eliyle veriyordu (%95 → %0). Artık en çok yarı yarıya sayılır: başka renk açılınca atılabilir.
+- Kozda dışarıdaki As, sonra oynayanlardan birindedir. Eskiden papazla açmanın eli alma olasılığı ≈%30 hesaplanıyordu (papazla açma %42 → %1).
+
+`test/guard.test.ts` dört seviyeyi de denetler.
 
 ### Kolay seviye: uygulama notları (M2, 14.12.2026)
 
@@ -72,13 +88,13 @@ Belgenin sessiz kaldığı yerlerde seçilen varsayılanlar (`packages/ai/src`):
 - **İş parçacığı:** Bütün bot kararları Web Worker'da hesaplanır (`apps/web/src/game/bot.worker.ts`). Hesap süresi görsel gecikmeden (Normal hız 850–1150 ms, Hızlı 350–550 ms) düşülür. Worker yoksa ya da hata verirse aynı karar ana iş parçacığında hesaplanır.
 - **Ölçülen güç** (eşli karşılaştırma: aynı dağıtım ve kontrat, sınanan koltukta iki seviye, el başına puan farkı):
 
-  | Karşılaştırma | Fark |
+  | Karşılaştırma (30.12.2026) | Fark |
   |---|---|
-  | Orta − Kolay | +27 ile +88 (bütün kontratlar) |
-  | Zor − Orta | +2 ile +21 (ceza oyunları); kozda ≈ 0 |
-  | Ekstra zor − Zor | ≈ +40 |
+  | Orta − Kolay | +18 (koz) ile +79 (Son İki), ortalama ≈ +51 |
+  | Zor − Orta | +2 (koz, El Almaz) ile +25 (Kupa), ortalama ≈ +11 |
+  | Ekstra zor − Zor | ortalama ≈ +19 (60 örnekle; örnek azlığından tür başına hata payı büyük) |
 
-  Tam partide (kontrat seçimi dahil, parti başına): Orta − Kolay ≈ +1100, Zor − Orta ≈ +120, Ekstra zor − Zor ≈ +650 (8 parti).
+  Zor'un hataları kapanınca Ekstra zor ile arası daraldı (eskiden ≈ +40).
   - Kozda sayma bu değerlendirmeyle kazanç getirmedi. Kazanan kartın ileride el alma değeri düşük tutuldu (renkler azaldıkça kesilme riski artar); kozdaki asıl güç Ekstra zor'un örneklemesinden gelir.
 - **Süre:** Varsayılan ayarlarla kart kararları ortanca ~50 ms, %95'i < 400 ms, en kötüsü (13 kartla açış) < 1 sn. Kontrat seçimi ~70 ms.
 - **Çıkarım nedenleri (`InferenceReason`, Koç için):** `didNotFollow`, `noPenaltyDiscard`, `noTrumpRuff`, `couldNotOvertakeTrump`, `didNotDropPenalty`, `couldNotOvertakePenalty`, `ledOnlySuit`. Yalnız kuralların zorunlu kıldığı sonuçlar çıkarılır. `test/inference.test.ts` her kural açık ve kapalıyken binlerce hamlede gerçek ellerle hiç çelişmediğini denetler.

@@ -1,8 +1,9 @@
 /**
- * Kolay seviye (docs/AI.md §2): yasal kartlardan çoğunlukla rastgele (%70), bazen basit
- * bir kural (%30). Kontratı elin gücüne bakmadan, kalan haklardan rastgele seçer.
+ * Kolay seviye (docs/AI.md §2): temel hatalar elendikten sonra (`guard.ts`) kalan kartlardan
+ * çoğunlukla rastgele (%70), bazen basit bir kural (%30). Kontratı elin gücüne bakmadan, kalan haklardan rastgele seçer.
  */
 import { SUITS, rankOf, suitOf, trickWinner, type CardId, type PlayerView, type Suit } from "@king/engine/view";
+import { withoutBlunders } from "./guard.js";
 import { pick, type CardPolicy } from "./policy.js";
 
 /** Rastgele oynama olasılığı; kalan durumlarda basit kural uygulanır. */
@@ -51,7 +52,8 @@ export const easyPolicy: CardPolicy = {
   chooseCard(view, legal, rng) {
     if (legal.length === 0) throw new Error("Yasal kart yok");
     if (legal.length === 1) return legal[0]!;
-    return rng() < EASY_RANDOM_SHARE ? pick(legal, rng) : easyRuleCard(view, legal);
+    const fine = withoutBlunders(view, legal);
+    return rng() < EASY_RANDOM_SHARE ? pick(fine, rng) : easyRuleCard(view, fine);
   },
 
   chooseContract(view, legal, rng) {

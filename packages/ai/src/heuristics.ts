@@ -43,6 +43,9 @@ export interface DecisionContext {
   readonly penaltiesLeft: number;
 }
 
+/** Elde tutulan ceza kartının sonunda yenme payı en çok bu kadar sayılır (deneme oyunlarıyla ayarlandı, 30.12.2026). */
+const MAX_HELD_PENALTY_RISK = 0.5;
+
 /** `card`, şu an eli alan `best` kartını geçer mi. */
 function beats(card: number, best: number, trump: number): boolean {
   const s = SUIT_OF[card]!;
@@ -154,11 +157,7 @@ class Evaluator {
     }
     // Açılan renkte kazanan; daha büyük kartla ya da kozla geçilebilir.
     const higher = this.probAny(seat, win + 1, end);
-    let ruff = 0;
-    if (trump >= 0) {
-      ruff = this.voidIn(seat, led) * (1 - this.voidIn(seat, trump)) * (this.ctx.rules.trumpMustRuff ? 1 : 0.85);
-    }
-    return Math.min(1, higher + ruff);
+    return Math.min(1, higher + (trump >= 0 ? this.ruffProbability(seat, led) : 0));
   }
 
   /** Kartı atarsam eli alma olasılığı. */
@@ -166,8 +165,24 @@ class Evaluator {
     if (this.winNow >= 0 && !beats(card, this.winNow, this.ctx.trump)) return 0;
     const led = this.ledNow >= 0 ? this.ledNow : SUIT_OF[card]!;
     let p = 1;
+    if (this.ctx.contract === "koz" && this.ctx.trump >= 0 && SUIT_OF[card] === led && led !== this.ctx.trump) {
+      // Dışarıdaki büyük kart sonra oynayanlardan birindedir: As çıkmadan papazla açmak el almaz.
+      for (let c = card + 1; c < led * 13 + 13; c++) {
+        if (!this.k.out(c)) continue;
+        let held = 0;
+        for (const s of this.later) held += this.k.prob(c, s);
+        p *= Math.max(0, 1 - held);
+      }
+      for (const s of this.later) p *= 1 - this.ruffProbability(s, led);
+      return p;
+    }
     for (const s of this.later) p *= 1 - this.beatProbability(s, card, led);
     return p;
+  }
+
+  /** Oyuncunun açılan rengi olmayıp koz atma olasılığı. */
+  private ruffProbability(seat: Seat, led: number): number {
+    return this.voidIn(seat, led) * (1 - this.voidIn(seat, this.ctx.trump)) * (this.ctx.rules.trumpMustRuff ? 1 : 0.85);
   }
 
   /** Eli alırsam beklenen ceza (yerdekiler + benim kartım + sonrakilerin atacakları). */
@@ -203,7 +218,8 @@ class Evaluator {
     const top = 1 / (higher + 1);
     const winLater = higher === 0 && lower === 0 ? 0.5 : top * (lower > 0 ? lower / (lower + 1) : 0.3);
     let cost = winLater * this.avg * 0.6;
-    if (this.hasPenaltyCards && this.pen[card]) cost += this.unit * Math.max(0.15, top);
+    // Üstünde kart kalmasa da elde tutulan ceza kartı kesin yenmez: başka renk açılınca atılabilir.
+    if (this.hasPenaltyCards && this.pen[card]) cost += this.unit * Math.min(MAX_HELD_PENALTY_RISK, Math.max(0.15, top));
     return cost;
   }
 
@@ -229,7 +245,7 @@ class Evaluator {
     const { higher } = this.around(card);
     // Düşük tutulur: renkler azaldıkça kozla kesilme riski artar, kazanan kart çoğu zaman hemen oynanmalı.
     if (SUIT_OF[card] === this.ctx.trump) return Math.max(1 / (higher + 1), 0.25);
-    if (higher === 0) return 0.3;
+    if (higher === 0) return 0.2;
     if (higher === 1) return 0.1;
     return 0.08;
   }

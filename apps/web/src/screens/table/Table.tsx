@@ -402,6 +402,8 @@ export function TableView({
   };
   const onIllegal = (card: CardId) => {
     if (settings.vibration) vibrate(30);
+    // Alınan el toplanırken sıra bana geçmiş olsa da kart atılamaz; seçim ya da soru açıkken de. Kural nedeni aranmaz.
+    if (heldTrick || selecting || offerRedeal) return;
     showHint(strings.illegal[illegalReason(view, card, legal)]);
   };
 

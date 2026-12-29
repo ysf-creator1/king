@@ -1,11 +1,13 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { App } from "../../App";
-import { createGameStore, type GameStore } from "../../game/store";
+import { createGameStore, type GameStore, type HeldTrick } from "../../game/store";
 import { memorySlot } from "../../game/saveSlot";
 import { GameStoreProvider } from "../../game/useGame";
 import { formatScore, strings } from "../../i18n";
-import { handUnits, unitsTaken, viewFor, SEATS } from "@king/engine";
+import { CLASSIC_RULES, createGame, handUnits, unitsTaken, viewFor, SEATS, type PlayerView } from "@king/engine";
+import { DEFAULT_SETTINGS } from "../../game/settings";
+import { TableView } from "./Table";
 import { openKingPage } from "../../test/menu";
 
 function setup(): GameStore {
@@ -113,5 +115,38 @@ describe("oyun masası", () => {
       fireEvent.click(card);
     }
     throw new Error("Oynanamaz kart hiç çıkmadı");
+  });
+
+  it("alınan el toplanırken kupaya dokununca \"kupa kırılmadan\" demez", () => {
+    const base = viewFor(createGame(CLASSIC_RULES, { seed: 1, firstSelector: 0 }).state, 0);
+    const plays = [
+      { seat: 1, card: "S3" },
+      { seat: 2, card: "H4" },
+      { seat: 3, card: "S5" },
+      { seat: 0, card: "S9" },
+    ] as const;
+    const trick = { leader: 1, winner: 0, plays } as const;
+    const view = { ...base, phase: "play", turn: 0, contract: "kupa", heartsBroken: true, hand: ["H7", "D4"], handCounts: [2, 2, 2, 2], currentTrick: { leader: 0, plays: [] }, trickHistory: [trick] } as unknown as PlayerView;
+    const noop = () => {};
+    render(
+      <GameStoreProvider store={createGameStore({ coach: () => null, slot: memorySlot() })}>
+        <TableView
+          view={view}
+          names={["Sen", "A", "B", "C"]}
+          heldTrick={trick as unknown as HeldTrick}
+          flash={null}
+          settings={DEFAULT_SETTINGS}
+          myTurn={false}
+          selecting={false}
+          offerRedeal={false}
+          createdAt={0}
+          actions={{ playCard: noop, selectContract: noop, requestRedeal: noop, declineRedeal: noop, nextHand: noop, toMenu: noop }}
+          coach={null}
+          renderMenu={() => null}
+        />
+      </GameStoreProvider>,
+    );
+    for (const card of within(screen.getByRole("group", { name: strings.table.yourHand })).getAllByRole("button")) fireEvent.click(card);
+    for (const text of Object.values(strings.illegal)) expect(screen.queryByText(text)).toBeNull();
   });
 });
