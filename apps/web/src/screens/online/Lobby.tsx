@@ -11,7 +11,8 @@ import { inviteLink } from "../../online/config";
 import { hasRoomLeft, openMax } from "../../online/lobbyLink";
 import { useOnlineStore } from "../../online/useOnline";
 import { formatCode } from "./OnlineHome";
-import { botNamesFor } from "./OnlineTable";
+import { InlineBadge } from "../rating/Rating";
+import { botNamesFor, seatRating } from "./OnlineTable";
 import { LeaveSheet } from "./LeaveSheet";
 import { PlayersSheet } from "./PlayersSheet";
 import { useLobby } from "../../online/useLobby";
@@ -73,7 +74,10 @@ function Racers({ room, mySeat, onKick }: { room: RoomInfo; mySeat: number; onKi
               {slot.name.charAt(0)}
             </span>
             <span className={s.racerText}>
-              <span className={s.racerName}>{slot.name}</span>
+              <span className={s.racerName}>
+                <InlineBadge title={seatRating(slot)?.title} />
+                {slot.name}
+              </span>
               {(seat === mySeat || seat === room.host || !slot.connected) && (
                 <span className={s.racerNote}>{[seat === mySeat ? t.you : null, seat === room.host ? t.host : null, slot.connected ? null : t.disconnected].filter(Boolean).join(" · ")}</span>
               )}
@@ -185,6 +189,7 @@ export function Lobby({ room, mySeat }: { room: RoomInfo; mySeat: number }) {
               </span>
               <span className={f.rowText}>
                 <span className={slot.kind === "empty" ? s.emptyName : f.rowName}>
+                  <InlineBadge title={seatRating(slot)?.title} />
                   {line.name}
                   {seat === mySeat && <span className={s.tag}>{t.you}</span>}
                   {seat === room.host && slot.kind === "human" && <span className={s.tag}>{t.host}</span>}

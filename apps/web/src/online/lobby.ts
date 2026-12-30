@@ -21,9 +21,10 @@ import {
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { SocketLike } from "./store";
 import { checkForUpdateNow } from "../pwa/update";
+import { adoptSecret, deviceSecret } from "./device";
+import { receiveRatings } from "./ratingStore";
 
 const OPEN = 1;
-const SECRET_KEY = "king.lobby.secret";
 
 export type LobbyStatus = "off" | "connecting" | "on";
 
@@ -60,6 +61,10 @@ export interface LobbyState {
   readonly seen: readonly string[];
   /** Bağlantıyı bitiren sorun: başka sekmede açıldı ya da sürüm eski. */
   readonly problem: "replaced" | "version" | null;
+  /** Puanı başka telefona taşımak için alınan kod ve düşme anı (yerel saat). */
+  readonly carry: { readonly code: string; readonly expiresAt: number } | null;
+  /** Girilen taşıma kodunun durumu. */
+  readonly claim: "idle" | "sending" | "done" | "notFound" | "tooMany";
 
   start(profile: LobbyProfile): void;
   stop(): void;
@@ -73,6 +78,12 @@ export interface LobbyState {
   cancel(inviteId: string): void;
   clearOutgoing(): void;
   markSeen(inviteIds: readonly string[]): void;
+  /** Taşıma kodu ister (`carry`). */
+  askCarry(): void;
+  /** Başka telefonun taşıma kodunu girer; doğruysa bu cihaz o oyuncu olur. */
+  claimCode(code: string): void;
+  /** Taşıma paneli kapandı. */
+  endCarry(): void;
 }
 
 export type LobbyStore = StoreApi<LobbyState>;
@@ -91,16 +102,11 @@ export function displayName(player: Pick<LobbyPlayer, "name" | "code">, fallback
   return player.name ?? `${fallback}-${player.code}`;
 }
 
-function hex(bytes: Uint8Array): string {
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
 export function createLobbyStore(deps: LobbyDeps): LobbyStore {
   const storage = deps.storage ?? globalThis.localStorage;
   const now = deps.now ?? Date.now;
   const createSocket = deps.createSocket ?? ((url: string) => new WebSocket(url) as SocketLike);
   const retryDelays = deps.retryDelays ?? [1000, 2000, 5000, 10_000, 30_000];
-  const randomBytes = deps.randomBytes ?? ((n: number) => crypto.getRandomValues(new Uint8Array(n)));
 
   let socket: SocketLike | null = null;
   let running = false;
@@ -109,22 +115,6 @@ export function createLobbyStore(deps: LobbyDeps): LobbyStore {
   let attempts = 0;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   const expiryTimers = new Map<string, ReturnType<typeof setTimeout>>();
-
-  const secret = (): string => {
-    try {
-      const saved = storage?.getItem(SECRET_KEY);
-      if (saved && /^[0-9a-f]{32}$/.test(saved)) return saved;
-    } catch {
-      // Depolama yoksa her açılışta yeni kod.
-    }
-    const fresh = hex(randomBytes(16));
-    try {
-      storage?.setItem(SECRET_KEY, fresh);
-    } catch {
-      // yok say
-    }
-    return fresh;
-  };
 
   return createStore<LobbyState>()((set, get) => {
     const send = (message: LobbyClientMessage) => {
@@ -148,6 +138,7 @@ export function createLobbyStore(deps: LobbyDeps): LobbyStore {
       expiryTimers.clear();
       // Gönderilenler geçici olarak düşer; sunucu yeniden bağlanınca sürenleri `inviteSent` ile bildirir.
       set({
+        ...(get().claim === "sending" ? { claim: "idle" as const } : {}),
         me: null,
         count: null,
         players: null,
@@ -209,6 +200,22 @@ export function createLobbyStore(deps: LobbyDeps): LobbyStore {
         case "inviteResult":
           setOutgoing((o) => o.id === message.invite, { state: message.result });
           return;
+        case "ratings":
+          receiveRatings(message.ratings);
+          return;
+        case "carryCode":
+          set({ carry: { code: message.code, expiresAt: now() + message.ttlMs } });
+          return;
+        case "claimed":
+          adoptSecret(message.secret, storage);
+          set({ claim: "done" });
+          // Yeni kimlikle yeniden bağlanılır; puanlar ardından gelir.
+          resetSession();
+          connect();
+          return;
+        case "claimFailed":
+          set({ claim: message.reason });
+          return;
         case "error":
           if (message.code === "version") {
             // Yeni sürümü hemen iste: ana ekranda boştayken kendiliğinden yüklenir.
@@ -248,7 +255,7 @@ export function createLobbyStore(deps: LobbyDeps): LobbyStore {
       }
       socket = ws;
       ws.onopen = () => {
-        ws.send(JSON.stringify({ type: "hello", v: PROTOCOL_VERSION, secret: secret(), name: profile.name, status: profile.status } satisfies LobbyClientMessage));
+        ws.send(JSON.stringify({ type: "hello", v: PROTOCOL_VERSION, secret: deviceSecret(storage, deps.randomBytes), name: profile.name, status: profile.status } satisfies LobbyClientMessage));
       };
       ws.onmessage = (event) => {
         const message = parseServerMessage(event.data);
@@ -289,6 +296,8 @@ export function createLobbyStore(deps: LobbyDeps): LobbyStore {
       outgoing: [],
       seen: [],
       problem: null,
+      carry: null,
+      claim: "idle",
 
       start(next) {
         if (running) {
@@ -352,6 +361,19 @@ export function createLobbyStore(deps: LobbyDeps): LobbyStore {
 
       clearOutgoing() {
         set({ outgoing: [] });
+      },
+
+      askCarry() {
+        send({ type: "carry", secret: deviceSecret(storage, deps.randomBytes) });
+      },
+
+      claimCode(code) {
+        set({ claim: "sending" });
+        send({ type: "claim", code });
+      },
+
+      endCarry() {
+        set({ carry: null, claim: "idle" });
       },
 
       markSeen(inviteIds) {

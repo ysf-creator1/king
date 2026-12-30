@@ -535,6 +535,16 @@
     display: none;
   }
 
+  /* Baş harf gizli: unvan rozeti adın üstüne binmesin. */
+  .table .top > [data-rated],
+  .table .left > [data-rated],
+  .table .right > [data-rated] {
+    --badge: 24px;
+    --badge-top: -8px;
+    --badge-left: -7px;
+    padding-left: 18px;
+  }
+
   .table .top > * > span:not([aria-hidden]),
   .table .left > * > span:not([aria-hidden]),
   .table .right > * > span:not([aria-hidden]) {

@@ -5,10 +5,11 @@
  * - BOT_THREADS: bot iş parçacığı sayısı (varsayılan: çekirdek sayısı − 1, en az 1)
  * - MAX_ROOMS (500), MAX_ROOMS_PER_IP (16), MAX_CONNECTIONS_PER_IP (250)
  * - Zamanlama (ms; testler için): BOT_MIN_MS, BOT_MAX_MS, TRICK_HOLD_MS, GRACE_MS
- * - USAGE_DIR: kullanım kayıtlarının ve Dayı'nın defterinin klasörü (yayında /var/lib/oyunhane); verilmezse ikisi de kapalı
+ * - USAGE_DIR: kullanım kayıtlarının, Dayı'nın defterinin ve güç puanlarının (puanlar.json) klasörü (yayında /var/lib/oyunhane); verilmezse ilk ikisi kapalı, puanlar yalnız bellekte
  * - USAGE_GEO=0: konum veritabanını indirme (testler)
  */
 import { availableParallelism } from "node:os";
+import { join } from "node:path";
 import { createWorkerPool } from "./botPool.js";
 import type { RoomTiming } from "./room.js";
 import { startServer } from "./server.js";
@@ -40,7 +41,7 @@ const server = await startServer({
   ...(Number(env.MAX_ROOMS_PER_IP) > 0 ? { maxRoomsPerIp: Number(env.MAX_ROOMS_PER_IP) } : {}),
   ...(Number(env.MAX_CONNECTIONS_PER_IP) > 0 ? { maxConnectionsPerIp: Number(env.MAX_CONNECTIONS_PER_IP) } : {}),
   timing,
-  ...(env.USAGE_DIR ? { usage: { dir: env.USAGE_DIR, page: new URL("./rapor.html", import.meta.url), geo: env.USAGE_GEO !== "0" }, feedback: { dir: env.USAGE_DIR, page: new URL("./defter.html", import.meta.url) } } : {}),
+  ...(env.USAGE_DIR ? { usage: { dir: env.USAGE_DIR, page: new URL("./rapor.html", import.meta.url), geo: env.USAGE_GEO !== "0" }, ratingsFile: join(env.USAGE_DIR, "puanlar.json"), feedback: { dir: env.USAGE_DIR, page: new URL("./defter.html", import.meta.url) } } : {}),
 });
 console.log(`King sunucusu hazır: port ${server.port}, ${threads} bot iş parçacığı`);
 

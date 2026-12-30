@@ -26,6 +26,7 @@ import {
 } from "@king/engine";
 import type { GameClientMessage as ClientMessage, ErrorCode, RoomInfo, SeatStatus, WaitKind } from "@king/protocol";
 import { BaseRoom, NO_LIMIT_CAP_SECONDS, type BaseRoomOptions } from "./baseRoom.js";
+import { placesOf } from "./ratings.js";
 import { decideNow, wantsRedeal, type BotAnswer } from "./bots.js";
 
 export { DEFAULT_TIMING, type Conn, type RoomTiming } from "./baseRoom.js";
@@ -133,7 +134,10 @@ export class Room extends BaseRoom {
       this.phase = "over";
       const final = viewFor(this.game, 0);
       const best = Math.max(...final.totals);
-      this.recordWinners(final.kingBy !== null ? [final.kingBy] : SEATS.filter((s) => final.totals[s] === best));
+      const winners = final.kingBy !== null ? [final.kingBy] : SEATS.filter((s) => final.totals[s] === best);
+      // King yapan partiyi puana bakılmadan kazanır; öbürleri berabere.
+      const scores = final.kingBy !== null ? SEATS.map((s) => (s === final.kingBy ? 1 : 0)) : final.totals;
+      this.recordResult(winners, placesOf(scores, winners, (s) => s));
       this.sendRoom();
     }
     this.changed(result.events);

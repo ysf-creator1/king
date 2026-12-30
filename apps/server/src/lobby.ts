@@ -4,8 +4,10 @@
  *
  * Her şey bellekte. Oyuncu kodu cihaz anahtarından türetildiği için kalıcı kayıt gerekmez.
  */
-import { createHash } from "node:crypto";
+import { createHash, randomInt } from "node:crypto";
 import {
+  CARRY_CODE_LENGTH,
+  CARRY_TTL_MS,
   INVITE_TTL_MS,
   MAX_LISTED_PLAYERS,
   PLAYER_CODE_LENGTH,
@@ -18,6 +20,7 @@ import {
   type LobbyPlayer,
   type PlayerStatus,
 } from "@king/protocol";
+import type { Ratings } from "./ratings.js";
 import type { Conn } from "./room.js";
 
 export interface LobbyOptions {
@@ -31,7 +34,12 @@ export interface LobbyOptions {
   readonly now?: () => number;
   /** Sayı ve liste yayınları en çok bu sıklıkta (ms). */
   readonly broadcastMs?: number;
+  /** Güç puanları: listede unvan, oyuncuya kendi puanları. */
+  readonly ratings?: Ratings;
 }
+
+/** Bir adresten bir saatte en çok bu kadar yanlış taşıma kodu denenir. */
+export const MAX_WRONG_CARRY = 10;
 
 interface Member {
   readonly conn: Conn;
@@ -70,10 +78,15 @@ export class Lobby {
   private readonly invites = new Map<string, Invite>();
   private readonly options: LobbyOptions;
   private readonly goneTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  /** Taşıma kodu → anahtar (tek kullanımlık, kısa ömürlü). */
+  private readonly carries = new Map<string, { readonly secret: string; readonly expiresAt: number }>();
+  /** Adres → yanlış kod denemeleri. */
+  private readonly wrongCarry = new Map<string, { count: number; readonly until: number }>();
   private broadcastTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(options: LobbyOptions) {
     this.options = options;
+    if (options.ratings) options.ratings.onChange = (id) => this.ratingChanged(id);
   }
 
   get count(): number {
@@ -147,7 +160,51 @@ export class Lobby {
         this.closeInvite(invite, "cancelled");
         return null;
       }
+      case "carry": {
+        if (playerId(message.secret) !== me.id) return "notAllowed";
+        const now = this.now();
+        // Önceki kod ve süresi dolanlar düşer: oyuncu başına tek geçerli kod.
+        for (const [code, c] of this.carries) if (c.secret === message.secret || c.expiresAt <= now) this.carries.delete(code);
+        let code: string;
+        do code = String(randomInt(10 ** CARRY_CODE_LENGTH)).padStart(CARRY_CODE_LENGTH, "0");
+        while (this.carries.has(code));
+        this.carries.set(code, { secret: message.secret, expiresAt: now + CARRY_TTL_MS });
+        conn.send({ type: "carryCode", code, ttlMs: CARRY_TTL_MS });
+        return null;
+      }
+      case "claim":
+        this.claim(conn, message.code);
+        return null;
     }
+  }
+
+  /** Taşıma kodu girildi: doğruysa anahtar bir kez verilir. Tahmin denemesi adres başına sınırlı. */
+  private claim(conn: Conn, code: string): void {
+    const now = this.now();
+    const ip = conn.ip ?? "?";
+    for (const [key, w] of this.wrongCarry) if (w.until <= now) this.wrongCarry.delete(key);
+    const wrong = this.wrongCarry.get(ip);
+    if (wrong !== undefined && wrong.count >= MAX_WRONG_CARRY) return conn.send({ type: "claimFailed", reason: "tooMany" });
+    const carry = this.carries.get(code);
+    if (carry === undefined || carry.expiresAt <= now) {
+      if (wrong) wrong.count++;
+      else this.wrongCarry.set(ip, { count: 1, until: now + 60 * 60_000 });
+      return conn.send({ type: "claimFailed", reason: "notFound" });
+    }
+    this.carries.delete(code);
+    conn.send({ type: "claimed", secret: carry.secret });
+  }
+
+  /** Oyuncunun puanı değişti: kendisine yeni puanları, izleyenlere yeni liste. */
+  private ratingChanged(id: string): void {
+    const member = this.byId.get(id);
+    if (!member) return;
+    this.sendRatings(member);
+    this.scheduleBroadcast();
+  }
+
+  private sendRatings(member: Member): void {
+    if (this.options.ratings) member.conn.send({ type: "ratings", ratings: this.options.ratings.of(member.id) });
   }
 
   private hello(conn: Conn, message: Extract<LobbyClientMessage, { type: "hello" }>): ErrorCode | null {
@@ -173,6 +230,7 @@ export class Lobby {
     this.members.set(conn, member);
     this.byId.set(member.id, member);
     conn.send({ type: "lobbyWelcome", me: this.publicOf(member) });
+    this.sendRatings(member);
     conn.send({ type: "lobbyCount", count: this.members.size });
     // Bağlantı koptuysa bekleyen teklifler yeniden bildirilir.
     for (const invite of this.invites.values()) {
@@ -235,7 +293,8 @@ export class Lobby {
   }
 
   private publicOf(m: Member): LobbyPlayer {
-    return { id: m.id, code: m.code, name: m.name, status: m.status };
+    const rating = this.options.ratings?.of(m.id);
+    return { id: m.id, code: m.code, name: m.name, status: m.status, ...(rating ? { total: rating.total, title: rating.title } : {}) };
   }
 
   private uniqueId(): string {

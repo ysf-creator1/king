@@ -307,6 +307,11 @@ test("rövanş: iki tarafta da aynı panel; biri ister, öbürü kabul eder, yen
   await loser.getByRole("button", { name: "Pes et" }).click();
   await loser.getByRole("button", { name: "Pes ediyorum, eminim" }).click();
 
+  // Güç puanı: iki yeni oyuncu 1000'den başlar; kazanan aldığını, kaybeden verdiğini görür.
+  await expect(winner.getByTestId("rating-result")).toHaveText(/Güç puanın10\d\d\+\d+/);
+  await expect(loser.getByTestId("rating-result")).toHaveText(/Güç puanın9\d\d[−-]\d+/);
+  if (process.env.SHOTS) for (const [n, page] of [["kazanan", winner], ["kaybeden", loser]] as const) await page.screenshot({ path: `vitrin-sonuc/puan/son-${n}.png` });
+
   // Kazanan da aynı paneli görür; kaybeden ister, kazanana net bir soru çıkar.
   await expect(winner.getByTestId("rematch").getByRole("button", { name: "Tekrar oyna" })).toBeVisible();
   await loser.getByRole("button", { name: "Rövanş iste" }).click();
@@ -318,6 +323,12 @@ test("rövanş: iki tarafta da aynı panel; biri ister, öbürü kabul eder, yen
     await expect(page.getByTestId("rematch-starting")).toHaveCount(0);
     await expect(page.getByRole("dialog")).toHaveCount(0);
   }
+
+  // Rakibin unvanı plakasında; dokununca o oyundaki puanı yazar.
+  await winner.locator("[data-rated]").first().click();
+  await expect(winner.getByRole("dialog")).toContainText(/9\d\d/);
+  await winner.keyboard.press("Escape");
+  await expect(winner.getByRole("dialog")).toHaveCount(0);
 
   // İkinci maçtan sonra biri kalkarsa öbürüne söylenir.
   const second = (await host.getByRole("button", { name: "Pes et" }).isEnabled()) ? host : guest;

@@ -42,6 +42,14 @@
   display: none;
 }
 
+/* Baş harf gizli: unvan rozeti adın üstüne binmesin. */
+.players > [data-rated][data-seat]:not(.corner) {
+  --badge: 24px;
+  --badge-top: -8px;
+  --badge-left: -7px;
+  padding-left: 17px;
+}
+
 .state {
   flex-basis: 100%;
   font-size: calc(13px * var(--table-text));

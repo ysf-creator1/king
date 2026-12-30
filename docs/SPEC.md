@@ -184,7 +184,7 @@ docs/, design/       # belgeler ve tasarım
 - **Protokol:** WebSocket. İstemci → sunucu: `join`, `selectContract`, `playCard`, `ready`. Sunucu → istemci: `view` (güncel PlayerView + yasal hamleler), `event` (hamle olayı, animasyon için), `error`. Mesajlar şema ile doğrulanır; her hamle `legalCards` ile sunucuda yeniden denetlenir.
 - **Bağlantı kopması:** Kopan oyuncunun yerine geçici olarak yapay zekâ oynar (kısa bekleme süresinden sonra); aynı cihazdan dönünce koltuğunu geri alır (oda + koltuk jetonu yerel olarak saklanır).
 - **Sıra süresi:** Ayarlanabilir (örn. 30 sn); süre dolarsa yapay zekâ oynar.
-- **Sunucu:** Node.js, `apps/server`, aynı `@king/engine` ve `@king/ai` paketlerini kullanır. Oda durumu bellekte (ilk sürüm); kalıcı veri yok. Oracle Always Free sunucusunda, Caddy arkasında (`wss://`).
+- **Sunucu:** Node.js, `apps/server`, aynı `@king/engine` ve `@king/ai` paketlerini kullanır. Oda durumu bellekte; kalıcı oyuncu verisi yalnız güç puanlarıdır (`docs/PUAN.md`). Oracle Always Free sunucusunda, Caddy arkasında (`wss://`).
 - **Motor gereksinimleri (M1'den itibaren):** saf ve deterministik `apply(state, action)`; eylemler ve olaylar düz JSON (kartlar `CardId` olarak); `viewFor(state, seat)`.
 - İleride: skor tablosu, istatistiklerin cihazlar arası eşitlenmesi.
 
@@ -213,6 +213,7 @@ docs/, design/       # belgeler ve tasarım
 
 ### Lobi: çevrimiçi oyuncular ve teklifler (15.12.2026, kullanıcı isteği)
 - Ana menüde "● N çevrimiçi" (dokununca liste). Lobi bağlantısı oyun odasından ayrı bir WebSocket'tir (`packages/protocol/src/lobby.ts`, `apps/server/src/lobby.ts`, istemci `apps/web/src/online/lobby.ts` + `lobbyLink.ts`).
+- Güç puanı (30.12.2026): aynı anahtar oda kurarken ve katılırken `player` alanında yalnız sunucuya gider; masadakilere koltuğun puanı ve unvanı (`rating`) gider, anahtar gitmez. Puanlar ve taşıma kodu lobi bağlantısından. Ayrıntı `docs/PUAN.md`.
 - Kimlik: cihazda 128 bitlik anahtar (`king.lobby.secret`); sunucu bundan 5 haneli oyuncu kodunu türetir (sha256). Kod sunucu yeniden başlasa da değişmez, anahtarı bilmeyen o kodla görünemez. Ad yoksa "Oyuncu-48213" görünür. Aynı anahtar ikinci kez bağlanırsa eskisi düşer.
 - Durum: Müsait / Müsait, masada bekliyor / Meşgul. Bilgisayara karşı oynayan da meşguldür. Meşgule davet gider (17.12.2026); oyununun önüne pencere açılmaz, masadaki mektup simgesi uyarır.
 - Teklif = gönderenin oturduğu odaya çağrı; sunucu koltuk jetonuyla gönderenin o odada olduğunu ve boş koltuk kaldığını doğrular. Odada değilsen oda kendiliğinden kurulur (seçili masa kuralları, Orta yapay zekâ, 30 sn). Davet 10 dk bekler (`INVITE_TTL_MS`), oda kapanınca ya da oyun başlayınca düşer; en çok 8 bekleyen davet. Davetin alıcısı koparsa 60 sn beklenir; dönünce davetler yeniden bildirilir. Kabul eden odaya katılır: bilgisayara karşı oyunu kayıtlı kalır, süren çevrimiçi oyunu varsa önce sorulur.

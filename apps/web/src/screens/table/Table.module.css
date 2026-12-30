@@ -530,6 +530,11 @@
   transition: box-shadow 200ms ease-out;
 }
 
+/* Kendi plakamda baş harf yok: unvan rozeti adın üstüne binmesin. */
+.myPlate[data-rated] {
+  padding-left: 22px;
+}
+
 /* Çay bardağı "Sıra sende"nin üstüne binmesin. */
 .myPlate[data-starter] {
   padding-right: 20px;

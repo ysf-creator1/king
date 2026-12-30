@@ -6,7 +6,7 @@ import type { OnlineModuleTable as TableState } from "../../online/store";
 import { useOnline, useOnlineStore } from "../../online/useOnline";
 import { ModuleTable } from "../tables/ModuleTable";
 import { IdleBanner, useRejectNotice } from "./OnlineExtras";
-import { botSeats, OnlineMenu, seatCharacters, seatNames } from "./OnlineTable";
+import { botSeats, OnlineMenu, seatCharacters, seatNames, seatRating } from "./OnlineTable";
 import { RematchPanel } from "./Rematch";
 
 const t = strings.online;
@@ -41,6 +41,7 @@ export function OnlineModuleTable({ room, table, mySeat }: { room: ModuleRoomInf
         },
         timer: deadline !== null && wait === "turn" ? { seats: pending, deadline } : null,
         character: (seat) => characters[seat] ?? null,
+        rated: { game: room.game, of: (seat) => seatRating(room.seats[seat]) },
       }}
       canAct={wait === "turn" && pending.includes(mySeat)}
       settings={settings}

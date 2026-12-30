@@ -7,8 +7,9 @@
  * - Bağlı oyuncu kalmayınca oyun durur; oda `idleMs` sonra kapanır.
  */
 import { VOICE_MAX_SEATS } from "@king/protocol";
-import type { BotLevel, GameClientMessage as ClientMessage, ErrorCode, GameKind, RoomInfo, RoomPhase, SeatStatus, ServerMessage, TurnSeconds } from "@king/protocol";
+import type { BotLevel, GameClientMessage as ClientMessage, ErrorCode, GameKind, RatingChange, RoomInfo, RoomPhase, SeatStatus, ServerMessage, TurnSeconds } from "@king/protocol";
 import type { BotDecider } from "./bots.js";
+import type { Ratings, SeatResult } from "./ratings.js";
 
 /** Bir istemci bağlantısı (WebSocket ya da testte sahte). */
 export interface Conn {
@@ -80,6 +81,8 @@ export interface BaseRoomOptions {
   readonly onClose?: (room: BaseRoom) => void;
   /** Oyun başladı: artık yeni oyuncu katılamaz. */
   readonly onStart?: (room: BaseRoom) => void;
+  /** Güç puanları; yoksa partiler puana sayılmaz. */
+  readonly ratings?: Ratings;
 }
 
 export interface HumanSeat {
@@ -94,6 +97,8 @@ export interface HumanSeat {
   left: boolean;
   /** Bu oyuncuya yakın saatlerde sorulanlar (kendi cihazından), eskiden yeniye. */
   readonly seen: readonly string[];
+  /** Oyuncu kimliği (cihaz anahtarından); eski uygulamada null, partisi puana sayılmaz. */
+  readonly player: string | null;
 }
 
 export type SeatSlot = { readonly kind: "empty" } | { readonly kind: "bot" } | HumanSeat;
@@ -143,6 +148,12 @@ export abstract class BaseRoom {
   protected series: number[];
   /** Bu odada biten parti sayısı. */
   private matches = 0;
+  private readonly ratings: Ratings | null;
+  /** Bu partide masadan kalkanlar, kalkış sırasıyla (güç puanında yenilmiş sayılırlar). */
+  private readonly quits: number[] = [];
+  /** Bu parti güç puanına işlendi mi ve sonucu. */
+  private settledRating = false;
+  private changes: readonly (RatingChange | null)[] | null = null;
   /** Parti bitince "bir maç daha" diyen koltuklar. */
   private readonly rematchAsks = new Set<number>();
   /** Yeni partinin başlayacağı an ve zamanlayıcısı (herkes kabul etti ya da kalanlar bekleniyor). */
@@ -161,6 +172,7 @@ export abstract class BaseRoom {
     this.token = options.token;
     this.onClose = options.onClose ?? (() => {});
     this.onStart = options.onStart ?? (() => {});
+    this.ratings = options.ratings ?? null;
     this.seats = Array.from({ length: players }, () => EMPTY);
     this.series = Array.from({ length: players }, () => 0);
   }
@@ -186,6 +198,10 @@ export abstract class BaseRoom {
   /** `seat`teki oyuncu bağlıysa güncel görüşünü gönderir. */
   protected abstract sendGameTo(seat: number): void;
   abstract info(): RoomInfo;
+  /** Koltuğun takımı (eşli oyunda); yoksa koltuğun kendisi. */
+  protected teamOf(seat: number): number {
+    return seat;
+  }
 
   // ------------------------------------------------------------ giriş, çıkış, bağlantı
 
@@ -195,7 +211,7 @@ export abstract class BaseRoom {
   }
 
   /** Lobide ilk boş koltuğa oturur (açık odada gerekirse koltuk eklenir). İlk oturan kurucudur. */
-  join(conn: Conn, name: string, seen: readonly string[] = []): number | ErrorCode {
+  join(conn: Conn, name: string, seen: readonly string[] = [], player: string | null = null): number | ErrorCode {
     if (this.closed) return "notFound";
     if (this.phase !== "lobby") return "notAllowed";
     if (conn.ip !== undefined && this.kicked.has(conn.ip)) return "kicked";
@@ -203,9 +219,10 @@ export abstract class BaseRoom {
     if (seat === -1 && this.openMax !== null && this.seats.length < this.openMax) seat = this.seats.length;
     if (seat === -1) return "full";
     const token = this.token();
-    this.seats[seat] = { kind: "human", name, token, conn, graceTimer: null, away: false, left: false, seen };
+    this.seats[seat] = { kind: "human", name, token, conn, graceTimer: null, away: false, left: false, seen, player };
     if (this.humans().length === 1) this.host = seat;
     conn.send({ type: "welcome", code: this.code, seat, token });
+    this.sendRatings(seat);
     this.connectionsChanged();
     this.sendRoomSoon(conn);
     if (this.hasGame) this.sendGameTo(seat);
@@ -313,6 +330,7 @@ export abstract class BaseRoom {
     if (this.phase === "lobby") {
       this.seats[seat] = EMPTY;
     } else {
+      if (this.phase === "playing") this.quits.push(seat);
       slot.left = true;
       slot.away = true;
       slot.token = null;
@@ -326,6 +344,7 @@ export abstract class BaseRoom {
       this.close();
       return;
     }
+    if (others.length === 0 && this.phase === "playing") this.settleRating(null);
     if (seat === this.host && others.length > 0) this.host = others[0]!;
     this.connectionsChanged();
     this.sendRoomSoon();
@@ -359,6 +378,8 @@ export abstract class BaseRoom {
   /** Odayı kapatır: bağlı herkese haber verilir. */
   close(reason: "expired" | "error" = "expired"): void {
     if (this.closed) return;
+    // Yarıda kalan parti: yalnız masadan kalkanlar yenilmiş sayılır.
+    if (reason === "expired" && this.phase === "playing" && this.quits.length > 0) this.settleRating(null);
     this.closed = true;
     this.clearStep();
     this.clearRematch();
@@ -464,7 +485,7 @@ export abstract class BaseRoom {
     if (this.phase !== "lobby") return "notAllowed";
     if (this.openMax !== null) this.compact();
     else this.seats = this.seats.map((s) => (s.kind === "empty" ? { kind: "bot" } : s));
-    this.newGame();
+    this.beginMatch();
     this.onStart(this);
     return null;
   }
@@ -553,6 +574,13 @@ export abstract class BaseRoom {
     if (this.openMax !== null) this.compact();
     this.rematchAsks.clear();
     this.strikes.clear();
+    this.beginMatch();
+  }
+
+  private beginMatch(): void {
+    this.quits.length = 0;
+    this.settledRating = false;
+    this.changes = null;
     this.newGame();
   }
 
@@ -633,19 +661,45 @@ export abstract class BaseRoom {
     }
   }
 
-  /** Parti bitti: kazananları seriye yazar (rövanş skoru). */
-  protected recordWinners(winners: readonly number[]): void {
+  /**
+   * Partiyi güç puanına işler (bir kez). `places`: koltuk başına sıralama; parti yarıda kaldıysa null, o zaman
+   * yalnız masadan kalkanlar kalanlara yenilmiş sayılır.
+   */
+  private settleRating(places: readonly number[] | null): void {
+    if (this.settledRating || this.ratings === null) return;
+    this.settledRating = true;
+    const results = this.seats.map((slot, seat): SeatResult => {
+      const human = slot.kind === "human";
+      const quit = this.quits.indexOf(seat);
+      return { id: human ? slot.player : null, bot: human ? null : this.botLevel, team: this.teamOf(seat), place: places?.[seat] ?? null, quit: quit === -1 ? null : quit, away: human && slot.away };
+    });
+    this.changes = this.ratings.settle(this.kind, results);
+    this.changes?.forEach((change, seat) => {
+      if (change !== null) this.sendRatings(seat);
+    });
+  }
+
+  /** Oyuncunun kendi puanlarını kendisine gönderir. */
+  private sendRatings(seat: number): void {
+    const slot = this.seats[seat];
+    if (this.ratings !== null && slot?.kind === "human" && slot.player !== null) slot.conn?.send({ type: "ratings", ratings: this.ratings.of(slot.player) });
+  }
+
+  /** Parti bitti: kazananları seriye (rövanş skoru) ve sıralamayı güç puanına yazar. */
+  protected recordResult(winners: readonly number[], places: readonly number[]): void {
+    this.settleRating(places);
     this.matches++;
     for (const seat of winners) if (seat >= 0 && seat < this.series.length) this.series[seat]!++;
   }
 
   /** Oda bilgisinin oyundan bağımsız ek alanları. */
-  protected extraInfo(): { series: readonly number[]; matches: number; rematchAsks: readonly number[]; rematchMs: number | null } {
+  protected extraInfo(): { series: readonly number[]; matches: number; rematchAsks: readonly number[]; rematchMs: number | null; changes?: readonly (RatingChange | null)[] } {
     return {
       series: [...this.series],
       matches: this.matches,
       rematchAsks: [...this.rematchAsks],
       rematchMs: this.rematchAt === null ? null : Math.max(0, this.rematchAt - this.now()),
+      ...(this.changes !== null ? { changes: this.changes } : {}),
     };
   }
 
@@ -692,7 +746,7 @@ export abstract class BaseRoom {
 
   protected seatStatuses(): SeatStatus[] {
     return this.seats.map((slot): SeatStatus => {
-      if (slot.kind === "human") return { kind: "human", name: slot.name, connected: slot.conn !== null, away: slot.away, ...(slot.left ? { left: true } : {}) };
+      if (slot.kind === "human") return { kind: "human", name: slot.name, connected: slot.conn !== null, away: slot.away, ...(slot.left ? { left: true } : {}), ...(this.ratings !== null && slot.player !== null ? { rating: this.ratings.seat(slot.player, this.kind) } : {}) };
       if (slot.kind === "bot") return { kind: "bot", level: this.botLevel };
       return { kind: "empty" };
     });

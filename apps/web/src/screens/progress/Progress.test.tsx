@@ -53,10 +53,10 @@ describe("kademeler ve rozetler", () => {
     const { store } = setup([win(1), win(2), win(3), win(4), win(5)]);
     act(() => store.getState().openGame("okey"));
     const row = screen.getByTestId("rank-row");
-    expect(row).toHaveAttribute("data-rank", "kalfa");
-    expect(row).toHaveTextContent(format(t.nextUsta, { have: 5, need: 15 }));
+    expect(row).toHaveAttribute("data-rank", "gedikli");
+    expect(row).toHaveTextContent(format(t.nextMasaKurdu, { have: 5, need: 15 }));
     act(() => store.getState().openGame("batak"));
-    expect(screen.getByTestId("rank-row")).toHaveTextContent(format(t.nextKalfa, { have: 0, need: 5 }));
+    expect(screen.getByTestId("rank-row")).toHaveTextContent(format(t.nextGedikli, { have: 0, need: 5 }));
   });
 
   it("yeni maç bitince kısa bildirim çıkar ve kendiliğinden kaybolur", () => {

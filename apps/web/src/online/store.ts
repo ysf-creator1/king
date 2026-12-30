@@ -30,6 +30,8 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import type { HeldTrick, ScoreFlash } from "../game/store";
 import { checkForUpdateNow } from "../pwa/update";
 import { recentQuestions } from "../tables/recentQuestions";
+import { deviceSecret } from "./device";
+import { receiveRatings } from "./ratingStore";
 
 /** Uygulama bundan uzun süre arka planda kaldıysa öne gelince bağlantı yenilenir. */
 const RESUME_AFTER_HIDDEN_MS = 15_000;
@@ -402,6 +404,9 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
             },
           });
           return;
+        case "ratings":
+          receiveRatings(message.ratings);
+          return;
         case "voice":
           if (get().session === null) return;
           set({ voiceIn: { id: ++voiceId, seat: message.seat, audio: message.audio, mime: message.mime, ms: message.ms } });
@@ -490,12 +495,12 @@ export function createOnlineStore(deps: OnlineDeps): OnlineStore {
 
       create(options) {
         rememberName(options.name);
-        enter({ type: "create", v: PROTOCOL_VERSION, gv: GAME_VERSIONS, ...options, ...seen() });
+        enter({ type: "create", v: PROTOCOL_VERSION, gv: GAME_VERSIONS, ...options, ...seen(), player: deviceSecret(storage) });
       },
 
       join(code, name) {
         rememberName(name);
-        enter({ type: "join", v: PROTOCOL_VERSION, gv: GAME_VERSIONS, code, name, ...seen() });
+        enter({ type: "join", v: PROTOCOL_VERSION, gv: GAME_VERSIONS, code, name, ...seen(), player: deviceSecret(storage) });
       },
 
       resume() {

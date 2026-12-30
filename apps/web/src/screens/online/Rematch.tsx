@@ -7,6 +7,7 @@ import { format, strings } from "../../i18n";
 import { openMax } from "../../online/lobbyLink";
 import { rematchInfo, type RematchInfo } from "../../online/rematch";
 import { useOnline, useOnlineStore } from "../../online/useOnline";
+import { Delta, RatingResult } from "../rating/Rating";
 import s from "./Rematch.module.css";
 
 const t = strings.online.rematch;
@@ -94,6 +95,7 @@ export function RematchPanel({ room, mySeat, names, winners, onLeave }: RematchP
 
   return (
     <section className={s.panel} data-step={step} data-testid="rematch" aria-label={t.label}>
+      {room.changes?.[mySeat] && <RatingResult change={room.changes[mySeat]} />}
       {room.seats.length > FACES ? (
         <p className={s.crowd}>
           <b>{format(t.crowdReady, { n: info.seats.filter((x) => x === "ready").length, total: info.seats.filter((x) => x === "ready" || x === "deciding").length })}</b> {t.crowdReadyHint}
@@ -146,6 +148,7 @@ function Seats({ room, mySeat, names, info }: { room: RoomInfo; mySeat: number; 
         {initial(names[seat]!)}
       </span>
       <span className={s.name}>{shortName(seat)}</span>
+      {seat !== mySeat && room.changes?.[seat] && <Delta n={room.changes[seat].delta} />}
       {!duel && <span className={s.wins}>{format(t.wins, { n: wins[seat] ?? 0 })}</span>}
       <span className={s.state}>{note(seat)}</span>
     </li>

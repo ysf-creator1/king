@@ -62,6 +62,7 @@
 
 /* Kendi plakam yerine küçük hap (taş masaları). */
 .meChip {
+  position: relative;
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -84,6 +85,14 @@
 .liveCount {
   font-weight: 600;
   color: var(--color-text-muted);
+}
+
+/* Unvan rozeti hapın başında: sayının üstüne binmesin. */
+.meChip[data-rated] {
+  --badge: 24px;
+  --badge-top: -8px;
+  --badge-left: -7px;
+  padding-left: 20px;
 }
 
 .meChipTurn {
@@ -447,6 +456,13 @@
 .plateCompact .plateScore,
 .plateCompact .plateText > * {
   font-size: calc(13px * var(--table-text));
+}
+
+.plateCompact,
+.plateLine {
+  --badge: 25px;
+  --badge-top: -10px;
+  --badge-left: -9px;
 }
 
 /* Küçük plakada çay bardağı küçülür ve yanında yer açılır: yazıya binmesin. */

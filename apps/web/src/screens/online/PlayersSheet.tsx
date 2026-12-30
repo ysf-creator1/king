@@ -11,6 +11,7 @@ import { useLobby, useLobbyStore } from "../../online/useLobby";
 import { useOnline, useOnlineStore } from "../../online/useOnline";
 import { GameEmblem } from "../../components/GameEmblem";
 import { gameInfo } from "../../games/catalog";
+import { InlineBadge, RatingLink, RatingsSheet } from "../rating/Rating";
 import { useTablesStore } from "../../tables/useTables";
 import o from "./Online.module.css";
 import s from "./Players.module.css";
@@ -32,6 +33,7 @@ export function PlayersSheet({ onClose }: { onClose(): void }) {
   const [picking, setPicking] = useState<LobbyPlayer | null>(null);
   /** Seçilen oyun: davetten önce ayarları gösterilir. */
   const [setup, setSetup] = useState<GameKind | null>(null);
+  const [ratings, setRatings] = useState(false);
   const status = useLobby((st) => st.status);
   const me = useLobby((st) => st.me);
   const count = useLobby((st) => st.count);
@@ -84,6 +86,8 @@ export function PlayersSheet({ onClose }: { onClose(): void }) {
     );
   }
 
+  if (ratings) return <RatingsSheet key="ratings" onClose={() => setRatings(false)} />;
+
   return (
     <Sheet title={t.title} subtitle={count === null ? t.connecting : format(t.subtitle, { n: count })} onClose={onClose} fixed>
       <form
@@ -113,6 +117,8 @@ export function PlayersSheet({ onClose }: { onClose(): void }) {
           </span>
         </label>
       </form>
+
+      <RatingLink onOpen={() => setRatings(true)} />
 
       {inGame && <p className={s.note}>{t.inGame}</p>}
       {!inGame && full && <p className={s.note}>{t.roomFull}</p>}
@@ -165,12 +171,14 @@ function PlayerRow({
       </span>
       <span className={f.rowText}>
         <span className={f.rowName}>
+          <InlineBadge title={player.title} />
           {name}
           {player.name !== null && <span className={s.code}> {format(t.code, { code: player.code })}</span>}
         </span>
         <span className={f.rowHint}>
           <span className={[s.dot, s[player.status]].join(" ")} aria-hidden="true" />
           {t.status[player.status]}
+          {player.total !== undefined && ` · ${format(strings.rating.totalPoints, { n: player.total })}`}
           {outgoing && <span className={s.result}> · {outgoingText(outgoing)}</span>}
         </span>
       </span>

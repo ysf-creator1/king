@@ -8,6 +8,8 @@ import type { BaseRoom, BaseRoomOptions, Conn, RoomTiming } from "./baseRoom.js"
 import { moduleOf, type BotDecider } from "./bots.js";
 import { ModuleRoom } from "./moduleRoom.js";
 import { Room } from "./room.js";
+import { playerId } from "./lobby.js";
+import type { Ratings } from "./ratings.js";
 
 export interface ManagerOptions {
   readonly decide: BotDecider;
@@ -22,6 +24,8 @@ export interface ManagerOptions {
   readonly maxRoomsPerIp?: number;
   /** Sunucunun oyun sürümleri (testte değiştirilebilir). */
   readonly gameVersions?: Readonly<Record<GameKind, string>>;
+  /** Güç puanları. */
+  readonly ratings?: Ratings;
 }
 
 /** Bir adresin varsayılan oda sınırı. */
@@ -126,17 +130,18 @@ export class RoomManager {
   private enter(conn: Conn, message: Extract<ClientMessage, { type: "create" | "join" | "resume" }>): ErrorCode | null {
     let room: BaseRoom | null | undefined;
     let result: number | ErrorCode;
+    const player = message.type !== "resume" && message.player !== undefined ? playerId(message.player) : null;
     if (message.type === "create") {
       if (this.rooms.size >= (this.options.maxRooms ?? 500)) return "serverFull";
       if (conn.ip !== undefined && [...this.creators.values()].filter((ip) => ip === conn.ip).length >= (this.options.maxRoomsPerIp ?? MAX_ROOMS_PER_IP)) return "tooMany";
       room = this.createRoom(message);
       if (room === null) return "badMessage";
       if (conn.ip !== undefined) this.creators.set(room, conn.ip);
-      result = room.join(conn, message.name, message.seen);
+      result = room.join(conn, message.name, message.seen, player);
     } else {
       room = this.rooms.get(message.code);
       if (!room) return message.type === "resume" ? "badToken" : "notFound";
-      result = message.type === "join" ? room.join(conn, message.name, message.seen) : room.resume(conn, message.token);
+      result = message.type === "join" ? room.join(conn, message.name, message.seen, player) : room.resume(conn, message.token);
     }
     if (typeof result === "string") return result;
     // Aynı koltuğu tutan eski bağlantı (yeniden bağlanma) artık bu odaya bağlı değil.
@@ -156,6 +161,7 @@ export class RoomManager {
       token: this.options.token,
       ...(this.options.timing ? { timing: this.options.timing } : {}),
       ...(this.options.now ? { now: this.options.now } : {}),
+      ...(this.options.ratings ? { ratings: this.options.ratings } : {}),
       onStart: (started) => this.options.onRoomClosedToJoin?.(started.code),
       onClose: (closed) => {
         this.options.onRoomClosedToJoin?.(closed.code);

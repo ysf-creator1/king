@@ -33,6 +33,7 @@ import {
   type LobbyServerMessage,
   type ModuleGameKind,
 } from "./lobby.js";
+import { normalizeCarryCode, readRatings, type RatingChange, type SeatRating } from "./rating.js";
 import { isReactionId, type ReactionId } from "./reactions.js";
 
 /** İstemci ile sunucu aynı sürümü konuşmazsa sunucu `version` hatası verir (sayfa yenilenmeli). */
@@ -81,6 +82,8 @@ interface CreateCommon {
   readonly turnSeconds: TurnSeconds;
   /** Bu oyuncuya yakın saatlerde sorulanlar, eskiden yeniye (kelime yarışı): oda bunları yeniden sormaz. */
   readonly seen?: readonly string[];
+  /** Cihaz anahtarı (lobidekiyle aynı): güç puanı bu kimliğe yazılır. Başka oyuncuya hiç gitmez. */
+  readonly player?: string;
 }
 
 /** Yeni oyunların masa ayarları: ilkel değerler. Geçerliliğini oyunun modülü denetler (sunucu). */
@@ -89,7 +92,7 @@ export type ModuleRules = Readonly<Record<string, string | number | boolean>>;
 export type GameClientMessage =
   | (CreateCommon & { readonly game: "king"; readonly rules: TableRules })
   | (CreateCommon & { readonly game: ModuleGameKind; readonly rules: ModuleRules; readonly players: number })
-  | { readonly type: "join"; readonly v: number; readonly gv?: GameVersionMap; readonly code: string; readonly name: string; readonly seen?: readonly string[] }
+  | { readonly type: "join"; readonly v: number; readonly gv?: GameVersionMap; readonly code: string; readonly name: string; readonly seen?: readonly string[]; readonly player?: string }
   /** Kopan bağlantıdan sonra aynı koltuğa dönüş (jeton cihazda saklanır). */
   | { readonly type: "resume"; readonly v: number; readonly gv?: GameVersionMap; readonly code: string; readonly token: string }
   /** Kurucu, oyun başlamadan bir oyuncuyu masadan çıkarır; çıkarılan bu odaya yeniden giremez. */
@@ -135,6 +138,8 @@ export type SeatStatus =
       readonly away: boolean;
       /** Oyuncu odadan kesin çıktı (dönmeyecek). */
       readonly left?: boolean;
+      /** Güç puanı (kimliği bilinen oyuncuda). */
+      readonly rating?: SeatRating;
     }
   | { readonly kind: "bot"; readonly level: BotLevel };
 
@@ -154,6 +159,8 @@ interface RoomCommon {
   readonly rematchAsks?: readonly number[];
   /** Yeni partinin başlamasına kalan süre (ms); henüz belli değilse null. */
   readonly rematchMs?: number | null;
+  /** Biten partide koltuk başına güç puanı değişimi; sayılmayan koltukta null, sayılmayan partide alan yok. */
+  readonly changes?: readonly (RatingChange | null)[];
 }
 
 export interface KingRoomInfo extends RoomCommon {
@@ -328,6 +335,8 @@ const gvOf = (v: unknown): { gv?: GameVersionMap } => {
 const seenOf = (v: unknown): { seen?: readonly string[] } =>
   Array.isArray(v) && v.length > 0 && v.length <= MAX_SEEN && v.every((x) => typeof x === "string" && x.length <= 12) ? { seen: v as string[] } : {};
 
+const playerOf = (v: unknown): { player?: string } => (isLobbySecret(v) ? { player: v } : {});
+
 const isSeat = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0 && v < MAX_SEATS;
 
 const isToken = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{32}$/.test(v);
@@ -363,7 +372,7 @@ export function parseClientMessage(data: string): ClientMessage | null {
       const game: unknown = raw.game ?? "king";
       if (!versioned || name === null || !oneOf<GameKind>(game, GAME_KINDS)) return null;
       if (!oneOf(raw.botLevel, BOT_LEVELS) || !oneOf(raw.turnSeconds, TURN_SECONDS)) return null;
-      const common = { type: "create", v, ...gvOf(raw.gv), name, botLevel: raw.botLevel, turnSeconds: raw.turnSeconds, ...seenOf(raw.seen) } as const;
+      const common = { type: "create", v, ...gvOf(raw.gv), name, botLevel: raw.botLevel, turnSeconds: raw.turnSeconds, ...seenOf(raw.seen), ...playerOf(raw.player) } as const;
       if (game === "king") {
         const rules = sanitizeRules(raw.rules);
         return rules === null ? null : { ...common, game, rules };
@@ -378,7 +387,7 @@ export function parseClientMessage(data: string): ClientMessage | null {
       const name = cleanName(raw.name);
       const code = normalizeCode(raw.code);
       if (!versioned || name === null || code === null) return null;
-      return { type: "join", v, ...gvOf(raw.gv), code, name, ...seenOf(raw.seen) };
+      return { type: "join", v, ...gvOf(raw.gv), code, name, ...seenOf(raw.seen), ...playerOf(raw.player) };
     }
     case "resume": {
       const code = normalizeCode(raw.code);
@@ -418,6 +427,12 @@ export function parseClientMessage(data: string): ClientMessage | null {
       return isLobbyId(raw.invite) && typeof raw.accept === "boolean" ? { type: "inviteReply", invite: raw.invite, accept: raw.accept } : null;
     case "inviteCancel":
       return isLobbyId(raw.invite) ? { type: "inviteCancel", invite: raw.invite } : null;
+    case "carry":
+      return isLobbySecret(raw.secret) ? { type: "carry", secret: raw.secret } : null;
+    case "claim": {
+      const code = normalizeCarryCode(raw.code);
+      return code === null ? null : { type: "claim", code };
+    }
     case "voice": {
       const { audio, mime, ms } = raw;
       if (typeof audio !== "string" || audio.length === 0 || audio.length > VOICE_MAX_AUDIO_CHARS || !isBase64(audio)) return null;
@@ -485,9 +500,20 @@ export function parseServerMessage(data: unknown): ServerMessage | null {
     case "inviteSent":
     case "inviteResult":
       return typeof raw.invite === "string" ? (raw as ServerMessage) : null;
+    case "ratings": {
+      const ratings = readRatings(raw.ratings);
+      return ratings === null ? null : { type: "ratings", ratings };
+    }
+    case "carryCode":
+      return normalizeCarryCode(raw.code) !== null && typeof raw.ttlMs === "number" ? (raw as ServerMessage) : null;
+    case "claimed":
+      return isLobbySecret(raw.secret) ? { type: "claimed", secret: raw.secret } : null;
+    case "claimFailed":
+      return raw.reason === "tooMany" || raw.reason === "notFound" ? { type: "claimFailed", reason: raw.reason } : null;
   }
 }
 export * from "./rotate.js";
 export * from "./reactions.js";
 export * from "./gameVersions.js";
 export * from "./lobby.js";
+export * from "./rating.js";

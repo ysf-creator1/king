@@ -105,7 +105,7 @@ describe("çevrimiçi depo", () => {
     store.getState().join("123456", "Ben");
     expect(store.getState().status).toBe("connecting");
     socket().accept();
-    expect(socket().sent).toEqual([{ type: "join", v: PROTOCOL_VERSION, gv: GAME_VERSIONS, code: "123456", name: "Ben" }]);
+    expect(socket().sent).toEqual([{ type: "join", v: PROTOCOL_VERSION, gv: GAME_VERSIONS, code: "123456", name: "Ben", player: expect.stringMatching(/^[0-9a-f]{32}$/) as string }]);
     socket().receive({ type: "welcome", code: "123456", seat: 2, token: TOKEN });
     expect(store.getState().status).toBe("online");
     expect(store.getState().session).toEqual({ code: "123456", seat: 2, token: TOKEN });

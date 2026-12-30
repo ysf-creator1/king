@@ -12,6 +12,7 @@ import { WebSocket, WebSocketServer } from "ws";
 import type { BotDecider } from "./bots.js";
 import { Lobby } from "./lobby.js";
 import type { Conn, RoomTiming } from "./baseRoom.js";
+import { Ratings } from "./ratings.js";
 import { RoomManager } from "./rooms.js";
 import { createFeedback, type Feedback, type FeedbackOptions } from "./feedback.js";
 import { createUsage, type Usage, type UsageOptions } from "./usage.js";
@@ -40,6 +41,8 @@ export interface ServerOptions {
   readonly usage?: Omit<UsageOptions, "allowedOrigins">;
   /** "Dayı'ya söyle" notları ve defter (`/api/not`, `/api/defter`, feedback.ts); verilmezse kapalı. */
   readonly feedback?: Omit<FeedbackOptions, "allowedOrigins">;
+  /** Güç puanlarının dosyası (ratings.ts); verilmezse puanlar yalnız bellekte. */
+  readonly ratingsFile?: string;
 }
 
 export interface KingServer {
@@ -80,7 +83,9 @@ const RANDOM_RANGE = 2 ** 48 - 1;
 const secureRandom = () => randomInt(0, RANDOM_RANGE) / RANDOM_RANGE;
 
 export async function startServer(options: ServerOptions): Promise<KingServer> {
+  const ratings = new Ratings({ file: options.ratingsFile ?? null });
   const manager = new RoomManager({
+    ratings,
     decide: options.decide,
     random: options.random ?? secureRandom,
     token: () => randomBytes(16).toString("hex"),
@@ -91,6 +96,7 @@ export async function startServer(options: ServerOptions): Promise<KingServer> {
   });
   const lobby: Lobby = new Lobby({
     id: () => randomBytes(8).toString("hex"),
+    ratings,
     acceptsInvite: (room, token) => manager.acceptsInvite(room, token),
     ...options.lobby,
   });
@@ -229,6 +235,7 @@ export async function startServer(options: ServerOptions): Promise<KingServer> {
       feedback?.close();
       lobby.close();
       manager.closeAll();
+      ratings.flush();
       for (const ws of wss.clients) ws.terminate();
       await new Promise<void>((resolve) => wss.close(() => resolve()));
       await new Promise<void>((resolve) => http.close(() => resolve()));

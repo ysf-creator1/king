@@ -103,15 +103,21 @@ Komuttan sonra:
   oturur (dağıtımın tohumundan; kayıtta `cast`). Karakter yalnız tepki tonunu/sıklığını ve hamle temposunu belirler;
   oyun gücü seviyeden gelir. Plakaya dokununca karakter kartı (lakap, tavır, onunla maçların). Çevrimiçi yapay zekâ
   adları da karakter adlarıdır. King'de rakip seviyesi satırları "Sağdaki/Karşıdaki/Soldaki rakip".
-- **Kademe** (her oyunda ayrı, `progress/progress.ts`): Çırak → Kalfa (Orta ya da Zor'a karşı 5 galibiyet) →
-  Usta (Zor'a karşı 15) → Pir (Zor'a karşı 40); şans oyunlarında bütün galibiyetler. King'de seviye en zayıf rakip.
+- **Kademe** (her oyunda ayrı, `progress/progress.ts`): Çaylak → Gedikli (Orta ya da Zor'a karşı 5 galibiyet) →
+  Masa Kurdu (Zor'a karşı 15) → Baş Köşe (Zor'a karşı 40); şans oyunlarında bütün galibiyetler. King'de seviye en zayıf rakip.
 - **Rozetler** (19, cihazda, `king.progress`): İlk çay, Müdavim, Kibar oyuncu, Seri başı, Durdurulamaz, Zor lokma,
   Çok yönlü, Ocakçı, Kâğıtçı, Taşçı, Zarcı, Hamleci, Söz ustası, Rövanşçı, Gece kuşu, Usta eli, Pir, Masa sahibi, Sohbet ehli.
   Kumar çağrışımı, satın alma, şans kutusu yok. Sayılar sonuç listelerinden ayrı birikir (listeler 500/300 ile
   sınırlı); ilk açılışta eski sonuçlardan sessizce doldurulur. Yeni rozet/kademe maç bitince üstte kısa bildirim.
 - Nerede: ana ekranda madalya düğmesi, oyun sayfasında kademe satırı. Vitrin `31_Kademe` bunları çeker.
-- Sonra (yapılmadı): oyuna özgü rozetler (Pişti ustası, Mars, Çifte okey), çevrimiçi maçların sayılması, rakibin
-  kademesini çevrimiçinde göstermek.
+  (30.12.2026'ya kadar adları Çırak, Kalfa, Usta, Pir'di; bu adlar artık çevrimiçi unvanların.)
+- Sonra (yapılmadı): oyuna özgü rozetler (Pişti ustası, Mars, Çifte okey).
+
+## Güç puanı ve unvanlar (30.12.2026)
+
+Çevrimiçi maçlarda her oyun için ayrı güç puanı, hepsinden bir toplam puan. Unvanlar Çırak (tabure), Kalfa (sandalye),
+Usta (koltuk), Pir (taht); puan düşünce unvan da düşer. Masada rozet plakanın köşesinde, sayı dokununca. Kurallar,
+saklama ve taşıma kodu: `docs/PUAN.md`. Yapılmadı: unvanla açılan kart arkaları ya da masa örtüleri.
 
 ## Altı yeni oyun (23.12.2026)
 

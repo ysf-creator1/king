@@ -8,6 +8,8 @@
  * anahtarı bilmeyen başkası o kodla görünemez. Hesap, e-posta ya da konum yoktur.
  */
 
+import type { Ratings, TitleIndex } from "./rating.js";
+
 /** Çevrimiçi oynanabilen oyunlar. "king" dışındakiler `@king/games` modülleridir (kimlikler aynı). */
 export const GAME_KINDS = ["king", "okey", "yuzBir", "batak", "tavla", "pisti", "pisYedili", "papazKimde", "ucBesSekiz", "turnuvaTavla", "kizTavlasi", "perisan", "dama", "satranc", "domino", "kastet", "kelimeDizme", "kelimeYarisi", "ucluBatak", "wordRace"] as const;
 export type GameKind = (typeof GAME_KINDS)[number];
@@ -36,6 +38,9 @@ export interface LobbyPlayer {
   /** Takma ad; yoksa ekranda "Oyuncu #kod" gösterilir. */
   readonly name: string | null;
   readonly status: PlayerStatus;
+  /** Toplam güç puanı ve unvanı (rating.ts). Eski sunucuda yok. */
+  readonly total?: number;
+  readonly title?: TitleIndex;
 }
 
 export interface InviteInfo {
@@ -64,7 +69,11 @@ export type LobbyClientMessage =
   /** Teklif: gönderenin oturduğu odaya çağrı. Koltuk jetonu, gönderenin gerçekten o odada olduğunu kanıtlar. */
   | { readonly type: "invite"; readonly to: string; readonly game: GameKind; readonly room: string; readonly token: string }
   | { readonly type: "inviteReply"; readonly invite: string; readonly accept: boolean }
-  | { readonly type: "inviteCancel"; readonly invite: string };
+  | { readonly type: "inviteCancel"; readonly invite: string }
+  /** Puanı başka telefona taşımak için tek kullanımlık kod ister. */
+  | { readonly type: "carry"; readonly secret: string }
+  /** Başka telefonun taşıma kodunu girer: yanıt `claimed` ya da hata. */
+  | { readonly type: "claim"; readonly code: string };
 
 export type LobbyServerMessage =
   | { readonly type: "lobbyWelcome"; readonly me: LobbyPlayer }
@@ -79,10 +88,17 @@ export type LobbyServerMessage =
   /** Gönderdiğin teklif iletildi. */
   | { readonly type: "inviteSent"; readonly invite: string; readonly to: LobbyPlayer }
   /** Gönderdiğin teklifin sonucu. */
-  | { readonly type: "inviteResult"; readonly invite: string; readonly to: string; readonly result: InviteResult };
+  | { readonly type: "inviteResult"; readonly invite: string; readonly to: string; readonly result: InviteResult }
+  /** Kendi güç puanların: lobiye ve odaya girince, bir de değişince. */
+  | { readonly type: "ratings"; readonly ratings: Ratings }
+  | { readonly type: "carryCode"; readonly code: string; readonly ttlMs: number }
+  /** Taşıma kodu doğru: bu cihaz artık o anahtarı kullanır. */
+  | { readonly type: "claimed"; readonly secret: string }
+  /** Taşıma kodu yanlış ya da süresi dolmuş; `tooMany`: çok denendi. */
+  | { readonly type: "claimFailed"; readonly reason: "notFound" | "tooMany" };
 
-export const LOBBY_CLIENT_TYPES = ["hello", "profile", "watch", "invite", "inviteReply", "inviteCancel"] as const;
-export const LOBBY_SERVER_TYPES = ["lobbyWelcome", "lobbyCount", "lobbyPlayers", "invited", "inviteGone", "inviteSent", "inviteResult"] as const;
+export const LOBBY_CLIENT_TYPES = ["hello", "profile", "watch", "invite", "inviteReply", "inviteCancel", "carry", "claim"] as const;
+export const LOBBY_SERVER_TYPES = ["lobbyWelcome", "lobbyCount", "lobbyPlayers", "invited", "inviteGone", "inviteSent", "inviteResult", "ratings", "carryCode", "claimed", "claimFailed"] as const;
 
 /** Bağlantı ve teklif kimlikleri: sunucunun ürettiği 16 onaltılık karakter. */
 export function isLobbyId(v: unknown): v is string {

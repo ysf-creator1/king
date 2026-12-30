@@ -91,6 +91,25 @@ describe("lobi deposu", () => {
     expect(lobby.getState().status).toBe("on");
   });
 
+  it("taşıma kodu: doğru kodla gelen anahtar saklanır ve o kimlikle yeniden bağlanılır", () => {
+    const { lobby, storage, socket } = lobbySetup();
+    lobby.getState().start({ name: "Ali", status: "idle" });
+    welcome(socket());
+    lobby.getState().askCarry();
+    expect(socket().of("carry")[0]).toEqual({ type: "carry", secret: "07".repeat(16) });
+    socket().receive({ type: "carryCode", code: "12345678", ttlMs: 1000 });
+    expect(lobby.getState().carry?.code).toBe("12345678");
+    lobby.getState().claimCode("87654321");
+    socket().receive({ type: "claimFailed", reason: "notFound" });
+    expect(lobby.getState().claim).toBe("notFound");
+    lobby.getState().claimCode("87654321");
+    socket().receive({ type: "claimed", secret: "ab".repeat(16) });
+    expect(storage.getItem("king.lobby.secret")).toBe("ab".repeat(16));
+    socket().accept();
+    expect(socket().of("hello")[0]).toMatchObject({ secret: "ab".repeat(16) });
+    expect(lobby.getState().claim).toBe("done");
+  });
+
   it("ad yoksa 'Oyuncu-kod' gösterilir", () => {
     expect(displayName({ name: null, code: "48213" }, "Oyuncu")).toBe("Oyuncu-48213");
     expect(displayName({ name: "Ali", code: "48213" }, "Oyuncu")).toBe("Ali");

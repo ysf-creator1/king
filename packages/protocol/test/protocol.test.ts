@@ -208,3 +208,24 @@ describe("parseServerMessage", () => {
     expect(parseServerMessage(new ArrayBuffer(2))).toBeNull();
   });
 });
+
+describe("güç puanı mesajları", () => {
+  const secret = "ab".repeat(16);
+  it("cihaz anahtarı yalnız doğru biçimdeyse okunur", () => {
+    expect(msg(create({ player: secret }))).toMatchObject({ player: secret });
+    expect(msg(create({ player: "kısa" }))).not.toHaveProperty("player");
+    expect(msg({ type: "join", v: PROTOCOL_VERSION, code: "123456", name: "A", player: secret })).toMatchObject({ player: secret });
+  });
+  it("taşıma kodu", () => {
+    expect(msg({ type: "claim", code: "1234 5678" })).toEqual({ type: "claim", code: "12345678" });
+    expect(msg({ type: "claim", code: "1234" })).toBeNull();
+    expect(msg({ type: "carry", secret: "x" })).toBeNull();
+  });
+  it("puanlar: bilinmeyen oyun atılır, bozuk mesaj okunmaz", () => {
+    const read = (ratings: unknown) => parseServerMessage(JSON.stringify({ type: "ratings", ratings }));
+    const king = { points: 1100, matches: 3, title: 1 };
+    expect(read({ total: 100, title: 0, games: { king, yok: king } })).toEqual({ type: "ratings", ratings: { total: 100, title: 0, games: { king } } });
+    expect(read({ total: "çok", title: 0, games: {} })).toBeNull();
+    expect(read({ total: 1, title: 7, games: {} })).toBeNull();
+  });
+});

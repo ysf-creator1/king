@@ -17,6 +17,14 @@
   display: none;
 }
 
+/* Baş harf gizli: unvan rozeti adın üstüne binmesin. */
+.others[data-players="4"] > [data-rated] {
+  --badge: 24px;
+  --badge-top: -8px;
+  --badge-left: -7px;
+  padding-left: 19px;
+}
+
 .others[data-players="4"] > * {
   padding: 4px 11px;
   border-radius: 13px;
@@ -482,6 +490,14 @@ button.tile {
   .others > * > [aria-hidden] {
     display: none;
   }
+
+/* Baş harf gizli: unvan rozeti adın üstüne binmesin. */
+.others > [data-rated] {
+  --badge: 24px;
+  --badge-top: -8px;
+  --badge-left: -7px;
+  padding-left: 18px;
+}
 
   .others > * {
     padding: 2px 10px;

@@ -55,8 +55,8 @@
   font-weight: 800;
 }
 
-.rankRow[data-rank="usta"] .rankChip,
-.rankRow[data-rank="pir"] .rankChip {
+.rankRow[data-rank="masaKurdu"] .rankChip,
+.rankRow[data-rank="basKose"] .rankChip {
   background: var(--color-accent);
   color: var(--color-on-accent);
 }

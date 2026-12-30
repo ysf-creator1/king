@@ -7,6 +7,7 @@
 import { IllegalMove, holdFactor } from "@king/games";
 import type { GameClientMessage as ClientMessage, ErrorCode, ModuleGameKind, ModuleRules, RoomInfo } from "@king/protocol";
 import { BaseRoom, CROWD, CROWD_SEND_MS, type BaseRoomOptions } from "./baseRoom.js";
+import { placesOf } from "./ratings.js";
 import { decideModule, moduleOf, type ModuleBotRequest } from "./bots.js";
 
 /** Gerçek zamanlı oyunda oynayan insan kalmayınca kalan botlar bu kadar hızlanır. */
@@ -144,7 +145,8 @@ export class ModuleRoom extends BaseRoom {
   private settled(): void {
     if (this.module.phase(this.state) === "over") {
       this.phase = "over";
-      this.recordWinners(this.winners());
+      const { scores, winners } = this.module.viewFor(this.state, 0) as { scores: readonly number[]; winners?: readonly number[] | null };
+      this.recordResult(winners ?? [], placesOf(scores, winners ?? [], (seat) => this.teamOf(seat)));
       this.sendRoom();
     }
     this.update();
@@ -199,9 +201,8 @@ export class ModuleRoom extends BaseRoom {
     });
   }
 
-  private winners(): readonly number[] {
-    const view = this.module.viewFor(this.state, 0) as { winners?: readonly number[] | null };
-    return view.winners ?? [];
+  protected override teamOf(seat: number): number {
+    return (this.module.partnered?.(this.rules as never, this.seats.length) ?? false) ? seat % 2 : seat;
   }
 
   private nextRound(): void {

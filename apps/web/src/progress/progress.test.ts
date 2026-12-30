@@ -23,17 +23,17 @@ const match = (over: Partial<MatchRecord> = {}): MatchRecord => ({ game: "okey",
 const play = (p: Progress, ...ms: MatchRecord[]) => ms.reduce(applyMatch, p);
 
 describe("kademe", () => {
-  it("Çırak → Kalfa (Orta/Zor 5) → Usta (Zor 15) → Pir (Zor 40)", () => {
-    expect(rankOf("okey", undefined)).toMatchObject({ rank: "cirak", next: { rank: "kalfa", have: 0, need: 5 } });
-    expect(rankOf("okey", { w: [9, 4, 0], p: 13 }).rank).toBe("cirak");
-    expect(rankOf("okey", { w: [0, 4, 1], p: 5 })).toMatchObject({ rank: "kalfa", next: { rank: "usta", have: 1, need: 15 } });
-    expect(rankOf("okey", { w: [0, 0, 15], p: 15 }).rank).toBe("usta");
-    expect(rankOf("okey", { w: [0, 0, 40], p: 40 })).toMatchObject({ rank: "pir", next: null });
+  it("Çaylak → Gedikli (Orta/Zor 5) → Masa Kurdu (Zor 15) → Baş Köşe (Zor 40)", () => {
+    expect(rankOf("okey", undefined)).toMatchObject({ rank: "caylak", next: { rank: "gedikli", have: 0, need: 5 } });
+    expect(rankOf("okey", { w: [9, 4, 0], p: 13 }).rank).toBe("caylak");
+    expect(rankOf("okey", { w: [0, 4, 1], p: 5 })).toMatchObject({ rank: "gedikli", next: { rank: "masaKurdu", have: 1, need: 15 } });
+    expect(rankOf("okey", { w: [0, 0, 15], p: 15 }).rank).toBe("masaKurdu");
+    expect(rankOf("okey", { w: [0, 0, 40], p: 40 })).toMatchObject({ rank: "basKose", next: null });
   });
 
   it("şans oyunlarında seviye yok: bütün galibiyetler sayılır", () => {
-    expect(rankOf("papazKimde", { w: [5, 0, 0], p: 5 }).rank).toBe("kalfa");
-    expect(rankOf("kizTavlasi", { w: [10, 3, 2], p: 15 }).rank).toBe("usta");
+    expect(rankOf("papazKimde", { w: [5, 0, 0], p: 5 }).rank).toBe("gedikli");
+    expect(rankOf("kizTavlasi", { w: [10, 3, 2], p: 15 }).rank).toBe("masaKurdu");
   });
 });
 
@@ -157,7 +157,7 @@ describe("ilerleme deposu", () => {
     const store = createProgressStore({ storage: memoryStorage() });
     store.getState().sync("tables", []);
     store.getState().sync("tables", Array.from({ length: 5 }, (_, i) => result(NOON + i)));
-    expect(store.getState().notice?.rank).toEqual({ game: "okey", rank: "kalfa" });
+    expect(store.getState().notice?.rank).toEqual({ game: "okey", rank: "gedikli" });
   });
 
   it("sayaçlar: 25 tepki Sohbet ehli, 5 masa Masa sahibi", () => {

@@ -4,6 +4,7 @@ import { formatTotal, strings } from "../../i18n";
 import { Countdown } from "../table/Table";
 import { TeaGlass } from "../../components/TeaGlass";
 import { useCharacterPlate } from "../characters/CharacterCard";
+import { useRatedPlate } from "../rating/Rating";
 import s from "./Tables.module.css";
 import type { SeatsInfo } from "./types";
 
@@ -20,8 +21,10 @@ export function placeOf(view: Pick<BaseView, "me" | "players">, seat: number): P
 /** Kendi plakam yerine küçük hap (taş masaları): yalnız sayı; sıra bendeyken mavi kenar, süre varsa yanında. */
 export function MeChip({ view, seats, label, children }: { view: BaseView; seats: SeatsInfo; label: string; children: ReactNode }) {
   const turn = view.turn === view.me;
+  const rated = useRatedPlate(seats.names[view.me]!, seats.rated?.game, seats.rated?.of(view.me));
   return (
-    <span className={[s.meChip, turn ? s.meChipTurn : ""].join(" ")} data-seat={view.me} aria-current={turn || undefined}>
+    <span className={[s.meChip, turn ? s.meChipTurn : ""].join(" ")} data-seat={view.me} aria-current={turn || undefined} {...rated.props}>
+      {rated.badge}
       <span>
         <span className={s.srOnly}>{label} </span>
         {children}
@@ -38,8 +41,10 @@ export function Plate({ view, seats, seat, score, size, yours = seat === view.me
   const note = seats.note(seat);
   const turn = view.turn === seat;
   const character = useCharacterPlate(seat === view.me ? null : seats.character?.(seat));
+  const rated = useRatedPlate(name, seats.rated?.game, seats.rated?.of(seat));
   return (
-    <div className={[s.plate, turn ? s.plateTurn : "", size === "compact" ? s.plateCompact : size === "line" ? s.plateLine : ""].join(" ")} data-seat={seat} data-starter={starter || undefined} aria-current={turn || undefined} {...character.props}>
+    <div className={[s.plate, turn ? s.plateTurn : "", size === "compact" ? s.plateCompact : size === "line" ? s.plateLine : ""].join(" ")} data-seat={seat} data-starter={starter || undefined} aria-current={turn || undefined} {...character.props} {...rated.props}>
+      {rated.badge}
       <span className={s.avatar} aria-hidden="true">
         {name.charAt(0)}
       </span>

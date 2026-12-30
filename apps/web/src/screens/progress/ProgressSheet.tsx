@@ -11,11 +11,12 @@ import {
   type RankInfo,
 } from "../../progress/progress";
 import { useProgress, useProgressStore } from "../../progress/useProgress";
+import { RatingLink, RatingsSheet } from "../rating/Rating";
 import s from "./Progress.module.css";
 
 const t = strings.progress;
 
-/** Sonraki kademe için ne gerekiyor ("Usta için Zor'a karşı 4/15 galibiyet"). */
+/** Sonraki kademe için ne gerekiyor ("Masa Kurdu için Zor'a karşı 4/15 galibiyet"). */
 export function nextText(game: GameId, info: RankInfo): string {
   if (info.next === null) return t.top;
   const chance = GAMES.find((g) => g.id === game)?.chance === true;
@@ -26,11 +27,11 @@ export function nextText(game: GameId, info: RankInfo): string {
   };
   if (chance) return format(t.nextChance, vars);
   return format(
-    info.next.rank === "kalfa"
-      ? t.nextKalfa
-      : info.next.rank === "usta"
-        ? t.nextUsta
-        : t.nextPir,
+    info.next.rank === "gedikli"
+      ? t.nextGedikli
+      : info.next.rank === "masaKurdu"
+        ? t.nextMasaKurdu
+        : t.nextBasKose,
     vars,
   );
 }
@@ -45,6 +46,7 @@ const dateText = (at: number) =>
 /** Kademeler (her oyunda ayrı) ve rozetler. `focus` verilirse o oyunun kademesi üstte. */
 export function ProgressSheet({ onClose, focus }: { onClose(): void; focus?: GameId }) {
   const progress = useProgress((st) => st.progress);
+  const [ratings, setRatings] = useState(false);
   const games = GAMES.filter((g) => g.ready).sort((a, b) => (a.id === focus ? -1 : b.id === focus ? 1 : 0));
   const earned = BADGE_IDS.filter((id) => progress.badges[id] !== undefined).length;
   const ranks = (
@@ -89,9 +91,11 @@ export function ProgressSheet({ onClose, focus }: { onClose(): void; focus?: Gam
       </ul>
     </>
   );
+  if (ratings) return <RatingsSheet key="ratings" onClose={() => setRatings(false)} />;
   // Oyun sayfasından açılınca o oyunun kademesi, ana ekrandan açılınca rozetler üstte.
   return (
     <Sheet fixed title={t.title} subtitle={t.subtitle} onClose={onClose}>
+      <RatingLink onOpen={() => setRatings(true)} />
       {focus ? ranks : badges}
       {focus ? badges : ranks}
     </Sheet>

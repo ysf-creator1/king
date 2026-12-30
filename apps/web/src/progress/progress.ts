@@ -3,16 +3,16 @@
  * (`king.progress`). Sonuç listeleri sınırlı tutulduğu için (en eskiler düşer) sayılar ayrı birikir;
  * ilk açılışta eski sonuçlardan bir kez doldurulur. Para, puan satın alma, şans kutusu yok.
  *
- * Kademe her oyunda ayrı: Çırak → Kalfa (Orta ya da Zor'a karşı 5 galibiyet) → Usta (Zor'a karşı 15)
- * → Pir (Zor'a karşı 40). Şans oyunlarında seviye seçilmediği için bütün galibiyetler sayılır.
+ * Kademe her oyunda ayrı: Çaylak → Gedikli (Orta ya da Zor'a karşı 5 galibiyet) → Masa Kurdu (Zor'a karşı 15)
+ * → Baş Köşe (Zor'a karşı 40). Şans oyunlarında seviye seçilmediği için bütün galibiyetler sayılır.
  */
 import type { Level } from "@king/games";
 import { isCharacterId, type CharacterId } from "../bots/characters";
 import { GAMES, gameInfo, type GameId, type SectionId } from "../games/catalog";
 
-export const RANK_IDS = ["cirak", "kalfa", "usta", "pir"] as const;
+export const RANK_IDS = ["caylak", "gedikli", "masaKurdu", "basKose"] as const;
 export type RankId = (typeof RANK_IDS)[number];
-/** Kademe eşikleri: Kalfa, Usta, Pir. */
+/** Kademe eşikleri: Gedikli, Masa Kurdu, Baş Köşe. */
 export const RANK_NEEDS = [5, 15, 40] as const;
 
 export const BADGE_IDS = [

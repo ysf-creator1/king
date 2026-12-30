@@ -2,6 +2,8 @@ import { CardBack } from "../../components/CardBack";
 import type { CharacterId } from "../../bots/characters";
 import { characterByName } from "../../bots/characterNames";
 import { useCharacterPlate } from "../characters/CharacterCard";
+import type { SeatRating } from "@king/protocol";
+import { useRatedPlate } from "../rating/Rating";
 import { Scoreboard, ranked } from "../tables/Scoreboard";
 import { TurnButton } from "../../components/TurnButton";
 import { ExitButton } from "../../components/ExitButton";
@@ -93,11 +95,13 @@ function OpponentPlate({
   note,
   timer,
   character,
+  rating,
 }: {
   view: PlayerView;
   seat: Exclude<Seat, 0>;
   name: string;
   character: CharacterId | null;
+  rating: SeatRating | null;
   flash: ScoreFlash | null;
   voids: readonly Suit[] | null;
   /** Çevrimiçi: bağlantı durumu ("Bağlantı koptu", "Yapay zekâ oynuyor"). */
@@ -107,8 +111,9 @@ function OpponentPlate({
   const turn = view.turn === seat && view.phase === "play";
   const choosing = view.phase === "select" && view.selector === seat;
   const card = useCharacterPlate(character);
+  const rated = useRatedPlate(name, "king", rating);
   return (
-    <div className={[s.plate, PLATE_CLASS[seat], turn || choosing ? s.active : ""].join(" ")} data-seat={seat} {...card.props}>
+    <div className={[s.plate, PLATE_CLASS[seat], turn || choosing ? s.active : ""].join(" ")} data-seat={seat} {...card.props} {...rated.props}>
       <span className={s.avatar} aria-hidden="true">
         {name.charAt(0)}
       </span>
@@ -125,6 +130,7 @@ function OpponentPlate({
       {timer}
       {view.selector === seat && <TeaGlass />}
       <Flash flash={flash} seat={seat} />
+      {rated.badge}
       {card.sheet}
     </div>
   );
@@ -158,6 +164,8 @@ export interface TableCoach {
 export interface TableOnline {
   /** Koltuğun bağlantı notu (göreli koltuk). */
   seatNote(seat: Seat): string | null;
+  /** Güç puanı: plakada unvan rozeti. */
+  rating(seat: Seat): SeatRating | null;
   /** Karar süresi: kimin için ve ne zaman dolar (yerel saat, ms). */
   readonly timer: {
     readonly seats: readonly Seat[];
@@ -316,6 +324,7 @@ export function TableView({
   characters,
   renderMenu,
 }: TableViewProps) {
+  const mine = useRatedPlate(names[HUMAN_SEAT]!, "king", online?.rating(HUMAN_SEAT));
   const training = coach?.training ?? TRAINING_OFF;
   const currentAdvice = coach?.advice ?? null;
   const coachLog = coach?.coachLog ?? [];
@@ -515,6 +524,7 @@ export function TableView({
               seat={seat}
               name={names[seat]!}
               character={characters?.[seat] ?? null}
+              rating={online?.rating(seat) ?? null}
               flash={flash}
               voids={voids ? voids[seat] : null}
               note={online?.seatNote(seat) ?? null}
@@ -586,7 +596,8 @@ export function TableView({
           ) : (
             <span className={s.roundSpacer} aria-hidden="true" />
           )}
-          <div className={[s.myPlate, myTurn ? s.myTurn : ""].join(" ")} data-seat={HUMAN_SEAT} data-starter={view.selector === HUMAN_SEAT || undefined}>
+          <div className={[s.myPlate, myTurn ? s.myTurn : ""].join(" ")} data-seat={HUMAN_SEAT} data-starter={view.selector === HUMAN_SEAT || undefined} {...mine.props}>
+            {mine.badge}
             <span className={s.plateName}>
               {names[HUMAN_SEAT]} {formatScore(liveTotal(view, HUMAN_SEAT))}
             </span>

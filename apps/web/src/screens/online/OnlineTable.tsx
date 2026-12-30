@@ -1,5 +1,5 @@
 import { SEATS, type Seat } from "@king/engine";
-import { unrotateSeat, type RoomInfo, type SeatStatus } from "@king/protocol";
+import { unrotateSeat, type RoomInfo, type SeatRating, type SeatStatus } from "@king/protocol";
 import { useState } from "react";
 import { Sheet } from "../../components/Sheet";
 import { useGame, useGameStore } from "../../game/useGame";
@@ -22,6 +22,9 @@ export function seatNames(seats: readonly SeatStatus[]): string[] {
   const bots = botNamesFor(seats);
   return seats.map((slot, seat) => (slot.kind === "human" ? slot.name : slot.kind === "bot" ? format(t.botName, { name: bots[seat]! }) : "—"));
 }
+
+/** Koltuktaki insanın güç puanı; yapay zekâda ve eski sunucuda null. */
+export const seatRating = (slot: SeatStatus | undefined): SeatRating | null => (slot?.kind === "human" ? (slot.rating ?? null) : null);
 
 /** Tepki verebilecek bot koltukları (mutlak): yapay zekâ ve yerine yapay zekâ oynayan uzaktaki insan. */
 export function botSeats(seats: readonly SeatStatus[]): number[] {
@@ -144,6 +147,7 @@ export function OnlineTable({ room, game, mySeat }: { room: RoomInfo; game: Onli
           if (slot.kind !== "human") return null;
           return slot.away ? t.away : slot.connected ? null : t.disconnected;
         },
+        rating: (seat) => seatRating(slotOf(seat)),
         timer: deadline !== null && timerSeats.length > 0 ? { seats: timerSeats, deadline } : null,
         waitNote,
         summaryWaiting,

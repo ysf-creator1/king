@@ -1,6 +1,7 @@
 import type { BaseView } from "@king/games";
 import type { Settings } from "../../game/settings";
 import type { CharacterId } from "../../bots/characters";
+import type { GameKind, SeatRating } from "@king/protocol";
 
 /** Masadaki oyuncuların ekran bilgisi; koltuklar mutlak (`view.me` oyuncu). */
 export interface SeatsInfo {
@@ -10,6 +11,8 @@ export interface SeatsInfo {
   readonly timer: { readonly seats: readonly number[]; readonly deadline: number } | null;
   /** Bilgisayar koltuğunun karakteri (plakaya dokununca karakter kartı); insanlarda yok. */
   readonly character?: ((seat: number) => CharacterId | null) | undefined;
+  /** Çevrimiçi: oyuncuların güç puanı (plakada unvan rozeti, dokununca kartı); bilgisayarda null. */
+  readonly rated?: { readonly game: GameKind; of(seat: number): SeatRating | null } | undefined;
 }
 
 /** Oyun tahtasının aldığı her şey: görüş, sıra bende mi, hamle gönderme. */
