@@ -4,6 +4,7 @@
  */
 import type { Advice, Difficulty } from "@king/ai";
 import type { Level } from "@king/games";
+import type { PauseKind } from "@king/protocol";
 import { castFor } from "../bots/characters";
 import { characterName } from "../bots/characterNames";
 import {
@@ -35,6 +36,7 @@ import {
   type StepResult,
 } from "./session";
 import type { SaveSlot } from "./saveSlot";
+import { AUTO_NEXT_MS, PRESENT } from "./pause";
 import { isStale } from "./unfinished";
 import { loadLevels, saveLevels } from "./lastLevels";
 import { DEFAULT_SETTINGS, announceFor, loadSettings, saveSettings, timingFor, type Settings } from "./settings";
@@ -137,6 +139,10 @@ export interface GameStoreState {
   /** Bu eldeki insan hamleleri ve değerlendirmeleri (el analizi). */
   readonly coachLog: readonly CoachMove[];
   readonly moveFeedback: MoveFeedback | null;
+  /** Oyun durdurulduysa o an; masadan kalkınca silinir. */
+  readonly pausedAt: number | null;
+  /** Ara verildi ve oyun sürüyor: benim yerime de bot oynar. Kendi hamlem ya da "Masaya dön" bitirir. */
+  readonly autoplay: boolean;
   /** Geri al (destek 7): insanın son kartından önceki oturum. */
   readonly undo: GameSession | null;
   /** Masa kuralları profilleri (KURALLAR §7) ve düzenlenen profil. */
@@ -165,6 +171,10 @@ export interface GameStoreState {
   requestRedeal(): void;
   declineRedeal(): void;
   nextHand(): void;
+  /** Ara ver: oyunu durdur ya da yerime bot oynasın. */
+  pauseGame(how: PauseKind): void;
+  unpause(): void;
+  takeOver(): void;
   /** Masadan ana menüye; oyun kayıtlı kalır. */
   leaveTable(): void;
   /** Oyunu bırak: kaydı siler. */
@@ -253,6 +263,14 @@ function defaultOpponents(levels: OpponentLevels): readonly [SeatInfo, SeatInfo,
   ];
 }
 
+const LEVEL_ORDER: readonly Difficulty[] = ["easy", "medium", "hard", "expert"];
+
+/** Yerime bot oynarken botun gördüğü oturum: koltuğum en güçlü rakibin seviyesinde bir bot. */
+function withStandIn(session: GameSession): GameSession {
+  const difficulty = LEVEL_ORDER.findLast((level) => session.seats.some((seat) => seat.difficulty === level)) ?? "hard";
+  return { ...session, seats: session.seats.map((seat, i) => (i === HUMAN_SEAT ? { ...seat, kind: "bot", difficulty } : seat)) as unknown as GameSession["seats"] };
+}
+
 export function createGameStore(deps: StoreDeps): GameStore {
   const now = deps.now ?? Date.now;
   const random = deps.random ?? Math.random;
@@ -321,8 +339,8 @@ export function createGameStore(deps: StoreDeps): GameStore {
     /** Bekleyen işi (el toplama, bot hamlesi) zamanlar. İnsan beklenirken hiçbir şey yapmaz. */
     const schedule = () => {
       clearTimer();
-      const { session, heldTrick, screen, settings, redealDeclined } = get();
-      if (session === null || screen !== "table") return;
+      const { session, heldTrick, screen, settings, redealDeclined, pausedAt, autoplay } = get();
+      if (session === null || screen !== "table" || pausedAt !== null) return;
       const timing = timingFor(settings);
       if (heldTrick !== null) {
         timer = setTimeout(() => {
@@ -332,7 +350,11 @@ export function createGameStore(deps: StoreDeps): GameStore {
         }, timing.trickHold);
         return;
       }
-      if (redealOffered(session, redealDeclined)) return;
+      if (autoplay && session.state.phase === "handComplete") {
+        timer = setTimeout(nextHand, AUTO_NEXT_MS);
+        return;
+      }
+      if (!autoplay && redealOffered(session, redealDeclined)) return;
       const delay = Math.max(timing.botMin + random() * (timing.botMax - timing.botMin), announceUntil - now());
       const play = (decision: BotDecision | null, wait: number) => {
         if (decision === null) return;
@@ -343,7 +365,8 @@ export function createGameStore(deps: StoreDeps): GameStore {
           commit(current, applyBotDecision(current, decision, now()));
         }, wait);
       };
-      const result = decide(session);
+      const seen = autoplay ? withStandIn(session) : session;
+      const result = decide(seen);
       if (!(result instanceof Promise)) {
         play(result, delay);
         return;
@@ -355,7 +378,7 @@ export function createGameStore(deps: StoreDeps): GameStore {
         if (key !== pending || get().session !== session) return;
         play(decision, Math.max(0, delay - (now() - started)));
       };
-      result.then(settle, () => settle(botDecision(session)));
+      result.then(settle, () => settle(botDecision(seen)));
     };
 
     const saveLog = (moves: readonly CoachMove[]) => {
@@ -445,6 +468,22 @@ export function createGameStore(deps: StoreDeps): GameStore {
       commit(session, applyAction(session, action, now()));
     };
 
+    const nextHand = () => {
+      const session = get().session;
+      if (session === null || session.state.phase !== "handComplete") return;
+      set({ heldTrick: null });
+      resetCoach([]);
+      saveCoachLog({ sessionId: session.id, moves: [] }, storage);
+      human({ type: "nextHand" });
+    };
+
+    /** İnsanın kendi hamlesi: durdurulmuşken oynanmaz, yerine bot oynuyorsa masaya döner. */
+    const present = (): boolean => {
+      if (get().pausedAt !== null) return false;
+      if (get().autoplay) set({ autoplay: false });
+      return true;
+    };
+
     return {
       screen: "menu",
       sectionId: "cards",
@@ -468,6 +507,7 @@ export function createGameStore(deps: StoreDeps): GameStore {
       advice: null,
       coachLog: [],
       moveFeedback: null,
+      ...PRESENT,
       undo: null,
 
       init() {
@@ -520,7 +560,7 @@ export function createGameStore(deps: StoreDeps): GameStore {
           now: now(),
         });
         saveLevels(levels, storage);
-        set({ session, levels, screen: "table", screenStack: [], heldTrick: null, flash: null, redealDeclined: null });
+        set({ session, levels, screen: "table", screenStack: [], heldTrick: null, flash: null, redealDeclined: null, ...PRESENT });
         resetCoach([]);
         saveCoachLog({ sessionId: session.id, moves: [] }, storage);
         persist(session);
@@ -531,13 +571,14 @@ export function createGameStore(deps: StoreDeps): GameStore {
       continueGame() {
         const saved = get().saved;
         if (saved === null) return;
-        set({ session: saved, screen: "table", screenStack: [], heldTrick: null, flash: null, redealDeclined: null });
+        set({ session: saved, screen: "table", screenStack: [], heldTrick: null, flash: null, redealDeclined: null, ...PRESENT });
         resetCoach(loadCoachLog(saved.id, storage).filter((m) => m.handIndex === saved.state.handIndex));
         schedule();
         refreshCoach();
       },
 
       playCard(card) {
+        if (!present()) return;
         const { session: before, heldTrick, training } = get();
         if (before === null || heldTrick !== null) return;
         const view = viewFor(before.state, HUMAN_SEAT);
@@ -566,10 +607,12 @@ export function createGameStore(deps: StoreDeps): GameStore {
       },
 
       selectContract(contract, trump) {
+        if (!present()) return;
         human({ type: "selectContract", seat: HUMAN_SEAT, contract, trump });
       },
 
       requestRedeal() {
+        if (!present()) return;
         human({ type: "requestRedeal", seat: HUMAN_SEAT });
       },
 
@@ -581,17 +624,31 @@ export function createGameStore(deps: StoreDeps): GameStore {
       },
 
       nextHand() {
-        const session = get().session;
-        if (session === null || session.state.phase !== "handComplete") return;
-        set({ heldTrick: null });
-        resetCoach([]);
-        saveCoachLog({ sessionId: session.id, moves: [] }, storage);
-        human({ type: "nextHand" });
+        if (present()) nextHand();
+      },
+
+      pauseGame(how) {
+        const { session, pausedAt } = get();
+        if (session === null || session.state.phase === "gameOver" || pausedAt !== null) return;
+        set(how === "stop" ? { pausedAt: now(), autoplay: false } : { autoplay: true, undo: null });
+        schedule();
+      },
+
+      unpause() {
+        if (get().pausedAt === null) return;
+        set({ pausedAt: null });
+        schedule();
+      },
+
+      takeOver() {
+        if (!get().autoplay) return;
+        set({ autoplay: false });
+        schedule();
       },
 
       leaveTable() {
         clearTimer();
-        set({ screen: "menu", screenStack: [], session: null, heldTrick: null });
+        set({ screen: "menu", screenStack: [], session: null, heldTrick: null, ...PRESENT });
       },
 
       abandonGame() {
@@ -599,7 +656,7 @@ export function createGameStore(deps: StoreDeps): GameStore {
         deps.slot.clear();
         saveCoachLog(null, storage);
         resetCoach([]);
-        set({ screen: "menu", screenStack: [], session: null, saved: null, heldTrick: null });
+        set({ screen: "menu", screenStack: [], session: null, saved: null, heldTrick: null, ...PRESENT });
       },
 
       updateSettings(patch) {

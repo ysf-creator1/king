@@ -5,7 +5,7 @@ import { openMax } from "../../online/lobbyLink";
 import type { OnlineModuleTable as TableState } from "../../online/store";
 import { useOnline, useOnlineStore } from "../../online/useOnline";
 import { ModuleTable } from "../tables/ModuleTable";
-import { IdleBanner, useRejectNotice } from "./OnlineExtras";
+import { IdleBanner, usePause, useRejectNotice } from "./OnlineExtras";
 import { botSeats, OnlineMenu, seatCharacters, seatNames, seatRating } from "./OnlineTable";
 import { RematchPanel } from "./Rematch";
 
@@ -23,6 +23,7 @@ export function OnlineModuleTable({ room, table, mySeat }: { room: ModuleRoomInf
   const names = seatNames(room.seats);
   const bots = botSeats(room.seats);
   const characters = seatCharacters(room.seats);
+  const pause = usePause(room, mySeat, names);
   const race = openMax(room.game) !== null;
   const leave = () => {
     online.getState().leave();
@@ -51,6 +52,7 @@ export function OnlineModuleTable({ room, table, mySeat }: { room: ModuleRoomInf
       online
       banner={<IdleBanner room={room} mySeat={mySeat} />}
       notice={notice}
+      pause={pause}
       reactions={{ bots: race ? bots.filter((seat) => room.seats[seat]?.kind === "bot") : bots, incoming: reactIn, send: online.getState().sendReact }}
       rematch={<RematchPanel room={room} mySeat={mySeat} names={names} winners={view.winners ?? []} onLeave={leave} />}
       exitLabel={strings.gameOver.mainMenu}

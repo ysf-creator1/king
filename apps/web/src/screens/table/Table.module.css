@@ -44,8 +44,11 @@
   min-width: 0;
 }
 
+/* Solda çıkış ve ara verme. */
 .exitButton {
   grid-area: exit;
+  display: flex;
+  gap: 8px;
   justify-self: start;
   align-self: start;
 }
@@ -1068,5 +1071,17 @@
     bottom: auto;
     max-height: calc(100% - 200px);
     padding-bottom: 10px;
+  }
+}
+
+/* Dar ekran: üst çubuktaki düğmeler sıklaşır, kürsü küçülür (çevrimiçinde mikrofon da var; menü taşmasın). */
+@media (max-width: 400px), (orientation: landscape) and (max-height: 560px) and (max-width: 900px) {
+  .screen > .topBar {
+    column-gap: 2px;
+  }
+
+  .topBar > .exitButton,
+  .topBar > .topButtons {
+    gap: 4px;
   }
 }

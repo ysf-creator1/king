@@ -119,6 +119,26 @@ Komuttan sonra:
 Usta (koltuk), Pir (taht); puan düşünce unvan da düşer. Masada rozet plakanın köşesinde, sayı dokununca. Kurallar,
 saklama ve taşıma kodu: `docs/PUAN.md`. Yapılmadı: unvanla açılan kart arkaları ya da masa örtüleri.
 
+## Ara verme: "Pause" (30.12.2026)
+
+Her oyunda, bilgisayara karşı ve çevrimiçi, sol üstte çıkışın yanında (`components/Pause.tsx`). İki seçenek:
+
+- **Oyunu durdur:** hiçbir hamle ve süre işlemez. Masa örtülür (arada düşünülmesin); ortada "Pause", durduranın adı ve
+  geçen süre (dk, sn) yazar. Durduran "Devam et" der; sıra süresi kaldığı yerden sayar.
+- **Bot ile devam et:** oyun sürer, oyuncu dönene dek yerine bot oynar. "Masaya dön" ya da kendi hamlesi döndürür.
+
+Çevrimiçi (`apps/server/src/baseRoom.ts` → "ara verme"; mesajlar `pause`, `unpause`; oda bilgisinde `pause`):
+
+- Durduran bir partide toplam 2 dakika beklettiyse öbürleri "Beklemeden devam et" diyebilir; durduranın yerine bot oynar.
+  Süreler toplanır: art arda durdurmak yeni 2 dakika vermez.
+- Durduran odadan çıkarsa oyun sürer. Bağlantısı koparsa (telefon cebe girdi) ara sürer.
+- Durdurulmuş odada bağlı kimse kalmazsa oda 10 değil 30 dakika bekler.
+- Açık yarışta 4 kişiden kalabalıksa durdurma yok, yalnız "Yarış bensiz sürsün" (kelimeler pas geçilir).
+- "Bot ile devam" güç puanında uzakta olmak gibidir: parti öyle biterse kazanılamaz (`docs/PUAN.md`).
+
+Bilgisayara karşı: ara yalnız masadayken sürer. Oyundan çıkmak ayrıdır, süre tutulmaz; dönünce oyun duraklamış gelmez.
+Yerime bot oynarken el özeti 6 sn görünür, sonra sonraki el başlar (`game/pause.ts`).
+
 ## Altı yeni oyun (23.12.2026)
 
 Dama (Türk daması), Satranç, Domino, Kastet, Kelime Dizmece ve Kelime Yarışı. Her birinin kuralı, varsayılanı ve bot ölçümü `docs/kurallar/<oyun>.md`'de. Ortak parçalar:

@@ -99,6 +99,13 @@ export type GameClientMessage =
   | { readonly type: "kick"; readonly seat: number }
   /** Süre aşımı yüzünden yerine yapay zekâ oynayan oyuncu masaya döner. */
   | { readonly type: "back" }
+  /**
+   * Oyuna ara verir. `stop`: oyun herkes için durur (`RoomInfo.pause`); `bot`: oyun sürer, dönene dek
+   * (`back`) yerine yapay zekâ oynar.
+   */
+  | { readonly type: "pause"; readonly how: PauseKind }
+  /** Durdurulan oyunu sürdürür: durduran her zaman, öbürleri `RoomPause.skipMs` dolunca. */
+  | { readonly type: "unpause" }
   /** Güncel oda ve masa görüşünü yeniden ister (hamlesi reddedilen istemci). */
   | { readonly type: "sync" }
   /** Kurucu oyunu başlatır; boş koltuklara yapay zekâ oturur. */
@@ -136,6 +143,8 @@ export type SeatStatus =
       readonly connected: boolean;
       /** Bağlantı uzun süre koptu ya da oyuncu çıktı: yerine yapay zekâ oynuyor. */
       readonly away: boolean;
+      /** Uzakta olmayı kendisi seçti (`pause`, "bot"). */
+      readonly resting?: boolean;
       /** Oyuncu odadan kesin çıktı (dönmeyecek). */
       readonly left?: boolean;
       /** Güç puanı (kimliği bilinen oyuncuda). */
@@ -144,6 +153,20 @@ export type SeatStatus =
   | { readonly kind: "bot"; readonly level: BotLevel };
 
 export type RoomPhase = "lobby" | "playing" | "over";
+
+export const PAUSE_KINDS = ["stop", "bot"] as const;
+export type PauseKind = (typeof PAUSE_KINDS)[number];
+
+/** Durdurulmuş oyun: kim durdurdu, ne kadardır bekleniyor. */
+export interface RoomPause {
+  readonly seat: number;
+  /** Mesaj gönderilirken geçmiş olan süre (ms). */
+  readonly ms: number;
+  /** Öbür oyuncular bu kadar sonra beklemeden sürdürebilir (ms); 0: şimdi. */
+  readonly skipMs: number;
+}
+/** Açık odada (yarış) bundan kalabalıksa oyun durdurulamaz: bir kişi herkesi bekletmesin. */
+export const PAUSE_MAX_SEATS = 4;
 
 interface RoomCommon {
   readonly code: string;
@@ -159,6 +182,8 @@ interface RoomCommon {
   readonly rematchAsks?: readonly number[];
   /** Yeni partinin başlamasına kalan süre (ms); henüz belli değilse null. */
   readonly rematchMs?: number | null;
+  /** Oyun durdurulduysa; yoksa alan yok. */
+  readonly pause?: RoomPause;
   /** Biten partide koltuk başına güç puanı değişimi; sayılmayan koltukta null, sayılmayan partide alan yok. */
   readonly changes?: readonly (RatingChange | null)[];
 }
@@ -442,6 +467,9 @@ export function parseClientMessage(data: string): ClientMessage | null {
     }
     case "react":
       return isReactionId(raw.r) ? { type: "react", r: raw.r } : null;
+    case "pause":
+      return oneOf(raw.how, PAUSE_KINDS) ? { type: "pause", how: raw.how } : null;
+    case "unpause":
     case "start":
     case "requestRedeal":
     case "keepHand":

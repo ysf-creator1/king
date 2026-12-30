@@ -1,0 +1,113 @@
+/* Oyun durunca masanın üstünü örten ekran (gövdeye taşınır; onay panelleri, z-index 100, üstünde kalır). */
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: calc(16px + env(safe-area-inset-top)) 20px calc(16px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background: rgba(6, 28, 21, 0.93);
+  backdrop-filter: blur(12px);
+  color: var(--color-text);
+  text-align: center;
+  animation: veilIn 180ms ease-out;
+}
+
+.text {
+  display: grid;
+  gap: 6px;
+}
+
+.word {
+  margin: 0;
+  font: 700 clamp(56px, 17vmin, 104px) / 1 var(--font-display);
+  color: var(--color-accent);
+}
+
+.who {
+  margin: 0;
+  font-size: calc(20px * var(--table-text, 1));
+  font-weight: 600;
+}
+
+.clock {
+  margin: 8px 0 0;
+  font-size: calc(18px * var(--table-text, 1));
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.clock b {
+  font-size: calc(34px * var(--table-text, 1));
+  color: var(--color-text);
+}
+
+.actions {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 300px);
+}
+
+.hint {
+  margin: 0 0 6px;
+  font-size: calc(15px * var(--table-text, 1));
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.exit {
+  color: var(--color-text);
+}
+
+/* Yan telefon: yazı solda, düğmeler sağda. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .veil {
+    flex-direction: row;
+    gap: 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veil {
+    animation: none;
+  }
+}
+
+@keyframes veilIn {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Yerine bilgisayar oynarken masanın üstündeki şerit. */
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 8px 4px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: 15px;
+  font-weight: 600;
+  z-index: 5;
+}
+
+.banner button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--color-felt-deep);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}

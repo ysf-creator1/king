@@ -5,9 +5,10 @@
  * - Bağlantısı kopan oyuncu `graceMs` sonra "uzakta" sayılır: dönene kadar yerine yapay zekâ oynar.
  * - Lobide kopan oyuncunun koltuğu `lobbyGraceMs` bekler (telefonda uygulamadan çıkınca oda kapanmasın).
  * - Bağlı oyuncu kalmayınca oyun durur; oda `idleMs` sonra kapanır.
+ * - Oyuncu ara verebilir (`pause`): ya oyun herkes için durur (sıra süresi de) ya da yerine yapay zekâ oynar.
  */
-import { VOICE_MAX_SEATS } from "@king/protocol";
-import type { BotLevel, GameClientMessage as ClientMessage, ErrorCode, GameKind, RatingChange, RoomInfo, RoomPhase, SeatStatus, ServerMessage, TurnSeconds } from "@king/protocol";
+import { PAUSE_MAX_SEATS, VOICE_MAX_SEATS } from "@king/protocol";
+import type { BotLevel, GameClientMessage as ClientMessage, ErrorCode, GameKind, PauseKind, RatingChange, RoomInfo, RoomPause, RoomPhase, SeatStatus, ServerMessage, TurnSeconds } from "@king/protocol";
 import type { BotDecider } from "./bots.js";
 import type { Ratings, SeatResult } from "./ratings.js";
 
@@ -33,6 +34,10 @@ export interface RoomTiming {
   readonly readyMs: number;
   /** Bağlı oyuncu kalmayan oda bu süreden sonra kapanır. */
   readonly idleMs: number;
+  /** Oyun durdurulmuşken bağlı oyuncu kalmazsa oda bu kadar bekler (herkes telefonu cebine koymuş olabilir). */
+  readonly pausedIdleMs: number;
+  /** Bir oyuncu bir partide toplam bu kadar beklettikten sonra öbürleri beklemeden sürdürebilir. */
+  readonly pauseSkipMs: number;
   /** Rövanşı herkes kabul edince yeni parti bu kadar sonra başlar (ekranda "2. maç başlıyor"). */
   readonly rematchStartMs: number;
   /** Üç-dört kişide: iki oyuncu "bir maç daha" deyince öbürleri bu kadar beklenir. */
@@ -62,6 +67,8 @@ export const DEFAULT_TIMING: RoomTiming = {
   lobbyGraceMs: 10 * 60_000,
   readyMs: 30_000,
   idleMs: 10 * 60_000,
+  pausedIdleMs: 30 * 60_000,
+  pauseSkipMs: 2 * 60_000,
   rematchStartMs: 2_200,
   rematchJoinMs: 20_000,
   announceMs: 1_600,
@@ -94,6 +101,8 @@ export interface HumanSeat {
   graceTimer: ReturnType<typeof setTimeout> | null;
   /** Yerine yapay zekâ oynuyor (bağlantı uzun süre koptu ya da odadan çıktı). */
   away: boolean;
+  /** Uzakta olmayı kendisi seçti ("bot devam etsin"): yeniden bağlanınca da kendisi dönene dek yapay zekâ oynar. */
+  resting: boolean;
   left: boolean;
   /** Bu oyuncuya yakın saatlerde sorulanlar (kendi cihazından), eskiden yeniye. */
   readonly seen: readonly string[];
@@ -154,6 +163,10 @@ export abstract class BaseRoom {
   /** Bu parti güç puanına işlendi mi ve sonucu. */
   private settledRating = false;
   private changes: readonly (RatingChange | null)[] | null = null;
+  /** Durdurulmuş oyun: durduran koltuk ve başladığı an. */
+  private pausedBy: { readonly seat: number; readonly at: number } | null = null;
+  /** Bu partide koltuk başına bekletilen toplam süre (biten aralar). */
+  private readonly pausedMs = new Map<number, number>();
   /** Parti bitince "bir maç daha" diyen koltuklar. */
   private readonly rematchAsks = new Set<number>();
   /** Yeni partinin başlayacağı an ve zamanlayıcısı (herkes kabul etti ya da kalanlar bekleniyor). */
@@ -219,7 +232,7 @@ export abstract class BaseRoom {
     if (seat === -1 && this.openMax !== null && this.seats.length < this.openMax) seat = this.seats.length;
     if (seat === -1) return "full";
     const token = this.token();
-    this.seats[seat] = { kind: "human", name, token, conn, graceTimer: null, away: false, left: false, seen, player };
+    this.seats[seat] = { kind: "human", name, token, conn, graceTimer: null, away: false, resting: false, left: false, seen, player };
     if (this.humans().length === 1) this.host = seat;
     conn.send({ type: "welcome", code: this.code, seat, token });
     this.sendRatings(seat);
@@ -282,7 +295,7 @@ export abstract class BaseRoom {
     slot.graceTimer = null;
     slot.conn = conn;
     const wasAway = slot.away;
-    slot.away = false;
+    slot.away = slot.resting;
     this.planRematch();
     conn.send({ type: "welcome", code: this.code, seat, token });
     this.connectionsChanged();
@@ -337,6 +350,7 @@ export abstract class BaseRoom {
       slot.conn = null;
       this.rematchAsks.delete(seat);
       this.planRematch();
+      if (this.pausedBy?.seat === seat) this.endPause();
     }
     conn?.send({ type: "closed", reason: "left" });
     const others = this.humans().filter((s) => !(this.seats[s] as HumanSeat).left);
@@ -434,6 +448,10 @@ export abstract class BaseRoom {
       case "leave":
         this.leave(seat);
         return null;
+      case "pause":
+        return this.pauseGame(seat, message.how);
+      case "unpause":
+        return this.unpause(seat);
       case "voice":
         return this.voice(seat, message);
       case "react":
@@ -577,7 +595,72 @@ export abstract class BaseRoom {
     this.beginMatch();
   }
 
+  // ------------------------------------------------------------ ara verme
+
+  /** Oyun durduruldu: hiçbir hamle ve süre işlemez. */
+  protected get halted(): boolean {
+    return this.pausedBy !== null;
+  }
+
+  private pauseGame(seat: number, how: PauseKind): ErrorCode | null {
+    if (this.phase !== "playing") return "notAllowed";
+    // İki oyuncu aynı anda bastıysa ilki geçerli: ikincisine hata göstermeye gerek yok.
+    if (this.halted) return null;
+    if (how === "bot") {
+      this.rest(seat);
+      this.sendRoomSoon(this.connOf(seat));
+    } else {
+      if (this.openMax !== null && this.seats.length > PAUSE_MAX_SEATS) return "notAllowed";
+      // Yerine yapay zekâ oynarken durduran oyuncu masaya dönmüştür.
+      this.strikes.delete(seat);
+      const slot = this.seats[seat] as HumanSeat;
+      slot.away = slot.resting = false;
+      this.pausedBy = { seat, at: this.now() };
+      this.sendRoom();
+    }
+    this.update();
+    return null;
+  }
+
+  private rest(seat: number): void {
+    const slot = this.seats[seat];
+    if (slot?.kind === "human") slot.away = slot.resting = true;
+  }
+
+  private unpause(seat: number): ErrorCode | null {
+    const pause = this.pausedBy;
+    if (pause === null) return null;
+    if (seat !== pause.seat) {
+      if (this.pauseInfo()!.skipMs > 0) return "notAllowed";
+      // Beklemekten vazgeçildi: durduran dönene dek yerine yapay zekâ oynar.
+      this.rest(pause.seat);
+    }
+    this.endPause();
+    this.sendRoom();
+    this.update();
+    return null;
+  }
+
+  /** Arayı bitirir; süren sıranın kalan süresi aradan önceki kadardır. */
+  private endPause(): void {
+    if (this.pausedBy === null) return;
+    const { seat, at } = this.pausedBy;
+    const ms = this.now() - at;
+    this.pausedBy = null;
+    this.pausedMs.set(seat, (this.pausedMs.get(seat) ?? 0) + ms);
+    this.turnEndsAt += ms;
+  }
+
+  private pauseInfo(): RoomPause | null {
+    if (this.pausedBy === null) return null;
+    const { seat, at } = this.pausedBy;
+    const ms = this.now() - at;
+    return { seat, ms, skipMs: Math.max(0, this.timing.pauseSkipMs - (this.pausedMs.get(seat) ?? 0) - ms) };
+  }
+
   private beginMatch(): void {
+    this.pausedBy = null;
+    this.pausedMs.clear();
     this.quits.length = 0;
     this.settledRating = false;
     this.changes = null;
@@ -653,7 +736,7 @@ export abstract class BaseRoom {
     this.strikes.delete(seat);
     const slot = this.seats[seat];
     if (slot?.kind === "human" && slot.away && !slot.left && slot.conn !== null && slot.graceTimer === null) {
-      slot.away = false;
+      slot.away = slot.resting = false;
       this.sendRoomSoon(slot.conn);
       if (this.phase === "playing") this.update();
     } else if (back && this.hasGame) {
@@ -693,12 +776,14 @@ export abstract class BaseRoom {
   }
 
   /** Oda bilgisinin oyundan bağımsız ek alanları. */
-  protected extraInfo(): { series: readonly number[]; matches: number; rematchAsks: readonly number[]; rematchMs: number | null; changes?: readonly (RatingChange | null)[] } {
+  protected extraInfo(): { series: readonly number[]; matches: number; rematchAsks: readonly number[]; rematchMs: number | null; pause?: RoomPause; changes?: readonly (RatingChange | null)[] } {
+    const pause = this.pauseInfo();
     return {
       series: [...this.series],
       matches: this.matches,
       rematchAsks: [...this.rematchAsks],
       rematchMs: this.rematchAt === null ? null : Math.max(0, this.rematchAt - this.now()),
+      ...(pause !== null ? { pause } : {}),
       ...(this.changes !== null ? { changes: this.changes } : {}),
     };
   }
@@ -738,7 +823,7 @@ export abstract class BaseRoom {
       clearTimeout(this.idleTimer);
       this.idleTimer = null;
     } else if (!connected && this.idleTimer === null) {
-      this.idleTimer = setTimeout(() => this.close(), this.timing.idleMs);
+      this.idleTimer = setTimeout(() => this.close(), this.halted ? this.timing.pausedIdleMs : this.timing.idleMs);
     }
   }
 
@@ -746,7 +831,7 @@ export abstract class BaseRoom {
 
   protected seatStatuses(): SeatStatus[] {
     return this.seats.map((slot): SeatStatus => {
-      if (slot.kind === "human") return { kind: "human", name: slot.name, connected: slot.conn !== null, away: slot.away, ...(slot.left ? { left: true } : {}), ...(this.ratings !== null && slot.player !== null ? { rating: this.ratings.seat(slot.player, this.kind) } : {}) };
+      if (slot.kind === "human") return { kind: "human", name: slot.name, connected: slot.conn !== null, away: slot.away, ...(slot.resting ? { resting: true } : {}), ...(slot.left ? { left: true } : {}), ...(this.ratings !== null && slot.player !== null ? { rating: this.ratings.seat(slot.player, this.kind) } : {}) };
       if (slot.kind === "bot") return { kind: "bot", level: this.botLevel };
       return { kind: "empty" };
     });

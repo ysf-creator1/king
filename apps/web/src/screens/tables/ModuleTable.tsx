@@ -1,6 +1,7 @@
 import type { BaseView, ModuleId } from "@king/games";
 import { TurnButton } from "../../components/TurnButton";
 import { ExitButton } from "../../components/ExitButton";
+import { PauseButton, PauseVeil, type PauseControl } from "../../components/Pause";
 import { HeadSlot } from "./headSlot";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CardBack } from "../../components/CardBack";
@@ -52,6 +53,8 @@ export interface ModuleTableProps {
   readonly rematch?: ReactNode;
   /** Masanın üstünde duran şerit (ör. "Yerine yapay zekâ oynuyor · Masaya dön"). */
   readonly banner?: ReactNode;
+  /** Ara verme düğmesi ve durdurulmuş oyun; yoksa düğme çıkmaz. */
+  readonly pause?: PauseControl | undefined;
   /** Dışarıdan gelen kısa not (ör. "Hamle kabul edilmedi"): `id` değişince gösterilir. */
   readonly notice?: { readonly id: number; readonly text: string } | null;
   /** Çevrimiçi tepki bağlantısı. Yoksa (bilgisayara karşı) benden başka herkes bot, tepkiler yalnız bu cihazda. */
@@ -120,6 +123,7 @@ export function ModuleTable({
   rematch,
   banner,
   notice,
+  pause,
   reactions,
   renderMenu,
 }: ModuleTableProps) {
@@ -181,12 +185,17 @@ export function ModuleTable({
   const localBots = useMemo(() => Array.from({ length: view.players }, (_, seat) => seat).filter((seat) => seat !== view.me), [view.players, view.me]);
 
   const Board = ui.Board;
+  const race = online && moduleOf(game).open !== undefined;
+  const exitText = race ? strings.exitGame.race : undefined;
   return (
     <FlightProvider rootRef={rootRef} scale={motionScale(settings)} templates={{ card: <CardBack />, tile: <TileBack /> }}>
       <GuideContext.Provider value={guide}>
         <main ref={rootRef} className={[ts.screen, s.moduleScreen].join(" ")} data-testid="module-table" data-game={game} data-info={settings.infoTexts ? "on" : "off"}>
           <header className={s.topBar}>
-            <ExitButton className={[ts.roundButton, ts.barButton, s.exitButton].join(" ")} online={online} text={online && moduleOf(game).open ? strings.exitGame.race : undefined} onExit={onExit} />
+            <span className={s.exitButton}>
+              <ExitButton className={[ts.roundButton, ts.barButton].join(" ")} online={online} text={exitText} onExit={onExit} />
+              {pause && <PauseButton className={[ts.roundButton, ts.barButton].join(" ")} control={pause} online={online} race={race} />}
+            </span>
             {hasScoreboard(game, view) && <Scoreboard rows={standingsOf(game, view, ui.lowWins ?? false)} me={view.me} names={seats.names} rootRef={rootRef} iconOnly={ICON_ONLY.has(game)} />}
             <div className={s.chip}>
               <h1 className={s.chipTitle}>{strings.games[game].name}</h1>
@@ -246,6 +255,7 @@ export function ModuleTable({
             />
           )}
           {menuOpen && renderMenu(() => setMenuOpen(false))}
+          {pause && <PauseVeil control={pause} online={online} exitText={exitText} onExit={onExit} />}
         </main>
       </GuideContext.Provider>
     </FlightProvider>

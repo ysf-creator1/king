@@ -13,6 +13,8 @@ const TIMING: RoomTiming = {
   lobbyGraceMs: 30_000,
   readyMs: 5_000,
   idleMs: 60_000,
+  pausedIdleMs: 180_000,
+  pauseSkipMs: 20_000,
   announceMs: 500,
   rematchStartMs: 2_000,
   rematchJoinMs: 20_000,

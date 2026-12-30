@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { RestBanner } from "../../components/RestBanner";
 import { Sheet } from "../../components/Sheet";
 import { feedbackStore } from "../../feedback/store";
 import { useGame, useGameStore } from "../../game/useGame";
@@ -31,6 +32,8 @@ export function PlayScreen() {
   const settings = useGame((st) => st.settings);
   const view = useTables((st) => st.view);
   const table = useTables((st) => st.table);
+  const pausedAt = useTables((st) => st.pausedAt);
+  const autoplay = useTables((st) => st.autoplay);
 
   useEffect(() => {
     if (isModuleId(game) && tables.getState().table?.game !== game) tables.getState().resume(game);
@@ -39,7 +42,7 @@ export function PlayScreen() {
   }, [game, store, tables]);
 
   if (view === null || table === null || table.game !== game) return null;
-  const { act, nextRound, start, abandon } = tables.getState();
+  const { act, nextRound, start, abandon, pauseGame, unpause, takeOver } = tables.getState();
   const names = localNames(table.players, table.cast);
   const cast = table.cast;
   const exit = () => store.getState().closeScreen();
@@ -49,13 +52,19 @@ export function PlayScreen() {
       view={view}
       seats={{ names, note: () => null, timer: null, character: (seat) => cast?.[seat - 1] ?? null }}
       // Karar bekleyenler `acting`ten: sıra rakipteyken de karar bizden beklenebilir (tavlada katlamaya cevap).
-      canAct={view.phase === "play" && moduleOf(table.game).acting(table.state).includes(HUMAN)}
+      canAct={pausedAt === null && view.phase === "play" && moduleOf(table.game).acting(table.state).includes(HUMAN)}
       settings={settings}
       act={act}
       onNext={nextRound}
       onNewGame={() => start(table.game)}
       onExit={exit}
       exitLabel={t.toGamePage}
+      banner={autoplay && <RestBanner text={strings.pause.resting} onBack={takeOver} />}
+      pause={
+        view.phase === "over"
+          ? undefined
+          : { stopped: pausedAt === null ? null : { by: null, since: pausedAt, skipAt: Infinity }, canStop: true, pause: pauseGame, resume: unpause }
+      }
       renderMenu={(close) => (
         <PlayMenu
           onClose={close}

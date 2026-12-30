@@ -159,8 +159,8 @@ export class Room extends BaseRoom {
     this.wait = null;
     const game = this.game;
     if (this.closed || this.phase !== "playing" || game === null) return;
-    // Bağlı kimse yoksa oyun durur (boşuna hesap yapılmaz); biri dönünce sürer.
-    if (!this.seats.some((s) => s.kind === "human" && s.conn !== null)) return;
+    // Ara verildiyse ya da bağlı kimse yoksa oyun durur (boşuna hesap yapılmaz); dönünce sürer.
+    if (this.halted || !this.seats.some((s) => s.kind === "human" && s.conn !== null)) return;
     const now = this.now();
     const hold = Math.max(0, this.holdUntil - now);
 

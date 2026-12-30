@@ -25,7 +25,7 @@ Kullanıcı isteği, 30.12.2026. Satrançtaki Elo'nun kahvehane oyunlarına uyar
 - Bitmeden kalkan, kalanlara ve kendisinden sonra kalkanlara yenilmiş sayılır. Herkes anlaşıp bıraksa da ilk kalkan kaybeder.
 - Yarıda kalan partide yalnız kalkanlarla ilgili sonuçlar işlenir; kalanlar arasında puan değişmez.
 - Eşi kalkan oyuncu kaybettiği için puan yitirmez.
-- Parti bittiğinde bağlantısı kopuk olan (yerine yapay zekâ oynayan) kazanamaz ama kaybedebilir.
+- Parti bittiğinde bağlantısı kopuk olan ya da "Bot ile devam et" demiş olan (yerine yapay zekâ oynayan) kazanamaz ama kaybedebilir.
 
 ## Unvanlar
 

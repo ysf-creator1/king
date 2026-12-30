@@ -218,8 +218,8 @@ export class ModuleRoom extends BaseRoom {
     this.pending = [];
     this.wait = null;
     if (this.closed || this.phase !== "playing" || this.state === null) return;
-    // Bağlı kimse yoksa oyun durur; biri dönünce sürer (gerçek zamanlı oyunda süre de durur).
-    if (!this.seats.some((s) => s.kind === "human" && s.conn !== null)) {
+    // Ara verildiyse ya da bağlı kimse yoksa oyun durur; dönünce sürer (gerçek zamanlı oyunda süre de durur).
+    if (this.halted || !this.seats.some((s) => s.kind === "human" && s.conn !== null)) {
       if (this.liveAt !== null) this.state = this.synced();
       this.liveAt = null;
       return;

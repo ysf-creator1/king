@@ -57,7 +57,7 @@
   position: relative;
   width: 66px;
   height: 44px;
-  margin-left: 44px;
+  margin-left: 80px;
   padding: 0;
   border: 0;
   border-radius: 12px;
@@ -340,6 +340,20 @@
     justify-self: center;
     align-self: center;
     margin: calc(6px + env(safe-area-inset-top)) 0 2px;
+  }
+}
+
+/* Dar ekran: Tables.module.css ve Table.module.css ile aynı koşul. */
+@media (max-width: 400px), (orientation: landscape) and (max-height: 560px) and (max-width: 900px) {
+  .mini {
+    zoom: 0.72;
+    margin-left: 90px;
+  }
+
+  .mini::after {
+    content: "";
+    position: absolute;
+    inset: -7px 0;
   }
 }
 

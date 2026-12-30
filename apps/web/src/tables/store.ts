@@ -7,7 +7,9 @@
 import { createRandom } from "@king/engine";
 import { GAME_MODULES, IllegalMove, LEVELS, holdFactor, MODULE_IDS, normalizeRules, type BaseView, type GameModule, type Level, type ModuleId, type Rules } from "@king/games";
 import { createStore, type StoreApi } from "zustand/vanilla";
+import type { PauseKind } from "@king/protocol";
 import type { Timing } from "../game/settings";
+import { AUTO_NEXT_MS, PRESENT } from "../game/pause";
 import { isStale } from "../game/unfinished";
 import { recentQuestions } from "./recentQuestions";
 import { CHARACTERS, castFor, isCharacterId, type CharacterId } from "../bots/characters";
@@ -76,12 +78,20 @@ export interface TablesState {
   /** Masada açık oyun. */
   readonly table: LocalTable | null;
   readonly view: BaseView<Rules> | null;
+  /** Oyun durdurulduysa o an; masadan kalkınca silinir. */
+  readonly pausedAt: number | null;
+  /** Ara verildi ve oyun sürüyor: benim yerime de bot oynar. Kendi hamlem ya da "Masaya dön" bitirir. */
+  readonly autoplay: boolean;
 
   setOptions(game: ModuleId, patch: Partial<TableOptions>): void;
   start(game: ModuleId): void;
   resume(game: ModuleId): void;
   act(move: unknown): void;
   nextRound(): void;
+  /** Ara ver: oyunu durdur ya da yerime bot oynasın. */
+  pauseGame(how: PauseKind): void;
+  unpause(): void;
+  takeOver(): void;
   /** Masadan kalk; oyun kayıtlı kalır. */
   leave(): void;
   /** Oyunu sil. */
@@ -256,7 +266,7 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
       let wait = live.wakeIn(table.state);
       let bot: number | null = null;
       for (const seat of acting) {
-        const ms = seat === HUMAN ? null : live.botIn(table.state, seat, table.level);
+        const ms = seat === HUMAN && !get().autoplay ? null : live.botIn(table.state, seat, table.level);
         if (ms !== null && (wait === null || ms <= wait)) [wait, bot] = [ms, seat];
       }
       if (wait === null) return;
@@ -284,11 +294,15 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
     /** Sıra bottaysa kısa gecikmeyle oynatır. */
     const schedule = (pause: number) => {
       stop();
-      const { table } = get();
-      if (table === null) return;
+      const { table, pausedAt, autoplay } = get();
+      if (table === null || pausedAt !== null) return;
       const module = moduleOf(table.game);
+      if (autoplay && module.phase(table.state) === "roundOver") {
+        timer = setTimeout(nextRound, AUTO_NEXT_MS);
+        return;
+      }
       if (module.live) return scheduleLive(table, module.live);
-      const seat = module.acting(table.state).find((s) => s !== HUMAN);
+      const seat = module.acting(table.state).find((s) => s !== HUMAN || autoplay);
       if (module.acting(table.state).length === 0 || seat === undefined) return;
       const { botMin, botMax } = deps.timing();
       // Karakterin temposu: atak olan çabuk, temkinli olan ağır oynar.
@@ -325,6 +339,12 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
       put({ ...table, state, savedAt: now(), ...(seat === HUMAN ? { moved: true as const } : {}) }, holdFactor(module, table.state, state) * deps.timing().trickHold * (module.pace ?? 1));
     };
 
+    const nextRound = () => {
+      const { table } = get();
+      if (table === null || moduleOf(table.game).phase(table.state) !== "roundOver") return;
+      put({ ...table, state: moduleOf(table.game).next(table.state), savedAt: now() }, 0);
+    };
+
     return {
       results: loadResults(storage),
       saved: Object.fromEntries(MODULE_IDS.flatMap((id) => {
@@ -334,6 +354,7 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
       options: Object.fromEntries(MODULE_IDS.map((id) => [id, loadOptions(storage, id)])) as Record<ModuleId, TableOptions>,
       table: null,
       view: null,
+      ...PRESENT,
 
       setOptions(game, patch) {
         const next = { ...get().options[game], ...patch };
@@ -343,6 +364,7 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
 
       start(game) {
         recordAbandoned(game);
+        set(PRESENT);
         const { players, level, rules } = get().options[game];
         const gameSeed = seed();
         const cast = castFor(Array.from({ length: players - 1 }, () => level), gameSeed);
@@ -351,22 +373,48 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
 
       resume(game) {
         const table = get().saved[game];
+        set(PRESENT);
         if (table) put({ ...table, savedAt: now() }, 0);
       },
 
       act(move) {
+        if (get().pausedAt !== null) return;
+        set({ autoplay: false });
         apply(HUMAN, move);
       },
 
       nextRound() {
-        const { table } = get();
-        if (table === null || moduleOf(table.game).phase(table.state) !== "roundOver") return;
-        put({ ...table, state: moduleOf(table.game).next(table.state), savedAt: now() }, 0);
+        set({ autoplay: false });
+        nextRound();
+      },
+
+      pauseGame(how) {
+        const { table, view, pausedAt } = get();
+        if (table === null || view?.phase === "over" || pausedAt !== null) return;
+        // Gerçek zamanlı oyunda o ana dek geçen süre işlenir; ara süresi hiç işlenmez.
+        const state = synced(table);
+        set(how === "stop" ? { pausedAt: now(), autoplay: false } : { autoplay: true });
+        put({ ...table, state }, 0);
+      },
+
+      unpause() {
+        const { table, pausedAt } = get();
+        if (table === null || pausedAt === null) return;
+        set({ pausedAt: null });
+        liveAt = now();
+        put({ ...table, savedAt: now() }, 0);
+      },
+
+      takeOver() {
+        const { table, autoplay } = get();
+        if (table === null || !autoplay) return;
+        set({ autoplay: false });
+        put({ ...table, state: synced(table) }, 0);
       },
 
       leave() {
         stop();
-        set({ table: null, view: null });
+        set({ table: null, view: null, ...PRESENT });
       },
 
       clearResults(game) {
@@ -382,7 +430,7 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
         recordAbandoned(table.game);
         const { [table.game]: _gone, ...others } = get().saved;
         write(storage, SAVE_KEY(table.game), null);
-        set({ table: null, view: null, saved: others });
+        set({ table: null, view: null, ...PRESENT, saved: others });
       },
 
       dropStale() {

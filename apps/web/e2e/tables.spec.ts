@@ -60,6 +60,9 @@ for (const game of GAMES) {
         await page.waitForTimeout(40);
         expect(await reactionsCovered(page)).toBeNull();
       }
+      // Maç bu kadar hamlede bitmiş olabilir (Pis Yedili'de yaklaşık %7): biten maçın kaydı yoktur, yenisi başlar.
+      const saved = await page.evaluate(() => Object.keys(localStorage).some((key) => /^king\.games\..+\.table$/.test(key)));
+      if (!saved) await page.getByRole("button", { name: "Tekrar oyna" }).click();
       await reload(page);
       await page.getByRole("button", { name: /Devam et/ }).click();
       await expect(table(page)).toBeVisible();

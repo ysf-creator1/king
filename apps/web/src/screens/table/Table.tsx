@@ -7,6 +7,8 @@ import { useRatedPlate } from "../rating/Rating";
 import { Scoreboard, ranked } from "../tables/Scoreboard";
 import { TurnButton } from "../../components/TurnButton";
 import { ExitButton } from "../../components/ExitButton";
+import { PauseButton, PauseVeil, type PauseControl } from "../../components/Pause";
+import { RestBanner } from "../../components/RestBanner";
 import { FlightHintsOf, FlightProvider } from "../../components/flight/Flights";
 import type { FlightHints } from "../../components/flight/plan";
 import { infer, voidFacts } from "@king/ai";
@@ -175,8 +177,6 @@ export interface TableOnline {
   readonly waitNote: string | null;
   /** El özetinde "hazır" dedikten sonra bekleme metni. */
   readonly summaryWaiting: string | null;
-  /** Masanın üstünde şerit ("Masaya dön"). */
-  readonly banner?: ReactNode;
   /** Oyun sonu penceresinde "bir maç daha" paneli (kendi düğmeleriyle). */
   readonly rematch?: ReactNode;
 }
@@ -210,6 +210,10 @@ export interface TableViewProps {
   readonly coach: TableCoach | null;
   readonly online?: TableOnline;
   readonly reactions?: KingReactions;
+  /** Masanın üstünde şerit ("Masaya dön"). */
+  readonly banner?: ReactNode;
+  /** Ara verme düğmesi ve durdurulmuş oyun; yoksa düğme çıkmaz. */
+  readonly pause?: PauseControl | undefined;
   /** Koltuk sırasıyla (`names` gibi) bilgisayar karakterleri: plakaya dokununca karakter kartı. */
   readonly characters?: readonly (CharacterId | null)[];
   renderMenu(close: () => void): ReactNode;
@@ -243,6 +247,8 @@ export function Table() {
   const coachLog = useGame((st) => st.coachLog);
   const moveFeedback = useGame((st) => st.moveFeedback);
   const canUndo = useGame((st) => st.undo !== null);
+  const pausedAt = useGame((st) => st.pausedAt);
+  const autoplay = useGame((st) => st.autoplay);
   const view = useMemo(() => (session ? viewFor(session.state, HUMAN_SEAT) : null), [session]);
   if (!session || !view) return null;
 
@@ -255,9 +261,9 @@ export function Table() {
       heldTrick={heldTrick}
       flash={flash}
       settings={settings}
-      myTurn={view.phase === "play" && view.turn === HUMAN_SEAT && heldTrick === null}
-      selecting={view.phase === "select" && view.selector === HUMAN_SEAT && !heldTrick}
-      offerRedeal={!heldTrick && redealOffered(session, redealDeclined)}
+      myTurn={pausedAt === null && view.phase === "play" && view.turn === HUMAN_SEAT && heldTrick === null}
+      selecting={!autoplay && view.phase === "select" && view.selector === HUMAN_SEAT && !heldTrick}
+      offerRedeal={!autoplay && !heldTrick && redealOffered(session, redealDeclined)}
       createdAt={session.createdAt}
       actions={{
         playCard: actions.playCard,
@@ -277,6 +283,12 @@ export function Table() {
         undoMove: actions.undoMove,
         updateTraining: actions.updateTraining,
       }}
+      banner={autoplay && <RestBanner text={strings.pause.resting} onBack={actions.takeOver} />}
+      pause={
+        view.phase === "gameOver"
+          ? undefined
+          : { stopped: pausedAt === null ? null : { by: null, since: pausedAt, skipAt: Infinity }, canStop: true, pause: actions.pauseGame, resume: actions.unpause }
+      }
       renderMenu={(close) => (
         <TableMenu
           onClose={close}
@@ -321,6 +333,8 @@ export function TableView({
   coach,
   online,
   reactions,
+  banner,
+  pause,
   characters,
   renderMenu,
 }: TableViewProps) {
@@ -479,9 +493,11 @@ export function TableView({
     <FlightProvider rootRef={rootRef} scale={motionScale(settings)} templates={{ card: <CardBack />, tile: null }}>
       <FlightHintsOf hints={flights} />
       <main ref={rootRef} className={[s.screen, s.kingScreen].join(" ")}>
-        {online?.banner}
         <div className={s.topBar}>
-          <ExitButton className={[s.roundButton, s.barButton, s.exitButton].join(" ")} online={online !== null && online !== undefined} onExit={actions.toMenu} />
+          <span className={s.exitButton}>
+            <ExitButton className={[s.roundButton, s.barButton].join(" ")} online={online !== undefined} onExit={actions.toMenu} />
+            {pause && <PauseButton className={[s.roundButton, s.barButton].join(" ")} control={pause} online={online !== undefined} />}
+          </span>
           <Scoreboard rows={ranked(SEATS.map((seat) => ({ seats: [seat], score: liveTotal(view, seat) })), 0)} me={0} names={names} rootRef={rootRef} detail={{ label: strings.kingHands.tab, content: <HandsTable view={view} names={names} /> }} />
           <button ref={chipRef} type="button" className={s.chip} onClick={() => setShowRule((v) => !v)} aria-expanded={showRule}>
             <ContractIcon contract={view.contract} trump={view.trump} />
@@ -574,6 +590,7 @@ export function TableView({
           )}
         </div>
 
+        {banner}
         <div className={s.controls} style={{ position: "relative" }}>
           {coach && supports.undo && canUndo && view.phase === "play" && !selecting && (
             <button
@@ -698,6 +715,7 @@ export function TableView({
           still={motionScale(settings) === 0}
         />
         {menuOpen && renderMenu(() => setMenuOpen(false))}
+        {pause && <PauseVeil control={pause} online={online !== undefined} onExit={actions.toMenu} />}
       </main>
     </FlightProvider>
   );

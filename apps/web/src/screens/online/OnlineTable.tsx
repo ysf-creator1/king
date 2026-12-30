@@ -12,7 +12,7 @@ import { characterByName } from "../../bots/characterNames";
 import { feedbackStore } from "../../feedback/store";
 import ts from "../table/Table.module.css";
 import { LeaveSheet } from "./LeaveSheet";
-import { IdleBanner } from "./OnlineExtras";
+import { IdleBanner, usePause } from "./OnlineExtras";
 import { RematchPanel } from "./Rematch";
 
 const t = strings.online;
@@ -101,6 +101,7 @@ export function OnlineTable({ room, game, mySeat }: { room: RoomInfo; game: Onli
   const names = ([0, 1, 2, 3] as const).map((seat) => allNames[unrotateSeat(seat, mySeat)]!);
   const allCharacters = seatCharacters(room.seats);
   const characters = ([0, 1, 2, 3] as const).map((seat) => allCharacters[unrotateSeat(seat, mySeat)] ?? null);
+  const pause = usePause(room, mySeat, allNames);
   const mine = pending.includes(0) && !heldTrick;
   const toMenu = () => {
     online.getState().suspend();
@@ -140,6 +141,8 @@ export function OnlineTable({ room, game, mySeat }: { room: RoomInfo; game: Onli
         toMenu: leave,
       }}
       coach={null}
+      banner={<IdleBanner room={room} mySeat={mySeat} />}
+      pause={pause}
       reactions={{ mySeat, names: allNames, bots: botSeats(room.seats), incoming: reactIn, send: actions.sendReact }}
       online={{
         seatNote: (seat) => {
@@ -151,7 +154,6 @@ export function OnlineTable({ room, game, mySeat }: { room: RoomInfo; game: Onli
         timer: deadline !== null && timerSeats.length > 0 ? { seats: timerSeats, deadline } : null,
         waitNote,
         summaryWaiting,
-        banner: <IdleBanner room={room} mySeat={mySeat} />,
         rematch: <RematchPanel room={room} mySeat={mySeat} names={allNames} winners={winners} onLeave={leave} />,
       }}
       renderMenu={(close) => (

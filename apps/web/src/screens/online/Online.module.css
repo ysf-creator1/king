@@ -268,34 +268,6 @@
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 
-.idleBanner {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin: 0 8px 4px;
-  padding: 8px 12px;
-  border-radius: 12px;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  font-size: 15px;
-  font-weight: 600;
-  z-index: 5;
-}
-
-.idleBanner button {
-  min-height: 44px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--color-felt-deep);
-  color: var(--color-text);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
 /* Açık oda (Kelime Yarışı): gelenler yan yana; kalabalıkta liste kendi içinde kayar, "Başlat" hep görünür. */
 .racers {
   display: grid;

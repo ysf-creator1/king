@@ -131,6 +131,13 @@ export const PlayIcon = (p: IconProps) => (
   </Icon>
 );
 
+export const PauseIcon = (p: IconProps) => (
+  <Icon {...p} fill="currentColor" stroke="none">
+    <rect x="6" y="4.5" width="4.2" height="15" rx="1.4" />
+    <rect x="13.8" y="4.5" width="4.2" height="15" rx="1.4" />
+  </Icon>
+);
+
 export const ShieldIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" />
