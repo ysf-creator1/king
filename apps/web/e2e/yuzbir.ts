@@ -38,6 +38,9 @@ export const CHAIN = table(
 /** Istaka: ortada kırmızı 2, yanında boşluk, sonra okey ile sarı 11. */
 export const CHAIN_RACK = { key: "yuzBir-0", cols: 10, slots: Array.from({ length: 30 }, (_, i) => ({ 11: kindFrom(3, 2), 14: OKEY, 15: kindFrom(0, 11) })[i] ?? null) };
 
+/** Yerde sarı 5-6-7, elde iki uca uyan dört taş (3, 4, 8, 9): bir turda en çok üçü işlenir. */
+export const LIMIT = table([...run(0, 3, 2), ...run(0, 8, 2), kindFrom(3, 1)], [{ type: "run", seat: 1, tiles: run(0, 5, 3) }], ["melds", "melds", null, null], [7, 21, 21]);
+
 /** Beş seri ve beş çift yan yana: çiftler tek sütunla iki sütun arasında kalır. */
 export const TIGHT = table(
   [...run(0, 5, 2), ...run(1, 9, 3), ...run(2, 12, 2), ...run(3, 7, 3), kindFrom(1, 7), kindFrom(1, 7) + 53, kindFrom(3, 12)],

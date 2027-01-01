@@ -36,9 +36,15 @@ export interface TableMeld {
   readonly type: "run" | "set" | "pair";
   readonly tiles: readonly number[];
   readonly faces: readonly number[];
+  /** Seriye bu turda işlenen taş sayısı, uca göre (`END_LIMIT`, `MELD_LIMIT`); taş atılınca silinir. */
+  readonly added?: { readonly start: number; readonly end: number };
 }
 
 export type MeldEnd = "start" | "end";
+
+/** Bir turda serinin aynı ucuna en çok 2, iki ucuna toplam en çok 3 taş işlenir (kullanıcı kararı, 1.1.2027). */
+export const END_LIMIT = 2;
+export const MELD_LIMIT = 3;
 
 export type YuzBirMove =
   | { readonly type: "draw"; readonly from: "pile" | "left" }
@@ -89,7 +95,12 @@ export function tilePoints(tile: number, okey: number): number {
 
 export const handPoints = (hand: readonly number[], okey: number): number => hand.reduce((sum, t) => sum + tilePoints(t, okey), 0);
 
-/** Taş yerdeki perin hangi ucuna işler. */
+/** Serinin bu ucuna bu turda daha taş işlenebilir mi. */
+function roomAt({ added }: TableMeld, end: MeldEnd): boolean {
+  return added === undefined || (added[end] < END_LIMIT && added.start + added.end < MELD_LIMIT);
+}
+
+/** Taş yerdeki perin hangi ucuna işler (bu turun işleme sınırı dolan uç sayılmaz). */
 export function placesFor(meld: TableMeld, tile: number, okey: number): MeldEnd[] {
   if (meld.type === "pair") return [];
   const face = faceOf(tile, okey);
@@ -102,12 +113,16 @@ export function placesFor(meld: TableMeld, tile: number, okey: number): MeldEnd[
   }
   const [first, last] = [meld.faces[0]!, meld.faces.at(-1)!];
   const out: MeldEnd[] = [];
-  if (numberOfKind(last) < 13 && (face === WILD || face === last + 1)) out.push("end");
-  if (numberOfKind(first) > 1 && (face === WILD || face === first - 1)) out.push("start");
+  if (numberOfKind(last) < 13 && (face === WILD || face === last + 1) && roomAt(meld, "end")) out.push("end");
+  if (numberOfKind(first) > 1 && (face === WILD || face === first - 1) && roomAt(meld, "start")) out.push("start");
   return out;
 }
 
-/** Pere taş ekler (yeri `placesFor` ile doğrulanmış olmalı). */
+/** Taş bu pere uyuyor ama bu turun işleme sınırı dolduğu için şimdi konamıyor. */
+export function limitReached(meld: TableMeld, tile: number, okey: number): boolean {
+  return meld.added !== undefined && placesFor(meld, tile, okey).length === 0 && placesFor({ ...meld, added: { start: 0, end: 0 } }, tile, okey).length > 0;
+}
+
 /** Kütün yüzleri: gerçek taş kendi rengini, okey(ler) kalan renkleri tutar. */
 function setFaces(tiles: readonly number[], number: number, okey: number): number[] {
   const used = new Set(tiles.map((t) => faceOf(t, okey)).filter((f) => f !== WILD).map(colorOfKind));
@@ -115,14 +130,17 @@ function setFaces(tiles: readonly number[], number: number, okey: number): numbe
   return tiles.map((t) => (faceOf(t, okey) === WILD ? spare.shift()! * 13 + number - 1 : faceOf(t, okey)));
 }
 
+/** Pere taş ekler (yeri `placesFor` ile doğrulanmış olmalı). */
 export function extendMeld(meld: TableMeld, tile: number, end: MeldEnd, okey: number): TableMeld {
   if (meld.type === "set") {
     const tiles = [...meld.tiles, tile];
     return { ...meld, tiles, faces: setFaces(tiles, numberOfKind(meld.faces[0]!), okey) };
   }
+  const before = meld.added ?? { start: 0, end: 0 };
+  const added = { ...before, [end]: before[end] + 1 };
   return end === "end"
-    ? { ...meld, tiles: [...meld.tiles, tile], faces: [...meld.faces, meld.faces.at(-1)! + 1] }
-    : { ...meld, tiles: [tile, ...meld.tiles], faces: [meld.faces[0]! - 1, ...meld.faces] };
+    ? { ...meld, added, tiles: [...meld.tiles, tile], faces: [...meld.faces, meld.faces.at(-1)! + 1] }
+    : { ...meld, added, tiles: [tile, ...meld.tiles], faces: [meld.faces[0]! - 1, ...meld.faces] };
 }
 
 export interface Laying {

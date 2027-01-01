@@ -680,6 +680,8 @@ export const tr = {
     keepLast: "Son taşını atarak bitirirsin",
     lastTile: "Son taşın: Eli bitir'e dokun",
     doesNotFit: "Bu taş o pere işlemez",
+    /** Taş uyuyor ama bu turun sınırı doldu. */
+    addLimit: "Bir turda bir uca en çok 2, bir pere toplam 3 taş işlenir",
     tapMeld: "Parlayan pere dokun ya da İşle de",
     warnOkey: "Okey atmanın cezası 100. Yine de atmak için bir daha dokun.",
     warnFits: "Bu taş yerdeki pere işliyor; atmanın cezası 100. İşle ya da yine de atmak için bir daha dokun.",
@@ -1262,7 +1264,7 @@ export const tr = {
       },
       {
         title: "Sıra sende olunca",
-        lines: ["Ortadan bir taş çek. Solundakinin attığını da alabilirsin, ama o taşı aynı turda yere indirmelisin.", "Açtıysan yeni per indirebilir, yerdeki perlere taş işleyebilirsin. Hepsini işle düğmesi elindeki çiftleri de indirir.", "Sonunda bir taş at."],
+        lines: ["Ortadan bir taş çek. Solundakinin attığını da alabilirsin, ama o taşı aynı turda yere indirmelisin.", "Açtıysan yeni per indirebilir, yerdeki perlere taş işleyebilirsin. Hepsini işle düğmesi elindeki çiftleri de indirir.", "Bir turda bir serinin aynı ucuna en çok 2, iki ucuna toplam en çok 3 taş işlenir. Okeyi almak sayılmaz.", "Sonunda bir taş at."],
       },
       {
         title: "Okey ve sahte okey",

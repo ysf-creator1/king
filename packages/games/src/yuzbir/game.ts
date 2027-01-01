@@ -261,6 +261,8 @@ function apply(input: YuzBirState, seat: number, move: YuzBirMove): YuzBirState 
       state.drawn = null;
       state.undo = [];
       state.undone = 0;
+      // İşleme sınırı tur başınadır.
+      for (const meld of state.table as { added?: unknown }[]) delete meld.added;
       emit(state, "discard", seat, move.tile);
       if (hand.length === 0) {
         const open = state.opened[seat]!;

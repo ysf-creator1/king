@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { defaultRules, parseRules } from "../src/core";
 import { KINDS, TILE_COUNT, WILD, faceOf, kindFrom } from "../src/tiles/tiles";
 import { yuzBirGame, type YuzBirState } from "../src/yuzbir/game";
-import { YUZBIR_FIELDS, chainOnto, discardFine, handPairs, layProblem, placesFor, rackChains, readGroups, swapFor, type YuzBirRules } from "../src/yuzbir/view";
+import { YUZBIR_FIELDS, chainOnto, discardFine, handPairs, layProblem, limitReached, placesFor, rackChains, readGroups, swapFor, type YuzBirRules } from "../src/yuzbir/view";
 import { expectNoLeak, playOut } from "./harness";
 
 const RULES = defaultRules<YuzBirRules>(YUZBIR_FIELDS);
@@ -418,7 +418,9 @@ describe("101: okeyle yan yana duran taş yere işler", () => {
     expect(chainOnto(yellow, [OKEY, id(0, 11)], OKEY)).toEqual(steps);
     expect(chainOnto(yellow, [id(0, 11), OKEY], OKEY)).toEqual(steps);
     expect(chainOnto(yellow, [id(0, 5), OKEY], OKEY)).toEqual([{ tile: OKEY, end: "start" }, { tile: id(0, 5), end: "start" }]);
-    expect(chainOnto(yellow, [id(0, 10), OKEY, id(0, 12)], OKEY)?.map((s) => s.tile)).toEqual([id(0, 10), OKEY, id(0, 12)]);
+    // Aynı uca bir turda en çok 2 taş: 10, okey ve 12 birlikte gitmez.
+    expect(chainOnto(yellow, [id(0, 10), OKEY, id(0, 12)], OKEY)).toBeNull();
+    expect(chainOnto({ ...yellow, added: { start: 0, end: 1 } }, [OKEY, id(0, 11)], OKEY)).toBeNull();
   });
 
   it("okey boşa gitmez: kendi işleyen taşa, başka renge, 13'ten sonraya okey konmaz", () => {
@@ -433,5 +435,64 @@ describe("101: okeyle yan yana duran taş yere işler", () => {
     const groups = [[id(3, 2)], [OKEY, id(0, 11), id(3, 8)]];
     expect(rackChains(table, groups, OKEY, 5)).toMatchObject([{ meld: { id: 1 }, steps: [{ tile: OKEY }, { tile: id(0, 11) }] }]);
     expect(rackChains(table, [[OKEY, id(0, 11)]], OKEY, 2)).toEqual([]);
+  });
+});
+
+describe("101: bir turda işleme sınırı", () => {
+  const seq = { id: 5, seat: 1, type: "run" as const, tiles: run(0, 6, 3), faces: run(0, 6, 3) };
+  const start = (hand: number[], patch: Partial<YuzBirState> = {}) => rigged(hand, {}, { opened: ["melds", null, null, null], table: [seq], nextMeld: 6, ...patch });
+  const add = (state: YuzBirState, n: number, end: "start" | "end") => play(state, 0, { type: "add", tile: id(0, n), meld: 5, end });
+  const hand = [id(0, 3), id(0, 4), id(0, 5), id(0, 9), id(0, 10), id(0, 11), id(3, 2)];
+
+  it("aynı uca en çok 2, iki uca toplam en çok 3", () => {
+    const two = add(add(start(hand), 9, "end"), 10, "end");
+    expect(() => add(two, 11, "end")).toThrow("fit");
+    expect(limitReached(two.table[0]!, id(0, 11), OKEY)).toBe(true);
+    expect(limitReached(two.table[0]!, id(3, 2), OKEY)).toBe(false);
+    // Okey de dolu uca konmaz, öbür uca konur.
+    expect(placesFor(two.table[0]!, OKEY, OKEY)).toEqual(["start"]);
+    const three = add(two, 5, "start");
+    expect(() => add(three, 4, "start")).toThrow("fit");
+    expect(placesFor(three.table[0]!, OKEY, OKEY)).toEqual([]);
+    // Başka per ayrı sayılır.
+    const other = { ...seq, id: 9, tiles: run(0, 6, 3, 1), faces: run(0, 6, 3) };
+    expect(placesFor(other, id(0, 5, 1), OKEY)).toEqual(["start"]);
+  });
+
+  it("geri alınca hak geri gelir; taş atılınca sayım baştan başlar", () => {
+    const two = add(add(start(hand), 9, "end"), 10, "end");
+    const back = play(two, 0, { type: "undo" });
+    expect(placesFor(back.table[0]!, id(0, 10), OKEY)).toEqual(["end"]);
+    const next = play(two, 0, { type: "discard", tile: id(3, 2) });
+    expect(next.table[0]).not.toHaveProperty("added");
+    expect(placesFor(next.table[0]!, id(0, 11), OKEY)).toEqual(["end"]);
+  });
+
+  it("sınır yüzünden işlenemeyen taşı atmak cezasız; işlenebilen taşı atmak cezalı", () => {
+    const two = add(add(start(hand), 9, "end"), 10, "end");
+    expect(discardFine(viewOf(two), id(0, 11))).toBeNull();
+    expect(discardFine(viewOf(two), id(0, 5))).toBe("fits");
+    expect(play(two, 0, { type: "discard", tile: id(0, 11) }).fines[0]).toBe(0);
+  });
+
+  it("yerdeki okeyi almak sayılmaz", () => {
+    const wild = { ...seq, tiles: [id(0, 6), OKEY, id(0, 8)] };
+    const two = add(add(start([...hand, id(0, 7)], { table: [wild] }), 9, "end"), 10, "end");
+    const taken = play(two, 0, { type: "swap", tile: id(0, 7), meld: 5 });
+    expect(taken.hands[0]).toContain(OKEY);
+    expect(taken.table[0]!.added).toEqual({ start: 0, end: 2 });
+    expect(add(taken, 5, "start").table[0]!.tiles).toHaveLength(6);
+  });
+
+  it("bot sınırı aşmaz: iki uca uyan dört taştan üçünü işler", () => {
+    let state = start([id(0, 4), id(0, 5), id(0, 9), id(0, 10), id(3, 2), id(2, 13)]);
+    let adds = 0;
+    while (state.turn === 0) {
+      const move = yuzBirGame.decide(viewOf(state), "hard", () => 0.5);
+      if (move.type === "add") adds++;
+      state = play(state, 0, move);
+    }
+    expect(adds).toBe(3);
+    expect(state.fines[0]).toBe(0);
   });
 });

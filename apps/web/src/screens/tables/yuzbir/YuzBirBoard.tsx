@@ -9,6 +9,7 @@ import {
   handPairs,
   kindOf,
   layProblem,
+  limitReached,
   leftDiscard,
   moveOnRack,
   placesFor,
@@ -321,7 +322,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
     if (end !== undefined) add(tile, meld, end);
     // Tek başına işlemeyen taş yanındaki okeyle birlikte gider.
     else if (chain) runChain(chain);
-    else say(t.doesNotFit);
+    else say(limitReached(meld, tile, view.okey) ? t.addLimit : t.doesNotFit);
   };
   const arrange = (mode: "melds" | "pairs") => setSlots(rearrangeRack(slots, view.hand, view.okey, mode, ROWS, COLS, "points", false), mode);
 
@@ -353,6 +354,8 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
     return null;
   };
   const addable = nextAdd();
+  // Seçili taş (seçim yoksa eldeki bir taş) uyuyor ama bu turun işleme sınırı doldu: düğmenin neden çıkmadığı söylenir.
+  const limited = playing && open !== null && (selected !== null ? [selected] : addable === null ? view.hand : []).some((tile) => kindOf(tile) !== view.okey && view.table.some((m) => limitReached(m, tile, view.okey)));
   /** Sıradaki taş hâlâ işliyorsa işlenir; masa değiştiyse durur. */
   const nextStep = (): YuzBirMove | null => {
     if (auto?.queue === undefined) return nextAdd();
@@ -376,6 +379,14 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
     return () => clearTimeout(id);
   });
 
+  // Durum satırı varsayılan ayarda gizli: sınır dolunca neden bir kez de bildirimle söylenir.
+  const told = useRef(false);
+  useEffect(() => {
+    if (auto !== null) return;
+    if (limited && !told.current) say(t.addLimit);
+    told.current = limited;
+  });
+
   // Istakadaki taşa dokunuş: Ayarlar → "Kart ve taş nasıl oynanır". Tek dokunuşta sıra bendeyse taş atılır;
   // dokun-seçte seçili taşa ikinci dokunuş atar; sürüklemede dokunuş yalnız seçer.
   const tapTile = (tile: number) => {
@@ -393,8 +404,8 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
   }
   else if (chainReady) status = t.tapChain;
   else if (wildChoice) status = t.pickMeld;
-  else if (playing && selected !== null) status = canSwap ? t.tapSwap : canAdd ? t.tapMeld : strings.okey.discardHint;
-  else if (playing) status = strings.okey.pickTile;
+  else if (playing && selected !== null) status = canSwap ? t.tapSwap : canAdd ? t.tapMeld : limited ? t.addLimit : strings.okey.discardHint;
+  else if (playing) status = limited ? t.addLimit : strings.okey.pickTile;
   else if (view.phase === "play" && view.turn !== null) status = format(strings.tables.playing, { name: seats.names[view.turn]! });
   else status = "";
 

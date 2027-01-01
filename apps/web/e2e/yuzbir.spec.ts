@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { KASTET_FILLING, saveTable } from "./finishing";
-import { CHAIN, CHAIN_RACK, TIGHT } from "./yuzbir";
+import { CHAIN, CHAIN_RACK, LIMIT, TIGHT } from "./yuzbir";
 
 /** 101 ve Kastet: oyuncu notlarından (31.12.2026 – 1.1.2027) çıkan sınamalar. */
 async function open(page: Page): Promise<void> {
@@ -30,6 +30,22 @@ test("101: okeyle yan yana duran taş yere işliyorsa İşle çıkar; Geri al ta
   await page.getByRole("button", { name: "İşle", exact: true }).click();
   await page.getByRole("button", { name: "Eli bitir" }).click();
   await expect(page.getByRole("button", { name: "Sonraki el" })).toBeVisible();
+});
+
+test("101: bir turda iki uca toplam 3 taş; kalan taş için neden söylenir, atmak cezasız", async ({ page }) => {
+  await saveTable(page, LIMIT);
+  await open(page);
+  await page.getByRole("button", { name: "Hepsini işle" }).click();
+  await expect(page.getByRole("list", { name: "Açılan perler" }).locator("[data-fly]")).toHaveCount(6);
+  // Durum satırı (varsayılan ayarda gizli) ve görünen bildirim.
+  await expect(page.getByText("Bir turda bir uca en çok 2, bir pere toplam 3 taş işlenir")).toHaveCount(2);
+  await page.waitForTimeout(400);
+  await expect(page.getByRole("button", { name: "İşle", exact: true })).toHaveCount(0);
+  await page.screenshot({ path: "vitrin-sonuc/not7/101-sinir.png" });
+  // Tek dokunuş atar: uyarı çıkmaz.
+  await page.getByRole("button", { name: /^Sarı 9/ }).click();
+  await expect(page.getByRole("group", { name: "Istakan" }).getByRole("button")).toHaveCount(1);
+  await expect(page.getByText(/100 ceza|cezası 100/)).toHaveCount(0);
 });
 
 test("101: yerdeki taşlar aynıyken dizme düğmeleri per ve çift alanını oynatmaz", async ({ page }) => {
