@@ -81,6 +81,7 @@ export function DominoBoard({ view, seats, canAct, act, settings, say }: BoardPr
     return (
       <g
         className={d.target}
+        data-solid
         role="button"
         tabIndex={0}
         aria-label={end === "left" ? t.putLeft : t.putRight}

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { DOMINO_CORNER, saveTable } from "./finishing";
 import { humanStep, openKing } from "./helpers";
 import { GAMES, openGame, table } from "./tableGames";
 
@@ -76,3 +77,13 @@ for (const game of GAMES.filter((g) => g.name !== "Kelime Yarışı" && g.name !
     test.skip((await page.locator("[data-scoreboard]").count()) === 0, "Bu ayarla puan tablosu yok (tek oyunluk maç).");
     await watch(page, () => game.step(page));
   });
+
+test("Domino: taş seçilince zincirin ucunda çıkan işaret tablonun altında kalmaz", async ({ page }) => {
+  await saveTable(page, DOMINO_CORNER);
+  await page.goto("/");
+  await page.getByRole("button", { name: /Devam et/ }).first().click();
+  await expect(page.locator('[data-scoreboard="table"]:not([style*="hidden"])')).toBeVisible();
+  await page.getByRole("button", { name: /, uyuyor$/ }).first().click();
+  await expect(page.getByRole("button", { name: /^(Sol|Sağ) uca koy$/ }).first()).toBeVisible();
+  await expectClear(page);
+});

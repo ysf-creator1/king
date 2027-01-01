@@ -83,6 +83,8 @@ function stuck(): FinishingTable {
 }
 
 const domino = search("domino", 4, (view: DominoView) => view.hand.length === 1 && dominoPlays(view.hand, view.chain, view.opener).length === 1);
+/** Zincirin ucu açık puan tablosunun durduğu köşede: taş seçilince çıkan "buraya koy" işareti oraya düşer. */
+export const DOMINO_CORNER = search("domino", 4, (view: DominoView) => view.chain.length === 13 && view.hand.length > 1 && dominoPlays(view.hand, view.chain, view.opener).length > 0);
 /** İpucu son taşları yere dizer, onay kalır. */
 const kastet = search("kastet", 4, (view: KastetView) => {
   const move = view.hand.length < 8 ? (GAME_MODULES.kastet.decide(view, "hard", () => 0.5) as KastetMove) : null;
