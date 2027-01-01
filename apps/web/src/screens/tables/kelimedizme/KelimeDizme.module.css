@@ -36,6 +36,15 @@
   margin-left: auto;
 }
 
+/* İki kişilikte torba rakibin yanında durur: sağ köşe puan tablosuna kalır. */
+.others[data-players="2"] {
+  justify-content: flex-start;
+}
+
+.others[data-players="2"] > .bag {
+  margin-left: 4px;
+}
+
 .bag svg {
   position: absolute;
   inset: 0;

@@ -165,7 +165,7 @@ export function UcBesSekizBoard({
   // Koz seçilene dek dipteki kartlar ortada kapalı durur.
   const kitty =
     view.phase === "play" && (view.step === "give" || view.step === "trump") ? (
-      <div className={c.kitty} role="img" aria-label={format(t.kitty, { n: KITTY })}>
+      <div className={c.kitty} data-solid role="img" aria-label={format(t.kitty, { n: KITTY })}>
         {Array.from({ length: KITTY }, (_, i) => (
           <CardBack key={i} />
         ))}

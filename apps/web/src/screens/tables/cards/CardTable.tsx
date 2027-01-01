@@ -59,7 +59,7 @@ export function illegalText(hand: readonly CardId[], trick: readonly Play[], tru
 export function TrumpBadge({ trump, label = t.trump, children }: { trump: Suit | null; label?: string; children?: ReactNode }) {
   if (trump === null) return null;
   return (
-    <p className={c.trump}>
+    <p className={c.trump} data-solid>
       <span className={c.trumpSuit} data-red={RED_SUITS.has(trump) || undefined}>
         <SuitIcon suit={trump} size={20} />
       </span>

@@ -45,14 +45,20 @@ export const ICON_ONLY: ReadonlySet<ModuleId> = new Set(["yuzBir"]);
 /** Kürsüdeki yerler: birinci ortada ve en yüksekte, ikinci solda, üçüncü sağda, dördüncü yerde. */
 const SPOTS = ["first", "second", "third", "fourth"] as const;
 
-/** Açık tablonun örtmemesi gerekenler: oyuncu kutuları, kartlar, taşlar, düğmeler, oyun tahtası, başlık. */
-const OCCUPIED = 'button, h1, header p, [data-testid="penalty-counter"], [data-seat], [data-anchor^="seat-"], [data-anchor^="hand-"], [data-fly], [data-fan], [data-solid]';
-/** Geçici şeyler yer kaplamış sayılmaz. */
-const PASSING = '[role="dialog"], [data-testid^="reaction"], [data-scoreboard]';
+/**
+ * Açık tablonun örtmemesi gerekenler: oyuncu kutuları, kartlar, taşlar, düğmeler, oyun tahtası, başlık.
+ * Bunların dışında kalan yazı ve simgeler (koz, torba, köşedeki ad) `data-solid` ile işaretlenir; e2e/scoreboard.spec.ts denetler.
+ */
+const OCCUPIED = 'button, h1, header p, [data-testid="penalty-counter"], [data-seat], [data-anchor^="seat-"], [data-anchor^="hand-"], [data-anchor^="hand-"] > *, [data-fly], [data-fan], [data-solid]';
+/** Geçici şeyler (açılan pencere, tepki balonu ve paneli) yer kaplamış sayılmaz; tepki düğmeleri kalıcıdır. */
+const PASSING = '[role="dialog"], [data-testid^="reaction"]:not([data-testid="reaction-buttons"]), [data-scoreboard]';
 const GAP = 4;
 const CHECK_MS = 700;
-/** Tablo köşeden en çok bu kadar aşağı kayar: dik ekranda soldaki oyuncunun altı da boştur (ekran boyunun payı). */
-const SLIDE = { tall: 0.56, wide: 0.08 };
+/**
+ * Tablo köşeden en çok bu kadar aşağı kayar (ekran boyunun payı): dik ekranda soldaki oyuncunun altı da boştur.
+ * Geniş ekranda önce iki köşeye bakılır; ikisi de doluysa yan sütunda rakiplerin altına iner.
+ */
+const SLIDE = { tall: [0.56], wide: [0.08, 0.2] };
 /** Kürsüden tabloya dönüş: yer bu kadar ölçüm üst üste boşsa. Her dönüşten sonra bekleme iki katına çıkar (gidip gelmesin). */
 const RETURN_CHECKS = 4;
 const RETURN_WAIT_MS = 4_000;
@@ -71,8 +77,8 @@ function freeSpot(root: HTMLElement, box: Size, current: Spot | null | undefined
   const top = wide ? area.top + 10 : Math.max(area.top + 10, (bar?.bottom ?? 0) + 8);
   const fits = ({ left, top }: Spot) => taken.every((r) => r.width === 0 || r.right + GAP <= left || r.left - GAP >= left + width || r.bottom + GAP <= top || r.top - GAP >= top + height);
   if (current && fits(current)) return current;
-  const last = top + area.height * (wide ? SLIDE.wide : SLIDE.tall);
-  for (const left of [area.left + 10, area.right - width - 10]) for (let y = top; y <= last; y += 6) if (fits({ left, top: y })) return { left, top: y };
+  for (const slide of wide ? SLIDE.wide : SLIDE.tall)
+    for (const left of [area.left + 10, area.right - width - 10]) for (let y = top; y <= top + area.height * slide; y += 6) if (fits({ left, top: y })) return { left, top: y };
   return null;
 }
 

@@ -39,7 +39,7 @@ function Corner({
       </PeekButton>
       {/* Köşenin sahibi görünür: kimin attığı anlaşılsın. */}
       {owner && (
-        <span className={ti.caption} aria-hidden="true">
+        <span className={ti.caption} aria-hidden="true" data-solid>
           {name}
         </span>
       )}
@@ -99,7 +99,7 @@ export function OkeyBoard({ view, seats, canAct, act, say, settings }: BoardProp
         <div className={ti.left}>
           <Plate view={view} seats={seats} seat={leftSeat} score={view.scores[leftSeat]} />
         </div>
-        <div className={ti.center} data-drop="finish">
+        <div className={ti.center} data-drop="finish" data-solid>
           <button
             type="button"
             data-anchor="deck"
@@ -135,7 +135,7 @@ export function OkeyBoard({ view, seats, canAct, act, say, settings }: BoardProp
             <span className={ti.caption}>{drawing && left !== null ? t.takeShort : " "}</span>
           </button>
         </div>
-        <div className={[ti.corner, ti.bottomRight].join(" ")} data-drop="discard">
+        <div className={[ti.corner, ti.bottomRight].join(" ")} data-drop="discard" data-solid>
           <Corner view={view} seat={view.me} name={seats.names[view.me]!} className={undefined} onPeek={() => setPeek(true)} />
           <span className={ti.caption}>{discarding ? t.dropHere : " "}</span>
         </div>

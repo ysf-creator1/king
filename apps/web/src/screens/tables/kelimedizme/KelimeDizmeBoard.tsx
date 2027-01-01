@@ -206,7 +206,7 @@ export function KelimeDizmeBoard({ view, seats, canAct, act, say }: BoardProps<K
         {others.map((seat) => (
           <Plate key={seat} view={view} seats={seats} seat={seat} score={view.scores[seat]!} />
         ))}
-        <span className={w.bag} role="img" aria-label={format(t.bagLabel, { n: view.bag })}>
+        <span className={w.bag} data-solid role="img" aria-label={format(t.bagLabel, { n: view.bag })}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M8 3h8l-2 4c5 3 7 7 6 11-.6 2.200-2 3-4 3H8c-2 0-3.400-.8-4-3-1-4 1-8 6-11z" />
           </svg>

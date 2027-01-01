@@ -92,6 +92,7 @@ Komuttan sonra:
 1. Kurallar `docs/kurallar/<oyun>.md`; motor `packages/games/src/<oyun>/{view,game,ai}.ts` (`GameModule`). Görüşte başkasının eli yok; `ai.ts` `game.ts`'i içeri alamaz (ESLint).
 2. Testler `packages/games/test/<oyun>.test.ts` (`playOut`, `expectNoLeak`; gizli bilgiyi `expectNoLeak` içinde karıştır), güç ölçümü `npm run -s measure -w @king/games -- <oyun> 400 hard easy`.
 3. Ekran `apps/web/src/screens/tables/<oyun>/`: tahta bileşeni. Çerçeve, menü, özet, ayarlar, kurallar sayfası ve çevrimiçi masa ortaktır. Metinler `i18n/tr.ts` → oyunun bölümü, `gameFields`, `gameRules`; olay ve özet satırları `tables.events`, `tables.notes`.
+   Masada hep duran yazı ve simgelere (koz, torba, köşedeki ad, deste sayısı) `data-solid` koy: puan tablosu yalnız işaretli öğelerden kaçar (`e2e/scoreboard.spec.ts` denetler).
 4. Hazır olunca: katalogda `ready: true`; `apps/web/e2e/tableGames.ts` → `GAMES`'e satır (`step`). Erişilebilirlik, internetsiz ve çevrimiçi testler (`tables.spec.ts`) ve vitrin resimleri kendiliğinden çalışır.
 5. Sunucuda `GAME_KINDS` değiştiği için yayında `sh deploy/yayinla.sh`.
 

@@ -63,7 +63,7 @@ function dipNews(dip: readonly CardId[], trump: Suit | null): string {
 /** Dibin açılışı: dört kart sırayla döner, koz ve aslar parlar. */
 function DipOpening({ view }: { view: UcluBatakView }) {
   return (
-    <div className={u.dip}>
+    <div className={u.dip} data-solid>
       <div className={u.cards} role="group" aria-label={format(t.dipLabel, { cards: view.dip.map(cardName).join(", ") })}>
         {view.dip.map((card, i) => (
           <span key={card} className={u.slot} data-lucky={suitOf(card) === view.trump || rankOf(card) === 14 || undefined} style={{ "--at": `calc(${i * 130}ms * var(--motion, 2))` } as CSSProperties}>
@@ -145,7 +145,7 @@ export function UcluBatakBoard({ view, seats, canAct, act, settings, say }: Boar
   if (view.phase === "play" && ((step === "take" && view.dip.length > 0) || opening)) center = <DipOpening view={view} />;
   else if (view.phase === "play" && step !== "play" && view.dipOnTable)
     center = (
-      <div className={c.kitty} role="img" aria-label={format(t.kitty, { n: DIP_SIZE })}>
+      <div className={c.kitty} data-solid role="img" aria-label={format(t.kitty, { n: DIP_SIZE })}>
         {Array.from({ length: DIP_SIZE }, (_, i) => (
           <CardBack key={i} />
         ))}

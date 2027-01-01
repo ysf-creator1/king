@@ -98,11 +98,11 @@ export function PistiBoard({ view: live, seats, canAct: liveCanAct, act, setting
   };
   const center = (
     <>
-      <div className={c.stackCol} data-anchor="deck">
+      <div className={c.stackCol} data-anchor="deck" data-solid>
         <CardBack />
         <span className={c.caption}>{format(t.deck, { n: view.deckCount })}</span>
       </div>
-      <div className={c.stackCol}>
+      <div className={c.stackCol} data-solid>
         <div
           className={[c.pile, capture ? c.pileWide : ""].join(" ")}
           data-zone="pile"

@@ -65,7 +65,7 @@ function Corner({
       </PeekButton>
       {/* Köşenin sahibi görünür: kimin attığı anlaşılsın. */}
       {owner && (
-        <span className={ti.caption} aria-hidden="true">
+        <span className={ti.caption} aria-hidden="true" data-solid>
           {name}
         </span>
       )}
@@ -193,7 +193,7 @@ export function PerisanBoard({
           />
 
           <div className={ti.left}>{plate(leftSeat)}</div>
-          <div className={ti.center} data-drop="finish">
+          <div className={ti.center} data-drop="finish" data-solid>
             <button
               type="button"
               data-anchor="deck"
@@ -243,6 +243,7 @@ export function PerisanBoard({
           <div
             className={[ti.corner, ti.bottomRight].join(" ")}
             data-drop="discard"
+            data-solid
           >
             <Corner
               view={view}

@@ -103,7 +103,7 @@ export function DominoBoard({ view, seats, canAct, act, settings, say }: BoardPr
         <svg className={d.chain} viewBox={viewBox} role="group" aria-label={view.chain.length === 0 ? t.emptyChain : format(t.chain, { n: view.chain.length, left: view.chain[0]!.a, right: view.chain.at(-1)!.b })}>
           {layout &&
             view.chain.map((p, i) => (
-              <g key={p.tile} className={d.placed} style={place(layout.spots[i]!)}>
+              <g key={p.tile} className={d.placed} data-solid style={place(layout.spots[i]!)}>
                 <g className={p.tile === lastKey ? d.fresh : undefined} data-entry={entry} key={p.tile === lastKey ? "new" : "old"}>
                   <DominoShape a={p.a} b={p.b} />
                 </g>
@@ -113,7 +113,7 @@ export function DominoBoard({ view, seats, canAct, act, settings, say }: BoardPr
           {target("right")}
         </svg>
         {view.rules.draw && (view.players < 4 || view.stock > 0) && (
-          <span className={d.stock} role="img" aria-label={format(t.stockLabel, { n: view.stock })}>
+          <span className={d.stock} data-solid role="img" aria-label={format(t.stockLabel, { n: view.stock })}>
             <span className={d.back} data-n={view.stock} />
           </span>
         )}

@@ -119,7 +119,7 @@ export function PisYediliBoard({ view, seats, canAct, act, settings, say }: Boar
         <CardBack />
         <span>{format(t.deck, { n: view.deckCount })}</span>
       </button>
-      <div className={c.stackCol}>
+      <div className={c.stackCol} data-solid>
         <div className={c.pile} data-zone="pile" role="img" aria-label={format(t.top, { card: cardName(view.top) })}>
           {under !== undefined && under !== view.top && <PlayingCard key={under} card={under} fly={`c:${under}`} />}
           <PlayingCard key={view.top} card={view.top} fly={`c:${view.top}`} />
@@ -133,7 +133,7 @@ export function PisYediliBoard({ view, seats, canAct, act, settings, say }: Boar
         )}
       </div>
       {view.players > 2 && (
-        <span className={c.direction} data-dir={view.dir} role="img" aria-label={view.dir === 1 ? t.dirRight : t.dirLeft}>
+        <span className={c.direction} data-solid data-dir={view.dir} role="img" aria-label={view.dir === 1 ? t.dirRight : t.dirLeft}>
           <DirectionIcon size={24} />
         </span>
       )}
