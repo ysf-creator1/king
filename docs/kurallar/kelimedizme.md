@@ -9,6 +9,7 @@ Motorun doğru kaynağı. Kod: `packages/games/src/kelimedizme/`, sözlük `pack
 - Geçersiz kelime oynanamaz (ceza ve itiraz yok); puan dizerken görünür.
 - Joker istenen harf olur, puanı sıfırdır.
 - Torbada en az 7 harf varken istenen harfler değiştirilir, sıra geçer. Pas geçilebilir.
+- **İpucu** (yalnız bilgisayara karşı) bulduğu kelimeyi tahtaya dizer. Yazılacak kelime yoksa "Harf değiştir" panelini önerdiği harfler seçili açar; torbada 7'den az harf kaldıysa pas geçilebileceğini söyler.
 
 ## Puan
 

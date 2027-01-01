@@ -829,6 +829,9 @@ export const tr = {
     swapTitle: "Harf değiştir",
     swapHint: "Değiştireceğin harflere dokun. Sıran geçer.",
     swapGo: "{n} harf değiştir",
+    /** İpucu, yazılacak kelime yokken. */
+    hintSwap: "Bu harflerle yazılacak kelime yok. Seçili harfleri değiştirmeni öneririm. Sıran geçer.",
+    hintPass: "Yazılacak kelime yok. Pas geçebilirsin.",
     play: "Oyna",
     playFor: "Oyna: {n} puan",
   },

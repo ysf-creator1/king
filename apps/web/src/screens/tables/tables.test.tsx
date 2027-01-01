@@ -1,5 +1,5 @@
 import { createRandom } from "@king/engine";
-import { GAME_MODULES, MODULE_IDS, KINDS, kindFrom, type OkeyState, type PapazState, type YuzBirState, type YuzBirView } from "@king/games";
+import { ALPHABET, GAME_MODULES, MODULE_IDS, KINDS, kindFrom, type OkeyState, type PapazState, type YuzBirState, type YuzBirView } from "@king/games";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../App";
@@ -798,5 +798,37 @@ describe("kurallar sayfası masa ayarına uyar", () => {
     expect(batak).toContain("13 el sonunda en çok puanı olan kazanır.");
     expect(batak.some((l) => l.includes("geçmek zorundasın"))).toBe(false);
     expect(batak.some((l) => l.includes("eşi elini yere açar"))).toBe(true);
+  });
+});
+
+describe("Kelime Dizmece ipucu: yazılacak kelime yokken", () => {
+  /** İlk hamle bende, boş tahta, yalnız ünsüz: hiçbir kelime yazılamaz. */
+  function stuck(bag: number) {
+    const game = GAME_MODULES.kelimeDizme;
+    const state = game.create({ length: "full" } as never, 2, 1);
+    const rack = [..."ğjjvvfç"].map((ch) => ALPHABET.indexOf(ch));
+    const next = { ...state, turn: 0, racks: [rack, state.racks[1]!], bag: state.bag.slice(0, bag) };
+    localStorage.setItem("king.games.kelimeDizme.table", JSON.stringify({ game: "kelimeDizme", state: next, players: 2, level: "hard", savedAt: Date.now() }));
+    const { store, tables } = setup();
+    act(() => store.getState().resumeTable("kelimeDizme"));
+    return tables;
+  }
+
+  it("harf değiştirilebiliyorsa paneli önerilen harfler seçili açar", () => {
+    const tables = stuck(40);
+    fireEvent.click(button(strings.tables.hint));
+    expect(screen.getByText(strings.kelimeDizme.hintSwap)).toBeInTheDocument();
+    const dialog = within(screen.getByRole("dialog"));
+    const picked = dialog.getAllByRole("button", { pressed: true }).length;
+    expect(picked).toBeGreaterThan(0);
+    fireEvent.click(dialog.getByRole("button", { name: format(strings.kelimeDizme.swapGo, { n: picked }) }));
+    expect(tables.getState().view?.turn).toBe(1);
+  });
+
+  it("torbada harf azsa pas geçilebileceğini söyler", () => {
+    stuck(3);
+    fireEvent.click(button(strings.tables.hint));
+    expect(screen.getByText(strings.kelimeDizme.hintPass)).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

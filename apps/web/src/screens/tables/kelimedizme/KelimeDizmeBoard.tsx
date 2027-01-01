@@ -119,7 +119,7 @@ export function KelimeDizmeBoard({ view, seats, canAct, act, say }: BoardProps<K
     act({ type: "place", tiles: tiles.map(({ at, letter, joker: j }) => ({ at, letter, joker: j })) });
   };
 
-  // İpucu bulunan kelimeyi tahtaya dizer; "Oyna" yine oyuncuda.
+  // İpucu bulunan kelimeyi tahtaya dizer; "Oyna" yine oyuncuda. Kelime yoksa değiştirilecek harfleri seçili gösterir.
   const [hinted, setHinted] = useState<KelimeDizmeMove | null>(null);
   if (hint !== null && hint !== hinted) {
     setHinted(hint);
@@ -130,8 +130,15 @@ export function KelimeDizmeBoard({ view, seats, canAct, act, say }: BoardProps<K
         return { ...x, i: free2.splice(at, 1)[0]!.i };
       });
       setDraft({ ...draft, tiles: placed, cursor: null, picked: null });
+    } else if (hint.type === "swap") {
+      const left = view.rack.map((l, i) => ({ l, i }));
+      setSwap(hint.letters.map((letter) => left.splice(left.findIndex((r) => r.l === letter), 1)[0]!.i));
     }
   }
+  // Torba da bitmişse geriye yalnız pas kalır.
+  useEffect(() => {
+    if (hint?.type === "pass") say(t.hintPass);
+  }, [hint, say]);
 
   // Klavye: harfler yazma yerine, geri tuşu siler, Enter oynar (bilgisayarda).
   const keys = useRef<(e: KeyboardEvent) => void>(() => {});
@@ -341,7 +348,7 @@ export function KelimeDizmeBoard({ view, seats, canAct, act, say }: BoardProps<K
       )}
       {swap && (
         <Sheet title={t.swapTitle} onClose={() => setSwap(null)}>
-          <p className={w.swapHint}>{t.swapHint}</p>
+          <p className={w.swapHint}>{hint?.type === "swap" ? t.hintSwap : t.swapHint}</p>
           <div className={w.swapRow}>
             {view.rack.map((letter, i) => (
               <button key={i} type="button" className={[w.rackTile, swap.includes(i) ? w.picked : ""].join(" ")} aria-pressed={swap.includes(i)} aria-label={letter === JOKER ? t.joker : format(t.letter, { letter: face(letter), n: letterPoints(letter) })} onClick={() => setSwap(swap.includes(i) ? swap.filter((x) => x !== i) : [...swap, i])}>
