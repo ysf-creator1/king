@@ -51,8 +51,11 @@ export function pickColumns(current: number, options: readonly Columns[]): numbe
 
 const scales = new WeakMap<HTMLElement, number>();
 
-/** Taşları sığdırır, boyu döndürür; `keep` false ise yalnız dener (sonraki seçim için hatırlanmaz). */
-function fitList(list: HTMLElement, keep = true): void {
+/**
+ * Taşları sığdırır. `trial`: yalnız dener; boy hatırlanmaz ve hep en büyükten başlanır. Sütun seçenekleri böyle
+ * ölçülür: şimdiki boydan başlansa aynı taşlar bir ölçümde tek, öbüründe iki sütunu seçer, dizilim gidip gelirdi.
+ */
+function fitList(list: HTMLElement, trial = false): void {
   const css = getComputedStyle(list);
   const px = (value: string) => parseFloat(value) || 0;
   const width = list.offsetWidth - px(css.paddingLeft) - px(css.paddingRight);
@@ -64,7 +67,7 @@ function fitList(list: HTMLElement, keep = true): void {
   list.dataset.measuring = "";
   list.style.setProperty("--row", `${width}px`);
   const apply = (scale: number) => list.style.setProperty("--fit", String(scale));
-  const scale = pickScale(scales.get(list) ?? 1, (tried) => {
+  const scale = pickScale(trial ? 1 : (scales.get(list) ?? 1), (tried) => {
     apply(tried);
     const covered = items.reduce((sum, el) => sum + (el.offsetWidth + gapX) * (el.offsetHeight + gapY), 0);
     return { fits: fitsIn(list), area: covered / ((width + gapX) * (height + gapY)) };
@@ -73,7 +76,7 @@ function fitList(list: HTMLElement, keep = true): void {
   // Son boy geçişler açılmadan yerleşsin.
   void list.offsetHeight;
   delete list.dataset.measuring;
-  if (keep) scales.set(list, scale);
+  if (!trial) scales.set(list, scale);
 }
 
 const fitsIn = (list: HTMLElement) => list.scrollHeight <= list.clientHeight && list.scrollWidth <= list.clientWidth;
@@ -96,15 +99,30 @@ export function useFitTiles(box: RefObject<HTMLElement | null>): void {
   }, [box]);
 }
 
+/** Kutunun son yerleşimi: yerdeki taşlar ve yerin boyu aynıysa (ıstaka dizildi, sıra geçti) hiçbir şey oynamaz. */
+const settled = new WeakMap<HTMLElement, string>();
+
+function signature(lists: readonly HTMLElement[]): string {
+  return lists
+    .map((list) => {
+      const css = getComputedStyle(list);
+      // Perlerin şimdiki ölçüsü: yeni per, uzayan per ya da değişen boy hemen belli olur (her oyunun per yapısı ayrı).
+      const sizes = ([...list.children] as HTMLElement[]).map((el) => `${el.offsetWidth}x${el.offsetHeight}`).join();
+      return [list.clientWidth, list.clientHeight, css.getPropertyValue("--tile-max"), css.getPropertyValue("--tile-min"), sizes].join("|");
+    })
+    .join("/");
+}
+
 function fitAll(box: HTMLElement): void {
   const lists = [...box.querySelectorAll<HTMLElement>("[data-fit]")].reverse();
+  if (lists.every((list) => scales.has(list)) && settled.get(box) === signature(lists)) return;
   const side = lists.find((list) => list.dataset.columns);
   if (side && side.clientHeight > 0) {
     const max = Math.min(Number(side.dataset.columns), side.children.length);
     const setColumns = (cols: number) => side.style.setProperty("--cols", String(cols));
     const options = Array.from({ length: max }, (_, i): Columns => {
       setColumns(i + 1);
-      for (const list of lists) fitList(list, false);
+      for (const list of lists) fitList(list, true);
       // Perler de sayılır: geniş çift sütunu onları daraltıyorsa büyüyen çiftin faydası yok.
       const tiles = lists.flatMap((list) => [...list.querySelectorAll<HTMLElement>("[data-size]")]);
       const hidden = lists.reduce((sum, el) => sum + (el.scrollHeight - el.clientHeight) + (el.scrollWidth - el.clientWidth), 0);
@@ -114,4 +132,5 @@ function fitAll(box: HTMLElement): void {
     side.dataset.cols = side.style.getPropertyValue("--cols");
   }
   for (const list of lists) fitList(list);
+  settled.set(box, signature(lists));
 }

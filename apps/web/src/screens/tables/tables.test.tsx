@@ -566,6 +566,35 @@ describe("101 masası", () => {
     expect(rack().getAllByRole("button")).toHaveLength(2);
     expect(screen.queryByRole("button", { name: tables.addAll })).toBeNull();
   });
+
+  it("işlenen taş Geri al ile ıstakadaki yerine döner; taş atılınca düğme kalkar", () => {
+    const made = seed([kindFrom(0, 8), kindFrom(2, 2), kindFrom(3, 12)], opened());
+    const names = () => rack().getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent);
+    const before = names();
+    expect(screen.queryByRole("button", { name: tables.undo })).toBeNull();
+    fireEvent.click(rack().getByRole("button", { name: "Sarı 8" }));
+    fireEvent.click(button(tables.add));
+    expect(names()).toHaveLength(2);
+    fireEvent.click(button(tables.undo));
+    expect(names()).toEqual(before);
+    expect((made.tables.getState().view as unknown as YuzBirView).table[0]!.tiles).toEqual(run(0, 5, 3));
+    fireEvent.click(rack().getByRole("button", { name: "Sarı 8" }));
+    fireEvent.click(button(tables.add));
+    fireEvent.click(rack().getByRole("button", { name: "Kırmızı 12" }));
+    expect(screen.queryByRole("button", { name: tables.undo })).toBeNull();
+  });
+
+  it("okey birden çok pere uyuyorsa İşle rastgele birini seçmez; oyuncu pere dokunur", () => {
+    const two = { ...opened(), nextMeld: 6, table: [...opened().table, { id: 5, seat: 1, type: "run" as const, tiles: run(2, 8, 3), faces: run(2, 8, 3) }] };
+    const made = seed([kindFrom(1, 6), kindFrom(2, 2), kindFrom(3, 12)], two);
+    act(() => made.store.getState().updateSettings({ playStyle: "tap" }));
+    // İlk dokunuş ters duran okeyi açar, ikincisi seçer.
+    for (let i = 0; i < 2; i++) fireEvent.click(rack().getByRole("button", { name: "Okey: Mavi 6" }));
+    expect(screen.getByText(tables.pickMeld)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: tables.add })).toBeNull();
+    expect(screen.getAllByRole("button", { name: /^Buraya işle/ })).toHaveLength(2);
+  });
+
   it("elde tek taş kalınca At yerine Eli bitir yazar; taş seçmeden dokununca el biter", () => {
     const made = seed([kindFrom(2, 2)], opened());
     expect(screen.getByText(tables.lastTile)).toBeInTheDocument();

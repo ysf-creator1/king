@@ -200,6 +200,12 @@
   line-height: 1.15;
 }
 
+/* Geri al: bu turda yere yapılan son iş. Ötekilerden ince kenarla ayrılır. */
+.actions .tools > .undo {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.4);
+}
+
 /* "Aç": altında eldeki sayı. Yetmiyorsa soluk; yetince yeşil kenar, şimdi açılabiliyorsa dolu yeşil. */
 .go > .open {
   flex: 0 1 auto;
@@ -531,5 +537,32 @@
 @keyframes turnMarkSide {
   from {
     transform: translateX(-2px);
+  }
+}
+
+/* Beş ve daha çok düğme: yazı büyütme ayarında da hepsi sığar (en sonda: yatay düzenin kurallarını da ezer). */
+.crowded.crowded,
+.crowded .tools,
+.crowded .go {
+  gap: 5px;
+}
+
+.crowded .tools > button,
+.crowded .go > .open {
+  min-width: min-content;
+  padding: 0 6px;
+  font-size: 14px;
+}
+
+.crowded .go > :last-child {
+  min-width: 54px;
+  padding: 0 4px;
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .crowded .tools > button {
+    flex: 1 1 auto;
+    padding: 0 3px;
+    font-size: 13px;
   }
 }

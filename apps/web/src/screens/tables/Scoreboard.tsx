@@ -52,12 +52,16 @@ const PASSING = '[role="dialog"], [data-testid^="reaction"], [data-scoreboard]';
 const GAP = 4;
 const CHECK_MS = 700;
 /** Tablo köşeden en çok bu kadar aşağı kayar: dik ekranda soldaki oyuncunun altı da boştur (ekran boyunun payı). */
-const SLIDE = { tall: 0.46, wide: 0.08 };
+const SLIDE = { tall: 0.56, wide: 0.08 };
+/** Kürsüden tabloya dönüş: yer bu kadar ölçüm üst üste boşsa. Her dönüşten sonra bekleme iki katına çıkar (gidip gelmesin). */
+const RETURN_CHECKS = 4;
+const RETURN_WAIT_MS = 4_000;
 
+type Size = { readonly offsetWidth: number; readonly offsetHeight: number };
 type Spot = { readonly left: number; readonly top: number };
 
 /** Tablonun sığdığı yer: eskisi hâlâ boşsa o; değilse soldan, sonra sağdan yukarıdan aşağı. Yatay telefonda ya da yer yoksa null. */
-function freeSpot(root: HTMLElement, box: HTMLElement, current: Spot | null | undefined): Spot | null {
+function freeSpot(root: HTMLElement, box: Size, current: Spot | null | undefined): Spot | null {
   if (innerWidth > innerHeight && innerHeight <= 560) return null;
   const area = root.getBoundingClientRect();
   const { offsetWidth: width, offsetHeight: height } = box;
@@ -98,18 +102,31 @@ export function Scoreboard({ rows, me, names, rootRef, iconOnly = false, detail 
     return () => removeEventListener("keydown", onKey);
   }, [open]);
 
-  // Masa dolunca tablo kürsüye döner ve ekran boyu değişene dek öyle kalır (gidip gelmesin).
+  // Masa dolunca tablo kürsüye döner; yer yeniden açılınca geri gelir (oyuncu notu, 31.12.2026: "bir süre sonra kayboldu").
   useEffect(() => {
     if (iconOnly) return;
     let misses = 0;
-    let settled = "";
+    /** Kürsüye dönerkenki tablo boyu: yer açıldı mı diye bununla bakılır. */
+    let away: { readonly size: string; readonly box: Size; readonly until: number } | null = null;
+    let wait = RETURN_WAIT_MS;
+    let hits = 0;
     let current: Spot | null = null;
     let measured = "";
     const check = () => {
       const root = rootRef.current;
       const box = boxRef.current;
       const size = `${innerWidth}x${innerHeight}`;
-      if (!root || settled === size) return;
+      if (!root) return;
+      if (away) {
+        if (away.size === size) {
+          hits = Date.now() >= away.until && freeSpot(root, away.box, null) ? hits + 1 : 0;
+          if (hits < RETURN_CHECKS) return;
+          wait *= 2;
+        } else wait = RETURN_WAIT_MS;
+        away = null;
+        hits = 0;
+        current = null;
+      }
       if (!box) return setSpot(undefined);
       if (measured !== size) current = null;
       measured = size;
@@ -119,7 +136,7 @@ export function Scoreboard({ rows, me, names, rootRef, iconOnly = false, detail 
       else if (++misses > 1 || (found && current === null)) {
         misses = 0;
         current = found;
-        if (!found) settled = size;
+        if (!found) away = { size, box: { offsetWidth: box.offsetWidth, offsetHeight: box.offsetHeight }, until: Date.now() + wait };
         setSpot(found);
       }
     };

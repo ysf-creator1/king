@@ -181,6 +181,7 @@ export const tr = {
       penaltyFitsMe: "İşleyen taş attın: 100 ceza",
       penaltySwapMe: "Okeyi aldıran taş attın: 100 ceza",
       okeyTakenMe: "Yerdeki okeyi aldın",
+      undoMe: "Geri aldın",
       okeyLostMe: "Okeyini kaptırdın: {n} ceza",
       outMe: "Kartlarını bitirdin",
       opening: "İlk zar {n}: {name} büyük attı, o başlıyor",
@@ -217,6 +218,7 @@ export const tr = {
       penaltyFits: "{name} işleyen taş attı: 100 ceza",
       penaltySwap: "{name} okeyi aldıran taş attı: 100 ceza",
       okeyTaken: "{name} yerdeki okeyi aldı",
+      undo: "{name} geri aldı",
       okeyLost: "{name} okeyini kaptırdı: {n} ceza",
     },
     /** El özetindeki satırlar: önce "oyun_kod", yoksa "kod". */
@@ -665,6 +667,12 @@ export const tr = {
     pairsTitle: "Çiftler",
     pairsTable: "Açılan çiftler",
     putBack: "Geri koy",
+    /** Bu turda yere indirdiğini, işlediğini ya da aldığı okeyi geri alır; taş atana kadar. */
+    undo: "Geri al",
+    /** Istakada okeyle yan yana duran taşlar yerdeki seriye işliyor (7-8-9'a okey ile 11). */
+    tapChain: "Okeyle yanındaki taş yere işliyor: İşle'ye dokun",
+    /** Okey birden çok pere uyuyor. */
+    pickMeld: "Okeyi koyacağın pere dokun",
     /** Geri koyduktan sonra: soldaki taş yerinde durur ama bu turda yeniden alınamaz. */
     drawPile: "Taşı geri koydun: ortadan çek",
     useIt: "Aldığın {tile} bu turda yere inmeli",

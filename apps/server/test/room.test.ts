@@ -2,7 +2,7 @@ import { CLASSIC_RULES, SEATS, createGame, createRandom, viewFor, type Seat, typ
 import type { BotLevel, TurnSeconds } from "@king/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { inlineDecider } from "../src/bots.js";
-import { Room, type RoomTiming } from "../src/room.js";
+import { Room, SELECT_TIME_FACTOR, type RoomTiming } from "../src/room.js";
 import { FakeConn, simpleMove, testToken } from "./helpers.js";
 
 const TIMING: RoomTiming = {
@@ -221,8 +221,9 @@ describe("oyun", () => {
     // Klasik King'de ilk seçen ♦2 sahibidir; insanın sırası gelene dek bekle.
     await drive(room, new Map(), () => conn.game!.pending.includes(0) && conn.game!.wait === "turn");
     const before = conn.game!;
-    expect(before.timerMs).toBe(15_000);
-    await vi.advanceTimersByTimeAsync(14_000);
+    const time = before.view.phase === "select" ? 15_000 * SELECT_TIME_FACTOR : 15_000;
+    expect(before.timerMs).toBe(time);
+    await vi.advanceTimersByTimeAsync(time - 1_000);
     expect(conn.game).toBe(before);
     await vi.advanceTimersByTimeAsync(1_100);
     expect(conn.game).not.toBe(before);
@@ -230,6 +231,21 @@ describe("oyun", () => {
     expect(acted.length).toBeGreaterThan(0);
     // Tek hamlelik devralma: oyuncu uzakta sayılmaz.
     expect(conn.room!.seats[0]).toMatchObject({ away: false, connected: true });
+  });
+
+  it("kontrat seçiminin süresi kart atmanın 4 katı; seçenin ilk kartı yeniden tek süreyle başlar", async () => {
+    const room = makeRoom({ turnSeconds: 30, rules: { ...CLASSIC_RULES, firstSelector: "manual" } });
+    const conn = new FakeConn();
+    room.join(conn, "Ali");
+    room.handle(0, { type: "start" });
+    await drive(room, new Map(), () => conn.game!.view.phase === "select" && conn.game!.pending.includes(0));
+    expect(conn.game!.timerMs).toBe(120_000);
+    await vi.advanceTimersByTimeAsync(100_000);
+    expect(conn.game!.view.phase).toBe("select");
+    room.handle(0, { type: "selectContract", contract: "rifki", trump: null });
+    await drive(room, new Map(), () => conn.game!.view.phase === "play" && conn.game!.wait === "turn" && conn.game!.pending.includes(0));
+    expect(conn.game!.timerMs).toBeGreaterThanOrEqual(30_000);
+    expect(conn.game!.timerMs).toBeLessThan(40_000);
   });
 
   it("bağlantısı kopan oyuncunun yerine bekleme süresinden sonra yapay zekâ oynar; dönünce koltuğu geri alır", async () => {

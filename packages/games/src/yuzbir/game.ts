@@ -5,6 +5,7 @@ import { decideYuzBir } from "./ai.js";
 import {
   FINE,
   NOT_OPENED,
+  MAX_UNDOS,
   OKEY_LOST,
   OPEN_PAIRS,
   OPEN_POINTS,
@@ -27,6 +28,9 @@ import {
 } from "./view.js";
 
 const PLAYERS = 4;
+
+/** Yere yapılan bir işten önceki hâl (yalnız sıradaki oyuncunun eli ve herkesin gördüğü masa). */
+type Before = Pick<YuzBirState, "table" | "okeyBy" | "nextMeld" | "opened" | "need" | "fines" | "must" | "fromHand"> & { hand: number[] };
 
 export interface YuzBirState {
   readonly rules: YuzBirRules;
@@ -53,6 +57,10 @@ export interface YuzBirState {
   declined: boolean;
   /** Sıradaki oyuncu elini bu turda açtı ve başkasının perine dokunmadı: şimdi biterse elden biter. */
   fromHand: boolean;
+  /** Bu turda yere yapılan işler, en yenisi sonda; taş atılınca boşalır. */
+  undo: Before[];
+  /** Bu turda kaç kez geri alındı (`MAX_UNDOS`). */
+  undone: number;
   result: RoundResult | null;
   winners: number[] | null;
   events: GameEvent[];
@@ -81,6 +89,8 @@ function deal(state: YuzBirState): void {
   state.must = null;
   state.declined = false;
   state.fromHand = false;
+  state.undo = [];
+  state.undone = 0;
   state.result = null;
   state.phase = "play";
   emit(state, "deal", state.starter);
@@ -92,6 +102,14 @@ function create(rules: YuzBirRules, _players: number, seed: number): YuzBirState
   deal(state);
   return state;
 }
+
+/** Yere yapılacak işten önce çağrılır: `undo` buraya döner. */
+function keep(state: YuzBirState, seat: number): void {
+  const { table, okeyBy, nextMeld, opened, need, fines, must, fromHand } = state;
+  state.undo.push(clone({ hand: state.hands[seat]!, table, okeyBy, nextMeld, opened, need, fines, must, fromHand }));
+}
+
+const canUndo = (state: YuzBirState): boolean => state.phase === "play" && (state.undo?.length ?? 0) > 0 && state.undone < MAX_UNDOS;
 
 /** Eli kapatır. `winner` null: ortadaki taşlar bitti, herkes elinde kalanı yazar. */
 /** `winnerFactor`: bitenin katı (elden bitince yalnız onunki 2 katına çıkar; rakiplerin cezası `factor`). */
@@ -127,6 +145,8 @@ function apply(input: YuzBirState, seat: number, move: YuzBirMove): YuzBirState 
   const state = clone(input);
   // Bu alan eklenmeden önce kaydedilmiş oyunlar.
   state.okeyBy ??= {};
+  state.undo ??= [];
+  state.undone ??= 0;
   const hand = state.hands[seat]!;
   const okey = okeyFor(state.indicator);
   const left = (seat + PLAYERS - 1) % PLAYERS;
@@ -155,6 +175,8 @@ function apply(input: YuzBirState, seat: number, move: YuzBirMove): YuzBirState 
       state.discards[left]!.push(state.must);
       state.must = null;
       state.drawn = null;
+      // Aldığı taş geri gitti: önceki işler o taşlı ele dönemez.
+      state.undo = [];
       state.declined = true;
       state.step = "draw";
       emit(state, "putBack", seat);
@@ -163,6 +185,7 @@ function apply(input: YuzBirState, seat: number, move: YuzBirMove): YuzBirState 
     case "lay": {
       const problem = layProblem({ hand, okey, need: state.need, opened: state.opened, me: seat, must: state.must }, move.groups);
       if (problem !== null) throw new IllegalMove(problem);
+      keep(state, seat);
       const laying = readGroups(move.groups, okey)!;
       const tiles = new Set(move.groups.flat());
       state.hands[seat] = hand.filter((t) => !tiles.has(t));
@@ -188,6 +211,7 @@ function apply(input: YuzBirState, seat: number, move: YuzBirMove): YuzBirState 
       if (meld === undefined || !hand.includes(move.tile) || state.opened[seat] === null) throw new IllegalMove("add");
       if (hand.length < 2) throw new IllegalMove("last");
       if (!placesFor(meld, move.tile, okey).includes(move.end)) throw new IllegalMove("fit");
+      keep(state, seat);
       hand.splice(hand.indexOf(move.tile), 1);
       state.table[at] = extendMeld(meld, move.tile, move.end, okey);
       if (meld.seat !== seat) state.fromHand = false;
@@ -202,6 +226,7 @@ function apply(input: YuzBirState, seat: number, move: YuzBirMove): YuzBirState 
       if (meld === undefined || !hand.includes(move.tile) || state.opened[seat] === null) throw new IllegalMove("swap");
       const wild = swapFor(meld, move.tile, okey);
       if (wild === null) throw new IllegalMove("fit");
+      keep(state, seat);
       hand.splice(hand.indexOf(move.tile), 1, wild);
       state.table[at] = swapMeld(meld, move.tile, wild, okey);
       if (meld.seat !== seat) state.fromHand = false;
@@ -216,6 +241,15 @@ function apply(input: YuzBirState, seat: number, move: YuzBirMove): YuzBirState 
       }
       return state;
     }
+    case "undo": {
+      if (!canUndo(state)) throw new IllegalMove("undo");
+      const { hand: before, ...rest } = state.undo.pop()!;
+      state.hands[seat] = before;
+      Object.assign(state, rest);
+      state.undone++;
+      emit(state, "undo", seat);
+      return state;
+    }
     case "discard": {
       const at = hand.indexOf(move.tile);
       if (at === -1) throw new IllegalMove("tile");
@@ -225,6 +259,8 @@ function apply(input: YuzBirState, seat: number, move: YuzBirMove): YuzBirState 
       hand.splice(at, 1);
       state.discards[seat]!.push(move.tile);
       state.drawn = null;
+      state.undo = [];
+      state.undone = 0;
       emit(state, "discard", seat, move.tile);
       if (hand.length === 0) {
         const open = state.opened[seat]!;
@@ -281,6 +317,7 @@ function viewFor(state: YuzBirState, seat: number): YuzBirView {
     drawn: state.turn === seat ? state.drawn : null,
     must: state.must,
     declined: state.declined,
+    canUndo: canUndo(state),
   };
 }
 

@@ -12,10 +12,12 @@ import {
   leftDiscard,
   moveOnRack,
   placesFor,
+  rackChains,
   rackGroups,
   readGroups,
   swapFor,
   swappableMeld,
+  type ChainStep,
   type MeldEnd,
   type TableMeld,
   type YuzBirMove,
@@ -84,12 +86,15 @@ function MeldItem({
   meld,
   names,
   target,
+  chained,
   onTarget,
 }: {
   view: YuzBirView;
   meld: TableMeld;
   names: readonly string[];
   target: number | null;
+  /** Istakada okeyle yan yana duran taşlar bu pere işliyor. */
+  chained: boolean;
   onTarget(meld: TableMeld): void;
 }) {
   const ends = target === null ? [] : placesFor(meld, target, view.okey);
@@ -114,7 +119,7 @@ function MeldItem({
   });
   return (
     <li style={{ "--n": meld.tiles.length } as CSSProperties} data-drop={`meld:${meld.id}`}>
-      {ends.length > 0 || swap ? (
+      {ends.length > 0 || swap || chained ? (
         <button
           type="button"
           className={[y.meld, y.target].join(" ")}
@@ -160,12 +165,14 @@ function Melds({
   view,
   names,
   target,
+  chained,
   onTarget,
   helps,
 }: {
   view: YuzBirView;
   names: readonly string[];
   target: number | null;
+  chained: readonly number[];
   onTarget(meld: TableMeld): void;
   helps: boolean;
 }) {
@@ -181,7 +188,7 @@ function Melds({
     );
   const melds = view.table.filter((m) => m.type !== "pair");
   const pairs = view.table.filter((m) => m.type === "pair");
-  const item = (meld: TableMeld) => <MeldItem key={meld.id} view={view} meld={meld} names={names} target={target} onTarget={onTarget} />;
+  const item = (meld: TableMeld) => <MeldItem key={meld.id} view={view} meld={meld} names={names} target={target} chained={chained.includes(meld.id)} onTarget={onTarget} />;
   return (
     <>
       <ul className={[y.melds, ti.fit].join(" ")} aria-label={t.table} tabIndex={0} data-fit data-zone="table">
@@ -282,8 +289,23 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
     pick(null);
     act({ type: "swap", tile, meld: meld.id });
   };
+  // Sırayla işleme: "Hepsini işle" ya da okeyle yan yana duran taşlar (`queue`). `hand`: önceki taş inince elde kalacak sayı.
+  const [auto, setAuto] = useState<{ hand: number; meld?: number; queue?: readonly ChainStep[] } | null>(null);
+  // Okeyle yan yana duran taşlar yere işliyor mu (7-8-9'a okey ile 11). Taşlar kendi başına per ise önce "Yere indir".
+  const chains = playing && open !== null && lay === null && auto === null ? rackChains(view.table, rackGroups(slots, COLS), view.okey, view.hand.length) : [];
+  const chainTiles = chains[0]?.steps.map((step) => step.tile) ?? [];
+  /** Seçili taş o grubun içinde (ya da hiç seçim yok): düğme ve parlayan perler grubun tamamını işler. */
+  const chainPicked = selected !== null && chainTiles.includes(selected);
+  const runChain = ({ meld, steps }: (typeof chains)[number]) => {
+    const [first, ...queue] = steps;
+    pick(null);
+    setAuto({ hand: view.hand.length - 1, meld: meld.id, queue });
+    act({ type: "add", tile: first!.tile, meld: meld.id, end: first!.end });
+  };
   /** Parlayan pere dokunuş: okeyini alabiliyorsa alır, yoksa işler. */
   const onTarget = (meld: TableMeld) => {
+    const chain = selected === null || chainPicked ? chains.find((c) => c.meld.id === meld.id) : undefined;
+    if (chain) return runChain(chain);
     if (selected === null) return;
     if (swapFor(meld, selected, view.okey) !== null) return swap(selected, meld);
     const [end] = placesFor(meld, selected, view.okey);
@@ -295,12 +317,17 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
     if (!meld) return;
     if (swapFor(meld, tile, view.okey) !== null) return swap(tile, meld);
     const [end] = placesFor(meld, tile, view.okey);
-    if (end === undefined) say(t.doesNotFit);
-    else add(tile, meld, end);
+    const chain = chainTiles.includes(tile) ? chains.find((c) => c.meld.id === meld.id) : undefined;
+    if (end !== undefined) add(tile, meld, end);
+    // Tek başına işlemeyen taş yanındaki okeyle birlikte gider.
+    else if (chain) runChain(chain);
+    else say(t.doesNotFit);
   };
   const arrange = (mode: "melds" | "pairs") => setSlots(rearrangeRack(slots, view.hand, view.okey, mode, ROWS, COLS, "points", false), mode);
 
-  const canAdd = playing && open !== null && selected !== null && view.hand.length > 1 ? fittingMeld(view.table, selected, view.okey) : null;
+  // Okey birden çok pere uyuyorsa düğme rastgele birini seçmesin: oyuncu pere dokunur.
+  const wildChoice = playing && open !== null && selected !== null && view.hand.length > 1 && kindOf(selected) === view.okey && view.table.filter((m) => placesFor(m, selected, view.okey).length > 0).length > 1;
+  const canAdd = playing && open !== null && selected !== null && view.hand.length > 1 && !wildChoice ? fittingMeld(view.table, selected, view.okey) : null;
   const canSwap = playing && open !== null && selected !== null ? swappableMeld(view.table, selected, view.okey) : null;
   // Seçim yokken de elde yerdeki okeyi alan taş varsa "Okeyi al" görünür (düğme fark edilsin).
   const swapAny = (() => {
@@ -326,15 +353,24 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
     return null;
   };
   const addable = nextAdd();
-  const [auto, setAuto] = useState<{ hand: number } | null>(null);
+  /** Sıradaki taş hâlâ işliyorsa işlenir; masa değiştiyse durur. */
+  const nextStep = (): YuzBirMove | null => {
+    if (auto?.queue === undefined) return nextAdd();
+    const [step] = auto.queue;
+    const meld = view.table.find((m) => m.id === auto.meld);
+    if (!playing || !step || !meld || !view.hand.includes(step.tile) || !placesFor(meld, step.tile, view.okey).includes(step.end)) return null;
+    return { type: "add", tile: step.tile, meld: meld.id, end: step.end };
+  };
+  const chainReady = chains.length > 0 && (chainPicked || (selected === null && addable === null && swapAny === null));
+  const canUndo = playing && view.canUndo && auto === null;
   const pace = paceOf(settings);
   useEffect(() => {
     // Önceki işleme yere inene (el kısalana) dek beklenir; sonra sıradaki taş, aralarında kısa bir bekleme.
-    if (auto === null || view.hand.length > auto.hand) return;
+    if (auto === null || (playing && view.hand.length > auto.hand)) return;
     const id = setTimeout(() => {
-      const next = nextAdd();
+      const next = nextStep();
       if (next === null) return setAuto(null);
-      setAuto({ hand: view.hand.length - 1 });
+      setAuto({ ...auto, hand: view.hand.length - 1, ...(auto.queue && { queue: auto.queue.slice(1) }) });
       act(next);
     }, 220 * pace);
     return () => clearTimeout(id);
@@ -355,6 +391,8 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
     const fine = discardFine(view, selected);
     status = fine === "okey" ? t.warnOkeyStatus : fine === "swap" ? t.warnSwapStatus : t.warnFitsStatus;
   }
+  else if (chainReady) status = t.tapChain;
+  else if (wildChoice) status = t.pickMeld;
   else if (playing && selected !== null) status = canSwap ? t.tapSwap : canAdd ? t.tapMeld : strings.okey.discardHint;
   else if (playing) status = strings.okey.pickTile;
   else if (view.phase === "play" && view.turn !== null) status = format(strings.tables.playing, { name: seats.names[view.turn]! });
@@ -395,6 +433,11 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
         </button>
       )
     );
+
+  // Alt satırda beş ve daha çok düğme (İşle, Geri al, Yere indir birlikte): sıkışır, "At" ekrandan taşmaz.
+  const third = chainReady || canSwap !== null || canAdd !== null || swapAny !== null || (addable !== null && auto === null);
+  const puttingBack = view.must !== null && playing && lay === null;
+  const crowded = Number(third) + Number(puttingBack) + Number(canUndo) + Number(openButton !== false) >= 2;
 
   // Benim yerim (tepki düğmeleri, çevrimiçinde kalan süre): dikeyde destenin satırında, yatayda sağ sütunda.
   const slot = (
@@ -477,7 +520,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
       <div className={y.play}>
         {!landscape && plates}
         <div className={y.table} ref={tableBox}>
-          <Melds helps={settings.infoTexts} view={view} names={seats.names} target={playing && open !== null ? selected : null} onTarget={onTarget} />
+          <Melds helps={settings.infoTexts} view={view} names={seats.names} target={playing && open !== null && !chainPicked ? selected : null} chained={chainReady ? chains.map((c) => c.meld.id) : []} onTarget={onTarget} />
         </div>
         {!landscape && deck}
       </div>
@@ -507,7 +550,7 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
         onDrop={drop}
       />
 
-      <div className={[s.actions, y.actions].join(" ")}>
+      <div className={[s.actions, y.actions, crowded ? y.crowded : ""].join(" ")}>
         <div className={y.tools}>
           <button type="button" className={s.small} onClick={() => arrange("melds")}>
             {strings.okey.arrangeMelds}
@@ -515,7 +558,11 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
           <button type="button" className={s.small} onClick={() => arrange("pairs")}>
             {strings.okey.arrangePairs}
           </button>
-          {canSwap !== null ? (
+          {chainReady ? (
+            <button type="button" className={s.small} onClick={() => runChain(chains[0]!)}>
+              {t.add}
+            </button>
+          ) : canSwap !== null ? (
             <button type="button" className={s.small} onClick={() => swap(selected!, canSwap)}>
               {t.swap}
             </button>
@@ -542,9 +589,21 @@ export function YuzBirBoard({ view, seats, canAct, act, say, settings }: BoardPr
               </button>
             )
           )}
-          {view.must !== null && playing && lay === null && (
+          {puttingBack && (
             <button type="button" className={s.small} onClick={() => act({ type: "putBack" })}>
               {t.putBack}
+            </button>
+          )}
+          {canUndo && (
+            <button
+              type="button"
+              className={[s.small, y.undo].join(" ")}
+              onClick={() => {
+                pick(null);
+                act({ type: "undo" });
+              }}
+            >
+              {t.undo}
             </button>
           )}
         </div>

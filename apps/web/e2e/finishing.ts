@@ -89,6 +89,12 @@ const kastet = search("kastet", 4, (view: KastetView) => {
   return move?.type === "lay" && view.hand.every((tile) => move.groups.flat().includes(tile));
 });
 
+/** Yer dolmak üzere: ipucunun indireceği per taşları küçültür. */
+export const KASTET_FILLING = search("kastet", 4, (view: KastetView) => {
+  const move = view.table.flatMap((g) => g.tiles).length >= 34 ? (GAME_MODULES.kastet.decide(view, "hard", () => 0.5) as KastetMove) : null;
+  return move?.type === "lay" && move.groups.length > view.table.length;
+});
+
 export const FINISHING = {
   "Okey": okey(),
   "101": yuzBir(),

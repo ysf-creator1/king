@@ -12,6 +12,8 @@ interface RackState {
   readonly slots: Slots;
   /** Bu elde henüz düğmeye basılmadıysa yok. */
   readonly mode?: RackMode | undefined;
+  /** Her taşın ıstakadaki son yuvası: yere inip geri alınan taş yerine döner. Saklanmaz. */
+  readonly homes?: ReadonlyMap<number, number> | undefined;
 }
 
 /** Oyuncunun dizdiği ıstaka: masadan ayrılıp dönünce, uygulama kapanıp açılınca da durur (`king.rack`). */
@@ -35,7 +37,7 @@ function remember(state: RackState): void {
   if (remembered === state) return;
   remembered = state;
   try {
-    localStorage.setItem(RACK_KEY, JSON.stringify(state));
+    localStorage.setItem(RACK_KEY, JSON.stringify({ ...state, homes: undefined }));
   } catch {
     // Depolama doluysa ya da kapalıysa düzen yalnız bellekte kalır.
   }
@@ -50,6 +52,22 @@ function start(key: string, hand: readonly number[], arrange: () => Slots, rows:
   return { key, cols, slots: arrange() };
 }
 
+const homesOf = (slots: Slots, before?: ReadonlyMap<number, number>): ReadonlyMap<number, number> => {
+  const homes = new Map(before);
+  slots.forEach((tile, at) => tile !== null && homes.set(tile, at));
+  return homes;
+};
+
+/** El değişti: geri gelen taş son yuvasına (boşsa), yeni taş son boş yuvaya. */
+function syncHome(slots: Slots, hand: readonly number[], homes: ReadonlyMap<number, number> | undefined): (number | null)[] {
+  const next = syncRack(slots, hand.filter((t) => slots.includes(t)));
+  for (const tile of hand) {
+    const at = homes?.get(tile);
+    if (at !== undefined && next[at] === null && !next.includes(tile)) next[at] = tile;
+  }
+  return syncRack(next, hand);
+}
+
 /**
  * Istakanın yuvaları: el değişince düzen korunur, yeni elde (`key`) baştan dizilir. Istakanın biçimi
  * değişince (telefon döndü: `rows` × `cols`) dizilen gruplar yeni biçime taşınır. Üçüncü değer son basılan
@@ -61,14 +79,15 @@ export function useRack(key: string, hand: readonly number[], arrange: () => Slo
   if (state.key !== key) current = { key, cols, slots: arrange() };
   else {
     const base = state.cols === cols ? state.slots : reflowRack(state.slots, state.cols, rows, cols);
-    const slots = syncRack(base, hand);
-    if (state.cols !== cols || slots.length !== state.slots.length || slots.some((t, i) => t !== state.slots[i])) current = { key, cols, slots, mode: state.mode };
+    const homes = state.cols === cols ? homesOf(state.slots, state.homes) : undefined;
+    const slots = syncHome(base, hand, homes);
+    if (state.cols !== cols || slots.length !== state.slots.length || slots.some((t, i) => t !== state.slots[i])) current = { key, cols, slots, mode: state.mode, homes };
   }
   if (current !== state) setState(current);
   useEffect(() => {
     remember(current);
   });
-  return [current.slots, (slots, mode = current.mode) => setState({ key, cols, slots, mode }), current.mode ?? null];
+  return [current.slots, (slots, mode = current.mode) => setState({ key, cols, slots, mode, homes: current.homes }), current.mode ?? null];
 }
 
 /**

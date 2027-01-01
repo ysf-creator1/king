@@ -150,6 +150,8 @@ export abstract class BaseRoom {
   /** Süren sıranın sahibi ve bitiş zamanı: sıra birkaç adımsa (çek + at) süre her adımda yeniden başlamaz. */
   private turnOwner: number | null = null;
   private turnEndsAt = 0;
+  /** Bu sıranın süre katı: aynı oyuncunun seçimden sonraki ilk kartı yeni süreyle başlar. */
+  private turnFactor = 1;
   private turnExpired = false;
   /** Kurucunun çıkardığı oyuncuların adresleri ve jetonları: bu odaya yeniden giremez. */
   private readonly kicked = new Set<string>();
@@ -694,15 +696,17 @@ export abstract class BaseRoom {
   /**
    * İnsanın sıra süresini belirler. Sıra aynı oyuncuda sürüyorsa (taş çekti, şimdi atacak) süre baştan
    * başlamaz. "Yok" seçiliyse ekranda süre görünmez ama `NO_LIMIT_CAP_SECONDS` sonra yapay zekâ oynar.
+   * `factor`: uzun düşünülen karar (King'de kontrat seçimi) sürenin katını alır.
    * `expired`: bu sıranın süresi zaten doldu, kalan adımları da yapay zekâ hemen oynar.
    */
-  protected turnWindow(actor: number, hold: number): { ms: number; shown: boolean; expired: boolean } {
+  protected turnWindow(actor: number, hold: number, factor = 1): { ms: number; shown: boolean; expired: boolean } {
     const now = this.now();
-    const sameTurn = hold === 0 && this.turnOwner === actor;
+    const sameTurn = hold === 0 && this.turnOwner === actor && this.turnFactor === factor;
     if (sameTurn && this.turnExpired) return { ms: this.botDelay(), shown: false, expired: true };
-    const seconds = this.turnSeconds > 0 ? this.turnSeconds : NO_LIMIT_CAP_SECONDS;
+    const seconds = (this.turnSeconds > 0 ? this.turnSeconds : NO_LIMIT_CAP_SECONDS) * factor;
     const ms = sameTurn && this.turnEndsAt > now ? Math.max(this.turnEndsAt - now, MIN_TURN_REST_MS) : hold + seconds * 1000;
     this.turnOwner = actor;
+    this.turnFactor = factor;
     this.turnEndsAt = now + ms;
     this.turnExpired = false;
     return { ms, shown: this.turnSeconds > 0, expired: false };

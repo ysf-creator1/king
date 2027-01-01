@@ -31,6 +31,7 @@ export function tileFlights(view: BaseView & { readonly hand: readonly number[] 
     },
     dest(key) {
       const tile = Number(key.slice(2));
+      if (lastEvent?.type === "undo" && lastEvent.seat !== view.me) return { anchor: `seat-${lastEvent.seat}`, faceDown: true };
       const taken = view.events.findLast((e) => e.type === "take" && e.value === tile);
       return taken && taken.seat !== view.me ? { anchor: `seat-${taken.seat}`, faceDown: true } : null;
     },

@@ -65,7 +65,7 @@ describe("oyunu durdurma", () => {
 
     expect(room.handle(1, { type: "unpause" })).toBeNull();
     expect(veli.room!.pause).toBeUndefined();
-    expect(ali.game).toMatchObject({ pending: [0], wait: "turn", timerMs: 18_000 });
+    expect(ali.game).toMatchObject({ pending: [0], wait: "turn", timerMs: 108_000 });
     expect(statusOf(ali, 1).away).toBe(false);
   });
 

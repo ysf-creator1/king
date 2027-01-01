@@ -31,6 +31,9 @@ import { decideNow, wantsRedeal, type BotAnswer } from "./bots.js";
 
 export { DEFAULT_TIMING, type Conn, type RoomTiming } from "./baseRoom.js";
 
+/** Kontrat ve koz seçerken sıra süresinin katı (kullanıcı kararı, 1.1.2027): kart atmaktan uzun düşünülür. */
+export const SELECT_TIME_FACTOR = 4;
+
 export interface RoomOptions extends BaseRoomOptions {
   readonly rules: TableRules;
 }
@@ -213,7 +216,7 @@ export class Room extends BaseRoom {
       this.later(Math.max(hold, this.botDelay()), () => this.runBot(actor));
       return;
     }
-    const turn = this.turnWindow(actor, hold);
+    const turn = this.turnWindow(actor, hold, game.phase === "select" ? SELECT_TIME_FACTOR : 1);
     if (turn.shown) this.deadlineAt = now + turn.ms;
     this.later(turn.ms, () => {
       if (!turn.expired) this.timedOut(actor);

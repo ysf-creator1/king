@@ -50,7 +50,12 @@ export type YuzBirMove =
   | { readonly type: "add"; readonly tile: number; readonly meld: number; readonly end: MeldEnd }
   /** Yerdeki perde okeyin tuttuğu gerçek taşı koyup okeyi ele alır. */
   | { readonly type: "swap"; readonly tile: number; readonly meld: number }
+  /** Bu turda yere yapılan son işi (indirme, işleme, okey alma) geri alır; taş atılınca alınamaz. */
+  | { readonly type: "undo" }
   | { readonly type: "discard"; readonly tile: number };
+
+/** Bir turda en çok bu kadar geri alınır: çevrimiçinde işle–geri al ile masa oyalanamasın. */
+export const MAX_UNDOS = 10;
 
 export interface YuzBirView extends BaseView<YuzBirRules> {
   readonly step: "draw" | "play";
@@ -72,6 +77,8 @@ export interface YuzBirView extends BaseView<YuzBirRules> {
   readonly must: number | null;
   /** Bu tur soldaki taş geri kondu: yeniden alınamaz. */
   readonly declined: boolean;
+  /** Sıradaki oyuncu bu turda yere yaptığı son işi geri alabilir. */
+  readonly canUndo: boolean;
 }
 
 /** Taşın elde kalınca yazılan puanı: okey 100, sahte okey okeyin sayısı. */
@@ -225,6 +232,47 @@ export function fittingMeld(table: readonly TableMeld[], tile: number, okey: num
   return null;
 }
 
+export interface ChainStep {
+  readonly tile: number;
+  readonly end: MeldEnd;
+}
+
+/**
+ * Istakada yan yana duran taşlar (`group`) okeyin yardımıyla bu seriye sırayla işler mi: yerde 7-8-9 varken okey ile 11
+ * (okey 10 olur). Taşların yazılış sırası önemli değil. Okey boşa gitmesin: son konan gerçek taştır ve okeysiz
+ * işlemeyen bir taş vardır. İşlemiyorsa null.
+ */
+export function chainOnto(meld: TableMeld, group: readonly number[], okey: number): ChainStep[] | null {
+  const wild = (tile: number) => faceOf(tile, okey) === WILD;
+  if (meld.type !== "run" || !group.some(wild) || group.every((t) => wild(t) || placesFor(meld, t, okey).length > 0)) return null;
+  const walk = (at: TableMeld, rest: readonly number[], end: MeldEnd): ChainStep[] | null => {
+    if (rest.length === 0) return [];
+    // Önce gerçek taş: okey yalnız boşluğu doldurur.
+    for (const tile of [...rest].sort((a, b) => Number(wild(a)) - Number(wild(b)))) {
+      if ((rest.length === 1 && wild(tile)) || !placesFor(at, tile, okey).includes(end)) continue;
+      const more = walk(extendMeld(at, tile, end, okey), rest.filter((t) => t !== tile), end);
+      if (more) return [{ tile, end }, ...more];
+    }
+    return null;
+  };
+  return walk(meld, group, "end") ?? walk(meld, group, "start");
+}
+
+/** Istakadaki gruplardan (yan yana taşlar) okeyle yere işleyen ilk parça ve perler; uzun parça önce. Elde bir taş kalır. */
+export function rackChains(table: readonly TableMeld[], groups: readonly (readonly number[])[], okey: number, handSize: number): { meld: TableMeld; steps: ChainStep[] }[] {
+  for (const group of groups)
+    for (let size = Math.min(group.length, handSize - 1); size >= 2; size--)
+      for (let from = 0; from + size <= group.length; from++) {
+        const part = group.slice(from, from + size);
+        const found = table.flatMap((meld) => {
+          const steps = chainOnto(meld, part, okey);
+          return steps ? [{ meld, steps }] : [];
+        });
+        if (found.length > 0) return found;
+      }
+  return [];
+}
+
 /**
  * Bu taşı atmanın cezası (eli bitiren son taşta yok). Yerdeki okeyin yerine geçen taş da işler sayılır ("swap"):
  * atan elini açmış olsun olmasın yazılır (oyuncu notu, kullanıcı kararı, 27.12.2026).
@@ -251,6 +299,8 @@ export function parseYuzBirMove(raw: unknown): YuzBirMove | null {
       return raw.from === "pile" || raw.from === "left" ? { type: "draw", from: raw.from } : null;
     case "putBack":
       return { type: "putBack" };
+    case "undo":
+      return { type: "undo" };
     case "lay": {
       const groups = raw.groups;
       if (!Array.isArray(groups) || groups.length === 0 || groups.length > 11) return null;

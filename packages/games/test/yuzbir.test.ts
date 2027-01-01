@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { defaultRules, parseRules } from "../src/core";
 import { KINDS, TILE_COUNT, WILD, faceOf, kindFrom } from "../src/tiles/tiles";
 import { yuzBirGame, type YuzBirState } from "../src/yuzbir/game";
-import { YUZBIR_FIELDS, discardFine, handPairs, layProblem, placesFor, readGroups, swapFor, type YuzBirRules } from "../src/yuzbir/view";
+import { YUZBIR_FIELDS, chainOnto, discardFine, handPairs, layProblem, placesFor, rackChains, readGroups, swapFor, type YuzBirRules } from "../src/yuzbir/view";
 import { expectNoLeak, playOut } from "./harness";
 
 const RULES = defaultRules<YuzBirRules>(YUZBIR_FIELDS);
@@ -355,5 +355,83 @@ describe("101 motoru", () => {
       expect(yuzBirGame.parseMove(raw)).toBeNull();
     expect(parseRules(YUZBIR_FIELDS, { ...RULES, rounds: 4 })).toBeNull();
     expect(faceOf(OKEY, OKEY)).toBe(WILD);
+  });
+});
+
+describe("101: geri al", () => {
+  const table = [{ id: 0, seat: 1, type: "run" as const, tiles: run(0, 7, 3), faces: run(0, 7, 3) }];
+  const opened = { table, nextMeld: 1, opened: ["melds", "melds", null, null] as YuzBirState["opened"] };
+  const noUndo = ({ events: _e, eventId: _i, undo: _u, undone: _n, ...rest }: YuzBirState) => rest;
+
+  it("işleme, indirme ve açma sırayla geri alınır; masa ve el eski hâline döner", () => {
+    const start = rigged([...HIGH.flat(), id(0, 10, 1), ...JUNK.slice(0, 6)], {}, { ...opened, opened: [null, "melds", null, null] });
+    expect(viewOf(start).canUndo).toBe(false);
+    const open = play(start, 0, { type: "lay", groups: HIGH });
+    const added = play(open, 0, { type: "add", tile: id(0, 10, 1), meld: 0, end: "end" });
+    expect(added.fromHand).toBe(false);
+    checkTiles(added);
+    const one = play(added, 0, { type: "undo" });
+    expect(noUndo(one)).toEqual(noUndo(open));
+    const two = play(one, 0, { type: "undo" });
+    expect(noUndo(two)).toEqual(noUndo(start));
+    expect(viewOf(two).canUndo).toBe(false);
+    expect(() => play(two, 0, { type: "undo" })).toThrow("undo");
+  });
+
+  it("katlamalıda sınır, okey almada ceza da geri döner", () => {
+    const rising = play(rigged([...HIGH.flat(), ...JUNK], { rising: true }), 0, { type: "lay", groups: HIGH });
+    expect(rising.need.points).toBe(108);
+    expect(play(rising, 0, { type: "undo" }).need.points).toBe(101);
+
+    const wild = [{ id: 0, seat: 1, type: "run" as const, tiles: [id(0, 7), OKEY, id(0, 9)], faces: run(0, 7, 3) }];
+    const start = rigged([id(0, 8), ...JUNK], {}, { ...opened, table: wild, okeyBy: { [OKEY]: 1 } });
+    const taken = play(start, 0, { type: "swap", tile: id(0, 8), meld: 0 });
+    expect(taken.fines[1]).toBe(100);
+    expect(noUndo(play(taken, 0, { type: "undo" }))).toEqual(noUndo(start));
+  });
+
+  it("taş atılınca geri alınamaz; bir turda en çok 10 kez", () => {
+    let state = rigged([id(0, 10), ...JUNK], {}, opened);
+    for (let i = 0; i < 10; i++) state = play(play(state, 0, { type: "add", tile: id(0, 10), meld: 0, end: "end" }), 0, { type: "undo" });
+    state = play(state, 0, { type: "add", tile: id(0, 10), meld: 0, end: "end" });
+    expect(viewOf(state).canUndo).toBe(false);
+    expect(() => play(state, 0, { type: "undo" })).toThrow("undo");
+    const next = play(state, 0, { type: "discard", tile: JUNK[0]! });
+    expect([next.undo, next.undone]).toEqual([[], 0]);
+  });
+
+  it("bu alan eklenmeden kaydedilmiş oyun sürer", () => {
+    const old = rigged([id(0, 10), ...JUNK], {}, opened) as Partial<YuzBirState>;
+    delete old.undo;
+    delete old.undone;
+    expect(viewOf(old as YuzBirState).canUndo).toBe(false);
+    expect(viewOf(play(old as YuzBirState, 0, { type: "add", tile: id(0, 10), meld: 0, end: "end" })).canUndo).toBe(true);
+  });
+});
+
+describe("101: okeyle yan yana duran taş yere işler", () => {
+  const meld = (tiles: number[], at = 0) => ({ id: at, seat: 1, type: "run" as const, tiles, faces: tiles });
+  const yellow = meld(run(0, 7, 3));
+
+  it("7-8-9'a okey ile 11: okey 10 olur; yazılış sırası önemli değil; başa da işler", () => {
+    const steps = [{ tile: OKEY, end: "end" }, { tile: id(0, 11), end: "end" }];
+    expect(chainOnto(yellow, [OKEY, id(0, 11)], OKEY)).toEqual(steps);
+    expect(chainOnto(yellow, [id(0, 11), OKEY], OKEY)).toEqual(steps);
+    expect(chainOnto(yellow, [id(0, 5), OKEY], OKEY)).toEqual([{ tile: OKEY, end: "start" }, { tile: id(0, 5), end: "start" }]);
+    expect(chainOnto(yellow, [id(0, 10), OKEY, id(0, 12)], OKEY)?.map((s) => s.tile)).toEqual([id(0, 10), OKEY, id(0, 12)]);
+  });
+
+  it("okey boşa gitmez: kendi işleyen taşa, başka renge, 13'ten sonraya okey konmaz", () => {
+    expect(chainOnto(yellow, [OKEY, id(0, 10)], OKEY)).toBeNull();
+    expect(chainOnto(yellow, [OKEY, id(2, 11)], OKEY)).toBeNull();
+    expect(chainOnto(meld(run(0, 11, 3)), [OKEY, id(0, 1)], OKEY)).toBeNull();
+    expect(chainOnto(yellow, [id(0, 11), id(0, 12)], OKEY)).toBeNull();
+  });
+
+  it("grubun içinden işleyen parça bulunur; elde bir taş kalır", () => {
+    const table = [meld(run(2, 8, 3)), { ...yellow, id: 1 }];
+    const groups = [[id(3, 2)], [OKEY, id(0, 11), id(3, 8)]];
+    expect(rackChains(table, groups, OKEY, 5)).toMatchObject([{ meld: { id: 1 }, steps: [{ tile: OKEY }, { tile: id(0, 11) }] }]);
+    expect(rackChains(table, [[OKEY, id(0, 11)]], OKEY, 2)).toEqual([]);
   });
 });
