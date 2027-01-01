@@ -45,6 +45,28 @@ describe("tavla yapay zekâsı", () => {
     }
   });
 
+  it("vur-kaç yasakken kırması bol konumlarda da üretici motorla aynı", { timeout: 30_000 }, () => {
+    const luck = createRandom(5);
+    const upTo = (n: number) => Math.floor(luck() * n);
+    const replies = new Replies();
+    let limited = 0;
+    for (let i = 0; i < 600; i++) {
+      const me = Array.from({ length: 26 }, () => 0);
+      const op = Array.from({ length: 26 }, () => 0);
+      for (let k = 0; k < 15; k++) me[1 + upTo(i % 3 === 0 ? 6 : 12)]!++;
+      for (let p = 19; p <= 24; p++) if (me[25 - p] === 0 && luck() < 0.6) op[p] = 1;
+      op[1] = 15 - op.reduce((sum, n) => sum + n, 0);
+      const high = 1 + upTo(6);
+      const dice = [high, i % 2 === 0 ? high : 1 + upTo(6)];
+      const turns = distinctTurns({ me, op }, dice, false);
+      if (turns.length < distinctTurns({ me, op }, dice, true).length) limited++;
+      const count = replies.generate(toBoard(me, op), dice[0]!, dice[1]!, false);
+      const fast = replies.boards.slice(0, count).map((b) => b.join()).sort();
+      expect(fast).toEqual(turns.map((t) => [...t.result.me, ...t.result.op].join()).sort());
+    }
+    expect(limited).toBeGreaterThan(20);
+  });
+
   it("bilinen açılışları oynar: 3-1 beşinci kapı, 4-2 dördüncü kapı, 6-1 yedinci kapı", () => {
     expect(play(startSide(), startSide(), [3, 1])).toEqual(board({ 24: 2, 13: 5, 8: 2, 6: 4, 5: 2 }));
     expect(play(startSide(), startSide(), [4, 2])).toEqual(board({ 24: 2, 13: 5, 8: 2, 6: 4, 4: 2 }));

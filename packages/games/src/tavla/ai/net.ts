@@ -46,6 +46,7 @@ export class Replies {
   private best = 0;
   private stay = 0;
   private highOnly = false;
+  private anyOrder = false;
   private readonly b: Board = new Int8Array(HALF * 2);
 
   generate(from: Board, d1: number, d2: number, hitRun: boolean): number {
@@ -54,6 +55,9 @@ export class Replies {
     this.best = 0;
     this.stay = 0;
     this.highOnly = false;
+    // Vur-kaç yasakken kıran pulun gidebileceği yer adımların sırasına bağlıdır: çiftte sıra kısaltması yapılmaz.
+    this.anyOrder = false;
+    if (!hitRun) for (let to = 1; to <= 6; to++) if (from[HALF + 25 - to] === 1) this.anyOrder = true;
     let hash = 0;
     for (let i = 0; i < HALF * 2; i++) hash += from[i]! * HASH[i]!;
     if (d1 === d2) this.walk(d1, d1, 4, 0, BAR, hash, hitRun);
@@ -90,14 +94,19 @@ export class Replies {
     const last = b[BAR]! > 0 ? BAR : 1;
     for (let from = first; from >= last; from--) {
       if (b[from]! <= 0) continue;
-      if (b[from] === 1 && (this.stay >> from) & 1) continue;
+      const hitter = b[from] === 1 && ((this.stay >> from) & 1) === 1;
       const to = from - die;
+      if (hitter && to > 0 && b[to]! > 0) continue;
+      const before = this.stay;
+      const nextTop = die === other && !this.anyOrder ? from : BAR;
       if (to <= 0) {
         if (highest > 6 || (to < 0 && highest > from)) continue;
         moved = true;
         b[from]!--;
         b[0]!++;
-        this.walk(other, die, left - 1, depth + 1, die === other ? from : BAR, hash - HASH[from]! + HASH[0]!, hitRun);
+        if (hitter) this.stay &= ~(1 << from);
+        this.walk(other, die, left - 1, depth + 1, nextTop, hash - HASH[from]! + HASH[0]!, hitRun);
+        this.stay = before;
         b[0]!--;
         b[from]!++;
         continue;
@@ -106,7 +115,7 @@ export class Replies {
       if (b[spot]! >= 2) continue;
       moved = true;
       const hit = b[spot] === 1;
-      const before = this.stay;
+      if (hitter) this.stay = (this.stay & ~(1 << from)) | (1 << to);
       let next = hash - HASH[from]! + HASH[to]!;
       b[from]!--;
       b[to]!++;
@@ -116,7 +125,7 @@ export class Replies {
         next += HASH[HALF + BAR]! - HASH[spot]!;
         if (!hitRun && to <= 6) this.stay |= 1 << to;
       }
-      this.walk(other, die, left - 1, depth + 1, die === other ? from : BAR, next, hitRun);
+      this.walk(other, die, left - 1, depth + 1, nextTop, next, hitRun);
       this.stay = before;
       if (hit) {
         b[spot] = 1;

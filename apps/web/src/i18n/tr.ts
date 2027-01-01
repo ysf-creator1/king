@@ -508,7 +508,7 @@ export const tr = {
     collect: "Topla",
     diceFirst: "Önce {n} oynanır. {other} öne geçsin",
     canGoSum: "buraya iki zarla tek seferde gidilir ({dice})",
-    hitStays: "Vur-kaç yasak: kıran pul bu tur yerinde kalır",
+    hitStays: "Vur-kaç yasak: kıran pul kapıya kaçamaz",
     autoDone: "Sıra birazdan geçer",
     pickBar: "Önce kırık pulunu sok",
     moveTo: "{n}. haneye ({die})",
@@ -932,7 +932,7 @@ export const tr = {
     tavla: {
       matchTo: { name: "Maç kaç sayı", hint: "Bu sayıya ilk ulaşan maçı alır", option: "{n} sayı" },
       mars: { name: "Mars", hint: "Rakip hiç pul toplamadan bitirirsen 2 sayı" },
-      hitRun: { name: "Vur-kaç", hint: "Kendi evinde pul kıran, aynı turda o pulla kaçabilir" },
+      hitRun: { name: "Vur-kaç", hint: "Kendi evinde kıran pul, aynı turda kapıya kaçabilir" },
     },
     batak: {
       mode: { name: "Oyun türü", hint: "Eşlide karşındaki eşindir, ihaleyi alanın eşi elini açar. Koz maçada ihale yoktur, herkes söz verir; 3 fazla alan da batar", options: { auction: "İhaleli tekli", partners: "İhaleli eşli", spades: "Koz maça" } },
@@ -1144,7 +1144,7 @@ export const tr = {
       },
       {
         title: "Kapı ve kırma",
-        lines: ["İki ya da daha çok pulun olan hane kapıdır; rakip oraya giremez.", "Tek duran pula gelirsen onu kırarsın: ortaya çıkar.", "Kırık pulun varsa önce onu rakibin evinden içeri sokarsın.", "Kırık pulun varken altı kapı da kapalıysa zar atmazsın: bir kapı açılana kadar rakip üst üste oynar.", "?!hitRun Vur-kaç yasaktır: kendi evinde kırdığın yerde en az bir pulun tur sonuna kadar kalır."],
+        lines: ["İki ya da daha çok pulun olan hane kapıdır; rakip oraya giremez.", "Tek duran pula gelirsen onu kırarsın: ortaya çıkar.", "Kırık pulun varsa önce onu rakibin evinden içeri sokarsın.", "Kırık pulun varken altı kapı da kapalıysa zar atmazsın: bir kapı açılana kadar rakip üst üste oynar.", "?!hitRun Vur-kaç yasaktır: kendi evinde kıran pul, aynı turda kendi pulunun üstüne gidemez. Açıkta duracaksa ilerler, bir pul daha kırar ya da toplanır."],
       },
       {
         title: "Sayı",

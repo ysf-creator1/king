@@ -17,7 +17,7 @@ Motorun doğru kaynağı. Kod: `packages/games/src/tavla/`.
 - Zarların olabildiğince çoğu oynanır. Yalnız biri oynanabiliyorsa ve ikisi de ayrı ayrı oynanabiliyorsa büyüğü oynanır.
 - Oynanacak yer yoksa sıra geçer.
 - **Kapılar kapalı** (kullanıcı kararı, 26.12.2026): kırık pulu olan oyuncunun gireceği altı hane de kapıysa boşuna zar atmaz; bir kapı açılana kadar rakibi üst üste atar. Turnuva tavlasında da geçerlidir (içeri giremeyen, katlama sırası da almaz).
-- **Vur-kaç yasak** (kullanıcı kararı, 26.12.2026; ayardan açılır): kendi evinde (1–6. haneler) pul kıran, o hanede tur sonuna kadar en az bir pul bırakır; kıran pul ilerleyemez, toplanamaz. Üstüne ikinci pul gelirse biri gidebilir. Evin dışında kıran pul yoluna devam eder. Kalan zar yalnız kaçarak oynanabiliyorsa oynanmaz. Turnuva tavlasında yasak yoktur.
+- **Vur-kaç yasak** (kullanıcı kararı, 26.12.2026, daraltıldı 1.1.2027; ayardan açılır): kendi evinde (1–6. haneler) pul kıran pul, aynı turda **kendi pulunun üstüne gidip korunamaz** (kapıya kaçamaz). Vur-kaç sayılmayanlar: açıkta tek kalacağı haneye gitmek, bir pul daha kırmak, toplanmak. Kıran pulun üstüne ikinci pul gelirse biri serbestçe gidebilir. Evin dışında kıran pul yoluna devam eder. Kalan zar yalnız vur-kaçla oynanabiliyorsa oynanmaz. Turnuva tavlasında yasak yoktur. Kaynaklardaki yaygın kural daha sıkıdır (kıran pul hiç kıpırdamaz).
 - **Toplama:** 15 pulun hepsi evdeyse pullar dışarı alınır. Zar tam tutmuyorsa, daha yukarıda pul kalmadığında en yukarıdaki pul toplanır.
 
 ## Kesinleşen oyun
@@ -26,7 +26,7 @@ Kullanıcı kararı, 26.12.2026; Turnuva tavlasında da aynı. Kod: `packages/ga
 
 - Pullar birbirini geçtikten sonra, kazanana hep en kötü (2-1), kaybedene hep en iyi zar (6-6) verilse bile sonuç değişmiyorsa oyun **kesinleşmiştir**. Tahmin değildir.
 - Kaybedene ekranın ortasında sorulur: "Bu oyunu artık kazanamazsın" ya da "Mars'tan artık kurtulamazsın", oyunu bitirelim mi? Aynı anda karşısında "Kesin kazandın!" ya da "Kesin mars ettin!" kutlaması çıkar. Cevap gelene dek kimse oynamaz.
-- **Evet:** oyun kesinleşen sayıyla (turnuvada küple çarpılmış) biter. **Hayır:** oyun sonuna kadar sürer, o oyunda bir daha sorulmaz. Bilgisayar hep bitirir.
+- **Evet:** oyun kesinleşen sayıyla (turnuvada küple çarpılmış) biter. **Hayır:** oyun sonuna kadar sürer, o oyunda bir daha sorulmaz. Bilgisayar hep bitirir ve bekletmez (1.1.2027; önce kutlama okunsun diye 4 kat bekliyordu).
 - Kazanan belli ama mars (ya da üçlü mars) hâlâ kurtulabiliyorsa sorulmaz: oynanacak bir şey vardır. Kazanan zaten bu atışta kesin bitiriyorsa da sorulmaz.
 - Ölçüm (Orta–Orta, 500 oyun): sınırı "binde beş ihtimal"e gevşetmek soruyu ortalama yalnız 0,6 atış öne alıyor; bu yüzden kesin hesap seçildi.
 
@@ -45,7 +45,7 @@ Maç 5 sayıya kadar sürer.
 |---|---|---|
 | Maç kaç sayı | 5 | 1, 3, 7 |
 | Mars | Açık | Kapalı: hep 1 sayı |
-| Vur-kaç (`hitRun`) | Kapalı (yasak) | Açık: kıran pul aynı turda kaçabilir |
+| Vur-kaç (`hitRun`) | Kapalı (yasak) | Açık: kıran pul aynı turda kapıya kaçabilir |
 
 Seçilen noktalar: katlama küpü yok (Turnuva tavlasında olacak); "mars" yalnız 2 sayıdır, üç kat (backgammon) yoktur.
 

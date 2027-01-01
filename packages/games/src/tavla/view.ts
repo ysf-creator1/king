@@ -11,7 +11,7 @@ export interface TavlaRules {
   readonly matchTo: number;
   /** Rakip hiç pul toplamadan biten oyun mars: 2 sayı. */
   readonly mars: boolean;
-  /** Vur-kaç serbest: kendi evinde kıran pul aynı turda yoluna devam edebilir. */
+  /** Vur-kaç serbest: kendi evinde kıran pul aynı turda kendi pulunun üstüne (kapıya) kaçabilir. */
   readonly hitRun: boolean;
 }
 
@@ -86,7 +86,7 @@ const PLAIN_MOVES = ["roll", "double", "take", "drop", "concede", "playOn"] as c
 export interface Side {
   readonly me: readonly number[];
   readonly op: readonly number[];
-  /** Vur-kaç yasakken: bu turda kendi evimde pul kırdığım haneler; oralarda en az bir pul kalır. Yalnız tur içinde. */
+  /** Vur-kaç yasakken: bu turda kendi evimde pul kıran pullarımın durduğu haneler. Yalnız tur içinde. */
   readonly stay?: readonly number[];
 }
 
@@ -130,8 +130,11 @@ const allHome = (me: readonly number[]) => {
   return true;
 };
 
-/** Bu haneden pul çıkamaz mı: kıran pul yerinde kalır (vur-kaç yasak). */
-export const mustStay = (side: Side, point: number): boolean => side.me[point] === 1 && (side.stay?.includes(point) ?? false);
+/**
+ * Bu adım vur-kaç mı: kendi evimde pul kıran pulum, aynı turda kendi pulumun üstüne gidip korunuyor. Açıkta tek
+ * kalacağı yere gitmesi, bir pul daha kırması ve toplanması vur-kaç değildir (kullanıcı kararı, 1.1.2027).
+ */
+export const isHitRun = (side: Side, { from, die }: Step): boolean => side.me[from] === 1 && from - die > 0 && side.me[from - die]! > 0 && (side.stay?.includes(from) ?? false);
 
 /** Kırık pulum var ve rakibin evindeki altı hane de kapı: hangi zar gelirse gelsin giremem. */
 export const closedOut = ({ me, op }: Side): boolean => me[BAR]! > 0 && [1, 2, 3, 4, 5, 6].every((point) => op[point]! >= 2);
@@ -139,10 +142,13 @@ export const closedOut = ({ me, op }: Side): boolean => me[BAR]! > 0 && [1, 2, 3
 /** Tek adım yapılabilir mi; yapılabiliyorsa yeni konum. */
 export function applyStep(side: Side, { from, die }: Step, hitRun = true): Side | null {
   const { me, op } = side;
-  if (me[from]! <= 0 || mustStay(side, from)) return null;
+  if (me[from]! <= 0 || isHitRun(side, { from, die })) return null;
   if (me[BAR]! > 0 && from !== BAR) return null;
   const to = from - die;
-  const next: { me: number[]; op: number[]; stay?: readonly number[] } = { me: [...me], op: [...op], ...(side.stay ? { stay: side.stay } : {}) };
+  // Kıran pul haneden ayrılıyorsa işareti de onunla gider.
+  const hitter = me[from] === 1 && (side.stay?.includes(from) ?? false);
+  const stay = hitter ? side.stay!.filter((point) => point !== from) : side.stay;
+  const next: { me: number[]; op: number[]; stay?: readonly number[] } = { me: [...me], op: [...op], ...(stay ? { stay } : {}) };
   next.me[from]!--;
   if (to <= 0) {
     if (!allHome(me)) return null;
@@ -155,8 +161,8 @@ export function applyStep(side: Side, { from, die }: Step, hitRun = true): Side 
   if (op[opposite] === 1) {
     next.op[opposite] = 0;
     next.op[BAR]!++;
-    if (!hitRun && to <= 6) next.stay = [...(side.stay ?? []), to];
   }
+  if (hitter || (op[opposite] === 1 && !hitRun && to <= 6)) next.stay = [...(stay ?? []), to];
   next.me[to]!++;
   return next;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IllegalMove, defaultRules } from "../src/core";
+import { IllegalMove, defaultRules, holdFactor } from "../src/core";
 import { settledEnding, slowestTurns } from "../src/tavla/ending";
 import { tavlaGame, turnuvaGame, type TavlaState } from "../src/tavla/game";
 import { OFF, TAVLA_FIELDS, TURNUVA_FIELDS, canDouble, distinctTurns, type TavlaRules, type TurnuvaRules } from "../src/tavla/view";
@@ -121,6 +121,8 @@ describe("kesinleşen oyun: motor", () => {
   it("bilgisayar uzatmaz; küp varken katlanamaz ve sayı küple çarpılır", () => {
     const state = settle();
     expect(tavlaGame.decide(tavlaGame.viewFor(state, 1), "easy", () => 0)).toEqual({ type: "concede" });
+    // Soru masayı bekletmez: bilgisayar olağan düşünme süresiyle cevap verir.
+    expect(holdFactor(tavlaGame, { ...state, ending: null }, state)).toBe(0);
     const base = turnuvaGame.create(TURNUVA, 2, 1);
     const start = { ...base, turn: 1, step: "move" as const, dice: [2, 1], cube: { value: 2, owner: null, offer: null, crawford: false }, sides: [mk({ 12: 14, 6: 1 }), mk({ 1: 8 })] };
     const asked = turnuvaGame.apply(start, 1, { type: "play", steps: [{ from: 1, die: 2 }, { from: 1, die: 1 }] });

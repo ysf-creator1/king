@@ -100,10 +100,10 @@ describe("tavla hamleleri", () => {
 });
 
 describe("vur-kaç", () => {
-  // Rakibin 21'i = benim 4'üm: orada tek pulu var. 8'deki pulum 4 ile kırar.
-  const blot = side({ 8: 1, 13: 2 }, { 21: 1 });
+  // Rakibin 21'i = benim 4'üm: orada tek pulu var. 8'deki pulum 4 ile kırar; 3 ile 1. hanedeki pulumun üstüne kaçardı.
+  const blot = side({ 8: 1, 13: 2, 1: 1 }, { 21: 1 });
 
-  it("yasakken kendi evinde kıran pul o tur yerinde kalır; serbestken kaçar", () => {
+  it("yasakken kendi evinde kıran pul kendi pulunun üstüne gidemez; serbestken gider", () => {
     const runs = (hitRun: boolean) => allTurns(blot, [4, 3], hitRun).filter((t) => t.steps[0]!.from === 8 && t.steps[1]?.from === 4);
     expect(runs(true)).toHaveLength(1);
     expect(runs(false)).toEqual([]);
@@ -121,19 +121,36 @@ describe("vur-kaç", () => {
     expect(applyStep(hit, { from: 9, die: 3 }, false)).not.toBeNull();
   });
 
-  it("üstüne ikinci pul gelirse biri gidebilir, biri kalır; toplamak da kaçmaktır", () => {
-    const hit = applyStep(side({ 6: 3 }, { 22: 1 }), { from: 6, die: 3 }, false)!; // 3. hane
-    expect(applyStep(hit, { from: 3, die: 3 }, false)).toBeNull();
+  it("açıkta tek kalacağı yere gitmek, bir pul daha kırmak ve toplanmak vur-kaç değildir", () => {
+    const open = applyStep(side({ 8: 1, 13: 2 }, { 21: 1 }), { from: 8, die: 4 }, false)!;
+    const moved = applyStep(open, { from: 4, die: 3 }, false)!;
+    expect(moved.me[1]).toBe(1);
+    const two = applyStep(side({ 8: 1, 13: 2 }, { 21: 1, 24: 1 }), { from: 8, die: 4 }, false)!;
+    expect(applyStep(two, { from: 4, die: 3 }, false)!.op[BAR]).toBe(2);
+    // Defterdeki konum: 6-6 ile 12'den 6'ya kırar, bütün pullar evde olunca kıran pul toplanır.
+    const home = applyStep(side({ 12: 1, 2: 4, [OFF]: 10 }, { 19: 1 }), { from: 12, die: 6 }, false)!;
+    expect(applyStep(home, { from: 6, die: 6 }, false)!.me[OFF]).toBe(11);
+  });
+
+  it("çiftte ilerleyen kıran pul hâlâ kıran puldur: sonra da kapıya kaçamaz", () => {
+    const hit = applyStep(side({ 6: 1, 3: 1, 13: 2 }, { 20: 1 }), { from: 6, die: 1 }, false)!;
+    const moved = applyStep(hit, { from: 5, die: 1 }, false)!;
+    expect(moved.stay).toEqual([4]);
+    expect(applyStep(moved, { from: 4, die: 1 }, false)).toBeNull();
+  });
+
+  it("üstüne ikinci pul gelirse biri gidebilir, öbürü kaçamaz", () => {
+    const hit = applyStep(side({ 6: 3, 1: 1 }, { 22: 1 }), { from: 6, die: 3 }, false)!; // 3. hane
     const covered = applyStep(hit, { from: 6, die: 3 }, false)!;
     expect(covered.me[3]).toBe(2);
-    const off = applyStep(covered, { from: 3, die: 3 }, false)!;
-    expect(off.me[3]).toBe(1);
-    expect(applyStep(off, { from: 3, die: 3 }, false)).toBeNull();
+    const left = applyStep(covered, { from: 3, die: 2 }, false)!;
+    expect(left.me[1]).toBe(2);
+    expect(applyStep(left, { from: 3, die: 2 }, false)).toBeNull();
   });
 
   it("kalan zar yalnız kaçarak oynanabiliyorsa oynanmaz", () => {
-    // Tek pul: 4 ile kırar, 3 ile kaçabilirdi. 3 önce oynanırsa 5'e, sonra 4 ile 1'e gider: iki zar.
-    const one = side({ 8: 1 }, { 21: 1, 20: 2 }); // 5. hane kapalı: önce 3 oynanamaz
+    // 8'deki pul 4 ile kırar, 3 ile 1. hanedeki pulun üstüne kaçabilirdi.
+    const one = side({ 8: 1, 1: 1 }, { 21: 1, 20: 2 }); // 5. hane kapalı: önce 3 oynanamaz
     expect(allTurns(one, [4, 3], false).map((t) => t.steps)).toEqual([[{ from: 8, die: 4 }]]);
     expect(allTurns(one, [4, 3], true).every((t) => t.steps.length === 2)).toBe(true);
   });
@@ -141,9 +158,9 @@ describe("vur-kaç", () => {
   it("motor ayara uyar; varsayılan yasak; turnuva tavlasında ve eski kayıtta serbest", () => {
     expect(RULES.hitRun).toBe(false);
     const steps = [{ from: 8, die: 4 }, { from: 4, die: 3 }];
-    const me = { 8: 1, 13: 14 };
+    const me = { 8: 1, 1: 1, 13: 13 };
     expect(() => tavlaGame.apply(at(me, { 21: 1, 1: 14 }, [4, 3]), 0, { type: "play", steps })).toThrow(IllegalMove);
-    expect(tavlaGame.apply(at(me, { 21: 1, 1: 14 }, [4, 3], { hitRun: true }), 0, { type: "play", steps }).sides[0]![1]).toBe(1);
+    expect(tavlaGame.apply(at(me, { 21: 1, 1: 14 }, [4, 3], { hitRun: true }), 0, { type: "play", steps }).sides[0]![1]).toBe(2);
     expect(mayHitRun({ matchTo: 5, crawford: true, backgammon: true })).toBe(true);
     expect(mayHitRun({ matchTo: 5, mars: true })).toBe(true);
   });

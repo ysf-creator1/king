@@ -249,8 +249,6 @@ function makeTavla<R extends AnyRules>(id: string, fields: readonly RuleField<R>
     // Sonuç kesinleştiyse kaybeden, küp teklif edildiyse karşı taraf karar verir.
     acting: (state) => (state.phase !== "play" ? [] : state.ending?.answer === null ? [state.ending.seat] : state.cube?.offer != null ? [1 - state.cube.offer] : [state.turn]),
     apply,
-    // Kazanan "Kesin kazandın" yazısını okuyup sevinsin: bilgisayar hemen cevap vermez.
-    holds: (before, after) => (after.ending?.answer === null && before.ending?.answer !== null ? 4 : 0),
     next(input) {
       if (input.phase !== "roundOver") throw new IllegalMove("phase");
       const state = clone(input);

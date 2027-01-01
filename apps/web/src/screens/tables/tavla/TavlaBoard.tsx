@@ -1,4 +1,4 @@
-import { BAR, OFF, allTurns, applyStep, canDouble, closedOut, diceValues, mayHitRun, mustStay, nextSteps, pips, sumRoutes, type Side, type Step, type SumRoute, type TavlaMove, type TavlaView } from "@king/games";
+import { BAR, OFF, allTurns, applyStep, canDouble, closedOut, diceValues, isHitRun, mayHitRun, nextSteps, pips, sumRoutes, type Side, type Step, type SumRoute, type TavlaMove, type TavlaView } from "@king/games";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
 import { autoPassDelay, motionScale } from "../../../game/motion";
 import { trainingActive } from "../../../game/training";
@@ -239,12 +239,10 @@ export function TavlaBoard({ view, seats, canAct, act, settings, say }: BoardPro
   const bigFirst = smallFirst !== key;
 
   // Kalan zar yalnız vur-kaç yasağı yüzünden oynanmıyorsa nedeni yazılır.
-  const heldByHit = (() => {
-    if (!finished || !side.stay) return false;
-    const left = diceValues(view.dice);
-    for (const d of done) left.splice(left.indexOf(d.die), 1);
-    return left.some((die) => side.stay!.some((point) => mustStay(side, point) && applyStep({ me: side.me, op: side.op }, { from: point, die }) !== null));
-  })();
+  const diceLeft = diceValues(view.dice);
+  for (const d of done) diceLeft.splice(diceLeft.indexOf(d.die), 1);
+  const blockedRun = (point: number) => diceLeft.some((die) => isHitRun(side, { from: point, die }) && applyStep({ me: side.me, op: side.op }, { from: point, die }) !== null);
+  const heldByHit = finished && (side.stay?.some(blockedRun) ?? false);
 
   // Masadaki zar: atılan, ya da ben atana dek duran rakip zarı.
   const rollEvent = view.events.findLast((e) => e.type === "roll" || e.type === "opening");
@@ -267,7 +265,7 @@ export function TavlaBoard({ view, seats, canAct, act, settings, say }: BoardPro
     else if (movable.has(point)) setPicked({ key: `${key}-${done.length}`, from: point });
     else {
       setPicked(null);
-      if (mustStay(side, point) && done.length < diceValues(view.dice).length) say(t.hitStays);
+      if (blockedRun(point)) say(t.hitStays);
     }
   };
   const undo = () => {
