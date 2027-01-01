@@ -56,3 +56,15 @@ export const TIGHT = table(
   [null, "pairs", null, "melds"],
   [9, 21, 2],
 );
+
+/** Okeyler (kırmızı 4) rakiplerin elinde kalır: biri perle, biri çiftle açmış. Son taş atılınca el biter. */
+export const OKEY_LEFT = withHands([kindFrom(3, 1)], [[OKEY, kindFrom(0, 2)], [OKEY + 53, kindFrom(1, 3)]], 9);
+/** Ortada taş kalmadı, okey bende: taş atınca el biten olmadan kapanır. */
+export const OKEY_MINE = withHands([kindFrom(3, 1), OKEY], [[kindFrom(0, 2)], [kindFrom(1, 3)]], 0);
+
+function withHands(hand: number[], [first, second]: readonly [number[], number[]], pile: number): FinishingTable {
+  const held = [...hand, ...first, ...second];
+  const base = table(hand, [{ type: "run", seat: 1, tiles: run(2, 8, 3) }], ["melds", "melds", "pairs", null], [0, 0, 0]);
+  const spare = Array.from({ length: 106 }, (_, i) => (i * 37) % 106).filter((x) => !held.includes(x) && x !== kindFrom(3, 3) && !run(2, 8, 3).includes(x));
+  return { ...base, state: { ...(base.state as object), hands: [hand, first, second, spare.splice(0, 21)], pile: spare.splice(0, pile) } };
+}

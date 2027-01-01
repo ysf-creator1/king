@@ -4,7 +4,7 @@ import type { GameKind } from "./lobby.js";
 export const GAME_VERSIONS: Readonly<Record<GameKind, string>> = {
   king: "9f0fdc9d",
   okey: "8553c1fc",
-  yuzBir: "bd088629",
+  yuzBir: "190c0a04",
   batak: "aaad9a41",
   tavla: "70a4a35f",
   pisti: "9e90466a",

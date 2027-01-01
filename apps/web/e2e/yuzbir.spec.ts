@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { KASTET_FILLING, saveTable } from "./finishing";
-import { CHAIN, CHAIN_RACK, LIMIT, TIGHT } from "./yuzbir";
+import { CHAIN, CHAIN_RACK, LIMIT, OKEY_LEFT, OKEY_MINE, TIGHT } from "./yuzbir";
 
 /** 101 ve Kastet: oyuncu notlarından (31.12.2026 – 1.1.2027) çıkan sınamalar. */
 async function open(page: Page): Promise<void> {
@@ -79,3 +79,22 @@ test("Kastet: yere yeni per inince taşlar yeniden sığar, son sıra kesilmez",
   await page.waitForTimeout(500);
   expect(await list.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
 });
+
+for (const [who, table, lines] of [
+  ["rakiplerde", OKEY_LEFT, [/ elinde okeyle kaldı: \+100$/, / elinde okeyle kaldı: \+200$/]],
+  ["bende", OKEY_MINE, [/^Elinde okey kaldı: \+100$/]],
+] as const) {
+  test(`101: elde kalan okey el sonunda ayrı satırda yazar (${who}); küçük telefonda da sığar`, async ({ page }, info) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await saveTable(page, table);
+    await open(page);
+    await page.getByRole("group", { name: "Istakan" }).getByRole("button").first().click();
+    const next = page.getByRole("button", { name: "Sonraki el" });
+    await expect(next).toBeVisible();
+    const notes = page.getByRole("dialog").getByRole("listitem");
+    for (const line of lines) await expect(notes.filter({ hasText: line })).toHaveCount(1);
+    await expect(notes.filter({ hasText: /okey/i })).toHaveCount(lines.length);
+    await expect(next).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: info.outputPath("el-sonu.png") });
+  });
+}

@@ -126,6 +126,9 @@ function endRound(state: YuzBirState, winner: number | null, factor: number, not
   state.opened.forEach((open, seat) => {
     const spared = seat === winner || (winner !== null && state.rules.partners && seat === partnerOf(winner));
     if (open === null && !spared) notes.push({ code: "notOpened", seat, n: NOT_OPENED * factor });
+    // Toplamın içinde kaybolmasın: elde kalan okeyin yazdığı ayrıca söylenir (açmayan okey için ayrıca yazmaz).
+    const okeys = open === null || spared ? 0 : state.hands[seat]!.filter((t) => faceOf(t, okey) === WILD).length;
+    if (okeys > 0) notes.push({ code: "okeyLeft", seat, n: okeys * FINE * factor * (open === "pairs" ? 2 : 1) });
   });
   state.fines.forEach((n, seat) => {
     if (n > 0) notes.push({ code: "fines", seat, n });

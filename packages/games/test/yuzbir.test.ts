@@ -242,6 +242,32 @@ describe("101 motoru", () => {
     expect(last(id(3, 13), ["melds", "melds", "pairs", null], { partners: true }).result!.deltas).toEqual([-100, 12, 0, 200]);
   });
 
+  it("elde kalan okey el sonunda ayrı söylenir: katlar dahil; açmayana, bitenin eşine ve okeyi olmayana söylenmez", () => {
+    const end = (tile: number, opened: YuzBirState["opened"], rules: Partial<YuzBirRules> = {}, hand2 = [id(0, 4), OKEY + KINDS]) => {
+      const state = rigged([tile], rules, { opened });
+      state.hands[1] = [id(0, 5), id(2, 7)];
+      state.hands[2] = hand2;
+      return play(state, 0, { type: "discard", tile }).result!;
+    };
+    const left = (result: ReturnType<typeof end>) => result.notes.filter((n) => n.code === "okeyLeft");
+    const normal = end(id(3, 13), ["melds", "melds", "melds", null]);
+    expect(left(normal)).toEqual([{ code: "okeyLeft", seat: 2, n: 100 }]);
+    expect(normal.deltas).toEqual([-100, 12, 104, 200]);
+    expect(left(end(id(3, 13), ["melds", "melds", "pairs", null]))).toEqual([{ code: "okeyLeft", seat: 2, n: 200 }]);
+    expect(left(end(OKEY, ["melds", "melds", "pairs", null]))).toEqual([{ code: "okeyLeft", seat: 2, n: 400 }]);
+    expect(left(end(id(3, 13), ["melds", "melds", "melds", null], {}, [OKEY, OKEY + KINDS]))).toEqual([{ code: "okeyLeft", seat: 2, n: 200 }]);
+    expect(left(end(id(3, 13), ["melds", "melds", null, null]))).toEqual([]);
+    // Ortadaki taşlar bitince biten yoktur; okey yine söylenir.
+    const dry = rigged([id(3, 13), id(0, 9)], { tilePenalty: false }, { opened: ["melds", "melds", "melds", null], pile: [] });
+    dry.hands[1] = [id(0, 5)];
+    dry.hands[2] = [OKEY];
+    const closed = play(dry, 0, { type: "discard", tile: id(3, 13) }).result!;
+    expect(closed.winner).toBeNull();
+    expect(left(closed)).toEqual([{ code: "okeyLeft", seat: 2, n: 100 }]);
+    expect(left(end(id(3, 13), ["melds", "melds", "melds", null], { partners: true }))).toEqual([]);
+    expect(left(end(id(3, 13), ["melds", "melds", "melds", null], {}, [id(0, 4)]))).toEqual([]);
+  });
+
   it("elden bitme: bütün taşlar bir kerede inerse 101 aranmaz; bitenin kazancı iki katı, rakiplerin cezası aynı", () => {
     const groups = [run(0, 1, 5), run(2, 1, 5), run(3, 1, 5), run(0, 6, 3), run(2, 6, 3)];
     const state = rigged([...groups.flat(), id(1, 13)], {});
