@@ -135,22 +135,26 @@ const WRITING = line("M-22-6q4-3 8 0t8 0M-22 1q4-3 8 0t6 0", "#5a6b86", 2) + `<g
 const WRENCH = `<g transform="rotate(28)"><path d="M-4 26V-8a11 11 0 0 1-5-16l6 6h6l6-6a11 11 0 0 1-5 16V26a4 4 0 0 1-8 0z" fill="#b9c3d0" ${ST}/></g>`;
 
 const SLEEVE = "#f3ead6", VEST = "#6b3a24";
-/** Tespih: elden sarkan 13 tane ve püskül. */
-const BEADS = line("M0 0C-15 12-14 36 0 42 14 36 15 12 0 0", "#5a1420", 1.6)
-  + bits(13, (i) => { const a = (-90 + ((i + 1) * 360) / 14) * (Math.PI / 180); return `<circle cx="${(13 * Math.cos(a)).toFixed(1)}" cy="${(21 + 20 * Math.sin(a)).toFixed(1)}" r="3.6" fill="#b5283a" stroke="#5a1420" stroke-width="1.3"/>`; })
-  + `<rect x="-2.6" y="41" width="5.2" height="9" rx="2.4" fill="#f5c542" ${ST}/>${line("M-3 51l-2 9M0 51v10M3 51l2 9", "#b5283a", 2)}`;
-const TORSO = `<path d="M8 124C8 100 24 90 44 86H76C96 90 112 100 112 124Z" fill="${SLEEVE}" ${ST}/><path d="M36 88L58 124H26V92ZM84 88L62 124H94V92Z" fill="${VEST}" ${ST}/>${line("M60 96v3M60 107v3", "#b9a98a", 3)}`;
+/** Elini göğsüne koyan Dayı: gövde bele kadar. */
+const TORSO = `<path d="M20 140V110C20 97 30 90 44 86H76C90 90 100 97 100 110V140Z" fill="${SLEEVE}" ${ST}/><path d="M38 88L56 140H20V110C20 100 28 92 38 88ZM82 88L64 140H100V110C100 100 92 92 82 88Z" fill="${VEST}" ${ST}/>${line("M60 128v3", "#b9a98a", 3)}`;
+const sleeve = (d: string) => `<path d="${d}" fill="none" stroke="${LN}" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${SLEEVE}" stroke-width="15.500" stroke-linecap="round" stroke-linejoin="round"/>`;
+/** Yanında sarkan sol kol: parmaklar aşağıda. */
+const LEFT_ARM = g("", HAND, "translate(108 134) rotate(176) scale(.85 .7)") + sleeve("M94 101Q107 109 108 123");
+/** Tespih: tek halka. Sağ yanı elin arkasından, sol yanı üstünden geçer; ikisi püskülde birleşir. */
+const LOOP = Array.from({ length: 16 }, (_, i) => { const a = ((i + 0.5) * Math.PI) / 8; return [64 - 7.5 * Math.sin(a), 114.5 + 16.5 * Math.cos(a)] as const; });
+const beads = (list: readonly (readonly [number, number])[]) => line(`M${list.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}`, "#5a1420", 1.6)
+  + list.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.900" fill="#b5283a" stroke="#5a1420" stroke-width="1.2"/>`).join("");
+const TASSEL = `<rect x="62" y="131" width="4" height="6" rx="1.8" fill="#f5c542" ${ST}/>${line("M62 138l-1 4M64 138v5M66 138l1 4", "#b5283a", 1.8)}`;
 
 /** "Dayı'ya söyle"nin pozları: dinler ve yazar, elini göğsüne koyup eyvallah der, tamir eder, şaşırır, yalnız baş. */
 export type DayiPose = "write" | "thanks" | "fixed" | "worried" | "head";
 const POSES: Record<DayiPose, () => string> = {
   write: () => g("dy-nod", dayi({ brow: "up", ey: 3, ex: 1 }), "translate(60 47)") + g("", NOTEBOOK(WRITING), "translate(56 96)") + g("dy-pen", PENCIL + g("", FIST, "translate(12 -14) scale(.72)"), "translate(72 92)"),
   thanks: () =>
-    TORSO + g("dy-bow", dayi({ brow: "up", eyes: "happy", mouth: "joy" }), "translate(60 52) scale(.95)")
-    + `<path d="M16 122Q22 108 46 108" fill="none" stroke="${LN}" stroke-width="20" stroke-linecap="round"/><path d="M16 122Q22 108 46 108" fill="none" stroke="${SLEEVE}" stroke-width="15.500" stroke-linecap="round"/>`
-    + g("dy-pat", HAND, "translate(62 106) rotate(78) scale(1.05)")
-    + `<path d="M106 122Q112 110 106 98" fill="none" stroke="${LN}" stroke-width="20" stroke-linecap="round"/><path d="M106 122Q112 110 106 98" fill="none" stroke="${SLEEVE}" stroke-width="15.500" stroke-linecap="round"/>`
-    + g("dy-swing", BEADS, "translate(108 84)") + g("", FIST, "translate(106 82) scale(1.05)") + twinkle([[12, 30, 8], [110, 26, 9], [10, 78, 6]]),
+    g("", TORSO + LEFT_ARM + g("dy-bow", dayi({ brow: "up", eyes: "happy", mouth: "joy" }), "translate(60 53.500) scale(.95)")
+    + sleeve("M26 101Q13 112 14 123Q28 121 46 112")
+    + g("dy-pat", beads(LOOP.slice(8)) + g("", HAND, "translate(57 109) rotate(74) scale(-1.05 1.05)") + beads(LOOP.slice(0, 8)) + TASSEL), "translate(9.300 0) scale(.845)")
+    + twinkle([[12, 30, 8], [110, 26, 9], [8, 74, 6]]),
   fixed: () => g("dy-nod", dayi({ brow: "up", eyes: "happy", mouth: "joy" }), "translate(50 62)") + g("dy-pen", WRENCH + g("", FIST, "translate(-8 18) scale(.95)"), "translate(97 74)") + twinkle([[14, 24, 8], [104, 26, 9], [76, 14, 6]]),
   worried: () => g("dy-nod", dayi({ brow: "sad", mouth: "o" }), "translate(60 47)") + g("", NOTEBOOK(WRITING), "translate(56 96)") + g("dy-pen", PENCIL + g("", FIST, "translate(12 -14) scale(.72)"), "translate(72 92)"),
   head: () => g("", dayi({ brow: "up", eyes: "open", ex: -2 }), "translate(60 66) scale(1.35)"),
