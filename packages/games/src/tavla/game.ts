@@ -2,7 +2,7 @@
  * Tavla motoru: 2 kişi, kırma, kapı, toplama, mars; maç sayıya kadar (docs/kurallar/tavla.md).
  * Turnuva tavlası aynı motoru katlama küpü, Crawford ve üçlü marsla kullanır (docs/kurallar/turnuva-tavlasi.md).
  */
-import { IllegalMove, clone, emit, randomInt, type GameEvent, type GameModule, type Phase, type RoundNote, type RoundResult, type RuleField } from "../core.js";
+import { IllegalMove, clone, emit, randomInt, type GameEvent, type GameModule, type Phase, type PlayLevel, type RoundNote, type RoundResult, type RuleField } from "../core.js";
 import { decideTavla, decideTurnuva } from "./ai.js";
 import { settledEnding } from "./ending.js";
 import {
@@ -240,7 +240,7 @@ function viewFor<R extends AnyRules>(state: TavlaState<R>, seat: number): TavlaV
   };
 }
 
-function makeTavla<R extends AnyRules>(id: string, fields: readonly RuleField<R>[], decide: GameModule<TavlaState<R>, TavlaView<R>, TavlaMove, R>["decide"]): GameModule<TavlaState<R>, TavlaView<R>, TavlaMove, R> {
+function makeTavla<R extends AnyRules>(id: string, fields: readonly RuleField<R>[], decide: (view: TavlaView<R>, level: PlayLevel, random: () => number) => TavlaMove): GameModule<TavlaState<R>, TavlaView<R>, TavlaMove, R> {
   return {
     id,
     seats: [PLAYERS],
@@ -268,6 +268,7 @@ function makeTavla<R extends AnyRules>(id: string, fields: readonly RuleField<R>
     viewFor,
     parseMove: parseTavlaMove,
     decide,
+    expert: (view, random) => decide(view, "expert", random),
   };
 }
 

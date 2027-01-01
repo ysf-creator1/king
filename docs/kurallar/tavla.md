@@ -70,7 +70,18 @@ Tahta, pullar ve zarlar kodla çizilir ve oynatılır (kullanıcı kararı, 26.1
 
 ## Yapay zekâ
 
-Her şey açık; gelecekteki zar bilinmez. Kolay: çoğu zaman en iyi hamleyi, bazen rastgele oynar. Orta: oynanabilecek her sıranın sonucunu değerlendirir (yol farkı, açık pul riski, kapılar, kırık pullar). Zor: en iyi altı sıra için rakibin 21 zar ihtimalini ve en iyi cevabını hesaba katar. Ölçüm (300 oyun): Zor – Orta 184–116, Zor – Kolay 286–14, Orta – Kolay 271–29 (Kolay sonra biraz güçlendirildi).
+Her şey açık; gelecekteki zar bilinmez, zar herkese eşit rastgeledir. Konumu, kendi kendine 274 bin oyun oynayarak öğrenmiş küçük bir sinir ağı değerlendirir (1.1.2027, `tavla/ai/`): kazanma ve mars ihtimali. Bot pul ya da yol değil maçı kazanma ihtimalini büyütür: maça bir sayı kala mars kovalamaz, geride marsa oynar.
+
+Dört seviye var (kullanıcı kararı, 1.1.2027). Fark, konumu ne kadar yanlış okuduğudur (`BLUR`); koşuda ve toplamada hiçbiri yanılmaz. Varsayılan Zor.
+
+| Seviye | Nasıl oynar | Bir alttakini yenme (tek oyun) | Eski botun aynı seviyesini yenme |
+|---|---|---|---|
+| Kolay | Kapıyı ve vurmayı kaçırır | – | %71 |
+| Orta | Bariz hamleyi görür, yakın hamlelerde şaşar | %83 | %61 |
+| Zor | Yalnız yakın hamleleri karıştırır | %69 | %71 |
+| Ekstra zor | Tam güç; en iyi hamleler için rakibin 21 zarını da hesaplar | %66 | %84 (eski Zor'a karşı, 93 oyun) |
+
+Ağı yeniden eğitmek: `npm run tavla-egit -w @king/games -- KLASÖR`, sonra `npm run tavla-agirlik -w @king/games -- KLASÖR`. Ağırlıklar değişirse seviyeler yeniden ölçülür (`npm run measure -w @king/games -- tavla 400 expert hard`).
 
 ## Kaynak
 

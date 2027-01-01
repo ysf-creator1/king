@@ -3,7 +3,7 @@
  * Koltuklar iki seviye arasında dönüşümlü; el başına kazanma, ortalama puan farkı ve karar süresi yazılır.
  */
 import { createRandom } from "@king/engine";
-import { GAME_MODULES, defaultRules, type GameModule, type Level, type Rules } from "../src/index.js";
+import { GAME_MODULES, decideAt, defaultRules, type GameModule, type PlayLevel, type Rules } from "../src/index.js";
 
 const [id = "okey", countText = "200", a = "hard", b = "easy", ...options] = process.argv.slice(2);
 const module = GAME_MODULES[id as keyof typeof GAME_MODULES] as unknown as GameModule<unknown, never, unknown, Rules>;
@@ -29,7 +29,7 @@ for (let game = 0; game < Number(countText); game++) {
     const seat = module.acting(state)[0]!;
     const side = levelOf(seat);
     const t0 = performance.now();
-    const move = module.decide(module.viewFor(state, seat) as never, [a, b][side] as Level, random);
+    const move = decideAt(module, module.viewFor(state, seat) as never, [a, b][side] as PlayLevel, random);
     const ms = performance.now() - t0;
     slowest = Math.max(slowest, ms);
     time[side]! += ms;

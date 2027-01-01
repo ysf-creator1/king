@@ -11,6 +11,12 @@ import { nextRandom, shuffle } from "@king/engine";
 
 export const LEVELS = ["easy", "medium", "hard"] as const;
 export type Level = (typeof LEVELS)[number];
+/** Oyuncunun seçebileceği seviyeler: Ekstra zor yalnız `expert` diyen oyunlarda (docs/AI.md). */
+export const PLAY_LEVELS = [...LEVELS, "expert"] as const;
+export type PlayLevel = (typeof PLAY_LEVELS)[number];
+export const levelsOf = (module: { readonly expert?: unknown }): readonly PlayLevel[] => (module.expert ? PLAY_LEVELS : LEVELS);
+/** Üç basamaklı karşılığı (karakterler, kademeler, Ekstra zoru olmayan oyunlar): Ekstra zor → Zor. */
+export const baseLevel = (level: PlayLevel): Level => (level === "expert" ? "hard" : level);
 
 /** `roundOver`: el bitti, puanlar görünüyor, `next` bekleniyor; `over`: oyun bitti. */
 export type Phase = "play" | "roundOver" | "over";
@@ -125,7 +131,13 @@ export interface GameModule<S = unknown, V extends BaseView<R> = BaseView<never>
   readonly live?: LiveClock<S>;
   /** Yapay zekâ: yalnız görüşe bakar. Her zaman geçerli bir hamle döner. */
   decide(view: V, level: Level, random: () => number): M;
+  /** Dördüncü seviye (Ekstra zor); yoksa o seviyede Zor oynar. Çağıranlar `decideAt` kullanır. */
+  expert?(view: V, random: () => number): M;
 }
+
+/** Seçilen seviyede yapay zekânın hamlesi. */
+export const decideAt = <V extends BaseView<never>, M>(module: Pick<GameModule<never, V, M>, "decide" | "expert">, view: V, level: PlayLevel, random: () => number): M =>
+  level === "expert" && module.expert ? module.expert(view, random) : module.decide(view, baseLevel(level), random);
 
 /** Açık oda: boş koltuk görünmez, yapay zekâ yalnız tek başına kalana rakip olur. */
 export interface OpenRoom<S, M> {

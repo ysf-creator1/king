@@ -1,4 +1,4 @@
-import { LEVELS, multiPicked, multiValue, type ModuleId, type RuleField, type Rules } from "@king/games";
+import { GAME_MODULES, levelsOf, type PlayLevel, multiPicked, multiValue, type ModuleId, type RuleField, type Rules } from "@king/games";
 import { MultiRow, NumberRow, ScreenHeader, Segmented, SwitchRow, ValueRow, formStyles as f } from "../../components/Form";
 import { useGame, useGameStore } from "../../game/useGame";
 import { gameInfo } from "../../games/catalog";
@@ -48,7 +48,7 @@ export const hasTypeField = (game: ModuleId): boolean => game in TYPE_FIELDS;
 const typeLabel = (game: ModuleId, value: unknown): string => (strings.gameTypes as Record<string, Record<string, string>>)[game]?.[String(value)] ?? String(value);
 
 /** Oyna'nın altındaki özet: "Eşli · 10 el · Zor". Türü olmayan oyunda null. */
-export function playSummary(game: ModuleId, options: { readonly rules: Rules; readonly level: (typeof LEVELS)[number] }): string | null {
+export function playSummary(game: ModuleId, options: { readonly rules: Rules; readonly level: PlayLevel }): string | null {
   const key = TYPE_FIELDS[game];
   if (key === undefined) return null;
   return [typeLabel(game, options.rules[key]), optionText(fieldText(game, "rounds"), options.rules.rounds as number), strings.difficulty[options.level]].join(" · ");
@@ -179,7 +179,7 @@ function ModuleSettings({ game, online, onBack }: { game: ModuleId; online: bool
       {!online && (
         <ul className={f.list}>
           {!gameInfo(game).chance && (
-            <Segmented id="level" label={t.level} options={LEVELS} value={options.level} labelOf={(l) => strings.difficulty[l]} onChange={(level) => setOptions(game, { level })} />
+            <Segmented id="level" label={t.level} options={levelsOf(GAME_MODULES[game])} value={options.level} labelOf={(l) => strings.difficulty[l]} onChange={(level) => setOptions(game, { level })} />
           )}
           {seats.length > 1 && <PlayersField game={game} />}
         </ul>

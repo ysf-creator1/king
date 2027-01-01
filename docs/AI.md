@@ -41,6 +41,8 @@ Notlar:
 - Yapay zekâ hesaplaması arayüzü dondurmasın: Web Worker / ayrı iş parçacığı ya da parçalara bölünmüş hesap. Rakip hamlesi görsel olarak ≈ 1 sn (850–1150 ms) gecikmeyle gelsin (doğal his; kullanıcı geri bildirimi 15.12: daha hızlısı izlenemiyordu).
 - Her rakip ayrı seviyede olabilir (Yeni oyun ekranında "rakipleri ayrı ayrı ayarla").
 
+Öteki oyunlarda üç seviye vardır; Ekstra zor yalnız King'de, Tavla'da ve Turnuva tavlasında seçilir (modül `expert` verirse; `decideAt`). Karakterlerde ve kademelerde Zor sayılır.
+
 ### Temel hatalar (30.12.2026, defter notu 20a948bc)
 
 Hiçbir seviye, Kolay bile, masaya bakan herkesin göreceği hataları yapmaz (`packages/ai/src/guard.ts` → `isBlunder`):

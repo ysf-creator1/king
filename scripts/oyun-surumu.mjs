@@ -50,7 +50,7 @@ function files(dir) {
       const path = join(dir, name);
       return statSync(path).isDirectory() ? files(path) : [path];
     })
-    .filter((path) => path.endsWith(".ts") && !path.endsWith(".test.ts") && !/[/\\]ai\.ts$/.test(path));
+    .filter((path) => path.endsWith(".ts") && !path.endsWith(".test.ts") && !/[/\\]ai([/\\][^/\\]+)?\.ts$/.test(path));
 }
 
 function digest(paths) {

@@ -2,7 +2,7 @@ import { viewFor } from "@king/engine";
 import { useEffect, useState, type ReactNode } from "react";
 import { ScreenHeader, formStyles as f } from "../../components/Form";
 import { Sheet } from "../../components/Sheet";
-import { LEVELS, type ModuleId } from "@king/games";
+import { PLAY_LEVELS, type ModuleId } from "@king/games";
 import { BookIcon, CalculatorIcon, ChartIcon, FriendsIcon, PlayIcon, PuzzleIcon, SettingsIcon, TutorIcon } from "../../components/icons";
 import { selectedProfile } from "../../game/ruleProfiles";
 import { HUMAN_SEAT } from "../../game/session";
@@ -214,7 +214,7 @@ function ModuleStats({ game, onClose }: { game: ModuleId; onClose(): void }) {
           <table className={ts.scoreTable}>
             <caption className={s.statsCaption}>{st.byLevelModule}</caption>
             <tbody>
-              {LEVELS.map((level) => {
+              {PLAY_LEVELS.map((level) => {
                 const mine = results.filter((r) => r.level === level);
                 return mine.length === 0 ? null : (
                   <tr key={level}>

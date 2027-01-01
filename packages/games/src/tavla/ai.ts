@@ -1,190 +1,167 @@
 /**
  * Tavla yapay zekâsı (her şey açık; zar gizli değil, gelecekteki zar bilinmez).
- * - Kolay: çoğu zaman rastgele, bazen Orta gibi oynar.
- * - Orta: oynanabilecek her sıranın sonucunu değerlendirir (yol farkı, açık pul riski, kapılar, kırık pullar).
- * - Zor: en iyi birkaç sıra için rakibin 21 zar ihtimalini ve en iyi cevabını hesaba katar.
+ * Konumu, kendi kendine oynayarak öğrenmiş küçük bir ağ değerlendirir (`ai/net.ts`): kazanma ve mars ihtimali.
+ * Bu ihtimaller maç puanına göre tartılır (`ai/stakes.ts`).
+ * - Ekstra zor: tam güç. En iyi birkaç hamle için rakibin 21 zarını ve her birine en iyi cevabını hesaplar.
+ * - Zor: hamleden sonraki konuma bakar, değerini biraz yanlış okur (yalnız yakın hamleleri karıştırır).
+ * - Orta: daha çok yanlış okur. Kolay: çok yanlış okur, büyük hata da yapar.
+ * Pullar birbirini geçince (koşu, toplama) hiçbir seviye yanılmaz: acemi de toplayabildiği pulu toplar.
  */
-import { pickRandom, type Level } from "../core.js";
-import { BAR, OFF, canDouble, distinctTurns, mayHitRun, pips, type Side, type TavlaMove, type TavlaView, type TurnuvaView } from "./view.js";
+import type { PlayLevel } from "../core.js";
+import { HALF, OUTPUTS, Replies, flipInto, toBoard, type Board, type Judge } from "./ai/net.js";
+import { stakesOf, type Stakes } from "./ai/stakes.js";
+import { judge } from "./ai/brain.js";
+import { BAR, canDouble, distinctTurns, mayHitRun, type Side, type TavlaMove, type TavlaView, type TurnuvaView } from "./view.js";
 
-/** Bir pulu `d` uzaklıktan vurma ihtimali (tek zar ya da toplam), 36'da. */
-const SHOTS = [0, 11, 12, 14, 15, 15, 17, 6, 6, 5, 3, 2, 3, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0, 0, 1];
+/** Değeri okuma yanlışı (1 = tek oyunun yarısı kadar fark); bir hamle en iyisinden en çok bu kadar kötü olabilir. */
+const BLUR: Readonly<Record<PlayLevel, number>> = { easy: 1.8, medium: 0.65, hard: 0.3, expert: 0 };
+/** Küp kararında yanlışın payı: tek karar, hamle seçmekten kolay. Tam payla Orta eşit oyunda da katlıyordu. */
+const CUBE_BLUR = 0.5;
+/** Ekstra zor: en çok bu kadar hamle, en iyisinden en çok bu kadar geride olanlar derin hesaplanır. */
+const DEEP = 6;
+const DEEP_MARGIN = 0.2;
 
-const flip = (side: Side): Side => ({ me: side.op, op: side.me });
+const out = new Float32Array(OUTPUTS);
+const turned: Board = new Int8Array(HALF * 2);
+const again: Board = new Int8Array(HALF * 2);
+const replies = new Replies();
 
-/** Rakip pullarının benim hane numaramla yerleri (kırıktakiler 0: henüz girmedi, her şeyin gerisinde). */
-function opponentSpots(op: readonly number[]): number[] {
-  const spots: number[] = [];
-  for (let j = 1; j <= BAR; j++) if (op[j]! > 0) spots.push(j === BAR ? 0 : 25 - j);
-  return spots;
-}
+const ROLLS: readonly (readonly [number, number, number])[] = [1, 2, 3, 4, 5, 6].flatMap((a) => [1, 2, 3, 4, 5, 6].filter((b) => b >= a).map((b) => [a, b, a === b ? 1 : 2] as const));
 
-function rearmost(me: readonly number[]): number {
-  for (let i = BAR; i >= 1; i--) if (me[i]! > 0) return i;
-  return 0;
-}
-
-/** Kapılar, ev ve dizi (prime) değeri. */
-function structure(me: readonly number[]): number {
-  let value = 0;
-  let run = 0;
-  for (let i = 1; i <= 24; i++) {
-    if (me[i]! >= 2) {
-      value += i <= 6 ? 3 + i * 0.4 : i === 7 ? 4 : i <= 11 ? 2 : 0.8;
-      run++;
-      if (run >= 3) value += run * 1.1;
-    } else run = 0;
-  }
-  return value;
-}
-
-/** Açık pullarımın vurulma riski ve bedeli. */
-function exposure(me: readonly number[], op: readonly number[]): number {
-  const spots = opponentSpots(op);
-  let risk = 0;
-  for (let i = 1; i <= 24; i++) {
-    if (me[i] !== 1) continue;
-    let shots = 0;
-    for (const k of spots) {
-      const d = i - k;
-      if (d >= 1 && d <= 24) shots += SHOTS[d]!;
-    }
-    risk += (Math.min(36, shots) / 36) * (i + 8);
-  }
-  return risk;
-}
-
-const homePoints = (me: readonly number[]) => [1, 2, 3, 4, 5, 6].filter((i) => me[i]! >= 2).length;
-
-/** Konumun değeri, sırası gelmeyen (hamlesini bitiren) oyuncu için. Büyük daha iyi. */
-export function evaluate(side: Side): number {
-  const { me, op } = side;
-  if (me[OFF] === 15) return 1000;
-  const pipDiff = pips(op) - pips(me);
-  const contact = opponentSpots(op).some((k) => k < rearmost(me));
-  if (!contact) return pipDiff * 1.2 + me[OFF]! * 2 - wastage(me);
-  return (
-    pipDiff +
-    structure(me) -
-    structure(op) * 0.8 -
-    exposure(me, op) +
-    exposure(op, me) * 0.25 +
-    op[BAR]! * (3 + homePoints(me) * 2) -
-    me[BAR]! * (3 + homePoints(op) * 2) +
-    me[OFF]! * 0.6
-  );
-}
-
-/** Toplarken boşa giden zar: evde üst üste yığılma ve boş alt haneler. */
-function wastage(me: readonly number[]): number {
-  let w = 0;
-  for (let i = 1; i <= 6; i++) w += Math.max(0, me[i]! - 3) * 0.6;
-  return w;
-}
-
-const ROLLS: [number, number, number][] = [];
-for (let a = 1; a <= 6; a++) for (let b = a; b <= 6; b++) ROLLS.push([a, b, a === b ? 1 : 2]);
-
-/** Rakip zar atıp en iyi cevabını verince bana kalan değer (ortalama). */
-function lookahead(after: Side, hitRun: boolean): number {
-  const theirs = flip(after);
+/** Hamlemi bitirdim: karşı taraf zarı atıp en iyi cevabını verince bana kalan değer (21 zarın ortalaması). */
+function lookahead(ai: Judge, after: Board, stakes: Stakes, hitRun: boolean): number {
+  const theirs = flipInto(after, turned);
   let total = 0;
   for (const [a, b, w] of ROLLS) {
-    const replies = distinctTurns(theirs, [a, b], hitRun);
-    // Oynayamazsa konum aynı kalır: sıra yine bende, değeri benim gözümden.
-    const best = replies.length === 0 ? evaluate(after) : -Math.max(...replies.map((t) => evaluate(t.result)));
-    total += best * w;
+    const n = replies.generate(theirs, a, b, hitRun);
+    let worst = Infinity;
+    for (let k = 0; k < Math.max(1, n); k++) {
+      // Oynayamazsa konum aynı kalır, sıra bana gelir.
+      ai.run(flipInto(n === 0 ? theirs : replies.boards[k]!, again), hitRun, out);
+      worst = Math.min(worst, stakes.mine(out));
+    }
+    total += worst * w;
   }
   return total / 36;
 }
 
-export function decideTavla(view: TavlaView, level: Level, random: () => number): TavlaMove {
+/** En gerideki pulun hanesi. */
+const rear = (pulls: readonly number[]): number => pulls.reduce((far, n, point) => (n > 0 ? point : far), 0);
+/** Pullar birbirini geçti: artık vurma yok, yalnız koşu ve toplama. */
+const passed = ({ me, op }: Side): boolean => rear(me) + rear(op) < BAR;
+
+export function decideTavla(view: TavlaView<{ readonly matchTo: number }>, level: PlayLevel, random: () => number): TavlaMove {
   // Yetişemeyeceği kesinse uzatmaz.
   if (view.ending?.answer === null) return { type: "concede" };
   if (view.step === "roll") return { type: "roll" };
-  const side = view.sides[view.me]!;
   const hitRun = mayHitRun(view.rules);
-  const turns = distinctTurns(side, view.dice, hitRun);
+  const turns = distinctTurns(view.sides[view.me]!, view.dice, hitRun);
   if (turns.length === 0) return { type: "play", steps: [] };
-  if (level === "easy" && random() < 0.35) return { type: "play", steps: pickRandom(turns, random).steps };
-  const ranked = turns.map((t) => ({ t, v: evaluate(t.result) + (level === "easy" ? random() * 20 : random() * 0.01) })).sort((a, b) => b.v - a.v);
-  if (level !== "hard") return { type: "play", steps: ranked[0]!.t.steps };
-  const best = ranked.slice(0, 6).map(({ t }) => ({ t, v: lookahead(t.result, hitRun) })).reduce((a, b) => (b.v > a.v ? b : a));
-  return { type: "play", steps: best.t.steps };
+  if (turns.length === 1) return { type: "play", steps: turns[0]!.steps };
+  const blur = passed(view.sides[view.me]!) ? 0 : BLUR[level];
+  const ai = judge();
+  const stakes = stakesOf(view, view.me);
+  const ranked = turns
+    .map((turn) => {
+      const board = toBoard(turn.result.me, turn.result.op);
+      // 15 pulu toplayan kazandı: ihtimaller karşının gözünden zaten kesin.
+      ai.run(flipInto(board, turned), hitRun, out);
+      return { turn, board, value: stakes.afterMove(out) + (random() - 0.5) * blur };
+    })
+    .sort((a, b) => b.value - a.value);
+  const first = ranked[0]!;
+  if (level !== "expert" || first.board[0] === 15) return { type: "play", steps: first.turn.steps };
+  const close = ranked.slice(0, DEEP).filter((r) => r.value >= first.value - DEEP_MARGIN);
+  if (close.length === 1) return { type: "play", steps: first.turn.steps };
+  const best = close.map((r) => ({ r, value: lookahead(ai, r.board, stakes, hitRun) })).reduce((a, b) => (b.value > a.value ? b : a));
+  return { type: "play", steps: best.r.turn.steps };
 }
 
-/** Sırası gelen (zar atacak) oyuncunun kazanma şansı, kaba tahmin: 21 zarın en iyi sonuçlarının ortalaması. */
-export function winChance(side: Side): number {
-  let total = 0;
+/** Zarı atacak oyuncunun ihtimalleri; 21 zarın en iyi hamlelerinin ortalaması (tek bakıştan daha doğru). */
+export function chances(side: Side, hitRun: boolean, stakes: Stakes): Float32Array {
+  const ai = judge();
+  const board = toBoard(side.me, side.op);
+  const total = new Float32Array(OUTPUTS);
+  const best = new Float32Array(OUTPUTS);
   for (const [a, b, w] of ROLLS) {
-    const turns = distinctTurns(side, [a, b]);
-    total += (turns.length === 0 ? -evaluate(flip(side)) : Math.max(...turns.map((t) => evaluate(t.result)))) * w;
+    const n = replies.generate(board, a, b, hitRun);
+    let top = -Infinity;
+    for (let k = 0; k < Math.max(1, n); k++) {
+      ai.run(flipInto(n === 0 ? board : replies.boards[k]!, turned), hitRun, out);
+      const value = stakes.afterMove(out);
+      if (value <= top) continue;
+      top = value;
+      best.set(out);
+    }
+    // Karşının gözünden benimkine: kazanma tersine döner, marslar yer değiştirir.
+    const mine = [1 - best[0]!, best[3]!, best[4]!, best[1]!, best[2]!];
+    for (let o = 0; o < OUTPUTS; o++) total[o]! += (mine[o]! * w) / 36;
   }
-  const value = total / 36;
-  return calibrate(1 / (1 + Math.exp(-value / 10)));
+  return total;
 }
 
-/**
- * Ham tahmin → gerçekleşen kazanma oranı (Orta seviyeye karşı 600 oyunluk ölçüm, 18.12.2026).
- * Değerlendirme iyi konumları abartıyor (en iyi hamlenin ortalaması yukarı kayar).
- */
-const CALIBRATION: readonly (readonly [number, number])[] = [
-  [0, 0.03],
-  [0.15, 0.2],
-  [0.25, 0.26],
-  [0.35, 0.37],
-  [0.5, 0.43],
-  [0.75, 0.49],
-  [0.85, 0.59],
-  [0.925, 0.68],
-  [0.965, 0.83],
-  [0.99, 0.91],
-  [1, 0.96],
-];
+/** Küpün sonradan doğru anda kullanılma payı (Janowski): 0 hiç işe yaramaz, 1 hep tam zamanında. */
+const CUBE_LIFE = 0.68;
 
-function calibrate(raw: number): number {
-  for (let i = 1; i < CALIBRATION.length; i++) {
-    const [x1, y1] = CALIBRATION[i]!;
-    if (raw <= x1) {
-      const [x0, y0] = CALIBRATION[i - 1]!;
-      return y0 + ((raw - x0) / (x1 - x0)) * (y1 - y0);
-    }
-  }
-  return CALIBRATION.at(-1)![1];
+/** Küpün bir kararı: katlayanın gözünden katlamadan ve katlayınca (kabul edilirse) oyunun değeri; pes edilirse 1. */
+export function cubeValues(view: TurnuvaView, doubler: number): { readonly keep: number; readonly doubled: number } {
+  const cube = view.cube!;
+  const now = stakesOf(view, doubler);
+  const p = chances(view.sides[doubler]!, mayHitRun(view.rules), now);
+  const win = p[0]!;
+  const need = view.rules.matchTo - view.scores[doubler]!;
+  const theirNeed = view.rules.matchTo - view.scores[1 - doubler]!;
+  // Ortalama kazanç ve kayıp, sonra küpü elinde tutanın payı eklenir (Janowski'nin doğruları).
+  const part = (stakes: Stakes, size: number) => {
+    const { won, lost } = stakes;
+    const gain = (win * won[0]! + p[1]! * (won[1]! - won[0]!) + p[2]! * (won[2]! - won[1]!)) / Math.max(win, 1e-6) / size;
+    const loss = -((1 - win) * lost[0]! + p[3]! * (lost[1]! - lost[0]!) + p[4]! * (lost[2]! - lost[1]!)) / Math.max(1 - win, 1e-6) / size;
+    return { gain, loss };
+  };
+  const a = part(now, 1);
+  const b = part(stakesOf(view, doubler, 2), 2);
+  // Katlanınca küp karşıya geçer: maçı zaten bitirecekse elinde bir değeri kalmaz.
+  const theirLife = theirNeed <= cube.value * 2 ? 0 : CUBE_LIFE;
+  const myLife = need <= cube.value ? 0 : CUBE_LIFE;
+  const doubled = 2 * (win * (b.gain + b.loss + 0.5 * theirLife) - b.loss - 0.5 * theirLife);
+  // Karşı taraf pes edecekse: katlamamak ancak mars arayıp 1'den çok kazanmak için anlamlıdır (küpsüz değer).
+  const keep =
+    doubled >= 1
+      ? win * (a.gain + a.loss) - a.loss
+      : cube.owner === null
+        ? (4 / (4 - myLife)) * (win * (a.gain + a.loss + 0.5 * myLife) - a.loss - 0.25 * myLife)
+        : win * (a.gain + a.loss + 0.5 * myLife) - a.loss;
+  return { keep, doubled };
 }
 
 /**
  * Turnuva tavlası: küp kararları ve sonra Tavla gibi oynama.
- * - Kolay: hiç katlamaz, her teklifi kabul eder.
- * - Orta: şansı %72'yi geçince katlar; %28'in altındaysa pes eder.
- * - Zor: %68–%93 arasında katlar (daha iyiyse oynayıp mars arar); %24'ün altında pes eder.
- * Maç puanı (bütün seviyeler): maça bir sayı kalan katlamaz (kazanacağı bir şey yok); küp zaten
- * maçı bitirecek kadar büyükse katlamaz; rakip maça bir sayı kalmışken (Crawford sonrası) geride
- * olan ilk fırsatta katlar, çünkü öndekinin kaybedecek bir şeyi yoktur.
+ * - Ekstra zor: katlayınca kazancı artıyorsa katlar; oynayıp mars aramak daha iyiyse katlamaz; kabul etmek pes etmekten iyiyse kabul eder.
+ * - Zor ve Orta: aynı hesap, seviyesine göre yanlış okuyarak (sınırdaki kararları karıştırır).
+ * - Kolay: şansı %60'ı geçince katlar (erken), her teklifi kabul eder: yeni oyuncu kabul/pes adımını görsün.
+ * Maç puanı (bütün seviyeler): küp zaten maçı bitirecek kadar büyükse katlamaz; rakip maça bir sayı kalmışken
+ * (Crawford sonrası) geride olan ilk fırsatta katlar, çünkü kaybedecek bir şeyi yoktur.
  */
-export function decideTurnuva(view: TurnuvaView, level: Level, random: () => number): TavlaMove {
+export function decideTurnuva(view: TurnuvaView, level: PlayLevel, random: () => number): TavlaMove {
   const cube = view.cube;
+  const blur = level === "easy" ? 0 : (random() - 0.5) * BLUR[level] * CUBE_BLUR;
   if (cube?.offer != null && cube.offer !== view.me) {
     if (level === "easy") return { type: "take" };
-    // Teklif rakipten: sıra onda, onun gözünden şans.
-    const theirs = winChance(flip(view.sides[view.me]!));
-    const mine = 1 - theirs;
     // Pes edince maç biterse son şansı kullan.
-    const losesMatch = view.scores[cube.offer]! + cube.value >= view.rules.matchTo;
-    const limit = losesMatch ? 0 : level === "hard" ? 0.24 : 0.28;
-    return { type: mine >= limit ? "take" : "drop" };
+    if (view.scores[cube.offer]! + cube.value >= view.rules.matchTo) return { type: "take" };
+    return { type: cubeValues(view, cube.offer).doubled + blur <= 1 ? "take" : "drop" };
   }
-  if (canDouble(view as TavlaView<{ readonly matchTo: number }>)) {
+  if (canDouble(view)) {
     const need = view.rules.matchTo - view.scores[view.me]!;
     const theirNeed = view.rules.matchTo - view.scores[1 - view.me]!;
-    const value = cube?.value ?? 1;
-    if (need <= value) return decideTavla(view as unknown as TavlaView, level, random);
+    if (need <= cube!.value) return decideTavla(view, level, random);
     if (theirNeed === 1 && level !== "easy") return { type: "double" };
-    const p = winChance(view.sides[view.me]!);
-    // Kolay da katlar ama erken (az öndeyken; kötü katlama): yeni oyuncu kabul/pes adımını görsün.
-    const low = level === "hard" ? 0.68 : level === "medium" ? 0.72 : 0.6;
-    const high = level === "hard" ? 0.93 : 1;
-    if (p > low && p < high) return { type: "double" };
+    if (level === "easy") {
+      if (chances(view.sides[view.me]!, true, stakesOf(view, view.me))[0]! > 0.6) return { type: "double" };
+    } else {
+      const { keep, doubled } = cubeValues(view, view.me);
+      if (Math.min(1, doubled) + blur > keep) return { type: "double" };
+    }
   }
-  return decideTavla(view as unknown as TavlaView, level, random);
+  return decideTavla(view, level, random);
 }

@@ -34,12 +34,12 @@ Sonraki oyunlarda yine kullanılır. Bir maçta bir kez uygulanır.
 
 ## Yapay zekâ
 
-- Kolay: erken katlar (tahmini şans %60 üstü; bilerek kötü katlama), her teklifi kabul eder. Yeni oyuncu kabul/pes adımını görsün diye.
-- Orta: kazanma şansı %72'yi geçince katlar, %28'in altında pes eder.
-- Zor: %68–%93 arasında katlar (daha iyiyse oynayıp mars arar), %24'ün altında pes eder;
-  pes edince maç bitecekse her zaman kabul eder.
-- Kazanma şansı konum değerlendirmesinden kestirilir ve 600 oyunluk ölçümle ayarlanmıştır.
-- Ölçüm: tek oyunda zor ortaya 167–133, kolaya 161–39; orta kolaya 139–61 (Kolay katlamaya başladıktan sonra, 200 oyun; sayı ortalaması da güçlünün lehine).
+Tavla ile aynı ağ ve dört seviye (docs/kurallar/tavla.md).
+
+- Küp kararı kazanma ve mars ihtimalinden, maç puanına göre hesaplanır (Janowski formülleri). Oynayıp mars aramak daha kazançlıysa katlamaz; kabul etmek pes etmekten iyiyse kabul eder.
+- Ekstra zor hesaba uyar; Zor ve Orta seviyeleri kadar yanılır. Pes edince maç bitecekse her zaman kabul ederler.
+- Kolay: erken katlar (şansı %60 üstü; bilerek kötü katlama), her teklifi kabul eder. Yeni oyuncu kabul/pes adımını görsün diye.
+- Ölçüm (tam maç): Orta – Kolay %89, Zor – Orta %77, Ekstra zor – Zor %74; Zor – eski Zor %71.
 
 ## Varsayılan olarak seçilenler
 

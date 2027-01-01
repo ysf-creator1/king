@@ -3,7 +3,7 @@
  * yeni biten maçı birikime ekler, yeni rozet ya da kademe varsa kısa bir bildirim (`notice`) bırakır.
  * İlk açılışta eski sonuçlar sessizce işlenir (bildirim yok).
  */
-import type { Level } from "@king/games";
+import { baseLevel, type PlayLevel } from "@king/games";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { CharacterId } from "../bots/characters";
 import type { GameId } from "../games/catalog";
@@ -13,7 +13,7 @@ import { applyMatch, award, loadProgress, rankOf, saveProgress, type BadgeId, ty
 export interface ResultLike {
   readonly game: GameId;
   readonly endedAt: number;
-  readonly level: Level;
+  readonly level: PlayLevel;
   readonly won: boolean;
   readonly abandoned?: boolean | undefined;
   readonly draw?: boolean | undefined;
@@ -69,7 +69,7 @@ export function createProgressStore(deps: { storage?: Storage | undefined; now?:
         let rank: ProgressNotice["rank"] = null;
         for (const r of fresh) {
           const old = rankOf(r.game, progress.games[r.game]).index;
-          const match: MatchRecord = { game: r.game, level: r.level, won: r.won, abandoned: r.abandoned === true, draw: r.draw === true, endedAt: r.endedAt, cast: r.cast ?? [], beatBy: r.beatBy ?? [] };
+          const match: MatchRecord = { game: r.game, level: baseLevel(r.level), won: r.won, abandoned: r.abandoned === true, draw: r.draw === true, endedAt: r.endedAt, cast: r.cast ?? [], beatBy: r.beatBy ?? [] };
           progress = applyMatch(progress, match);
           const info = rankOf(r.game, progress.games[r.game]);
           if (info.index > old) rank = { game: r.game, rank: info.rank };

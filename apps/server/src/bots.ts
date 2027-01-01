@@ -6,7 +6,7 @@ import { policyFor } from "@king/ai";
 import { legalCardsFromView, legalContractsFromView, type CardId, type ContractKind, type PlayerView, type Suit } from "@king/engine/view";
 import { createRandom } from "@king/engine";
 import "@king/games/words";
-import { GAME_MODULES, type GameModule, type Level } from "@king/games";
+import { GAME_MODULES, decideAt, type GameModule } from "@king/games";
 import type { BotLevel, ModuleGameKind } from "@king/protocol";
 
 export interface KingBotRequest {
@@ -38,11 +38,8 @@ export interface BotDecider {
 /** Oyun modülleri durum türü bilinmeden kullanılır. */
 export const moduleOf = (game: ModuleGameKind) => GAME_MODULES[game] as unknown as GameModule<unknown, never, unknown, Readonly<Record<string, string | number | boolean>>>;
 
-/** Yeni oyunlarda üç seviye var. */
-const levelOf = (level: BotLevel): Level => (level === "expert" ? "hard" : level);
-
 export function decideModule({ game, view, level, seed }: ModuleBotRequest): unknown {
-  return moduleOf(game).decide(view as never, levelOf(level), createRandom(seed));
+  return decideAt(moduleOf(game), view as never, level, createRandom(seed));
 }
 
 /** Kararı hemen hesaplar. Sıra görüşteki oyuncuda değilse hata. */

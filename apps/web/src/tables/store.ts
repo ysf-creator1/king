@@ -5,7 +5,7 @@
  * Ekran yalnız `view`i okur; tam durum (`table.state`) kayıt ve motor içindir.
  */
 import { createRandom } from "@king/engine";
-import { GAME_MODULES, IllegalMove, LEVELS, holdFactor, MODULE_IDS, normalizeRules, type BaseView, type GameModule, type Level, type ModuleId, type Rules } from "@king/games";
+import { GAME_MODULES, IllegalMove, PLAY_LEVELS, baseLevel, decideAt, holdFactor, levelsOf, MODULE_IDS, normalizeRules, type BaseView, type GameModule, type PlayLevel, type ModuleId, type Rules } from "@king/games";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { PauseKind } from "@king/protocol";
 import type { Timing } from "../game/settings";
@@ -23,7 +23,7 @@ export const HUMAN = 0;
 
 export interface TableOptions {
   readonly players: number;
-  readonly level: Level;
+  readonly level: PlayLevel;
   readonly rules: Rules;
 }
 
@@ -31,7 +31,7 @@ export interface LocalTable {
   readonly game: ModuleId;
   readonly state: unknown;
   readonly players: number;
-  readonly level: Level;
+  readonly level: PlayLevel;
   readonly savedAt: number;
   /** Oyuncu en az bir hamle yaptı: bırakırsa "yarım" yazılır. */
   readonly moved?: true;
@@ -42,20 +42,20 @@ export interface LocalTable {
 export interface BotJob {
   readonly game: ModuleId;
   readonly view: unknown;
-  readonly level: Level;
+  readonly level: PlayLevel;
   readonly seed: number;
 }
 export type ModuleDecider = (job: BotJob) => Promise<unknown>;
 
 export function decideJob({ game, view, level, seed }: BotJob): unknown {
-  return moduleOf(game).decide(view as never, level, createRandom(seed));
+  return decideAt(moduleOf(game), view as never, level, createRandom(seed));
 }
 
 /** Bilgisayara karşı biten bir maç (istatistik için; `king.games.results`). */
 export interface ModuleResult {
   readonly game: ModuleId;
   readonly endedAt: number;
-  readonly level: Level;
+  readonly level: PlayLevel;
   readonly players: number;
   /** Birinciliği (eşitlik dahil) aldım mı. */
   readonly won: boolean;
@@ -135,11 +135,11 @@ const write = (storage: Storage | undefined, key: string, value: unknown): void 
 function loadResults(storage: Storage | undefined): ModuleResult[] {
   const raw = read(storage, RESULTS_KEY);
   if (!Array.isArray(raw)) return [];
-  return raw.filter((r): r is ModuleResult => typeof r === "object" && r !== null && isModuleId((r as ModuleResult).game) && LEVELS.includes((r as ModuleResult).level) && typeof (r as ModuleResult).won === "boolean");
+  return raw.filter((r): r is ModuleResult => typeof r === "object" && r !== null && isModuleId((r as ModuleResult).game) && PLAY_LEVELS.includes((r as ModuleResult).level) && typeof (r as ModuleResult).won === "boolean");
 }
 
 /** Seçilmemişse bilgisayarın seviyesi: bütün oyunlarda Zor (kullanıcı isteği, 22.12.2026; önce Kolay, Pişti Zor). */
-const DEFAULT_LEVEL: Level = "hard";
+const DEFAULT_LEVEL: PlayLevel = "hard";
 /** Eski varsayılanla (Kolay) kayıtlı seçenekler bir kez Zor'a çevrilir; sonradan seçilen Kolay korunur. */
 const HARD_MARK = "king.games.hardDefault";
 
@@ -161,7 +161,7 @@ function loadOptions(storage: Storage | undefined, id: ModuleId): TableOptions {
   const module = moduleOf(id);
   return {
     players: module.seats.includes(raw.players!) ? raw.players! : module.seats[0]!,
-    level: LEVELS.includes(raw.level!) ? raw.level! : DEFAULT_LEVEL,
+    level: levelsOf(moduleOf(id)).includes(raw.level!) ? raw.level! : DEFAULT_LEVEL,
     rules: normalizeRules(module.fields, raw.rules),
   };
 }
@@ -177,7 +177,7 @@ const FAST_FORWARD = 8;
 /** Kayıt okunabiliyor mu: eski sürümün durumu görüş üretemiyorsa atılır; süresi dolan silinir. */
 function loadTable(storage: Storage | undefined, id: ModuleId, now: number): LocalTable | null {
   let raw = read(storage, SAVE_KEY(id)) as LocalTable | null;
-  if (raw === null || raw.game !== id || !LEVELS.includes(raw.level)) return null;
+  if (raw === null || raw.game !== id || !PLAY_LEVELS.includes(raw.level)) return null;
   if (isStale(raw.savedAt, now)) {
     write(storage, SAVE_KEY(id), null);
     return null;
@@ -266,7 +266,7 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
       let wait = live.wakeIn(table.state);
       let bot: number | null = null;
       for (const seat of acting) {
-        const ms = seat === HUMAN && !get().autoplay ? null : live.botIn(table.state, seat, table.level);
+        const ms = seat === HUMAN && !get().autoplay ? null : live.botIn(table.state, seat, baseLevel(table.level));
         if (ms !== null && (wait === null || ms <= wait)) [wait, bot] = [ms, seat];
       }
       if (wait === null) return;
@@ -367,7 +367,7 @@ export function createTablesStore(deps: TablesDeps): TablesStore {
         set(PRESENT);
         const { players, level, rules } = get().options[game];
         const gameSeed = seed();
-        const cast = castFor(Array.from({ length: players - 1 }, () => level), gameSeed);
+        const cast = castFor(Array.from({ length: players - 1 }, () => baseLevel(level)), gameSeed);
         put({ game, players, level, cast, state: moduleOf(game).create(rules, players, gameSeed, recentQuestions(storage, now())), savedAt: now() }, 0);
       },
 

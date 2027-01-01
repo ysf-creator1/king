@@ -78,8 +78,8 @@ describe("turnuva tavlası", () => {
 
   it("bot maç puanına bakar: maça bir sayı kalan katlamaz; rakip bir sayı kalmışken geride olan hemen katlar", () => {
     const random = () => 0.5;
-    // Önde bir konum: 0'ın pulları evde, 1 başlangıçta.
-    const ahead = atRoll({}, { sides: [board({ 6: 5, 5: 5, 4: 5 }), startSide()] });
+    // Koşuda açık ara önde; mars ihtimali yok.
+    const ahead = atRoll({}, { sides: [board({ 6: 5, 5: 5, 4: 5 }), board({ 6: 5, 5: 4, 4: 3, 9: 1, 13: 2 })] });
     expect(decideTurnuva(turnuvaGame.viewFor(ahead, 0), "medium", random)).toEqual({ type: "double" });
     for (const level of ["easy", "medium", "hard"] as const) {
       const matchPoint = { ...ahead, scores: [4, 2] };
