@@ -71,6 +71,13 @@ const settled = (loser: number, kind: "won" | "mars"): FinishingTable => {
   return { game: "tavla", players: 2, state: tavla({ turn: loser, step: "roll", sides, ending: { seat: loser, kind, points: kind === "mars" ? 2 : 1, answer: null } }), settings: { speed: "slow" } };
 };
 
+/** İkimiz de topluyoruz, ben öndeyim ve zar atacağım: pes etme açık. */
+const lateTavla = (patch: Record<string, unknown> = {}): FinishingTable => ({
+  game: "tavla",
+  players: 2,
+  state: tavla({ step: "roll", sides: [side({ 1: 2, 2: 2, 4: 1 }), side({ 2: 2, 4: 3, 5: 3, 6: 4 })], scores: [2, 1], ...patch }),
+});
+
 /** Kırık pulum var, rakibin evinde tek kapı açık: sıradaki zar giremiyor (`rng` öyle seçilir). */
 function stuck(): FinishingTable {
   const { apply } = GAME_MODULES.tavla as unknown as { apply(state: unknown, seat: number, move: unknown): { events: readonly { type: string }[] } };
@@ -110,6 +117,12 @@ export const FINISHING = {
   "Tavla soru yenilgi": settled(0, "won"),
   "Tavla kesin mars": settled(1, "mars"),
   "Tavla kesin zafer": settled(1, "won"),
+  "Tavla pes düğmesi": lateTavla(),
+  "Tavla pes paneli": { ...lateTavla(), taps: [/^Pes et$/] },
+  "Tavla pes sorusu": lateTavla({ turn: 1, resign: { seat: 0, by: 1, kind: "won", points: 1, answer: null } }),
+  "Tavla pes bekleme": { ...lateTavla({ resign: { seat: 1, by: 0, kind: "won", points: 1, answer: null } }), settings: { speed: "slow" } },
+  "Tavla pes zaferi": { ...lateTavla(), taps: [/^Pes et$/, /pes etsin/] },
+  "Turnuva pes": { ...lateTavla({ cube: { value: 2, owner: 0, offer: null, crawford: false }, rules: { matchTo: 7, crawford: true, backgammon: true } }), game: "turnuvaTavla" },
 } satisfies Record<string, FinishingTable>;
 
 /** Masayı kayıtlı oyun olarak koyar: ana ekrandan "Devam et" ile açılır. */

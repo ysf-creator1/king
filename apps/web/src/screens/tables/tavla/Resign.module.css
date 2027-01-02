@@ -1,0 +1,218 @@
+/* Pes etme: düğme, iki seçenekli panel, ortadaki kart. Bayrak hepsinde aynı işaret. */
+.flag {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+.cloth {
+  fill: #fbf8ef;
+  stroke: rgba(14, 59, 46, 0.35);
+  stroke-width: 0.8;
+}
+
+.fold {
+  fill: none;
+  stroke: rgba(14, 59, 46, 0.16);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.pole {
+  fill: none;
+  stroke: #c99a5b;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.knob {
+  fill: var(--color-accent);
+}
+
+.gold .cloth {
+  fill: var(--color-accent);
+}
+
+.waving .cloth,
+.waving .fold {
+  transform-origin: 10px 15px;
+  animation: wave calc(450ms * var(--motion, 2)) ease-in-out infinite alternate;
+}
+
+@keyframes wave {
+  from {
+    transform: skewY(-5deg) scaleX(1.04);
+  }
+  to {
+    transform: skewY(6deg) scaleX(0.9);
+  }
+}
+
+.open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: min(100%, 520px);
+  margin: 0 auto;
+}
+
+.choice {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+  padding: 16px 10px 14px;
+  border: 2px solid rgba(253, 243, 220, 0.3);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #fdf3dc;
+  text-align: center;
+  cursor: pointer;
+}
+
+.choice:active:enabled {
+  transform: scale(0.97);
+}
+
+.choice strong {
+  font-size: calc(18px * var(--table-text, 1));
+  line-height: 1.2;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.choice small {
+  font-size: calc(14px * var(--table-text, 1));
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.points {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  font-weight: 800;
+  font-size: calc(16px * var(--table-text, 1));
+}
+
+.theirs {
+  border-color: var(--color-accent);
+  background: rgba(232, 180, 60, 0.12);
+}
+
+.theirs .points {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.choice:disabled {
+  border-color: rgba(253, 243, 220, 0.2);
+  background: rgba(255, 255, 255, 0.04);
+  cursor: default;
+}
+
+.choice:disabled .flag,
+.choice:disabled .points {
+  opacity: 0.45;
+}
+
+.top {
+  display: grid;
+  justify-items: center;
+}
+
+.free.free {
+  font-size: calc(14px * var(--table-text));
+  opacity: 0.85;
+}
+
+/* Teklif eden beklerken tahta görünür kalır. */
+.light {
+  background: rgba(8, 18, 14, 0.25);
+}
+
+.waitTitle {
+  font-size: calc(20px * var(--table-text));
+}
+
+.dots {
+  display: flex;
+  gap: 7px;
+  padding-top: 6px;
+}
+
+.dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  animation: dot calc(300ms * var(--motion, 2)) ease-in-out infinite alternate;
+}
+
+.dots i:nth-child(2) {
+  animation-delay: calc(100ms * var(--motion, 2));
+}
+
+.dots i:nth-child(3) {
+  animation-delay: calc(200ms * var(--motion, 2));
+}
+
+@keyframes dot {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    transform: translateY(-4px);
+  }
+}
+
+/* Yan dönük telefon: kartlar alçalır, bayrak yazının yanına geçer. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .choice {
+    grid-template-columns: auto 1fr;
+    justify-items: start;
+    gap: 4px 12px;
+    padding: 10px 12px;
+    text-align: left;
+  }
+
+  .choice .flag {
+    grid-row: 1 / 4;
+    align-self: center;
+  }
+
+  /* Soru: düğmeler yan yana, "devam" sağda ve geniş. */
+  .ask.ask {
+    grid-template-columns: 1fr 1.4fr;
+    width: min(100%, 460px);
+    padding: 12px 18px;
+    gap: 8px 12px;
+  }
+
+  .ask > :not(button) {
+    grid-column: 1 / -1;
+  }
+
+  .ask > .keep {
+    order: 1;
+    min-height: 50px;
+    margin: 0;
+  }
+
+  .ask > .free {
+    order: 2;
+  }
+
+  .top .flag {
+    width: 48px;
+    height: 48px;
+  }
+}

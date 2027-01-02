@@ -15,12 +15,15 @@ import {
   applyStep,
   closedOut,
   gamePoints,
+  endingKind,
+  lateGame,
   mayHitRun,
   parseTavlaMove,
   sideKey,
   startSide,
   type Cube,
   type Ending,
+  type Resign,
   type Side,
   type TavlaMove,
   type TavlaRules,
@@ -50,6 +53,8 @@ export interface TavlaState<R extends AnyRules = TavlaRules> {
   crawfordDone?: boolean;
   /** Sonuç kesinleşince kaybedene sorulur (eski kayıtlarda yok). */
   ending?: Ending | null;
+  /** Son pes etme ya da pes teklifi; tur değişince silinir (eski kayıtlarda yok). */
+  resign?: Resign | null;
   result: RoundResult | null;
   winners: number[] | null;
   events: GameEvent[];
@@ -69,6 +74,7 @@ const usesCube = (rules: AnyRules): rules is TurnuvaRules => "crawford" in rules
 function setUp(state: State, crawford = false, starter: number | null = null): void {
   state.sides = [startSide(), startSide()];
   state.ending = null;
+  state.resign = null;
   state.cube = usesCube(state.rules) ? { value: 1, owner: null, offer: null, crawford } : null;
   if (starter !== null) {
     state.opening = null;
@@ -106,6 +112,7 @@ function passTurn(state: State): void {
   const next = 1 - seat;
   state.step = "roll";
   state.dice = [];
+  state.resign = null;
   if (!closedOut(sideOf(state, next)) || closedOut(sideOf(state, seat))) {
     state.turn = next;
     return;
@@ -149,6 +156,15 @@ function finishGame(state: State, seat: number, points: number, ...notes: RoundN
   emit(state, "finish", seat);
 }
 
+/** Pes: oyun, o anki konumun sayısıyla karşıya yazılır. */
+function giveUp(state: State, resign: Resign): void {
+  const { seat, kind, points } = resign;
+  state.resign = { ...resign, answer: "yes" };
+  // Yazısı yok: ortadaki kart ve oyun özeti söyler.
+  emit(state, "resign", seat);
+  finishGame(state, 1 - seat, points, { code: kind, seat: 1 - seat, n: points }, { code: "resigned", seat });
+}
+
 function apply<R extends AnyRules>(input: TavlaState<R>, seat: number, move: TavlaMove): TavlaState<R> {
   if (input.phase !== "play") throw new IllegalMove("phase");
   const ending = input.ending ?? null;
@@ -161,6 +177,18 @@ function apply<R extends AnyRules>(input: TavlaState<R>, seat: number, move: Tav
     return state;
   }
   if (ending?.answer === null) throw new IllegalMove("ending");
+  const asked = input.resign ?? null;
+  if (move.type === "resignYes" || move.type === "resignNo") {
+    if (asked?.answer !== null || asked.seat !== seat) throw new IllegalMove("turn");
+    const state = clone(input);
+    if (move.type === "resignYes") giveUp(state, asked);
+    else {
+      state.resign = { ...asked, answer: "no" };
+      emit(state, "resignNo", seat);
+    }
+    return state;
+  }
+  if (asked?.answer === null) throw new IllegalMove("resign");
   const offer = input.cube?.offer ?? null;
   if (move.type === "take" || move.type === "drop") {
     if (offer === null || seat !== 1 - offer) throw new IllegalMove("turn");
@@ -182,6 +210,19 @@ function apply<R extends AnyRules>(input: TavlaState<R>, seat: number, move: Tav
     if (cube === null || state.step !== "roll" || cube.crawford || (cube.owner !== null && cube.owner !== seat) || state.scores[seat]! >= state.rules.matchTo) throw new IllegalMove("cube");
     state.cube = { ...cube, offer: seat };
     emit(state, "double", seat, cube.value * 2);
+    return state;
+  }
+  if (move.type === "resign" || move.type === "askResign") {
+    if (state.step !== "roll" || !lateGame([sideOf(state, 0)])) throw new IllegalMove("resign");
+    const loser = move.type === "resign" ? seat : 1 - seat;
+    const kind = endingKind(state.sides[loser]!, state.rules);
+    const resign: Resign = { seat: loser, by: seat, kind, points: KIND_POINTS[kind] * (state.cube?.value ?? 1), answer: null };
+    if (move.type === "resign") giveUp(state, resign);
+    else {
+      // Cezasız ve tekrar sorulabilir; karşısı soruya boğulmasın diye bir turda bir kez.
+      if (asked !== null) throw new IllegalMove("resign");
+      state.resign = resign;
+    }
     return state;
   }
   if (move.type === "roll") {
@@ -209,9 +250,8 @@ function apply<R extends AnyRules>(input: TavlaState<R>, seat: number, move: Tav
   state.sides[1 - seat] = [...side!.op];
   emit(state, side!.op[25]! > hitsBefore ? "hit" : "move", seat, move.steps.map((s) => `${s.from}/${s.die}`).join(" "));
   if (side!.me[OFF] === CHECKERS) {
-    const base = gamePoints(side!.op, state.rules);
-    const value = state.cube?.value ?? 1;
-    finishGame(state, seat, base * value, { code: base === 3 ? "backgammon" : base === 2 ? "mars" : "won", seat, n: base * value });
+    const points = gamePoints(side!.op, state.rules) * (state.cube?.value ?? 1);
+    finishGame(state, seat, points, { code: endingKind(side!.op, state.rules), seat, n: points });
     return state;
   }
   passTurn(state);
@@ -237,6 +277,7 @@ function viewFor<R extends AnyRules>(state: TavlaState<R>, seat: number): TavlaV
     opening: state.opening,
     cube: state.cube,
     ending: state.ending ?? null,
+    resign: state.resign ?? null,
   };
 }
 
@@ -246,8 +287,8 @@ function makeTavla<R extends AnyRules>(id: string, fields: readonly RuleField<R>
     seats: [PLAYERS],
     fields,
     create,
-    // Sonuç kesinleştiyse kaybeden, küp teklif edildiyse karşı taraf karar verir.
-    acting: (state) => (state.phase !== "play" ? [] : state.ending?.answer === null ? [state.ending.seat] : state.cube?.offer != null ? [1 - state.cube.offer] : [state.turn]),
+    // Sonuç kesinleştiyse kaybeden, pes teklif edildiyse teklifi alan, küp teklif edildiyse karşı taraf karar verir.
+    acting: (state) => (state.phase !== "play" ? [] : state.ending?.answer === null ? [state.ending.seat] : state.resign?.answer === null ? [state.resign.seat] : state.cube?.offer != null ? [1 - state.cube.offer] : [state.turn]),
     apply,
     next(input) {
       if (input.phase !== "roundOver") throw new IllegalMove("phase");

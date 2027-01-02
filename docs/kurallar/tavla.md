@@ -30,6 +30,17 @@ Kullanıcı kararı, 26.12.2026; Turnuva tavlasında da aynı. Kod: `packages/ga
 - Kazanan belli ama mars (ya da üçlü mars) hâlâ kurtulabiliyorsa sorulmaz: oynanacak bir şey vardır. Kazanan zaten bu atışta kesin bitiriyorsa da sorulmaz.
 - Ölçüm (Orta–Orta, 500 oyun): sınırı "binde beş ihtimal"e gevşetmek soruyu ortalama yalnız 0,6 atış öne alıyor; bu yüzden kesin hesap seçildi.
 
+## Pes etme
+
+Kullanıcı isteği, 2.1.2027; Turnuva tavlasında da aynı (Kız tavlasında yok).
+
+- **Ne zaman:** iki oyuncudan biri pul toplamaya başladıktan sonra, sırası gelen oyuncu zar atmadan önce. **Pes et** düğmesi bir panel açar: "Ben pes ediyorum" ya da "Rakip pes etsin". İkisinin de sayısı düğmede yazar.
+- **Kendisi pes eder:** oyun hemen biter. Maç sürer.
+- **Teklif:** rakibe sorulur, cevap gelene dek oyun bekler. Kabul ederse oyun biter; reddederse hiçbir ceza yoktur, teklif eden zarını atar.
+- **Tekrar:** her turda bir kez sorulabilir (üst üste sorup oyunu kilitlemek olmasın).
+- **Sayı:** o anki konumdan, oyun sonundaki gibi: pes eden pul topladıysa 1, hiç toplamadıysa mars 2 (turnuvada pulu kırıkta ya da kazananın evindeyse 3, hepsi küple çarpılır). Böylece pes ederek marstan kaçılmaz.
+- **Bilgisayar:** teklifi, oynamak neredeyse hiçbir şey kazandırmayacaksa (yaklaşık %2'den az umut) kabul eder; her seviyede aynı. Kendisi teklif etmez ve sorulmadan pes etmez.
+
 ## Puan
 
 | Durum | Sayı |

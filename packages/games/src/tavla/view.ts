@@ -60,6 +60,19 @@ export interface Ending {
   readonly answer: "concede" | "playOn" | null;
 }
 
+/** Oyunun sonlarında pes etme: oyuncu kendisi bırakır ya da karşısına teklif eder (docs/kurallar/tavla.md → Pes etme). */
+export interface Resign {
+  /** Pes eden ya da pes etmesi istenen oyuncu. */
+  readonly seat: number;
+  /** Teklif eden; kendisi pes ettiyse `seat` ile aynı. */
+  readonly by: number;
+  readonly kind: Ending["kind"];
+  /** Karşısının alacağı sayı (küple). */
+  readonly points: number;
+  /** null: cevap bekleniyor. "no" teklif edenin turu bitene dek durur: bir turda bir kez sorulur. */
+  readonly answer: "yes" | "no" | null;
+}
+
 export const BAR = 25;
 export const OFF = 0;
 export const CHECKERS = 15;
@@ -79,9 +92,14 @@ export type TavlaMove =
   | { readonly type: "drop" }
   /** Sonuç kesinleşince kaybeden: oyunu bitir ya da sonuna kadar oyna. */
   | { readonly type: "concede" }
-  | { readonly type: "playOn" };
+  | { readonly type: "playOn" }
+  /** Oyunun sonlarında, zar atmadan önce: pes et ya da karşıya pes etmesini teklif et; karşısı kabul ya da reddeder. */
+  | { readonly type: "resign" }
+  | { readonly type: "askResign" }
+  | { readonly type: "resignYes" }
+  | { readonly type: "resignNo" };
 
-const PLAIN_MOVES = ["roll", "double", "take", "drop", "concede", "playOn"] as const;
+const PLAIN_MOVES = ["roll", "double", "take", "drop", "concede", "playOn", "resign", "askResign", "resignYes", "resignNo"] as const;
 
 export interface Side {
   readonly me: readonly number[];
@@ -102,6 +120,8 @@ export interface TavlaView<R extends { readonly matchTo: number } = TavlaRules> 
   readonly cube: Cube | null;
   /** Sonuç kesinleştiyse; değilse null. */
   readonly ending: Ending | null;
+  /** Son pes etme ya da pes teklifi; yoksa null. */
+  readonly resign: Resign | null;
 }
 
 export type TurnuvaView = TavlaView<TurnuvaRules>;
@@ -109,7 +129,7 @@ export type TurnuvaView = TavlaView<TurnuvaRules>;
 /** Küpü şimdi katlayabilir miyim (zar atmadan önce). */
 export function canDouble(view: TavlaView<{ readonly matchTo: number }>): boolean {
   const { cube } = view;
-  return cube !== null && view.ending?.answer !== null && view.phase === "play" && view.turn === view.me && view.step === "roll" && cube.offer === null && !cube.crawford && (cube.owner === null || cube.owner === view.me) && view.scores[view.me]! < view.rules.matchTo;
+  return cube !== null && view.ending?.answer !== null && view.resign?.answer !== null && view.phase === "play" && view.turn === view.me && view.step === "roll" && cube.offer === null && !cube.crawford && (cube.owner === null || cube.owner === view.me) && view.scores[view.me]! < view.rules.matchTo;
 }
 
 /** Başlangıç dizilişi: 24'te 2, 13'te 5, 8'de 3, 6'da 5. */
@@ -272,6 +292,24 @@ export function gamePoints(loser: readonly number[], rules: Partial<TavlaRules &
   }
   return rules.mars === false ? 1 : 2;
 }
+
+const POINT_KINDS = { 1: "won", 2: "mars", 3: "backgammon" } as const;
+/** Kaybedenin pullarına göre oyunun bitişi: tek, mars, üçlü mars. */
+export const endingKind = (loser: readonly number[], rules: Partial<TavlaRules & TurnuvaRules>): Ending["kind"] => POINT_KINDS[gamePoints(loser, rules) as 1 | 2 | 3];
+
+/** Oyunun sonları: iki oyuncudan biri pul toplamaya başladı. Pes etme bundan sonra açılır. */
+export const lateGame = (sides: readonly Side[]): boolean => sides[0]!.me[OFF]! > 0 || sides[0]!.op[OFF]! > 0;
+
+/** Şimdi pes edebilir miyim (zar atmadan önce). */
+export function canResign(view: TavlaView<{ readonly matchTo: number }>): boolean {
+  return view.phase === "play" && view.turn === view.me && view.step === "roll" && view.ending?.answer !== null && view.resign?.answer !== null && (view.cube?.offer ?? null) === null && lateGame(view.sides);
+}
+
+/** Bu turda karşıma pes etmesini teklif edebilir miyim: reddettiyse sonraki turumda yine sorabilirim. */
+export const canAskResign = (view: TavlaView<{ readonly matchTo: number }>): boolean => canResign(view) && view.resign === null;
+
+/** `seat` şimdi pes ederse karşısının alacağı sayı. */
+export const resignPoints = (view: TavlaView<{ readonly matchTo: number }>, seat: number): number => gamePoints(view.sides[seat]!.me, view.rules as Partial<TavlaRules & TurnuvaRules>) * (view.cube?.value ?? 1);
 
 export function parseTavlaMove(raw: unknown): TavlaMove | null {
   if (!isRecord(raw)) return null;

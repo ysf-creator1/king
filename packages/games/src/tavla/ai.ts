@@ -11,7 +11,7 @@ import type { PlayLevel } from "../core.js";
 import { HALF, OUTPUTS, Replies, flipInto, toBoard, type Board, type Judge } from "./ai/net.js";
 import { stakesOf, type Stakes } from "./ai/stakes.js";
 import { judge } from "./ai/brain.js";
-import { BAR, canDouble, distinctTurns, mayHitRun, type Side, type TavlaMove, type TavlaView, type TurnuvaView } from "./view.js";
+import { BAR, canDouble, distinctTurns, mayHitRun, type Resign, type Side, type TavlaMove, type TavlaView, type TurnuvaView } from "./view.js";
 
 /** Değeri okuma yanlışı (1 = tek oyunun yarısı kadar fark); bir hamle en iyisinden en çok bu kadar kötü olabilir. */
 const BLUR: Readonly<Record<PlayLevel, number>> = { easy: 1.8, medium: 0.65, hard: 0.3, expert: 0 };
@@ -50,9 +50,21 @@ const rear = (pulls: readonly number[]): number => pulls.reduce((far, n, point) 
 /** Pullar birbirini geçti: artık vurma yok, yalnız koşu ve toplama. */
 const passed = ({ me, op }: Side): boolean => rear(me) + rear(op) < BAR;
 
+/** Pes teklifinde botun umudu bu kadar azsa kabul eder (1 = tek oyunun yarısı): yaklaşık %2 kazanma ihtimali. */
+const NO_HOPE = 0.05;
+
+/** Pes teklifine cevap (her seviyede aynı): oynamak, teklif edilen sayıyı vermekten neredeyse hiç iyi değilse kabul. */
+function answerResign(view: TavlaView<{ readonly matchTo: number }>, { by, points }: Resign): TavlaMove {
+  // Teklif eden birazdan zar atacak: oyunun ona değeri, teklif ettiği sayıyla karşılaştırılır.
+  const stakes = stakesOf(view, by);
+  const worth = stakes.mine(chances(view.sides[by]!, mayHitRun(view.rules), stakes));
+  return { type: worth >= stakes.won[points / (view.cube?.value ?? 1) - 1]! - NO_HOPE ? "resignYes" : "resignNo" };
+}
+
 export function decideTavla(view: TavlaView<{ readonly matchTo: number }>, level: PlayLevel, random: () => number): TavlaMove {
   // Yetişemeyeceği kesinse uzatmaz.
   if (view.ending?.answer === null) return { type: "concede" };
+  if (view.resign?.answer === null) return answerResign(view, view.resign);
   if (view.step === "roll") return { type: "roll" };
   const hitRun = mayHitRun(view.rules);
   const turns = distinctTurns(view.sides[view.me]!, view.dice, hitRun);

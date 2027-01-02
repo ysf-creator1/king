@@ -1,6 +1,6 @@
 import { createRandom } from "@king/engine";
 import { ALPHABET, GAME_MODULES, MODULE_IDS, KINDS, kindFrom, type OkeyState, type PapazState, type YuzBirState, type YuzBirView } from "@king/games";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../App";
 import { memorySlot } from "../../game/saveSlot";
@@ -260,6 +260,74 @@ describe("yeni oyunların ekranları", () => {
       await act(() => vi.advanceTimersByTimeAsync(3000));
       expect(tables.getState().view).toMatchObject({ phase: "roundOver", scores: [2, 0] });
       expect(screen.queryByText(e.sure.mars)).toBeNull();
+    });
+  });
+
+  describe("tavlada pes etme", () => {
+    const mk = (points: Record<number, number>) => Array.from({ length: 26 }, (_, i) => points[i] ?? 0);
+    const ahead = mk({ 1: 2, 2: 2, 0: 11 });
+    const behind = mk({ 6: 5, 5: 5, 4: 2, 0: 3 });
+    const open = (mine: number[], theirs: number[], patch: object = {}) => {
+      const base = GAME_MODULES.tavla.create({ matchTo: 5, mars: true, hitRun: false }, 2, 1);
+      const state = { ...base, turn: 0, step: "roll" as const, dice: [], opening: null, sides: [mine, theirs], ...patch };
+      localStorage.setItem("king.games.tavla.table", JSON.stringify({ game: "tavla", state, players: 2, level: "easy", savedAt: Date.now() }));
+      const made = setup();
+      act(() => made.store.getState().resumeTable("tavla"));
+      return made;
+    };
+    const r = strings.tavla.resign;
+    const resign = () => screen.queryByRole("button", { name: strings.tables.resign });
+
+    it("düğme oyunun başında yok, biri pul toplayınca var; kendisi pes eder", () => {
+      const { tables } = open(behind, ahead);
+      fireEvent.click(resign()!);
+      const sheet = screen.getByRole("dialog", { name: r.title });
+      expect(within(sheet).getByText(format(r.loses, { n: 1 }))).toBeInTheDocument();
+      fireEvent.click(within(sheet).getByRole("button", { name: new RegExp(r.mine) }));
+      expect(tables.getState().view).toMatchObject({ phase: "roundOver", scores: [0, 1] });
+    });
+
+    it("oyunun başında düğme yok", () => {
+      open(mk({ 24: 2, 13: 5, 8: 3, 6: 5 }), mk({ 24: 2, 13: 5, 8: 3, 6: 5 }));
+      expect(button(strings.tavla.rollButton)).toBeEnabled();
+      expect(resign()).toBeNull();
+    });
+
+    it("teklif: bilgisayar beklenirken zar atılamaz; umudu yoksa pes eder", async () => {
+      const { tables } = open(ahead, behind);
+      fireEvent.click(resign()!);
+      fireEvent.click(screen.getByRole("button", { name: /pes etsin/ }));
+      expect(screen.getByText(r.sent)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: strings.tavla.rollButton })).toBeNull();
+      await act(() => vi.advanceTimersByTimeAsync(1500));
+      expect(tables.getState().view).toMatchObject({ phase: "roundOver", scores: [1, 0] });
+    });
+
+    it("teklif reddedilince oyun sürer; aynı turda yeniden teklif edilemez, pes edilebilir", async () => {
+      const { tables } = open(behind, ahead);
+      fireEvent.click(resign()!);
+      fireEvent.click(screen.getByRole("button", { name: /pes etsin/ }));
+      await act(() => vi.advanceTimersByTimeAsync(3000));
+      expect(tables.getState().view).toMatchObject({ phase: "play", turn: 0, scores: [0, 0] });
+      expect(button(strings.tavla.rollButton)).toBeEnabled();
+      fireEvent.click(resign()!);
+      expect(screen.getByRole("button", { name: /pes etsin/ })).toBeDisabled();
+      expect(screen.getByText(r.refused)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: new RegExp(r.mine) })).toBeEnabled();
+    });
+
+    it("teklif bana gelince sorulur: Hayır oyunu sürdürür, Evet bitirir", () => {
+      const asked = { turn: 1, resign: { seat: 0, by: 1, kind: "won", points: 1, answer: null } };
+      const first = open(behind, ahead, asked);
+      const ask = screen.getByRole("alertdialog");
+      expect(within(ask).getByRole("button", { name: r.no })).toHaveFocus();
+      fireEvent.click(button(r.no));
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(first.tables.getState().view).toMatchObject({ phase: "play", scores: [0, 0], resign: { answer: "no" } });
+      cleanup();
+      const second = open(behind, ahead, asked);
+      fireEvent.click(button(format(r.yes, { n: 1 })));
+      expect(second.tables.getState().view).toMatchObject({ phase: "roundOver", scores: [0, 1] });
     });
   });
 

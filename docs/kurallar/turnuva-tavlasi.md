@@ -44,6 +44,7 @@ Tavla ile aynı ağ ve dört seviye (docs/kurallar/tavla.md).
 ## Varsayılan olarak seçilenler
 
 - Sonucu kesinleşen oyun kaybedene sorulur (docs/kurallar/tavla.md → Kesinleşen oyun); sayı küple çarpılır.
+- Oyunun sonlarında pes etme ve pes teklifi vardır (docs/kurallar/tavla.md → Pes etme); sayı küple çarpılır.
 - Jacoby kuralı ve otomatik katlama yok (maç oyununda zaten kullanılmaz).
 - Altı kapısı kapalı olan (kırık pulu giremeyen) oyuncu sıra almaz, katlayamaz da; bir kapı açılınca sıra gelir.
 - Yeniden katlama (beaver) yok.

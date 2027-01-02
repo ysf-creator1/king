@@ -173,6 +173,8 @@ export const tr = {
       skipMe: "8 attın: sıradaki pas",
       playOn: "{name} sonuna kadar oynamak istiyor",
       playOnMe: "Oyun sürüyor",
+      resignNo: "{name} pes etmedi, oyun sürüyor",
+      resignNoMe: "Pes etmedin, oyun sürüyor",
       noMoveMe: "Oynayamadın",
       noMoveBarMe: "Giremedin",
       closedMe: "Kapılar kapalı",
@@ -539,6 +541,31 @@ export const tr = {
       sure: { won: "Kesin kazandın!", mars: "Kesin mars ettin!", backgammon: "Kesin üçlü mars ettin!" },
       sureText: "{name} hangi zarı atarsa atsın sana yetişemez",
       waiting: "{name} oyunu bitirmeye karar veriyor",
+    },
+    /** Oyunun sonlarında pes etme ve pes teklifi. */
+    resign: {
+      title: "Bu oyunu bitir",
+      subtitle: "Maç sürer, yalnız bu oyun biter",
+      mine: "Ben pes ediyorum",
+      mineText: "Oyun hemen biter, sayıyı {name} alır",
+      loses: "−{n} sayı",
+      theirs: "{name} pes etsin",
+      theirsText: "Teklif gider: kabul ederse sayı senin, istemezse oyun sürer",
+      wins: "+{n} sayı",
+      refused: "Bu tur istemedi. Sıran yine gelince sorabilirsin",
+      ask: "{name} pes etmeni teklif ediyor",
+      askText: {
+        won: "Kabul edersen bu oyun biter, {name} {n} sayı alır.",
+        mars: "Kabul edersen bu oyun mars biter, {name} {n} sayı alır.",
+        backgammon: "Kabul edersen bu oyun üçlü mars biter, {name} {n} sayı alır.",
+      },
+      no: "Hayır, oynamaya devam",
+      yes: "Pes ediyorum (−{n})",
+      free: "Hayır demenin cezası yok",
+      sent: "Teklifin gitti",
+      waiting: "{name} düşünüyor",
+      won: "{name} pes etti!",
+      wonText: "Oyun senin: +{n} sayı",
     },
     /** Atılan zarın kahvehane adı: büyük zar önce. */
     diceNames: {
@@ -1155,7 +1182,7 @@ export const tr = {
       },
       {
         title: "Sayı",
-        lines: ["Oyunu alan 1 sayı alır. Rakip hiç pul toplamadıysa mars: 2 sayı.", "Yetişemeyeceğin kesinleşirse oyun sana sorulur: istersen hemen biter, istersen sonuna kadar oynarsın.", "Maç 5 sayıya kadar sürer."],
+        lines: ["Oyunu alan 1 sayı alır. Rakip hiç pul toplamadıysa mars: 2 sayı.", "Yetişemeyeceğin kesinleşirse oyun sana sorulur: istersen hemen biter, istersen sonuna kadar oynarsın.", "Biri pul toplamaya başlayınca zar atmadan önce Pes et diyebilirsin: ya kendin bırakırsın ya da rakibine pes etmesini teklif edersin. Reddetmenin cezası yoktur, sonraki turunda yine sorabilirsin.", "Hiç pul toplamadan pes eden mars olur: 2 sayı.", "Maç 5 sayıya kadar sürer."],
       },
     ],
     kizTavlasi: [
@@ -1192,7 +1219,7 @@ export const tr = {
       },
       {
         title: "Sayı",
-        lines: ["Oyunu alan küpün değeri kadar sayı alır.", "Mars (rakip hiç pul toplamadan bitirmek) iki katı; rakibin pulu kırıktayken ya da senin evindeyken üçlü mars üç katı (masa ayarlarından kapatılabilir)."],
+        lines: ["Oyunu alan küpün değeri kadar sayı alır.", "Mars (rakip hiç pul toplamadan bitirmek) iki katı; rakibin pulu kırıktayken ya da senin evindeyken üçlü mars üç katı (masa ayarlarından kapatılabilir).", "Biri pul toplamaya başlayınca zar atmadan önce Pes et diyebilir ya da rakibine pes etmesini teklif edebilirsin. Reddetmenin cezası yoktur."],
       },
       {
         title: "Crawford",

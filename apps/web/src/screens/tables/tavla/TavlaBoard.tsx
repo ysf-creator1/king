@@ -1,4 +1,4 @@
-import { BAR, OFF, allTurns, applyStep, canDouble, closedOut, diceValues, isHitRun, mayHitRun, nextSteps, pips, sumRoutes, type Side, type Step, type SumRoute, type TavlaMove, type TavlaView } from "@king/games";
+import { BAR, OFF, allTurns, applyStep, canAskResign, canDouble, canResign, closedOut, diceValues, isHitRun, mayHitRun, nextSteps, pips, resignPoints, sumRoutes, type Side, type Step, type SumRoute, type TavlaMove, type TavlaView } from "@king/games";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
 import { autoPassDelay, motionScale } from "../../../game/motion";
 import { trainingActive } from "../../../game/training";
@@ -8,6 +8,8 @@ import { ReactionSlot } from "../../reactions/ReactionSlot";
 import { Plate } from "../Plate";
 import { UndoIcon } from "../../../components/icons";
 import { Ending } from "./Ending";
+import { Flag, ResignCard, ResignSheet } from "./Resign";
+import r from "./Resign.module.css";
 import s from "../Tables.module.css";
 import type { BoardProps } from "../types";
 import { barWidth, barX, columnX, diceSpot, geometry, pointAt, spot, type Geometry } from "./layout";
@@ -223,7 +225,13 @@ export function TavlaBoard({ view, seats, canAct, act, settings, say }: BoardPro
   const ending = view.ending;
   const asking = ending?.answer === null;
   const showEnding = ending !== null && !settling && (asking || (ending.answer === "concede" && ending.kind === "won" && ending.seat !== view.me));
-  const canRoll = canAct && !asking && offer === null && view.step === "roll" && !settling;
+  // Pes teklifi: alan cevap verene dek oyun bekler. Rakip pes edince zafer özete kadar durur (marsın kendi duyurusu var).
+  const resign = view.resign;
+  const resignAsked = resign?.answer === null;
+  const showResign = resign !== null && !settling && (resignAsked || (resign.answer === "yes" && resign.seat !== view.me && resign.kind === "won"));
+  const [resignOpen, setResignOpen] = useState("");
+  const mayResign = canAct && canResign(view) && !settling;
+  const canRoll = canAct && !asking && !resignAsked && offer === null && view.step === "roll" && !settling;
   const mayDouble = canDouble(view);
   useLayoutEffect(() => {
     stageRef.current!.mark(from === null ? movable : new Set(), from);
@@ -402,6 +410,7 @@ export function TavlaBoard({ view, seats, canAct, act, settings, say }: BoardPro
     const before = opponentTurn(view, name);
     if (opSettling) return format(strings.tables.playing, { name });
     if (asking) return ending.seat === view.me ? "" : format(t.ending.waiting, { name });
+    if (resignAsked) return resign.seat === view.me ? "" : format(t.resign.waiting, { name });
     if (answering) return format(t.offered, { name, n: cube!.value * 2, lose: cube!.value });
     if (offer === view.me) return format(t.waitAnswer, { name });
     if (canAct && view.step === "roll") {
@@ -536,6 +545,22 @@ export function TavlaBoard({ view, seats, canAct, act, settings, say }: BoardPro
         <Ending ending={ending} mine={ending.seat === view.me} name={seats.names[opponent]!} still={scale === 0} sound={settings.sound} onAnswer={(type) => act({ type })} />
       )}
 
+      {showResign && <ResignCard resign={resign} me={view.me} name={seats.names[opponent]!} still={scale === 0} sound={settings.sound} onAnswer={(type) => act({ type })} />}
+
+      {mayResign && resignOpen === key && (
+        <ResignSheet
+          name={seats.names[opponent]!}
+          lose={resignPoints(view, view.me)}
+          win={resignPoints(view, opponent)}
+          refused={!canAskResign(view)}
+          onPick={(type) => {
+            setResignOpen("");
+            act({ type });
+          }}
+          onClose={() => setResignOpen("")}
+        />
+      )}
+
       <div className={[s.actions, b.actions, undoable && !choosing ? b.withUndo : ""].join(" ")}>
         <ReactionSlot className={b.actionSlot} />
         {undoable && (
@@ -553,8 +578,14 @@ export function TavlaBoard({ view, seats, canAct, act, settings, say }: BoardPro
               {format(t.take, { n: cube!.value * 2 })}
             </button>
           </>
-        ) : canAct && !asking && offer === null && view.step === "roll" ? (
+        ) : canAct && !asking && !resignAsked && offer === null && view.step === "roll" ? (
           <>
+            {mayResign && (
+              <button type="button" className={[s.small, r.open].join(" ")} aria-haspopup="dialog" onClick={() => setResignOpen(key)}>
+                <Flag size={24} />
+                {strings.tables.resign}
+              </button>
+            )}
             {mayDouble && !settling && (
               <button type="button" className={s.small} onClick={() => act({ type: "double" })}>
                 {format(t.double, { n: cube!.value * 2 })}
